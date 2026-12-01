@@ -16,6 +16,13 @@ describe("originMatcher (CORS)", () => {
     expect(allow("https://kiron-a.b.vercel.app")).toBeNull();
     expect(allow("http://kiron-x.vercel.app")).toBeNull();
   });
+  it("acepta los deploys y ramas del proyecto de Vercel configurado en render.yaml", () => {
+    const vercel = originMatcher(["https://kiron-plataforma.vercel.app", "https://kiron-plataforma-*-azul-clarito.vercel.app"]);
+    expect(vercel("https://kiron-plataforma-peyx1u9du-azul-clarito.vercel.app")).not.toBeNull();
+    expect(vercel("https://kiron-plataforma-git-main-azul-clarito.vercel.app")).not.toBeNull();
+    expect(vercel("https://kiron-plataforma.vercel.app")).not.toBeNull();
+    expect(vercel("https://kiron-plataforma-x-otro-equipo.vercel.app")).toBeNull();
+  });
   it("rechaza un origen vacío", () => {
     expect(allow("")).toBeNull();
   });

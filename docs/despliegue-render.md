@@ -11,10 +11,11 @@ El repo trae `render.yaml` (Blueprint).
 
 1. En Render: **New → Blueprint** y conecta `HolaAzulClarito/Plataforma`. Para probar antes de mezclar a `main`,
    elige la rama de trabajo en el Blueprint.
-2. Render pide los valores marcados `sync: false`:
-   - `ALLOWED_ORIGINS`: dominio de Vercel y patrón de previews, separados por coma, sin barra final.
-     Ejemplo: `https://kiron.vercel.app,https://kiron-*.vercel.app`. El `*` cubre un solo segmento del host.
-   - `DATABASE_URL`: déjala vacía por ahora (la API usa datos en memoria).
+2. `ALLOWED_ORIGINS` ya viene en `render.yaml` para el front actual
+   (`kiron-plataforma-peyx1u9du-azul-clarito.vercel.app`):
+   `https://kiron-plataforma.vercel.app,https://kiron-plataforma-*-azul-clarito.vercel.app`.
+   El `*` cubre un solo segmento del host (deploys y ramas del proyecto). Si se conecta un dominio propio, se agrega ahí.
+   Render solo pide `DATABASE_URL`: déjala vacía por ahora (la API usa datos en memoria).
 3. Deploy. Comprueba `https://<servicio>.onrender.com/api/health` → `{"ok":true,...}`.
 
 Qué hace el Blueprint:
@@ -33,7 +34,7 @@ Variables de la API:
 | `PORT` | No (Render la pone) | Puerto de escucha |
 | `HOST` | No | Interfaz; vacío = todas |
 | `NODE_ENV` | No | `production` en Render |
-| `ALLOWED_ORIGINS` | Sí en Render | Orígenes CORS permitidos |
+| `ALLOWED_ORIGINS` | Sí en Render (ya en `render.yaml`) | Orígenes CORS permitidos |
 | `DATABASE_URL` | No | Supabase (ADR-007); aún no se usa |
 
 Agrega `HOST` y `DATABASE_URL` a `apps/api/.env.example` (no se editó desde aquí por permisos del archivo).

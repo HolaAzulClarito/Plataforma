@@ -24,10 +24,11 @@ services:
         value: "22"
       - key: NODE_ENV
         value: production
-      # Dominio de producción de Vercel y patrón de previews, separados por coma.
-      # Ej.: https://kiron.vercel.app,https://kiron-*.vercel.app
+      # Front en Vercel (proyecto kiron-plataforma, equipo azul-clarito). No es secreto.
+      # El patrón cubre cada deploy (kiron-plataforma-peyx1u9du-azul-clarito) y las ramas (kiron-plataforma-git-<rama>-azul-clarito).
+      # Al conectar un dominio propio, agrégalo aquí separado por coma.
       - key: ALLOWED_ORIGINS
-        sync: false
+        value: https://kiron-plataforma.vercel.app,https://kiron-plataforma-*-azul-clarito.vercel.app
       # Supabase (ADR-007). Vacío = datos en memoria. Cadena del pooler, puerto 6543.
       - key: DATABASE_URL
         sync: false
