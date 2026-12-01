@@ -16,6 +16,7 @@
     "dev:web": "npm run dev --workspace @kiron/web",
     "dev:api": "npm run dev --workspace @kiron/api",
     "build": "npm run build --workspaces --if-present",
+    "start": "npm run start:prod --workspace @kiron/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint .",
