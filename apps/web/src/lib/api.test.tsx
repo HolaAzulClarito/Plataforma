@@ -50,6 +50,14 @@ describe("cliente de API", () => {
   });
 });
 
+describe("respuestas que no son JSON", () => {
+  it("un 200 con HTML (fallback del hosting sin API) es un error visible, no datos vacíos", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<!doctype html><html></html>", { status: 200, headers: { "Content-Type": "text/html" } })));
+    render(<Probe path="/categorias" />);
+    expect(await screen.findByText("error: El servidor respondió en un formato inesperado. (200)")).toBeInTheDocument();
+  });
+});
+
 describe("ApiError conserva el cuerpo del error", () => {
   it("expone body con campos extra (p. ej. pendientes en un 409)", async () => {
     vi.stubGlobal(

@@ -6,7 +6,10 @@ import { useCallback, useEffect, useState } from "react";
 import { DEMO_ROLE_HEADER, type ApiError as ApiErrorBody } from "@kiron/shared";
 import { getSession, useSession } from "../state/session";
 
-export const API_BASE = "/api";
+/* Origen de la API. Vacío = mismo dominio (desarrollo con el proxy de Vite).
+   En un despliegue con la API aparte (Vercel + Render) se define VITE_API_URL=https://<servicio>.onrender.com en el build. */
+export const API_ORIGIN = (import.meta.env.VITE_API_URL ?? "").trim().replace(/\/+$/, "");
+export const API_BASE = API_ORIGIN + "/api";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -28,7 +31,7 @@ export function errorField<T>(e: unknown, key: string, is: (v: unknown) => v is 
 }
 
 const toUrl = (path: string) =>
-  path.startsWith(API_BASE + "/") ? path : API_BASE + (path.startsWith("/") ? path : "/" + path);
+  path.startsWith("/api/") ? API_ORIGIN + path : API_BASE + (path.startsWith("/") ? path : "/" + path);
 
 export async function apiRequest<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
@@ -49,13 +52,17 @@ export async function apiRequest<T>(method: string, path: string, body?: unknown
   }
   const text = await res.text();
   let data: unknown = undefined;
+  let invalid = false;
   if (text) {
     try {
       data = JSON.parse(text);
     } catch {
-      data = undefined;
+      invalid = true;
     }
   }
+  /* Un 200 que no es JSON (p. ej. el index.html del hosting cuando la API no está detrás de /api) es un error:
+     si se tomara como éxito, la página quedaría en blanco sin aviso ni botón de reintentar. */
+  if (res.ok && invalid) throw new ApiError("El servidor respondió en un formato inesperado.", res.status);
   if (!res.ok) {
     const msg = (data as Partial<ApiErrorBody> | undefined)?.error;
     throw new ApiError(typeof msg === "string" && msg ? msg : `Error ${res.status}`, res.status, data);
