@@ -27,6 +27,21 @@ Qué hace el Blueprint:
 | Health check | `/api/health` |
 | Redeploy automático | Solo si cambian `apps/api`, `packages/shared`, `package*.json` o `render.yaml` |
 
+### Servicio creado a mano (sin Blueprint)
+El servicio actual (`https://plataforma-voz1.onrender.com`) se creó desde **New → Web Service**, así que Render no lee
+`render.yaml`. Configúralo en **Settings** y **Environment**:
+
+| Campo | Valor |
+|---|---|
+| Build Command | `npm ci --include=dev && npm run build -w @kiron/api` |
+| Start Command | `npm start` (arranca `node dist/server.mjs`; nunca `npm run dev`) |
+| Health Check Path | `/api/health` |
+| `ALLOWED_ORIGINS` | `https://kiron-plataforma.vercel.app,https://kiron-plataforma-*-azul-clarito.vercel.app` |
+| `NODE_ENV` | `production` |
+
+La versión de Node sale de `.node-version` (22); `NODE_VERSION` en Environment la sobrescribe si hace falta.
+En el log del deploy debe aparecer `node --enable-source-maps dist/server.mjs`, no `concurrently`.
+
 Variables de la API:
 
 | Variable | Obligatoria | Uso |
@@ -51,7 +66,7 @@ Los datos siguen en memoria: se reinician en cada deploy y cada vez que la insta
 En el proyecto de Vercel que ya existe, agrega en **Settings → Environment Variables** (Production y Preview):
 
 ```
-VITE_API_URL=https://<servicio>.onrender.com
+VITE_API_URL=https://plataforma-voz1.onrender.com
 ```
 
 Sin `/api` y sin barra final. Es una variable de build: hay que **redeployar** para que tome efecto.
