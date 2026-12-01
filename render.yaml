@@ -1,0 +1,34 @@
+# Blueprint de Render para la API (docs/despliegue-render.md).
+# El frontend vive en Vercel; aquí solo corre apps/api empaquetada con esbuild.
+services:
+  - type: web
+    name: kiron-api
+    runtime: node
+    # Mismo litoral que la región sugerida de Supabase (us-east-1) para bajar latencia API <-> BD.
+    region: virginia
+    plan: free
+    rootDir: .
+    # NODE_ENV=production haría que npm ci omita devDependencies; esbuild y tsc viven ahí.
+    buildCommand: npm ci --include=dev && npm run build -w @kiron/api
+    startCommand: npm run start:prod -w @kiron/api
+    healthCheckPath: /api/health
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/shared/**
+        - package.json
+        - package-lock.json
+        - render.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Front en Vercel (proyecto kiron-plataforma, equipo azul-clarito). No es secreto.
+      # El patrón cubre cada deploy (kiron-plataforma-peyx1u9du-azul-clarito) y las ramas (kiron-plataforma-git-<rama>-azul-clarito).
+      # Al conectar un dominio propio, agrégalo aquí separado por coma.
+      - key: ALLOWED_ORIGINS
+        value: https://kiron-plataforma.vercel.app,https://kiron-plataforma-*-azul-clarito.vercel.app
+      # Supabase (ADR-007). Vacío = datos en memoria. Cadena del pooler, puerto 6543.
+      - key: DATABASE_URL
+        sync: false
