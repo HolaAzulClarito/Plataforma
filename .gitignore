@@ -9,3 +9,5 @@ coverage/
 Thumbs.db
 .vite/
 .claude/settings.local.json
+
+.vercel

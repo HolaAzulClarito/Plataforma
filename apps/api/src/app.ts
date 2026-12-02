@@ -26,7 +26,11 @@ import { webinarsAdmin, webinarsMe, webinarsPublic } from "./modules/webinars/ro
 /* Prefijos: /api (público), /api/me (rol mvz: el médico de demo) y /api/admin (rol admin). Ver packages/shared/src/api.ts. */
 export const app = new Hono<RoleVars>()
   .use("*", secureHeaders())
-  .use("/api/*", cors({ origin: env.ALLOWED_ORIGINS, credentials: true, allowHeaders: ["Content-Type", DEMO_ROLE_HEADER] }))
+  .use("/api/*", cors({
+    origin: env.ALLOWED_ORIGINS.includes("*") ? "*" : env.ALLOWED_ORIGINS,
+    credentials: true,
+    allowHeaders: ["Content-Type", DEMO_ROLE_HEADER],
+  }))
   /* Las imágenes van como data URL (hasta 3 MB); 5 MB cubre el base64 con margen. */
   .use("/api/*", bodyLimit({ maxSize: 5 * 1024 * 1024, onError: (c) => c.json({ error: "El contenido es demasiado grande" }, 413) }))
   .use("/api/*", readRole)
