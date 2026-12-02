@@ -13,9 +13,12 @@ apps/
 packages/
   shared/     Tipos de dominio, reglas del LMS y formatos (fechas DD/MM/AAAA, MXN)
 legacy/       Demo v2.4.1 original, sin cambios
+supabase/
+  migrations/     Esquema SQL por fases (ADR-007)
 docs/
-  arquitectura/   ADRs
-  mapa-rutas.md   Rutas del frontend y endpoints de la API
+  arquitectura/         ADRs
+  mapa-rutas.md         Rutas del frontend y endpoints de la API
+  despliegue-render.md  API en Render, web en Vercel, BD en Supabase
 ```
 
 ## Requisitos
@@ -38,11 +41,17 @@ Para ver el demo original, abre `legacy/index.html` en el navegador.
 
 ## Variables de entorno
 Copia `apps/api/.env.example` a `apps/api/.env`. No se sube ningún `.env` al repositorio.
+En el frontend, `VITE_API_URL` apunta a la API cuando vive en otro dominio (vacío en local). Detalle en `docs/despliegue-render.md`.
+
+## Despliegue
+- API: Render con `render.yaml` (`npm run build -w @kiron/api` empaqueta `apps/api/dist/server.mjs`).
+- Web: Vercel, con `VITE_API_URL` apuntando a Render.
+- Base de datos: Supabase en preparación (ADR-007, fase 1: `supabase/migrations`, `npm run supabase:seed`).
 
 ## Reglas de negocio clave
 Ver `docs/arquitectura/adr-005-reglas-lms-compartidas.md`. En resumen: un solo examen final por curso, el precio es informativo, el acceso lo da la inscripción aprobada, y la constancia exige todas las lecciones y el examen aprobado.
 
 ## Pendientes conocidos
 - [FALTA DATO] Si los precios de Kirón incluyen IVA (`packages/shared/src/format.ts`, `PRICE_IVA`).
-- [FALTA DATO] Hosting y costo de la API.
+- [FALTA DATO] Costo mensual en MXN de Render y Supabase.
 - Login simulado: no apto para producción (ADR-003).

@@ -75,9 +75,11 @@ const showNow = (el: HTMLElement) => {
   el.style.transform = "none";
 };
 
-function revealEl(el: HTMLElement): void {
-  if (el.dataset.rv) return;
-  el.dataset.rv = "1";
+/* Los elementos ya procesados se registran por montaje (WeakSet), no en el DOM: si se marcaran con data-*, la marca
+   sobreviviría a ctx.revert() (StrictMode, remontar el layout) y el elemento quedaría con opacity 0 para siempre. */
+function revealEl(el: HTMLElement, seen: WeakSet<HTMLElement>): void {
+  if (seen.has(el)) return;
+  seen.add(el);
   const idx = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
   gsap.to(el, {
     opacity: 1,
@@ -89,9 +91,9 @@ function revealEl(el: HTMLElement): void {
   });
 }
 
-function countEl(el: HTMLElement): void {
-  if (el.dataset.counted) return;
-  el.dataset.counted = "1";
+function countEl(el: HTMLElement, seen: WeakSet<HTMLElement>): void {
+  if (seen.has(el)) return;
+  seen.add(el);
   const end = Number(el.dataset.count);
   if (!Number.isFinite(end)) return;
   const o = { v: 0 };
@@ -115,6 +117,7 @@ export function useReveal(ref: RefObject<HTMLElement | null>): void {
     const reduced = prefersReducedMotion();
     if (!reduced) register();
     const ctx = reduced ? null : gsap.context(() => {}, root);
+    const seen = new WeakSet<HTMLElement>();
     let pending = 0;
     const scan = () => {
       pending = 0;
@@ -124,8 +127,8 @@ export function useReveal(ref: RefObject<HTMLElement | null>): void {
         return;
       }
       ctx.add(() => {
-        rv.forEach(revealEl);
-        root.querySelectorAll<HTMLElement>("[data-count]").forEach(countEl);
+        rv.forEach((el) => revealEl(el, seen));
+        root.querySelectorAll<HTMLElement>("[data-count]").forEach((el) => countEl(el, seen));
       });
       ScrollTrigger.refresh();
     };

@@ -7,6 +7,7 @@ import { DEMO_ROLE_HEADER } from "@kiron/shared";
 import { env } from "./env";
 import { HttpError } from "./lib/http";
 import { readRole, requireRole, type RoleVars } from "./lib/demo-role";
+import { originMatcher } from "./lib/origins";
 import { academiaAdmin } from "./modules/academia/routes";
 import { catalogoPublic } from "./modules/catalogo/routes";
 import { clubAdmin, clubMe, clubPublic } from "./modules/club/routes";
@@ -23,14 +24,12 @@ import { progresoMe } from "./modules/progreso/routes";
 import { tableroAdmin } from "./modules/tablero/routes";
 import { webinarsAdmin, webinarsMe, webinarsPublic } from "./modules/webinars/routes";
 
+const allowOrigin = originMatcher(env.ALLOWED_ORIGINS);
+
 /* Prefijos: /api (público), /api/me (rol mvz: el médico de demo) y /api/admin (rol admin). Ver packages/shared/src/api.ts. */
 export const app = new Hono<RoleVars>()
   .use("*", secureHeaders())
-  .use("/api/*", cors({
-    origin: env.ALLOWED_ORIGINS.includes("*") ? "*" : env.ALLOWED_ORIGINS,
-    credentials: true,
-    allowHeaders: ["Content-Type", DEMO_ROLE_HEADER],
-  }))
+  .use("/api/*", cors({ origin: (o) => allowOrigin(o), credentials: true, allowHeaders: ["Content-Type", DEMO_ROLE_HEADER] }))
   /* Las imágenes van como data URL (hasta 3 MB); 5 MB cubre el base64 con margen. */
   .use("/api/*", bodyLimit({ maxSize: 5 * 1024 * 1024, onError: (c) => c.json({ error: "El contenido es demasiado grande" }, 413) }))
   .use("/api/*", readRole)
