@@ -1,8 +1,18 @@
 # ADR-007: Persistencia en Supabase (PostgreSQL) con migración por fases
 
-**Estado:** Propuesto (pendiente de aprobación del Tech lead)
+**Estado:** Aceptado (02/12/2026)
 **Fecha:** 01/12/2026
 **Decide:** Tech lead Azul Clarito
+
+> **Decisiones confirmadas el 02/12/2026**
+> - ORM: Drizzle (`drizzle-orm` + driver `postgres`). Las migraciones SQL de `supabase/migrations` siguen siendo la fuente
+>   de verdad; `apps/api/src/db/schema.ts` es un espejo tipado y una prueba detecta diferencias. Sin `drizzle-kit`.
+> - La API se conecta con el rol propio `kiron_api` (menor privilegio), no con `postgres`
+>   (`20261202000300_rol_kiron_api.sql`). Cada fase agrega sus permisos en una migración nueva.
+> - Con `DATABASE_URL` configurada, una falla de la base responde 503: no hay respaldo a los JSON.
+> - Render es el único entorno de la API en producción. Se retiró la función de Vercel (`api/[...path].ts`).
+> - Fase 1 terminada (02/12/2026): el catálogo se lee de Postgres cuando hay `DATABASE_URL`.
+> - Sin tablas de puntos: el Club MVZ no se activa en esta fase (queda en el demo en memoria).
 
 ## Contexto
 ADR-003 dejó la API con datos semilla en memoria. Con la API en Render, cada redespliegue o reinicio por inactividad

@@ -5,10 +5,10 @@
   "type": "module",
   "description": "API de la plataforma Kirón (Hono + Zod). Etapa 1: datos semilla en memoria.",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "start": "tsx src/index.ts",
+    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "start": "tsx --env-file-if-exists=.env src/index.ts",
     "build": "node scripts/build.mjs",
-    "start:prod": "node --enable-source-maps dist/server.mjs",
+    "start:prod": "node --env-file-if-exists=.env --enable-source-maps dist/server.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -16,10 +16,15 @@
     "@hono/node-server": "^2.1.11",
     "@hono/zod-validator": "^0.9.1",
     "@kiron/shared": "*",
+    "@supabase/supabase-js": "^2.120.0",
+    "bcryptjs": "^3.0.3",
+    "drizzle-orm": "^0.45.4",
     "hono": "^4.13.22",
+    "postgres": "^4.2.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@types/node": "^24.0.0",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.15"
