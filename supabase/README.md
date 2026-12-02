@@ -1,0 +1,75 @@
+# Base de datos (Supabase / PostgreSQL)
+
+ADR-007 (persistencia) y ADR-008 (migración de WordPress). Etapa 1: esquema y catálogo; el login real es la Etapa 2.
+
+## Migraciones
+
+Las migraciones SQL de `migrations/` son la **fuente de verdad**. Se aplican con la CLI de Supabase
+(`npx supabase link --project-ref <ref>` y `npx supabase db push`) o pegándolas en orden en el SQL Editor.
+
+| Archivo | Contenido |
+|---|---|
+| `20261201000000_catalogo.sql` | Catálogo y red comercial (fase 1) |
+| `20261202000000_marcas.sql` | `public.marcas`: Kirón, Pet's Pharma, Vets Pharma |
+| `20261202000100_migracion_legado.sql` | Esquema `legado` del paquete de migración + `legado.mapa_cursos`. Las funciones de contraseñas de WordPress viven en `legado`, no en `public` |
+| `20261202000200_perfiles_auth.sql` | `public.perfiles` y `public.intentos_login` (ver abajo) |
+| `20261202000300_rol_kiron_api.sql` | Rol `kiron_api` de la API, con permisos mínimos |
+
+Todas las tablas tienen RLS activo. `anon` y `authenticated` no tienen ninguna política ni permiso: no leen ni escriben
+nada. La única política es de lectura del catálogo y las marcas para `kiron_api`.
+
+### Perfiles e intentos de login
+
+- **Un perfil por cuenta y marca.** En esta etapa solo se trabaja con Kirón; Pet's Pharma y Vets Pharma se integran después.
+- **Rol:** `mvz` o `admin`. Todos los migrados entran como `mvz`; los `admin` se crean a mano. Los roles de WordPress solo
+  quedan como referencia en `legado.usuarios.roles_wp`.
+- **Nivel:** `medico_veterinario`, `estudiante`, `otro` o `sin_dato` (vacío; se pide al completar el perfil). El texto
+  original va en `ocupacion_original`. La normalización vive en `packages/shared/src/perfil.ts` (`normalizarNivel`) y su
+  lista de variantes (`VARIANTES_NIVEL`) es provisional hasta confirmar la columna de la exportación.
+- **Cédula:** opcional; solo dígitos, hasta 8 (`CEDULA_RE`). No valida que exista en el registro de la SEP.
+- **Borrado:** al borrar la cuenta en Supabase Auth se borran sus perfiles.
+- **`intentos_login`:** guarda el HMAC-SHA256 del correo con un secreto del servidor (Etapa 2), nunca el correo ni la IP.
+
+## Rol de la API (`kiron_api`)
+
+La API se conecta con `kiron_api`, no con `postgres`. Hoy solo puede leer catálogo y marcas; cada etapa agrega sus
+permisos en una migración nueva. La migración crea el rol sin contraseña ni login. Para activarlo, una vez por proyecto
+(primero en el de pruebas), en el SQL Editor:
+
+```sql
+alter role kiron_api with login password '<contraseña generada en el gestor del equipo>';
+```
+
+La contraseña no se escribe en el repositorio ni en tickets. La cadena del pooler queda así:
+`postgresql://kiron_api.<ref>:<contraseña>@aws-0-us-east-1.pooler.supabase.com:6543/postgres`.
+
+`apps/api/src/db/schema.ts` es un espejo tipado para Drizzle; no genera migraciones. Si cambias una tabla, cambia primero
+el SQL y después el espejo. `apps/api/tests/db-esquema.test.ts` falla si no coinciden.
+
+No hay tablas ni columnas de puntos o canjes. El Club MVZ sigue contemplado a futuro, pero no se activa en esta fase: solo
+existe en el demo en memoria de la API y nunca se guarda en la base de datos.
+
+## Datos: qué es real y qué es ficticio
+
+| Datos | Origen | Dónde |
+|---|---|---|
+| Marcas | `20261202000000_marcas.sql` | Pruebas y producción |
+| Catálogo (productos, representantes, videos) | `seed.sql`, generado de `apps/api/src/data/real/*.json` con `npm run supabase:seed`. Son datos públicos de kironmexico.com | Pruebas y producción |
+| Cuentas, perfiles, legado | Solo ficticios mientras no se cumplan R-09 y R-10 | **Solo en el proyecto de pruebas** |
+
+Reglas para los datos ficticios:
+
+1. Viven solo en el proyecto de Supabase **de pruebas**. Nunca en el de producción.
+2. Todos los correos usan el dominio reservado `.test` (RFC 2606: no existe ni recibe correo). El generador del paquete usa `@ejemplo.test`; las pruebas automáticas, `@ficticio.test`.
+3. Los datos de ejemplo de la API (`apps/api/src/data/ejemplo/`) no se cargan en ninguna base.
+4. Las pruebas automáticas (`npm test`) no usan Supabase: corren las mismas migraciones en Postgres en memoria (PGlite).
+
+Antes de migrar datos reales: `pruebas/limpiar-datos-ficticios.sql` vacía `legado`, `perfiles`, `intentos_login` y las
+cuentas con correo `.test`. Conserva marcas y catálogo. Si encuentra una sola cuenta con otro dominio, no borra nada.
+
+## Conexión
+
+- API: `DATABASE_URL` con la cadena del **pooler en modo transacción** (puerto 6543). El cliente usa `prepare: false`.
+- Scripts de migración: conexión **directa** (puerto 5432).
+- Con `DATABASE_URL` configurada, el catálogo se lee de la base y una falla responde 503 (no cae a los JSON).
+  Sin `DATABASE_URL`, la API usa el store en memoria.

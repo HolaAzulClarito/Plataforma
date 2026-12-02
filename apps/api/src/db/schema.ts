@@ -1,0 +1,132 @@
+/* Esquema de Drizzle: espejo TIPADO de supabase/migrations para que la API consulte con tipos.
+   La fuente de verdad son las migraciones SQL (ADR-007, aplicadas con la CLI de Supabase). Este archivo no genera
+   ni aplica migraciones: si cambias una tabla, cambia primero el SQL y luego este espejo.
+   tests/db-esquema.test.ts compara ambos para detectar diferencias.
+   Solo se reflejan las tablas que la API usa o usará en la Etapa 2; el resto del esquema legado lo leen los scripts. */
+import { bigint, boolean, check, integer, pgSchema, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { NIVELES_ACADEMICOS, type Role } from "@kiron/shared";
+
+/* ---------- Catálogo (20261201000000_catalogo.sql) ---------- */
+export const categorias = pgTable("categorias", {
+  nombre: text("nombre").primaryKey(),
+  orden: integer("orden").notNull().default(0),
+});
+
+export const productos = pgTable("productos", {
+  slug: text("slug").primaryKey(),
+  nombre: text("nombre").notNull(),
+  categoria: text("categoria")
+    .notNull()
+    .references(() => categorias.nombre, { onUpdate: "cascade" }),
+  imagen: text("imagen").notNull(),
+  esNuevo: boolean("es_nuevo").notNull().default(false),
+  destacado: boolean("destacado").notNull().default(false),
+  activo: text("activo"),
+  forma: text("forma"),
+  especies: text("especies").array(),
+  presentacion: text("presentacion"),
+  via: text("via"),
+  registro: text("registro"),
+  descripcion: text("descripcion"),
+  indicaciones: text("indicaciones").array(),
+  relacionados: text("relacionados").array(),
+  orden: integer("orden").notNull().default(0),
+  creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const paises = pgTable("paises", {
+  nombre: text("nombre").primaryKey(),
+  estado: text("estado", { enum: ["activo", "proximamente"] }).notNull(),
+  orden: integer("orden").notNull().default(0),
+});
+
+export const zonasRepresentacion = pgTable("zonas_representacion", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  zona: text("zona").notNull().unique(),
+  estados: text("estados").notNull(),
+  orden: integer("orden").notNull().default(0),
+});
+
+export const representantes = pgTable("representantes", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  /* Nulo = representante nacional. */
+  zonaId: integer("zona_id").references(() => zonasRepresentacion.id, { onDelete: "cascade" }),
+  nombre: text("nombre").notNull(),
+  puesto: text("puesto").notNull(),
+  usuario: text("usuario").notNull(),
+  telefono: text("telefono").notNull(),
+  orden: integer("orden").notNull().default(0),
+});
+
+export const videos = pgTable("videos", {
+  youtubeId: text("youtube_id").primaryKey(),
+  titulo: text("titulo").notNull(),
+  etiqueta: text("etiqueta"),
+  orden: integer("orden").notNull().default(0),
+});
+
+/* ---------- Marcas (20261202000000_marcas.sql) ---------- */
+export const marcas = pgTable("marcas", {
+  id: text("id", { enum: ["kiron", "petspharma", "vetspharma"] }).primaryKey(),
+  nombre: text("nombre").notNull(),
+  dominio: text("dominio"),
+});
+
+/* ---------- Perfiles e intentos de login (20261202000200_perfiles_auth.sql) ---------- */
+/* auth.users es de Supabase: aquí solo se declara la llave para las referencias. */
+const auth = pgSchema("auth");
+export const authUsers = auth.table("users", { id: uuid("id").primaryKey() });
+
+/* Dos roles en la plataforma. Los migrados entran como mvz; los admin se crean a mano. */
+export const ROLES_PERFIL = ["mvz", "admin"] as const satisfies readonly Role[];
+
+export const perfiles = pgTable(
+  "perfiles",
+  {
+    cuentaId: uuid("cuenta_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    marca: text("marca", { enum: ["kiron", "petspharma", "vetspharma"] })
+      .notNull()
+      .references(() => marcas.id),
+    nombre: text("nombre"),
+    /* Cédula profesional: solo dígitos, hasta 8 (CEDULA_RE de @kiron/shared). Opcional. */
+    cedula: text("cedula"),
+    nivel: text("nivel", { enum: NIVELES_ACADEMICOS }).notNull().default("sin_dato"),
+    /* Texto capturado originalmente en WordPress (normalizarNivel de @kiron/shared). */
+    ocupacionOriginal: text("ocupacion_original"),
+    perfilCompleto: boolean("perfil_completo").notNull().default(false),
+    rol: text("rol", { enum: ROLES_PERFIL }).notNull().default("mvz"),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+    actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.cuentaId, t.marca] }), check("perfiles_rol_check", sql`${t.rol} in ('mvz', 'admin')`)],
+);
+
+export const intentosLogin = pgTable("intentos_login", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  marca: text("marca", { enum: ["kiron", "petspharma", "vetspharma"] })
+    .notNull()
+    .references(() => marcas.id),
+  /* SHA-256 en hex del correo normalizado. Nunca el correo. */
+  correoHash: text("correo_hash").notNull(),
+  exitoso: boolean("exitoso").notNull(),
+  creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/* ---------- Legado (20261202000100_migracion_legado.sql) ---------- */
+export const legado = pgSchema("legado");
+
+export const mapaCursos = legado.table(
+  "mapa_cursos",
+  {
+    marca: text("marca", { enum: ["kiron", "petspharma", "vetspharma"] })
+      .notNull()
+      .references(() => marcas.id),
+    cursoWpId: bigint("curso_wp_id", { mode: "number" }).notNull(),
+    slug: text("slug").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.marca, t.cursoWpId] })],
+);

@@ -22,7 +22,7 @@ docs/
 ```
 
 ## Requisitos
-- Node 20 o superior (probado con Node 24) y npm 10 o superior.
+- Node 22.9 o superior (probado con Node 22 y 24) y npm 10 o superior.
 
 ## Uso
 
@@ -40,13 +40,13 @@ npm run build
 Para ver el demo original, abre `legacy/index.html` en el navegador.
 
 ## Variables de entorno
-Copia `apps/api/.env.example` a `apps/api/.env`. No se sube ningún `.env` al repositorio.
+Copia `apps/api/.env.example` a `apps/api/.env`; la API lo carga sola al arrancar en local. No se sube ningún `.env` al repositorio.
 En el frontend, `VITE_API_URL` apunta a la API cuando vive en otro dominio (vacío en local). Detalle en `docs/despliegue-render.md`.
 
 ## Despliegue
-- API: Render con `render.yaml` (`npm run build -w @kiron/api` empaqueta `apps/api/dist/server.mjs`).
+- API: Render con `render.yaml` (`npm run build -w @kiron/api` empaqueta `apps/api/dist/server.mjs`). Es el único entorno de la API.
 - Web: Vercel, con `VITE_API_URL` apuntando a Render.
-- Base de datos: Supabase en preparación (ADR-007, fase 1: `supabase/migrations`, `npm run supabase:seed`).
+- Base de datos: Supabase con Drizzle (ADR-007, aprobado). Etapa 1 lista: catálogo, marcas, esquema `legado`, perfiles y rol `kiron_api`. Detalle en `supabase/README.md`.
 
 ## Reglas de negocio clave
 Ver `docs/arquitectura/adr-005-reglas-lms-compartidas.md`. En resumen: un solo examen final por curso, el precio es informativo, el acceso lo da la inscripción aprobada, y la constancia exige todas las lecciones y el examen aprobado.
