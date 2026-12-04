@@ -95,27 +95,70 @@
 .empty{padding:60px 20px;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:16px}
 
 /* Ficha */
-.crumbs{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);padding:26px 0}
+.crumbs{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);padding:24px 0 20px}
 .crumbs a{color:var(--muted)}.crumbs a:hover{color:var(--web-blue)}
-.pdp{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:start}
-.pdp-gallery{background:var(--surface-alt);border-radius:var(--r-lg);aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;padding:48px;position:sticky;top:110px}
-.pdp-gallery img{width:100%;height:100%;object-fit:contain}
-.pdp h1{font-size:clamp(34px,4vw,48px);line-height:1.02;text-transform:uppercase;margin:14px 0 10px}
-.pdp .active{font-size:18px;color:var(--muted)}
-.facts{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin:28px 0}
-.facts div{background:#fff;padding:16px 18px}
-.facts small{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.pdp{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:56px;align-items:center}
+.pdp-gallery{position:relative;background:radial-gradient(circle at 50% 42%,#ffffff 0%,#f5f7f1 68%,#ebf0e3 100%);border:1px solid var(--border);border-radius:var(--r-lg);aspect-ratio:1/1;max-height:520px;width:100%;display:flex;align-items:center;justify-content:center;padding:44px;box-shadow:var(--shadow-card);overflow:hidden}
+.pdp-gallery img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 24px rgba(29,29,27,.13));transition:transform .35s var(--ease)}
+.pdp-gallery:hover img{transform:scale(1.03)}
+.pdp-zoom-btn{position:absolute;right:16px;bottom:16px;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--border);border-radius:var(--r-pill);background:rgba(255,255,255,.92);backdrop-filter:blur(6px);font:600 12.5px var(--f-body);color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.06);transition:border-color .15s,color .15s,transform .15s}
+.pdp-zoom-btn:hover{border-color:var(--web-blue);color:var(--web-blue);transform:translateY(-1px)}
+.pdp-zoom-btn .ico{width:14px;height:14px}
+.pdp-info{display:flex;flex-direction:column}
+.pdp-badges{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pdp-sku{font:600 12px var(--f-body);color:var(--muted);padding:4px 10px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--surface-alt);letter-spacing:.03em}
+.pdp h1{font-size:clamp(32px,3.8vw,46px);line-height:1.05;letter-spacing:-.02em;text-transform:uppercase;margin:14px 0 12px;color:var(--web-navy)}
+.pdp .active{display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:600;color:var(--web-blue);margin:0 0 8px}
+.pdp .active .ico{width:17px;height:17px;flex-shrink:0}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin:22px 0 24px;box-shadow:0 1px 3px rgba(0,0,0,.03)}
+.facts div{background:#fff;padding:15px 18px}
+.facts small{display:block;font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
 .facts b{font:600 15px var(--f-body);color:var(--web-navy)}
+.pdp-info-card{display:flex;gap:12px;align-items:flex-start;margin:20px 0 24px;padding:14px 16px;background:var(--surface-alt);border:1px solid var(--border);border-left:3px solid var(--green-500);border-radius:10px;font-size:14px;line-height:1.55;color:var(--ink)}
+.pdp-info-card .ico{color:var(--web-blue);margin-top:2px;flex-shrink:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1px solid var(--border);border-radius:var(--r-pill);padding:8px 14px;font-size:13.5px;color:var(--web-navy);background:#fff}
-.pdp-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:28px 0 18px}
+.pdp-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 18px}
+.pdp-actions .pdp-edit-btn{grid-column:1 / -1}
+.pdp-pharma{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:13px;line-height:1.5;color:var(--muted)}
+.pdp-pharma .ico{color:var(--web-blue);margin-top:2px;flex-shrink:0;width:16px;height:16px}
+.pdp-pharma a{color:var(--web-blue);font-weight:600;text-decoration:underline;text-underline-offset:2px}
 .notice{display:flex;gap:12px;align-items:flex-start;background:var(--mist);border:1px solid #f4fbe6;border-radius:var(--r-sm);padding:14px 16px;font-size:13px;line-height:1.55;color:var(--web-navy)}
 .notice .ico{color:var(--web-blue);margin-top:2px}
 .notice.warn{background:#fdf6ee;border-color:#f3dcc2;color:#6b3a07}.notice.warn .ico{color:var(--warning)}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-top:36px;overflow-x:auto}
-.tabs button{background:none;border:0;padding:14px 16px;font:600 14px var(--f-body);color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-top:36px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:14px 18px;font:600 14.5px var(--f-body);color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;cursor:pointer;transition:color .15s,border-color .15s}
+.tabs button:hover{color:var(--web-navy)}
 .tabs button.on{color:var(--web-navy);border-color:var(--pp-red)}
+.tabs button .ico{width:16px;height:16px}
 .tabpane{padding:24px 0;color:var(--ink)}
 .locked{display:flex;align-items:center;gap:16px;padding:20px;border:1px dashed var(--border-strong);border-radius:14px;background:#f7f8f5}
 .locked .ico{width:28px;height:28px;color:var(--web-blue)}
 
+/* Sección de detalles a ancho completo */
+.pdp-details{margin-top:48px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-card);overflow:hidden}
+.pdp-tabs{margin-top:0;padding:0 28px;background:var(--surface-alt)}
+.pdp-tabpane{padding:28px 32px}
+.pdesc{display:grid;gap:20px;max-width:860px}
+.pdesc-sec{padding:18px 22px;background:var(--surface-alt);border:1px solid var(--border);border-left:3px solid var(--green-500);border-radius:12px}
+.pdesc-intro{font-size:15.5px;line-height:1.7;color:var(--ink)}
+.pdesc h3{font:700 13.5px var(--f-display);color:var(--web-navy);text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px}
+.pdesc p{margin:0 0 10px;font-size:15px;line-height:1.68;color:var(--ink);white-space:pre-line}
+.pdesc p:last-child{margin-bottom:0}
+.pdesc-empty{display:flex;align-items:center;gap:14px;padding:20px 22px;border:1px dashed var(--border);border-radius:12px;background:var(--surface-alt);color:var(--muted);font-size:14.5px}
+.pdesc-empty .ico{width:20px;height:20px;color:var(--web-blue);flex-shrink:0}
+.pdesc-empty p{margin:0}
+
+/* Ficha de producto: galería con miniaturas y descripción corta (ADR-009). */
+.pdp-media{position:relative}
+.pdp-media .pdp-gallery{position:relative}
+.pdp-thumbs{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.pdp-thumbs button{width:76px;height:76px;padding:8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);cursor:pointer;transition:border-color .15s,transform .15s,box-shadow .15s}
+.pdp-thumbs button:hover{border-color:var(--border-strong);transform:translateY(-2px)}
+.pdp-thumbs button img{width:100%;height:100%;object-fit:contain}
+.pdp-thumbs button.on{border-color:var(--web-blue);box-shadow:0 0 0 2px var(--web-blue)}
+.pdp-thumbs button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.pdp-short{font-size:17px;line-height:1.55;color:var(--muted);margin:0 0 14px}
+@media (max-width:1100px){.pdp{gap:36px}.pdp-media{position:relative;top:0}}
+@media (max-width:680px){.pdp-gallery{padding:28px;max-height:380px}.pdp-tabs{padding:0 14px}.pdp-tabpane{padding:20px 16px}.pdesc-sec{padding:14px 16px}}

@@ -1,9 +1,10 @@
 /* Lectura del catálogo y la red comercial. Dos fuentes con la misma salida:
    - memoria: los JSON reales cargados en el store (ADR-003);
    - Postgres: las tablas de 20261201000000_catalogo.sql, cargadas con supabase/seed.sql (fase 1 de ADR-007).
-   tests/catalogo-db.test.ts comprueba que ambas devuelven exactamente lo mismo. */
-import { asc } from "drizzle-orm";
-import type { CountriesResponse, Product, RepPerson, RepsResponse, Video } from "@kiron/shared";
+   tests/catalogo-db.test.ts comprueba que ambas devuelven exactamente lo mismo.
+   Escritura (ADR-009): solo productos. Ambas fuentes guardan la forma compacta (compactProduct). */
+import { asc, eq, max, sql } from "drizzle-orm";
+import { compactProduct, type CountriesResponse, type Product, type RepPerson, type RepsResponse, type Video } from "@kiron/shared";
 import { categorias, paises, productos, representantes, videos, zonasRepresentacion } from "../../db/schema";
 import { db as store } from "../../store";
 import type { Db } from "../../lib/db";
@@ -14,7 +15,19 @@ export interface CatalogRepo {
   reps(): Promise<RepsResponse>;
   countries(): Promise<CountriesResponse>;
   videos(): Promise<Video[]>;
+  createProduct(p: Product): Promise<void>;
+  /* Reemplaza el producto `slug` por `p`. Si el slug cambia, actualiza los `related` que lo citaban. */
+  updateProduct(slug: string, p: Product): Promise<void>;
+  /* Borra el producto y lo quita de los `related` de los demás. */
+  deleteProduct(slug: string): Promise<void>;
 }
+
+/* Cambia o quita (to = null) un slug en los relacionados de un producto. */
+const relinkProduct = (p: Product, from: string, to: string | null): Product => {
+  if (!p.related?.includes(from)) return p;
+  const related = to === null ? p.related.filter((s) => s !== from) : p.related.map((s) => (s === from ? to : s));
+  return compactProduct({ ...p, related });
+};
 
 export const memoryRepo: CatalogRepo = {
   categories: async () => store().categorias,
@@ -22,6 +35,17 @@ export const memoryRepo: CatalogRepo = {
   reps: async () => store().representantes,
   countries: async () => store().paises,
   videos: async () => store().videos,
+  createProduct: async (p) => {
+    store().productos.push(compactProduct(p));
+  },
+  updateProduct: async (slug, p) => {
+    const st = store();
+    st.productos = st.productos.map((x) => (x.slug === slug ? compactProduct(p) : slug !== p.slug ? relinkProduct(x, slug, p.slug) : x));
+  },
+  deleteProduct: async (slug) => {
+    const st = store();
+    st.productos = st.productos.filter((x) => x.slug !== slug).map((x) => relinkProduct(x, slug, null));
+  },
 };
 
 type ProductRow = typeof productos.$inferSelect;
@@ -40,7 +64,45 @@ export const toProduct = (r: ProductRow): Product => {
   if (r.descripcion !== null) p.desc = r.descripcion;
   if (r.relacionados !== null) p.related = r.relacionados;
   if (r.indicaciones !== null) p.indications = r.indicaciones;
-  return p;
+  if (r.descripcionCorta !== null) p.shortDesc = r.descripcionCorta;
+  p.images = r.imagenes;
+  p.categories = r.categoriasExtra;
+  p.inventoryStatus = r.inventario;
+  if (r.existencias !== null) p.stock = r.existencias;
+  if (r.sku !== null) p.sku = r.sku;
+  p.status = r.estado;
+  if (r.publicadoEn !== null) p.publishedAt = r.publicadoEn.toISOString();
+  return compactProduct(p);
+};
+
+/* Producto -> columnas (sin slug ni orden). Los opcionales vacíos van como null. */
+const toRow = (input: Product) => {
+  const p = compactProduct(input);
+  return {
+    slug: p.slug,
+    nombre: p.name,
+    categoria: p.cat,
+    imagen: p.img,
+    esNuevo: !!p.isNew,
+    destacado: !!p.featured,
+    activo: p.active ?? null,
+    forma: p.form ?? null,
+    especies: p.species ?? null,
+    presentacion: p.pres ?? null,
+    via: p.via ?? null,
+    registro: p.reg ?? null,
+    descripcion: p.desc ?? null,
+    indicaciones: p.indications ?? null,
+    relacionados: p.related ?? null,
+    descripcionCorta: p.shortDesc ?? null,
+    imagenes: p.images ?? [],
+    categoriasExtra: p.categories ?? [],
+    inventario: p.inventoryStatus ?? "in_stock",
+    existencias: p.stock ?? null,
+    sku: p.sku ?? null,
+    estado: p.status ?? "published",
+    publicadoEn: p.publishedAt ? new Date(p.publishedAt) : null,
+  };
 };
 
 export const pgRepo = (db: Db): CatalogRepo => ({
@@ -68,4 +130,35 @@ export const pgRepo = (db: Db): CatalogRepo => ({
 
   videos: async () =>
     (await db.select().from(videos).orderBy(asc(videos.orden), asc(videos.youtubeId))).map((v): Video => (v.etiqueta === null ? [v.titulo, v.youtubeId] : [v.titulo, v.youtubeId, v.etiqueta])),
+
+  /* Los nuevos van al final del catálogo. */
+  createProduct: async (p) => {
+    const [m] = await db.select({ orden: max(productos.orden) }).from(productos);
+    await db.insert(productos).values({ ...toRow(p), orden: (m?.orden ?? -1) + 1 });
+  },
+
+  updateProduct: async (slug, p) => {
+    await db.transaction(async (tx) => {
+      await tx
+        .update(productos)
+        .set({ ...toRow(p), actualizadoEn: sql`now()` })
+        .where(eq(productos.slug, slug));
+      if (slug !== p.slug)
+        await tx
+          .update(productos)
+          .set({ relacionados: sql`array_replace(${productos.relacionados}, ${slug}::text, ${p.slug}::text)` })
+          .where(sql`${slug}::text = any(${productos.relacionados})`);
+    });
+  },
+
+  /* Si el producto era el único relacionado, queda '{}'; toProduct lo omite igual que el store. */
+  deleteProduct: async (slug) => {
+    await db.transaction(async (tx) => {
+      await tx.delete(productos).where(eq(productos.slug, slug));
+      await tx
+        .update(productos)
+        .set({ relacionados: sql`array_remove(${productos.relacionados}, ${slug}::text)` })
+        .where(sql`${slug}::text = any(${productos.relacionados})`);
+    });
+  },
 });

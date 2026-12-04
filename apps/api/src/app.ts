@@ -9,7 +9,7 @@ import { HttpError } from "./lib/http";
 import { readRole, requireRole, type RoleVars } from "./lib/demo-role";
 import { originMatcher } from "./lib/origins";
 import { academiaAdmin } from "./modules/academia/routes";
-import { catalogoPublic } from "./modules/catalogo/routes";
+import { catalogoAdmin, catalogoPublic } from "./modules/catalogo/routes";
 import { clubAdmin, clubMe, clubPublic } from "./modules/club/routes";
 import { constanciasMe, constanciasPublic } from "./modules/constancias/routes";
 import { cursosAdmin, cursosPublic } from "./modules/cursos/routes";
@@ -62,6 +62,7 @@ export const app = new Hono<RoleVars>()
   .route("/api/admin", medicosAdmin)
   .route("/api/admin", paginasAdmin)
   .route("/api/admin", tableroAdmin)
+  .route("/api/admin", catalogoAdmin)
   .notFound((c) => c.json({ error: "No encontrado" }, 404))
   .onError((err, c) => {
     if (err instanceof HttpError) return c.json({ error: err.message, ...err.extra }, err.status);

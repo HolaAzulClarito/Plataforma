@@ -1,9 +1,24 @@
 import { Hono } from "hono";
 import { v } from "../../lib/http";
 import { SlugParam } from "../../lib/schemas";
-import { listCategories, listCountries, listDistributors, listProducts, listReps, listVideos, productDetail } from "./service";
+import { ProductListQuery, ProductPatchBody, ProductSaveBody } from "./schemas";
+import {
+  adminGetProduct,
+  adminListProducts,
+  createProduct,
+  deleteProduct,
+  duplicateProduct,
+  listCategories,
+  listCountries,
+  listDistributors,
+  listProducts,
+  listReps,
+  listVideos,
+  productDetail,
+  updateProduct,
+} from "./service";
 
-/* Público. El filtrado y orden de productos se hacen en el cliente, como en el demo. */
+/* Público. El filtrado y orden de productos se hacen en el cliente, como en el demo. Solo productos publicados (ADR-009). */
 export const catalogoPublic = new Hono()
   .get("/categorias", async (c) => c.json(await listCategories()))
   .get("/productos", async (c) => c.json(await listProducts()))
@@ -12,3 +27,15 @@ export const catalogoPublic = new Hono()
   .get("/distribuidores", async (c) => c.json(await listDistributors()))
   .get("/paises", async (c) => c.json(await listCountries()))
   .get("/videos", async (c) => c.json(await listVideos()));
+
+/* Administración de productos (rol admin). Se identifican por slug: es la llave del catálogo. */
+export const catalogoAdmin = new Hono()
+  .get("/productos", v("query", ProductListQuery), async (c) => c.json(await adminListProducts(c.req.valid("query"))))
+  .get("/productos/:slug", v("param", SlugParam), async (c) => c.json(await adminGetProduct(c.req.valid("param").slug)))
+  .post("/productos", v("json", ProductSaveBody), async (c) => c.json(await createProduct(c.req.valid("json")), 201))
+  .patch("/productos/:slug", v("param", SlugParam), v("json", ProductPatchBody), async (c) => c.json(await updateProduct(c.req.valid("param").slug, c.req.valid("json"))))
+  .post("/productos/:slug/duplicar", v("param", SlugParam), async (c) => c.json(await duplicateProduct(c.req.valid("param").slug), 201))
+  .delete("/productos/:slug", v("param", SlugParam), async (c) => {
+    await deleteProduct(c.req.valid("param").slug);
+    return c.body(null, 204);
+  });
