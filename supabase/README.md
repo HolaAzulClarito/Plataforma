@@ -15,9 +15,11 @@ Las migraciones SQL de `migrations/` son la **fuente de verdad**. Se aplican con
 | `20261202000200_perfiles_auth.sql` | `public.perfiles` y `public.intentos_login` (ver abajo) |
 | `20261202000300_rol_kiron_api.sql` | Rol `kiron_api` de la API, con permisos mínimos |
 | `20261204000000_h024_anonimizacion.sql` | H-024: al borrar una cuenta o perfil se anonimizan los datos personales de `legado`; las constancias se conservan |
+| `20261204000100_productos_admin.sql` | ADR-009: productos administrables; `kiron_api` escribe solo en `public.productos` |
+| `20261204000200_auth_kiron_api.sql` | Etapa 2: permisos de `kiron_api` para autenticación, hash borrado al migrar, `actualizado_en` automático y `public.limpiar_intentos_login` |
 
 Todas las tablas tienen RLS activo. `anon` y `authenticated` no tienen ninguna política ni permiso: no leen ni escriben
-nada. La única política es de lectura del catálogo y las marcas para `kiron_api`.
+nada. Todas las políticas son de `kiron_api` (ver "Rol de la API").
 
 ### Perfiles e intentos de login
 
@@ -42,8 +44,18 @@ nada. La única política es de lectura del catálogo y las marcas para `kiron_a
 
 ## Rol de la API (`kiron_api`)
 
-La API se conecta con `kiron_api`, no con `postgres`. Hoy solo puede leer catálogo y marcas; cada etapa agrega sus
-permisos en una migración nueva. La migración crea el rol sin contraseña ni login. Para activarlo, una vez por proyecto
+La API se conecta con `kiron_api`, no con `postgres`. Cada etapa agrega sus permisos en una migración nueva. Hoy:
+
+| Objeto | Permiso |
+|---|---|
+| Catálogo y `marcas` | Lectura |
+| `public.productos` | Lectura y escritura (ADR-009) |
+| `public.perfiles` | Lectura; edición solo de `nombre`, `cedula`, `nivel`, `perfil_completo` y `actualizado_en`. Nunca `rol` ni `marca`, ni alta o baja |
+| `public.intentos_login` | Lectura y alta. Sin borrado: los intentos viejos se depuran con `public.limpiar_intentos_login(p_dias)` (30 días por defecto) |
+| Esquema `legado` | Solo `legado_hashes_por_email` y `legado_marcar_migrado`. Ninguna tabla. `legado_marcar_migrado` borra el hash (`hash = null`) |
+| `legado.anonimizar_cuenta` (H-024) | Ninguno: solo `service_role` y los triggers |
+
+La migración crea el rol sin contraseña ni login. Para activarlo, una vez por proyecto
 (primero en el de pruebas), en el SQL Editor:
 
 ```sql

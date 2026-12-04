@@ -41,7 +41,9 @@ describe("Repositorio de Postgres contra el store en memoria", () => {
       }
       await expect(t.pg.query("update public.categorias set nombre = 'x'")).rejects.toThrow(/permission denied/);
       await expect(t.pg.query("truncate public.productos")).rejects.toThrow(/permission denied/);
-      await expect(t.pg.query("select * from public.perfiles")).rejects.toThrow(/permission denied/);
+      /* Desde la Etapa 2 lee perfiles (db-auth.test.ts), pero sigue sin borrarlos ni leer tablas de legado. */
+      await expect(t.pg.query("delete from public.perfiles")).rejects.toThrow(/permission denied/);
+      await expect(t.pg.query("select * from legado.password_legado")).rejects.toThrow(/permission denied/);
     } finally {
       await t.pg.exec("reset role");
     }

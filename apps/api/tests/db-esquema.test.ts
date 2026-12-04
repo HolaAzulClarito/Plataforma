@@ -17,7 +17,7 @@ const fails = async (sql: string, params: unknown[] = []) => {
 };
 
 describe("Migraciones", () => {
-  it("se aplican en orden: catálogo, marcas, legado, perfiles, rol de la API, H-024, productos administrables", () => {
+  it("se aplican en orden: catálogo, marcas, legado, perfiles, rol de la API, H-024, productos administrables, auth", () => {
     expect(migrationFiles()).toEqual([
       "20261201000000_catalogo.sql",
       "20261202000000_marcas.sql",
@@ -26,6 +26,7 @@ describe("Migraciones", () => {
       "20261202000300_rol_kiron_api.sql",
       "20261204000000_h024_anonimizacion.sql",
       "20261204000100_productos_admin.sql",
+      "20261204000200_auth_kiron_api.sql",
     ]);
   });
 
@@ -53,12 +54,28 @@ describe("Seguridad", () => {
     expect(sinRls).toEqual([]);
   });
 
-  it("las políticas son de kiron_api: lectura de catálogo y marcas, y escritura solo sobre productos (ADR-009)", async () => {
+  it("las políticas son de kiron_api: lectura de catálogo, marcas, perfiles e intentos; escritura en productos (ADR-009), perfiles e intentos", async () => {
     const pol = await q<{ tablename: string; cmd: string; roles: string }>(
       "select tablename, cmd, roles::text as roles from pg_policies where schemaname in ('public', 'legado') order by tablename, cmd",
     );
-    expect(pol.filter((p) => p.cmd === "SELECT").map((p) => p.tablename)).toEqual(["categorias", "marcas", "paises", "productos", "representantes", "videos", "zonas_representacion"]);
-    expect(pol.filter((p) => p.cmd !== "SELECT").map((p) => `${p.tablename}:${p.cmd}`)).toEqual(["productos:DELETE", "productos:INSERT", "productos:UPDATE"]);
+    expect(pol.filter((p) => p.cmd === "SELECT").map((p) => p.tablename)).toEqual([
+      "categorias",
+      "intentos_login",
+      "marcas",
+      "paises",
+      "perfiles",
+      "productos",
+      "representantes",
+      "videos",
+      "zonas_representacion",
+    ]);
+    expect(pol.filter((p) => p.cmd !== "SELECT").map((p) => `${p.tablename}:${p.cmd}`)).toEqual([
+      "intentos_login:INSERT",
+      "perfiles:UPDATE",
+      "productos:DELETE",
+      "productos:INSERT",
+      "productos:UPDATE",
+    ]);
     for (const p of pol) expect(p.roles, p.tablename).toBe("{kiron_api}");
   });
 
@@ -80,14 +97,16 @@ describe("Seguridad", () => {
     expect(fns.map((r) => r.f)).toEqual(["legado.legado_hashes_por_email", "legado.legado_marcar_migrado"]);
   });
 
-  it("las funciones de contraseñas de WordPress solo las ejecuta service_role", async () => {
+  it("las funciones de contraseñas de WordPress las ejecutan solo service_role y kiron_api (Etapa 2)", async () => {
     for (const fn of ["legado.legado_hashes_por_email(text)", "legado.legado_marcar_migrado(text, bigint)"]) {
-      for (const rol of ["anon", "authenticated", "kiron_api"]) {
+      for (const rol of ["anon", "authenticated"]) {
         const [r] = await q<{ ok: boolean }>(`select has_function_privilege($1, $2, 'execute') as ok`, [rol, fn]);
         expect(r!.ok, `${rol} en ${fn}`).toBe(false);
       }
-      const [r] = await q<{ ok: boolean }>(`select has_function_privilege('service_role', $1, 'execute') as ok`, [fn]);
-      expect(r!.ok).toBe(true);
+      for (const rol of ["service_role", "kiron_api"]) {
+        const [r] = await q<{ ok: boolean }>(`select has_function_privilege($1, $2, 'execute') as ok`, [rol, fn]);
+        expect(r!.ok, `${rol} en ${fn}`).toBe(true);
+      }
     }
   });
 });
@@ -128,13 +147,14 @@ describe("Rol de la API (kiron_api)", () => {
     await q("delete from public.categorias where nombre = 'Prueba'");
   });
 
-  it("en la Etapa 1 no toca perfiles, intentos de login ni el esquema legado", async () => {
-    for (const tabla of ["public.perfiles", "public.intentos_login"]) {
-      const [r] = await q<{ ok: boolean }>("select has_table_privilege('kiron_api', $1, 'select,insert,update,delete') as ok", [tabla]);
-      expect(r!.ok, tabla).toBe(false);
-    }
+  it("en legado solo usa el esquema para las funciones: ninguna tabla", async () => {
     const [s] = await q<{ ok: boolean }>("select has_schema_privilege('kiron_api', 'legado', 'usage') as ok");
-    expect(s!.ok).toBe(false);
+    expect(s!.ok).toBe(true);
+    const tablas = await q<{ t: string }>(
+      `select schemaname || '.' || tablename as t from pg_tables where schemaname = 'legado'
+         and has_table_privilege('kiron_api', schemaname || '.' || tablename, 'select,insert,update,delete,truncate') order by 1`,
+    );
+    expect(tablas).toEqual([]);
   });
 });
 
