@@ -14,6 +14,7 @@ Las migraciones SQL de `migrations/` son la **fuente de verdad**. Se aplican con
 | `20261202000100_migracion_legado.sql` | Esquema `legado` del paquete de migración + `legado.mapa_cursos`. Las funciones de contraseñas de WordPress viven en `legado`, no en `public` |
 | `20261202000200_perfiles_auth.sql` | `public.perfiles` y `public.intentos_login` (ver abajo) |
 | `20261202000300_rol_kiron_api.sql` | Rol `kiron_api` de la API, con permisos mínimos |
+| `20261204000000_h024_anonimizacion.sql` | H-024: al borrar una cuenta o perfil se anonimizan los datos personales de `legado`; las constancias se conservan |
 
 Todas las tablas tienen RLS activo. `anon` y `authenticated` no tienen ninguna política ni permiso: no leen ni escriben
 nada. La única política es de lectura del catálogo y las marcas para `kiron_api`.
@@ -27,7 +28,16 @@ nada. La única política es de lectura del catálogo y las marcas para `kiron_a
   original va en `ocupacion_original`. La normalización vive en `packages/shared/src/perfil.ts` (`normalizarNivel`) y su
   lista de variantes (`VARIANTES_NIVEL`) es provisional hasta confirmar la columna de la exportación.
 - **Cédula:** opcional; solo dígitos, hasta 8 (`CEDULA_RE`). No valida que exista en el registro de la SEP.
-- **Borrado:** al borrar la cuenta en Supabase Auth se borran sus perfiles.
+- **Borrado (H-024):** al borrar la cuenta en Supabase Auth se borran sus perfiles y se anonimizan sus datos de `legado`
+  en todas las marcas; al borrar un perfil, solo los de esa marca. Las constancias **nunca** se borran: conservan folio,
+  curso, fecha y verificación, con el nombre del titular en `null`; la verificación pública muestra "Titular anonimizado".
+  Los exámenes (`intentos_examen`, `respuestas_examen`) conservan solo las claves de calificación (lista blanca): se quitan
+  respuestas escritas y `attempt_info`. `legado.anonimizaciones` guarda solo (marca, wp_id). Lo hace la base (triggers),
+  sin importar desde dónde se borre la cuenta.
+- **Nueva carga (corte final):** el trigger `h024_carga` revisa `legado.anonimizaciones` en cada insert o update de
+  `legado`. A esas personas se les omite la contraseña y el resto entra ya sin datos personales; las constancias sí se
+  cargan. Funciona con `importar-legado.mjs` tal cual. Límite: un registro a webinar sin `usuario_wp_id` (solo correo)
+  no se reconoce.
 - **`intentos_login`:** guarda el HMAC-SHA256 del correo con un secreto del servidor (Etapa 2), nunca el correo ni la IP.
 
 ## Rol de la API (`kiron_api`)

@@ -58,6 +58,7 @@ export const I18N_EXTRA_ACADEMIA: Readonly<Record<string, string>> = {
   "Verificando…": "Verifying…",
   "emitida el": "issued on",
   "a nombre de": "to",
+  "Titular anonimizado": "Holder anonymized",
   "No pudimos verificar el folio en este momento.": "We couldn't verify the number right now.",
 
   // Panel del médico

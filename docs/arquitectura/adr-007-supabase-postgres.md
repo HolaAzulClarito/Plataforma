@@ -10,7 +10,8 @@
 > - La API se conecta con el rol propio `kiron_api` (menor privilegio), no con `postgres`
 >   (`20261202000300_rol_kiron_api.sql`). Cada fase agrega sus permisos en una migración nueva.
 > - Con `DATABASE_URL` configurada, una falla de la base responde 503: no hay respaldo a los JSON.
-> - Render es el único entorno de la API en producción. Se retiró la función de Vercel (`api/[...path].ts`).
+> - Entornos (04/12/2026): Vercel quedó retirado (web y API). Render es solo un entorno provisional de pruebas (API y web). La producción
+>   definitiva será el servidor propio de Grupo Garvo (`docs/despliegue-render.md`, sección 4).
 > - Fase 1 terminada (02/12/2026): el catálogo se lee de Postgres cuando hay `DATABASE_URL`.
 > - Sin tablas de puntos: el Club MVZ no se activa en esta fase (queda en el demo en memoria).
 
@@ -49,7 +50,9 @@ constancias). El equipo eligió Supabase como proveedor de base de datos.
 - `supabase/seed.sql` se genera de `apps/api/src/data/real/*.json`: el JSON sigue siendo la fuente de verdad del catálogo
   hasta que el administrador lo edite en la base de datos.
 - Los datos de ejemplo (alumnos, puntos, KPIs) **no** se cargan en Supabase de producción; solo en un proyecto de pruebas.
-- Las credenciales de Supabase (contraseña de BD, `service_role`) viven solo en Render y en el `.env` local, nunca en el repo.
+- Las credenciales de Supabase (contraseña de BD, `service_role`) viven solo en el entorno donde corre la API (hoy Render de
+  pruebas; en producción, el servidor de Grupo Garvo) y en el `.env` local, nunca en el repo.
 
 ## Cuándo revisar esta decisión
-Al cerrar la fase 1 (medir latencia Render-Supabase) y antes de la fase 4 (auth y datos personales).
+Al cerrar la fase 1 (medir latencia Render-Supabase), antes de la fase 4 (auth y datos personales) y al definir la ubicación
+del servidor de Grupo Garvo: la región de Supabase (`us-east-1`) se eligió por cercanía a Render.

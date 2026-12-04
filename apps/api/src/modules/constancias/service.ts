@@ -29,10 +29,12 @@ export const myCertificates = async (u: string): Promise<CertificateSummary[]> =
     .constancias.filter((c) => c.u === u)
     .map(summary);
 
-/* "Dra. Laura Méndez" -> "L. Méndez": la verificación pública no expone el nombre completo. */
-const shortName = (u: string): string => {
-  const parts = u.replace(/^(MVZ|Dra?\.|M\. en C\.|Esp\.)\s+/i, "").split(/\s+/).filter(Boolean);
-  if (parts.length < 2) return parts[0] ?? "";
+/* "Dra. Laura Méndez" -> "L. Méndez": la verificación pública no expone el nombre completo.
+   Sin nombre (titular anonimizado, H-024) devuelve null: la constancia sigue siendo válida. */
+export const shortName = (u: string | null | undefined): string | null => {
+  const parts = (u ?? "").replace(/^(MVZ|Dra?\.|M\. en C\.|Esp\.)\s+/i, "").split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return null;
+  if (parts.length < 2) return parts[0]!;
   return `${parts[0]![0]}. ${parts[parts.length - 1]}`;
 };
 

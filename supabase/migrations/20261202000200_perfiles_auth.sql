@@ -3,12 +3,13 @@
 
 -- Un perfil por cuenta de Supabase Auth y por marca: la misma persona puede tener cuenta en Kirón, Pet's Pharma
 -- y Vets Pharma con datos y rol propios en cada una. El rol vive aquí (no en user_metadata, que el usuario puede editar).
---   rol: mvz (médico) o admin. Todos los usuarios migrados entran como mvz; los admin los crea el equipo a mano.
+--   rol: mvz o admin. Todos los usuarios migrados entran como mvz; los admin los crea el equipo a mano.
 --        Los roles de WordPress (subscriber, customer, administrator...) quedan solo como referencia en legado.usuarios.roles_wp.
 --   nivel: normalizado (packages/shared/src/perfil.ts, normalizarNivel). sin_dato = vacío; se pide al completar el perfil.
 --   ocupacion_original: el texto tal como se capturó en WordPress, para auditar y ajustar la normalización.
 --   cedula: cédula profesional de la SEP, solo dígitos (hasta 8). Opcional: puede estar en trámite.
--- Al borrar la cuenta se borran sus perfiles (cancelación de datos, LFPDPPP).
+-- Al borrar la cuenta se borran sus perfiles (cancelación de datos, LFPDPPP). Los datos de legado se anonimizan y las
+-- constancias se conservan con su folio (H-024, 20261204000000_h024_anonimizacion.sql).
 create table if not exists public.perfiles (
   cuenta_id           uuid        not null references auth.users (id) on delete cascade,
   marca               text        not null references public.marcas (id),

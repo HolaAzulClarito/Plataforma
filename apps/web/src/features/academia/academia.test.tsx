@@ -248,6 +248,16 @@ describe("verificación pública de constancias", () => {
     expect(screen.getByText(/Módulo 1 · Bases de la defensa/)).toHaveTextContent("emitida el 12/09/2026 a nombre de L. Méndez");
   });
 
+  it("titular anonimizado (H-024): la constancia sigue válida y no muestra nombre", async () => {
+    mockApi({ "/api/constancias/KI-2026-001234": { ...OK, titular: null } });
+    renderApp("/verificar/KI-2026-001234");
+    expect(await screen.findByText("Constancia válida")).toBeInTheDocument();
+    const p = screen.getByText(/Módulo 1 · Bases de la defensa/);
+    expect(p).toHaveTextContent("emitida el 12/09/2026 · Titular anonimizado.");
+    expect(p).not.toHaveTextContent("a nombre de");
+    expect(p).not.toHaveTextContent("null");
+  });
+
   it("folio inválido: avisa que no existe", async () => {
     mockApi({});
     renderApp("/verificar/KI-2026-999999");
