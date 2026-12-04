@@ -17,13 +17,14 @@ const fails = async (sql: string, params: unknown[] = []) => {
 };
 
 describe("Migraciones", () => {
-  it("se aplican en orden: catálogo, marcas, legado, perfiles, rol de la API", () => {
+  it("se aplican en orden: catálogo, marcas, legado, perfiles, rol de la API, endurecimiento", () => {
     expect(migrationFiles()).toEqual([
       "20261201000000_catalogo.sql",
       "20261202000000_marcas.sql",
       "20261202000100_migracion_legado.sql",
       "20261202000200_perfiles_auth.sql",
       "20261202000300_rol_kiron_api.sql",
+      "20261204000000_endurecer_etapa_1.sql",
     ]);
   });
 
@@ -70,6 +71,30 @@ describe("Seguridad", () => {
       }
       const [s] = await q<{ ok: boolean }>(`select has_schema_privilege($1, 'legado', 'usage') as ok`, [rol]);
       expect(s!.ok, `${rol} en legado`).toBe(false);
+    }
+  });
+
+  it("anon y authenticated no tienen ningún permiso sobre tablas ni secuencias de public (aunque Supabase los dé por defecto)", async () => {
+    const abiertos = await q<{ obj: string }>(
+      `select r.rolname || ' en ' || n.nspname || '.' || c.relname as obj
+         from pg_class c join pg_namespace n on n.oid = c.relnamespace
+         cross join (values ('anon'), ('authenticated')) as r(rolname)
+        where n.nspname = 'public' and c.relkind in ('r', 'S')
+          and (has_table_privilege(r.rolname, c.oid, 'select,insert,update,delete,truncate,references,trigger')
+               or (c.relkind = 'S' and has_sequence_privilege(r.rolname, c.oid, 'usage,select,update')))`,
+    );
+    expect(abiertos).toEqual([]);
+  });
+
+  it("las tablas nuevas de public nacen cerradas para anon y authenticated", async () => {
+    await q("create table public.tabla_ficticia (id int)");
+    try {
+      for (const rol of ["anon", "authenticated"]) {
+        const [r] = await q<{ ok: boolean }>("select has_table_privilege($1, 'public.tabla_ficticia', 'select,insert,update,delete,truncate') as ok", [rol]);
+        expect(r!.ok, rol).toBe(false);
+      }
+    } finally {
+      await q("drop table public.tabla_ficticia");
     }
   });
 
@@ -167,6 +192,32 @@ describe("Perfiles", () => {
     await q("insert into public.perfiles (cuenta_id, marca) values ($1, 'kiron')", [id]);
     await q("delete from auth.users where id = $1", [id]);
     expect(await q("select 1 from public.perfiles where cuenta_id = $1", [id])).toEqual([]);
+  });
+});
+
+describe("actualizado_en", () => {
+  it("se actualiza sola al modificar productos y perfiles", async () => {
+    await q("insert into public.categorias (nombre) values ('Categoría ficticia')");
+    await q(
+      `insert into public.productos (slug, nombre, categoria, imagen, actualizado_en)
+       values ('producto-ficticio', 'Producto ficticio', 'Categoría ficticia', 'x.png', '2000-01-01')`,
+    );
+    await q("update public.productos set nombre = 'Producto ficticio 2' where slug = 'producto-ficticio'");
+    const [p] = await q<{ reciente: boolean }>("select actualizado_en > '2000-01-02' as reciente from public.productos where slug = 'producto-ficticio'");
+    expect(p!.reciente).toBe(true);
+
+    const id = await fakeAccount(t.pg, 6);
+    await q("insert into public.perfiles (cuenta_id, marca, actualizado_en) values ($1, 'kiron', '2000-01-01')", [id]);
+    await q("update public.perfiles set nombre = 'Persona ficticia' where cuenta_id = $1", [id]);
+    const [f] = await q<{ reciente: boolean }>("select actualizado_en > '2000-01-02' as reciente from public.perfiles where cuenta_id = $1", [id]);
+    expect(f!.reciente).toBe(true);
+  });
+
+  it("anon y authenticated no pueden ejecutar la función del trigger", async () => {
+    for (const rol of ["anon", "authenticated"]) {
+      const [r] = await q<{ ok: boolean }>("select has_function_privilege($1, 'public.set_actualizado_en()', 'execute') as ok", [rol]);
+      expect(r!.ok, rol).toBe(false);
+    }
   });
 });
 

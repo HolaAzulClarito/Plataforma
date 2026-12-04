@@ -14,9 +14,14 @@ Las migraciones SQL de `migrations/` son la **fuente de verdad**. Se aplican con
 | `20261202000100_migracion_legado.sql` | Esquema `legado` del paquete de migración + `legado.mapa_cursos`. Las funciones de contraseñas de WordPress viven en `legado`, no en `public` |
 | `20261202000200_perfiles_auth.sql` | `public.perfiles` y `public.intentos_login` (ver abajo) |
 | `20261202000300_rol_kiron_api.sql` | Rol `kiron_api` de la API, con permisos mínimos |
+| `20261204000000_endurecer_etapa_1.sql` | Quita a `anon` y `authenticated` los permisos que Supabase da por defecto en `public`; trigger de `actualizado_en` |
 
 Todas las tablas tienen RLS activo. `anon` y `authenticated` no tienen ninguna política ni permiso: no leen ni escriben
-nada. La única política es de lectura del catálogo y las marcas para `kiron_api`.
+nada. Supabase les da por defecto todos los permisos sobre lo que se crea en `public`; la migración de endurecimiento los
+revoca y cambia los permisos por defecto, así que las tablas nuevas también nacen cerradas. La única política es de
+lectura del catálogo y las marcas para `kiron_api`.
+
+`productos.actualizado_en` y `perfiles.actualizado_en` se actualizan solas con el trigger `public.set_actualizado_en()`.
 
 ### Perfiles e intentos de login
 

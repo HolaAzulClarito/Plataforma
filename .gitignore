@@ -10,3 +10,7 @@ Thumbs.db
 .vite/
 .claude/settings.local.json
 .vercel/
+
+# Contexto local de Claude Code (no se sube)
+CLAUDE.md
+skills.md

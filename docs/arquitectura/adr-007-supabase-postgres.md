@@ -39,13 +39,13 @@ constancias). El equipo eligió Supabase como proveedor de base de datos.
 ## Fases
 | Fase | Alcance | Estado |
 |---|---|---|
-| 1 | Catálogo y red comercial (categorías, productos, países, representantes, videos). Solo lectura | Migración y seed listos (`20261201000000_catalogo.sql`, `npm run supabase:seed`). Falta el repositorio en la API |
+| 1 | Catálogo y red comercial (categorías, productos, países, representantes, videos). Solo lectura | Terminada: migración y seed (`20261201000000_catalogo.sql`, `npm run supabase:seed`) y repositorio en la API (`apps/api/src/modules/catalogo/repository.ts`). Los distribuidores siguen en memoria |
 | 2 | Academia: cursos, editor, inscripciones, avance, intentos, solicitudes, ajustes | Pendiente |
 | 3 | Webinars, Club MVZ (puntos, canjes), plantillas y constancias | Pendiente |
 | 4 | Auth real (Supabase Auth) en lugar del rol de demo, aviso de privacidad LFPDPPP, datos de médicos reales | Pendiente; requiere decisión aparte |
 
 ## Consecuencias
-- `env.ts` ya valida `DATABASE_URL` (opcional). Todavía no se lee en ningún servicio.
+- `env.ts` valida `DATABASE_URL` (opcional). La lee `apps/api/src/lib/db.ts`; hoy solo el catálogo la usa.
 - `supabase/seed.sql` se genera de `apps/api/src/data/real/*.json`: el JSON sigue siendo la fuente de verdad del catálogo
   hasta que el administrador lo edite en la base de datos.
 - Los datos de ejemplo (alumnos, puntos, KPIs) **no** se cargan en Supabase de producción; solo en un proyecto de pruebas.
