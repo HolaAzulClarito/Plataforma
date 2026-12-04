@@ -37,9 +37,10 @@ const EnvSchema = z
     SUPABASE_URL: optional(z.string().url().refine((u) => u.startsWith("https://") || u.startsWith("http://localhost") || u.startsWith("http://127.0.0.1"), "Debe usar https")),
     SUPABASE_SERVICE_ROLE_KEY: optional(z.string().min(20)),
     /* Secreto del HMAC-SHA256 con que public.intentos_login guarda el correo (H-002). Solo servidor; mínimo 32 caracteres.
-       Opcional mientras AUTH_MODE=demo; el login real (Etapa 2) no funciona sin él. Cambiarlo reinicia los conteos. */
+       Opcional con AUTH_MODE=demo; obligatoria con AUTH_MODE=supabase. Cambiarlo reinicia los conteos. */
     LOGIN_HMAC_SECRET: optional(z.string().min(32)),
-    /* demo = rol simulado en X-Demo-Role (ADR-003). supabase = sesión real (Etapa 2, todavía no implementada). */
+    /* demo = rol simulado en X-Demo-Role (ADR-003). supabase = sesión real con cookies (Etapa 2; lib/session.ts y
+       modules/auth). Con supabase son obligatorias SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DATABASE_URL y LOGIN_HMAC_SECRET. */
     AUTH_MODE: z.enum(["demo", "supabase"]).default("demo"),
     /* Marca que atiende esta API. Esta plataforma es la de Kirón. */
     MARCA: z.enum(MARCAS).default("kiron"),
@@ -49,10 +50,12 @@ const EnvSchema = z
     if (!!e.SUPABASE_URL !== !!e.SUPABASE_SERVICE_ROLE_KEY) {
       ctx.addIssue({ code: "custom", path: [e.SUPABASE_URL ? "SUPABASE_SERVICE_ROLE_KEY" : "SUPABASE_URL"], message: "SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY se definen juntas" });
     }
-    /* El login real llega en la Etapa 2. Hasta entonces, pedir AUTH_MODE=supabase dejaría la API con el rol simulado
-       creyendo que tiene sesión real: se rechaza al arrancar. */
+    /* Sesión real (Etapa 2, Bloque 8): sin Supabase Auth, sin la base (perfiles e intentos) o sin el secreto del HMAC el
+       login no puede funcionar. Se rechaza al arrancar en vez de fallar en cada petición. */
     if (e.AUTH_MODE === "supabase") {
-      ctx.addIssue({ code: "custom", path: ["AUTH_MODE"], message: "AUTH_MODE=supabase todavía no está disponible (Etapa 2)" });
+      for (const k of ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "DATABASE_URL", "LOGIN_HMAC_SECRET"] as const) {
+        if (!e[k]) ctx.addIssue({ code: "custom", path: [k], message: "Obligatoria con AUTH_MODE=supabase" });
+      }
     }
     /* Guarda de seguridad: el rol simulado (X-Demo-Role) no es autenticación. En producción cualquiera podría
        declararse admin, así que la API no arranca con AUTH_MODE=demo y NODE_ENV=production. */

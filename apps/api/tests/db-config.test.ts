@@ -52,8 +52,7 @@ describe("Variables de entorno", () => {
     expect(() => parseEnv({ ...BASE, SUPABASE_URL: "http://ficticio.supabase.co", SUPABASE_SERVICE_ROLE_KEY: LLAVE_FICTICIA })).toThrow(/https/);
   });
 
-  it("AUTH_MODE=supabase se rechaza hasta la Etapa 2; valores desconocidos también", () => {
-    expect(() => parseEnv({ ...BASE, AUTH_MODE: "supabase" })).toThrow(/Etapa 2/);
+  it("AUTH_MODE solo acepta demo y supabase", () => {
     expect(() => parseEnv({ ...BASE, AUTH_MODE: "otro" })).toThrow(/AUTH_MODE/);
   });
 
