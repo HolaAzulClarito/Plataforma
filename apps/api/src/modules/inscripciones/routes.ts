@@ -1,15 +1,14 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { DEMO_USER } from "@kiron/shared";
+import { usuarioActual } from "../../lib/usuario";
 import { v } from "../../lib/http";
 import { DateRangeSchema, EnrollmentStateSchema, IdParam, slug, text } from "../../lib/schemas";
 import { adminEnroll, adminEnrollments, bulkEnrollmentState, myEnrollments, requestEnrollment, setEnrollmentState } from "./service";
 
-const ME = DEMO_USER.name;
 
 export const inscripcionesMe = new Hono()
-  .get("/inscripciones", async (c) => c.json(await myEnrollments(ME)))
-  .post("/inscripciones", v("json", z.object({ curso: slug })), async (c) => c.json(await requestEnrollment(ME, c.req.valid("json").curso), 201));
+  .get("/inscripciones", async (c) => c.json(await myEnrollments(usuarioActual(c))))
+  .post("/inscripciones", v("json", z.object({ curso: slug })), async (c) => c.json(await requestEnrollment(usuarioActual(c), c.req.valid("json").curso), 201));
 
 const AdminQuery = z.object({
   curso: slug.optional(),

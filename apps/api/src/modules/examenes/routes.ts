@@ -1,11 +1,10 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { DEMO_USER } from "@kiron/shared";
+import { usuarioActual } from "../../lib/usuario";
 import { v } from "../../lib/http";
 import { DateRangeSchema, IdParam, slug, SlugParam, text } from "../../lib/schemas";
 import { attemptDetail, getExamStatus, listAttempts, listRequests, requestExtraAttempt, resolveRequest, startExam, submitExam } from "./service";
 
-const ME = DEMO_USER.name;
 
 const SubmitBody = z.object({
   sesion: z.uuid(),
@@ -16,12 +15,12 @@ const SubmitBody = z.object({
 });
 
 export const examenesMe = new Hono()
-  .get("/cursos/:slug/examen", v("param", SlugParam), async (c) => c.json(await getExamStatus(ME, c.req.valid("param").slug)))
-  .post("/cursos/:slug/examen/iniciar", v("param", SlugParam), async (c) => c.json(await startExam(ME, c.req.valid("param").slug)))
+  .get("/cursos/:slug/examen", v("param", SlugParam), async (c) => c.json(await getExamStatus(usuarioActual(c), c.req.valid("param").slug)))
+  .post("/cursos/:slug/examen/iniciar", v("param", SlugParam), async (c) => c.json(await startExam(usuarioActual(c), c.req.valid("param").slug)))
   .post("/cursos/:slug/examen/intentos", v("param", SlugParam), v("json", SubmitBody), async (c) =>
-    c.json(await submitExam(ME, c.req.valid("param").slug, c.req.valid("json"))),
+    c.json(await submitExam(usuarioActual(c), c.req.valid("param").slug, c.req.valid("json"))),
   )
-  .post("/cursos/:slug/examen/solicitudes", v("param", SlugParam), async (c) => c.json(await requestExtraAttempt(ME, c.req.valid("param").slug), 201));
+  .post("/cursos/:slug/examen/solicitudes", v("param", SlugParam), async (c) => c.json(await requestExtraAttempt(usuarioActual(c), c.req.valid("param").slug), 201));
 
 const AttemptsQuery = z.object({ curso: slug.optional(), q: text(120).optional(), rango: DateRangeSchema.optional() });
 

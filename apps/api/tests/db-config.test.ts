@@ -52,9 +52,17 @@ describe("Variables de entorno", () => {
     expect(() => parseEnv({ ...BASE, SUPABASE_URL: "http://ficticio.supabase.co", SUPABASE_SERVICE_ROLE_KEY: LLAVE_FICTICIA })).toThrow(/https/);
   });
 
-  it("AUTH_MODE=supabase se rechaza hasta la Etapa 2; valores desconocidos también", () => {
-    expect(() => parseEnv({ ...BASE, AUTH_MODE: "supabase" })).toThrow(/Etapa 2/);
+  it("AUTH_MODE solo acepta demo y supabase", () => {
     expect(() => parseEnv({ ...BASE, AUTH_MODE: "otro" })).toThrow(/AUTH_MODE/);
+  });
+
+  it("LOGIN_HMAC_SECRET es opcional (vacía = sin definir), pide 32 caracteres y el error no muestra el valor", () => {
+    expect(parseEnv({ ...BASE }).LOGIN_HMAC_SECRET).toBeUndefined();
+    expect(parseEnv({ ...BASE, LOGIN_HMAC_SECRET: "" }).LOGIN_HMAC_SECRET).toBeUndefined();
+    const valido = "secreto-ficticio-de-pruebas-0123456789";
+    expect(parseEnv({ ...BASE, LOGIN_HMAC_SECRET: valido }).LOGIN_HMAC_SECRET).toBe(valido);
+    expect(() => parseEnv({ ...BASE, LOGIN_HMAC_SECRET: "corto-ficticio" })).toThrow(/LOGIN_HMAC_SECRET/);
+    expect(() => parseEnv({ ...BASE, LOGIN_HMAC_SECRET: "corto-ficticio" })).not.toThrow(/corto-ficticio/);
   });
 
   it("MARCA solo acepta las tres marcas", () => {

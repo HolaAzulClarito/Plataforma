@@ -76,8 +76,17 @@ describe("Sin modo demo en producción", () => {
     expect(m).not.toMatch(/Base remota/);
   });
 
-  it("producción con AUTH_MODE=supabase tampoco arranca todavía (Etapa 2)", () => {
-    expect(falla({ NODE_ENV: "production", AUTH_MODE: "supabase" })).toMatch(/Etapa 2/);
+  it("producción con AUTH_MODE=supabase arranca si tiene todo lo del login real", () => {
+    const completo = {
+      NODE_ENV: "production",
+      AUTH_MODE: "supabase",
+      DATABASE_URL: REMOTA,
+      SUPABASE_URL: "https://ficticio.supabase.co",
+      SUPABASE_SERVICE_ROLE_KEY: "llave-ficticia-de-prueba-no-es-real",
+      LOGIN_HMAC_SECRET: "secreto-ficticio-de-pruebas-0123456789",
+    };
+    expect(parseEnv(completo).AUTH_MODE).toBe("supabase");
+    expect(falla({ NODE_ENV: "production", AUTH_MODE: "supabase" })).toMatch(/LOGIN_HMAC_SECRET: Obligatoria con AUTH_MODE=supabase/);
   });
 
   it("desarrollo y pruebas con modo demo sí arrancan, con base local o remota", () => {

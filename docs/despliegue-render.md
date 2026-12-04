@@ -54,12 +54,13 @@ Variables de la API (las mismas en pruebas y en producción):
 |---|---|---|
 | `PORT` | No (Render la pone) | Puerto de escucha |
 | `HOST` | No | Interfaz; vacío = todas |
-| `NODE_ENV` | **Sí** | `development`, `test` o `production`; sin valor la API no arranca. Render de pruebas: `test`. Con `production` exige salir del modo demo (hoy imposible hasta la Etapa 2). `npm run dev` la toma de `apps/api/config/desarrollo.env` |
+| `NODE_ENV` | **Sí** | `development`, `test` o `production`; sin valor la API no arranca. Render de pruebas: `test`. Con `production` exige `AUTH_MODE=supabase`. `npm run dev` la toma de `apps/api/config/desarrollo.env` |
 | `ALLOWED_ORIGINS` | Sí si la web vive en otro origen | Orígenes CORS permitidos |
-| `DATABASE_URL` | No | Postgres de Supabase con el rol `kiron_api`, pooler en modo transacción (6543). Con valor, el catálogo se lee de la base y una falla responde 503; vacío = datos en memoria |
-| `SUPABASE_URL` | No (Etapa 2) | URL del proyecto. Va junto con la llave service_role |
-| `SUPABASE_SERVICE_ROLE_KEY` | No (Etapa 2) | Secreta: solo en el entorno de la API y en el `.env` local, nunca en el repositorio ni con prefijo `VITE_` |
-| `AUTH_MODE` | No | `demo` (por defecto). `supabase` se rechaza al arrancar hasta la Etapa 2. `demo` con `NODE_ENV=production` también se rechaza |
+| `DATABASE_URL` | Con `AUTH_MODE=supabase` | Postgres de Supabase con el rol `kiron_api`, pooler en modo transacción (6543). Con valor, el catálogo se lee de la base y una falla responde 503; vacío = datos en memoria |
+| `SUPABASE_URL` | Con `AUTH_MODE=supabase` | URL del proyecto. Va junto con la llave service_role |
+| `SUPABASE_SERVICE_ROLE_KEY` | Con `AUTH_MODE=supabase` | Secreta: solo en el entorno de la API y en el `.env` local, nunca en el repositorio ni con prefijo `VITE_` |
+| `LOGIN_HMAC_SECRET` | Con `AUTH_MODE=supabase` | Secreta, mínimo 32 caracteres: HMAC del correo en `public.intentos_login` (bloqueo de H-002). Si cambia, se reinician los conteos |
+| `AUTH_MODE` | No | `demo` (por defecto, rol simulado) o `supabase` (sesión real en cookies, rutas `/api/auth/*`). Con `supabase` la API no arranca sin `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL` y `LOGIN_HMAC_SECRET`. `demo` con `NODE_ENV=production` se rechaza |
 | `MARCA` | No | `kiron` (por defecto), `petspharma` o `vetspharma` |
 
 Plantilla sin valores en `apps/api/.env.example`. Estrategia de datos de prueba y limpieza: `supabase/README.md`.
