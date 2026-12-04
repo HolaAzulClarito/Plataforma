@@ -42,7 +42,7 @@ El servicio actual (`https://plataforma-voz1.onrender.com`) se creó desde **New
 | Start Command | `npm start` (arranca `node dist/server.mjs`; nunca `npm run dev`) |
 | Health Check Path | `/api/health` |
 | `ALLOWED_ORIGINS` | URL de la web de pruebas en Render: [FALTA DATO] |
-| `NODE_ENV` | `production` |
+| `NODE_ENV` | `test` (Render es de pruebas en modo demo: con `production` la API no arranca y con `development` quedaría público `/api/demo/reset`) |
 
 La versión de Node sale de `.node-version` (22); `NODE_VERSION` en Environment la sobrescribe si hace falta.
 En el log del deploy debe aparecer `node --env-file-if-exists=.env --enable-source-maps dist/server.mjs`, no `concurrently`.
@@ -54,12 +54,12 @@ Variables de la API (las mismas en pruebas y en producción):
 |---|---|---|
 | `PORT` | No (Render la pone) | Puerto de escucha |
 | `HOST` | No | Interfaz; vacío = todas |
-| `NODE_ENV` | No | `production` en servidores |
+| `NODE_ENV` | **Sí** | `development`, `test` o `production`; sin valor la API no arranca. Render de pruebas: `test`. Con `production` exige salir del modo demo (hoy imposible hasta la Etapa 2). `npm run dev` la toma de `apps/api/config/desarrollo.env` |
 | `ALLOWED_ORIGINS` | Sí si la web vive en otro origen | Orígenes CORS permitidos |
 | `DATABASE_URL` | No | Postgres de Supabase con el rol `kiron_api`, pooler en modo transacción (6543). Con valor, el catálogo se lee de la base y una falla responde 503; vacío = datos en memoria |
 | `SUPABASE_URL` | No (Etapa 2) | URL del proyecto. Va junto con la llave service_role |
 | `SUPABASE_SERVICE_ROLE_KEY` | No (Etapa 2) | Secreta: solo en el entorno de la API y en el `.env` local, nunca en el repositorio ni con prefijo `VITE_` |
-| `AUTH_MODE` | No | `demo` (por defecto). `supabase` se rechaza al arrancar hasta la Etapa 2 |
+| `AUTH_MODE` | No | `demo` (por defecto). `supabase` se rechaza al arrancar hasta la Etapa 2. `demo` con `NODE_ENV=production` también se rechaza |
 | `MARCA` | No | `kiron` (por defecto), `petspharma` o `vetspharma` |
 
 Plantilla sin valores en `apps/api/.env.example`. Estrategia de datos de prueba y limpieza: `supabase/README.md`.

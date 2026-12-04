@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { Hono } from "hono";
+import { demoReset } from "../src/modules/demo/routes";
 import { admin, call, get, mvz, useDemo } from "./helpers";
 
 useDemo();
@@ -35,11 +37,15 @@ describe("Rol de demo (X-Demo-Role)", () => {
 });
 
 describe("POST /api/demo/reset", () => {
-  it("restaura los datos semilla", async () => {
+  /* La app de las pruebas corre con NODE_ENV=test, donde la ruta no existe: se monta como en desarrollo.
+     Los casos de bloqueo están en env-guarda.test.ts. */
+  const dev = new Hono().route("/api", demoReset({ NODE_ENV: "development", AUTH_MODE: "demo" }));
+
+  it("en desarrollo restaura los datos semilla", async () => {
     await mvz.post("/canjes", { premio: "webinar-vip" });
     await admin.post("/academia/grupos", { nombre: "Grupo temporal" });
     expect((await mvz.get("/puntos")).body.saldo).toBe(740);
-    const r = await call("POST", "/api/demo/reset");
+    const r = await dev.request("/api/demo/reset", { method: "POST" });
     expect(r.status).toBe(200);
     expect((await mvz.get("/puntos")).body.saldo).toBe(1240);
     expect((await admin.get("/academia/grupos")).body).toHaveLength(3);

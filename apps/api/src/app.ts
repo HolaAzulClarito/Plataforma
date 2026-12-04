@@ -13,7 +13,7 @@ import { catalogoAdmin, catalogoPublic } from "./modules/catalogo/routes";
 import { clubAdmin, clubMe, clubPublic } from "./modules/club/routes";
 import { constanciasMe, constanciasPublic } from "./modules/constancias/routes";
 import { cursosAdmin, cursosPublic } from "./modules/cursos/routes";
-import { demoPublic } from "./modules/demo/routes";
+import { demoPublic, demoReset } from "./modules/demo/routes";
 import { editorAdmin } from "./modules/editor/routes";
 import { examenesAdmin, examenesMe } from "./modules/examenes/routes";
 import { inscripcionesAdmin, inscripcionesMe } from "./modules/inscripciones/routes";
@@ -38,6 +38,7 @@ export const app = new Hono<RoleVars>()
   .get("/api/health", (c) => c.json({ ok: true, version: "2.5.0" }))
   /* Público */
   .route("/api", demoPublic)
+  .route("/api", demoReset(env))
   .route("/api", catalogoPublic)
   .route("/api", cursosPublic)
   .route("/api", webinarsPublic)

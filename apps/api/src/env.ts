@@ -9,9 +9,14 @@ const optional = <T extends z.ZodType>(schema: T) =>
 
 export const MARCAS = ["kiron", "petspharma", "vetspharma"] as const;
 
+/* Base en esta misma máquina (Postgres local o de pruebas). Cualquier otro host cuenta como remoto. */
+export const esBaseLocal = (url: string): boolean => /@(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(url);
+
 const EnvSchema = z
   .object({
-    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    /* Obligatoria y sin valor por defecto: un servidor que arranque sin ella no debe caer en modo desarrollo.
+       npm run dev la toma de config/desarrollo.env; las pruebas, de vitest.config.ts. */
+    NODE_ENV: z.enum(["development", "test", "production"], { error: "Obligatoria: development, test o production" }),
     PORT: z.coerce.number().int().positive().default(8787),
     /* Sin valor, Node escucha en todas las interfaces (IPv4 e IPv6), que es lo que piden Render y el proxy de Vite. */
     HOST: optional(z.string()),
@@ -46,7 +51,18 @@ const EnvSchema = z
     if (e.AUTH_MODE === "supabase") {
       ctx.addIssue({ code: "custom", path: ["AUTH_MODE"], message: "AUTH_MODE=supabase todavía no está disponible (Etapa 2)" });
     }
+    /* Guarda de seguridad: el rol simulado (X-Demo-Role) no es autenticación. En producción cualquiera podría
+       declararse admin, así que la API no arranca con AUTH_MODE=demo y NODE_ENV=production. */
+    if (e.NODE_ENV === "production" && e.AUTH_MODE === "demo") {
+      ctx.addIssue({ code: "custom", path: ["AUTH_MODE"], message: "AUTH_MODE=demo no se permite con NODE_ENV=production" });
+      if (e.DATABASE_URL && !esBaseLocal(e.DATABASE_URL)) {
+        ctx.addIssue({ code: "custom", path: ["DATABASE_URL"], message: "Base remota con AUTH_MODE=demo en producción: los datos quedarían expuestos al rol simulado" });
+      }
+    }
   });
+
+/* /api/demo/reset solo existe en desarrollo local con el rol simulado. */
+export const demoResetHabilitado = (e: Pick<Env, "NODE_ENV" | "AUTH_MODE">): boolean => e.NODE_ENV === "development" && e.AUTH_MODE === "demo";
 
 export type Env = z.infer<typeof EnvSchema>;
 

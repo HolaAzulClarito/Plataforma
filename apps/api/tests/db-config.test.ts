@@ -10,10 +10,12 @@ afterEach(() => setDbForTests(undefined));
 
 const URL_FICTICIA = "postgresql://postgres.ficticio:no-es-real@aws-0-us-east-1.pooler.supabase.com:6543/postgres";
 const LLAVE_FICTICIA = "llave-ficticia-de-prueba-no-es-real";
+/* NODE_ENV es obligatoria; estas pruebas validan las demás variables. */
+const BASE = { NODE_ENV: "test" };
 
 describe("Variables de entorno", () => {
   it("valores por defecto: modo demo, marca kirón y sin base de datos", () => {
-    const e = parseEnv({});
+    const e = parseEnv(BASE);
     expect(e.AUTH_MODE).toBe("demo");
     expect(e.MARCA).toBe("kiron");
     expect(e.DATABASE_URL).toBeUndefined();
@@ -22,20 +24,20 @@ describe("Variables de entorno", () => {
   });
 
   it("una variable vacía (Render, Vercel) cuenta como no definida", () => {
-    const e = parseEnv({ DATABASE_URL: "", SUPABASE_URL: " ", SUPABASE_SERVICE_ROLE_KEY: "", HOST: "" });
+    const e = parseEnv({ ...BASE, DATABASE_URL: "", SUPABASE_URL: " ", SUPABASE_SERVICE_ROLE_KEY: "", HOST: "" });
     expect(e.DATABASE_URL).toBeUndefined();
     expect(e.HOST).toBeUndefined();
   });
 
   it("acepta la cadena del pooler y rechaza otros esquemas", () => {
-    expect(parseEnv({ DATABASE_URL: URL_FICTICIA }).DATABASE_URL).toBe(URL_FICTICIA);
-    expect(() => parseEnv({ DATABASE_URL: "mysql://u:p@h/db" })).toThrow(/DATABASE_URL/);
-    expect(() => parseEnv({ DATABASE_URL: "no es url" })).toThrow(/DATABASE_URL/);
+    expect(parseEnv({ ...BASE, DATABASE_URL: URL_FICTICIA }).DATABASE_URL).toBe(URL_FICTICIA);
+    expect(() => parseEnv({ ...BASE, DATABASE_URL: "mysql://u:p@h/db" })).toThrow(/DATABASE_URL/);
+    expect(() => parseEnv({ ...BASE, DATABASE_URL: "no es url" })).toThrow(/DATABASE_URL/);
   });
 
   it("el error nombra la variable, nunca su valor", () => {
     try {
-      parseEnv({ DATABASE_URL: "mysql://usuario:secreto-ficticio@h/db" });
+      parseEnv({ ...BASE, DATABASE_URL: "mysql://usuario:secreto-ficticio@h/db" });
       expect.unreachable();
     } catch (e) {
       expect((e as Error).message).toContain("DATABASE_URL");
@@ -44,20 +46,20 @@ describe("Variables de entorno", () => {
   });
 
   it("SUPABASE_URL y la llave service_role van juntas", () => {
-    expect(() => parseEnv({ SUPABASE_URL: "https://ficticio.supabase.co" })).toThrow(/SUPABASE_SERVICE_ROLE_KEY/);
-    expect(() => parseEnv({ SUPABASE_SERVICE_ROLE_KEY: LLAVE_FICTICIA })).toThrow(/SUPABASE_URL/);
-    expect(parseEnv({ SUPABASE_URL: "https://ficticio.supabase.co", SUPABASE_SERVICE_ROLE_KEY: LLAVE_FICTICIA }).SUPABASE_URL).toBe("https://ficticio.supabase.co");
-    expect(() => parseEnv({ SUPABASE_URL: "http://ficticio.supabase.co", SUPABASE_SERVICE_ROLE_KEY: LLAVE_FICTICIA })).toThrow(/https/);
+    expect(() => parseEnv({ ...BASE, SUPABASE_URL: "https://ficticio.supabase.co" })).toThrow(/SUPABASE_SERVICE_ROLE_KEY/);
+    expect(() => parseEnv({ ...BASE, SUPABASE_SERVICE_ROLE_KEY: LLAVE_FICTICIA })).toThrow(/SUPABASE_URL/);
+    expect(parseEnv({ ...BASE, SUPABASE_URL: "https://ficticio.supabase.co", SUPABASE_SERVICE_ROLE_KEY: LLAVE_FICTICIA }).SUPABASE_URL).toBe("https://ficticio.supabase.co");
+    expect(() => parseEnv({ ...BASE, SUPABASE_URL: "http://ficticio.supabase.co", SUPABASE_SERVICE_ROLE_KEY: LLAVE_FICTICIA })).toThrow(/https/);
   });
 
   it("AUTH_MODE=supabase se rechaza hasta la Etapa 2; valores desconocidos también", () => {
-    expect(() => parseEnv({ AUTH_MODE: "supabase" })).toThrow(/Etapa 2/);
-    expect(() => parseEnv({ AUTH_MODE: "otro" })).toThrow(/AUTH_MODE/);
+    expect(() => parseEnv({ ...BASE, AUTH_MODE: "supabase" })).toThrow(/Etapa 2/);
+    expect(() => parseEnv({ ...BASE, AUTH_MODE: "otro" })).toThrow(/AUTH_MODE/);
   });
 
   it("MARCA solo acepta las tres marcas", () => {
-    expect(parseEnv({ MARCA: "petspharma" }).MARCA).toBe("petspharma");
-    expect(() => parseEnv({ MARCA: "otra" })).toThrow(/MARCA/);
+    expect(parseEnv({ ...BASE, MARCA: "petspharma" }).MARCA).toBe("petspharma");
+    expect(() => parseEnv({ ...BASE, MARCA: "otra" })).toThrow(/MARCA/);
   });
 });
 
