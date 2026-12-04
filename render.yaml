@@ -22,8 +22,10 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      # test: Render es un entorno de pruebas en modo demo. production con AUTH_MODE=demo no arranca (src/env.ts)
+      # y development expondría /api/demo/reset. Pasa a production solo con el login real (Etapa 2), fuera de Render.
       - key: NODE_ENV
-        value: production
+        value: test
       # PENDIENTE: Vercel quedó retirado; reemplazar por la URL de la web provisional en Render ([FALTA DATO]). No es secreto.
       # El patrón cubre cada deploy (kiron-plataforma-peyx1u9du-azul-clarito) y las ramas (kiron-plataforma-git-<rama>-azul-clarito).
       # Al conectar un dominio propio, agrégalo aquí separado por coma.

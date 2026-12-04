@@ -35,7 +35,7 @@ Contrato completo (tipos de request/response) en `packages/shared/src/api.ts`. P
 
 - `/api/...` público. `/api/me/...` rol `mvz` (siempre el médico de demo `DEMO_USER`). `/api/admin/...` rol `admin`.
 - El rol viaja en `X-Demo-Role: mvz | admin` (ADR-003, no es seguridad). Sin rol en `/api/me` o `/api/admin`: 401. Rol equivocado: 403.
-- Errores `{ error }` (400 validación con `campos`, 401, 403, 404, 409, 413 cuerpo de más de 5 MB). Datos en memoria; `POST /api/demo/reset` los restaura (404 en producción).
+- Errores `{ error }` (400 validación con `campos`, 401, 403, 404, 409, 413 cuerpo de más de 5 MB). Datos en memoria; `POST /api/demo/reset` los restaura; solo existe con `NODE_ENV=development` y `AUTH_MODE=demo` (404 en otro caso).
 
 | Módulo | Público | Rol `mvz` (`/api/me`) | Rol `admin` (`/api/admin`) |
 |---|---|---|---|

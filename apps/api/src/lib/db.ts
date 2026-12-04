@@ -7,7 +7,7 @@ import postgres, { type Options } from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "../db/schema";
-import { env } from "../env";
+import { env, esBaseLocal } from "../env";
 import { HttpError } from "./http";
 
 /* Cualquier base de Drizzle con este esquema: postgres-js en producción, PGlite en los tests. */
@@ -21,7 +21,7 @@ export const connectionOptions = (): Options<Record<string, never>> => ({
   idle_timeout: 20,
   connect_timeout: 10,
   /* Supabase exige TLS; en local (localhost) no hace falta. */
-  ssl: env.DATABASE_URL && /@(localhost|127\.0\.0\.1)[:/]/.test(env.DATABASE_URL) ? false : "require",
+  ssl: env.DATABASE_URL && esBaseLocal(env.DATABASE_URL) ? false : "require",
   onnotice: () => {},
 });
 

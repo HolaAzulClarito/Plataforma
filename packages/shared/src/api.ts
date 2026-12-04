@@ -103,7 +103,7 @@ export type { DateRange };
 
 /* ---------- Sesión de demo y reinicio ----------
    GET  /api/sesion         (mvz | admin) -> MeResponse   (401 sin rol). Las rutas del rol mvz viven bajo /api/me/*.
-   POST /api/demo/reset     (público; 404 en producción) -> { ok: true }   Restaura todos los datos semilla.
+   POST /api/demo/reset     (público; solo existe con NODE_ENV=development y AUTH_MODE=demo, si no 404) -> { ok: true }   Restaura todos los datos semilla.
 */
 export interface MeResponse {
   rol: Role;
