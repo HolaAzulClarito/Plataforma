@@ -57,6 +57,15 @@ describe("Variables de entorno", () => {
     expect(() => parseEnv({ ...BASE, AUTH_MODE: "otro" })).toThrow(/AUTH_MODE/);
   });
 
+  it("LOGIN_HMAC_SECRET es opcional (vacía = sin definir), pide 32 caracteres y el error no muestra el valor", () => {
+    expect(parseEnv({ ...BASE }).LOGIN_HMAC_SECRET).toBeUndefined();
+    expect(parseEnv({ ...BASE, LOGIN_HMAC_SECRET: "" }).LOGIN_HMAC_SECRET).toBeUndefined();
+    const valido = "secreto-ficticio-de-pruebas-0123456789";
+    expect(parseEnv({ ...BASE, LOGIN_HMAC_SECRET: valido }).LOGIN_HMAC_SECRET).toBe(valido);
+    expect(() => parseEnv({ ...BASE, LOGIN_HMAC_SECRET: "corto-ficticio" })).toThrow(/LOGIN_HMAC_SECRET/);
+    expect(() => parseEnv({ ...BASE, LOGIN_HMAC_SECRET: "corto-ficticio" })).not.toThrow(/corto-ficticio/);
+  });
+
   it("MARCA solo acepta las tres marcas", () => {
     expect(parseEnv({ ...BASE, MARCA: "petspharma" }).MARCA).toBe("petspharma");
     expect(() => parseEnv({ ...BASE, MARCA: "otra" })).toThrow(/MARCA/);

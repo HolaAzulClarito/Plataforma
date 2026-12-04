@@ -36,6 +36,9 @@ const EnvSchema = z
     /* Supabase Auth y administración de cuentas (Etapa 2). Solo servidor: nunca con prefijo VITE_ ni NEXT_PUBLIC_. */
     SUPABASE_URL: optional(z.string().url().refine((u) => u.startsWith("https://") || u.startsWith("http://localhost") || u.startsWith("http://127.0.0.1"), "Debe usar https")),
     SUPABASE_SERVICE_ROLE_KEY: optional(z.string().min(20)),
+    /* Secreto del HMAC-SHA256 con que public.intentos_login guarda el correo (H-002). Solo servidor; mínimo 32 caracteres.
+       Opcional mientras AUTH_MODE=demo; el login real (Etapa 2) no funciona sin él. Cambiarlo reinicia los conteos. */
+    LOGIN_HMAC_SECRET: optional(z.string().min(32)),
     /* demo = rol simulado en X-Demo-Role (ADR-003). supabase = sesión real (Etapa 2, todavía no implementada). */
     AUTH_MODE: z.enum(["demo", "supabase"]).default("demo"),
     /* Marca que atiende esta API. Esta plataforma es la de Kirón. */

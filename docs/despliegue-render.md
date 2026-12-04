@@ -59,6 +59,7 @@ Variables de la API (las mismas en pruebas y en producción):
 | `DATABASE_URL` | No | Postgres de Supabase con el rol `kiron_api`, pooler en modo transacción (6543). Con valor, el catálogo se lee de la base y una falla responde 503; vacío = datos en memoria |
 | `SUPABASE_URL` | No (Etapa 2) | URL del proyecto. Va junto con la llave service_role |
 | `SUPABASE_SERVICE_ROLE_KEY` | No (Etapa 2) | Secreta: solo en el entorno de la API y en el `.env` local, nunca en el repositorio ni con prefijo `VITE_` |
+| `LOGIN_HMAC_SECRET` | No (Etapa 2) | Secreta, mínimo 32 caracteres: HMAC del correo en `public.intentos_login` (bloqueo de H-002). Si cambia, se reinician los conteos |
 | `AUTH_MODE` | No | `demo` (por defecto). `supabase` se rechaza al arrancar hasta la Etapa 2. `demo` con `NODE_ENV=production` también se rechaza |
 | `MARCA` | No | `kiron` (por defecto), `petspharma` o `vetspharma` |
 
