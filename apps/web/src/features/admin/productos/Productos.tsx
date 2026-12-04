@@ -110,6 +110,9 @@ export function ProductosPage() {
               <th scope="col">{t("Inventario")}</th>
               <th scope="col">{t("Categorías")}</th>
               <th scope="col">{t("Publicación")}</th>
+              <th scope="col" className="prod-acts-col">
+                {t("Acciones")}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -127,14 +130,11 @@ export function ProductosPage() {
                     <ProductImage product={p} />
                   </Link>
                 </td>
-                <td>
+                <td className="prod-name-cell">
                   <Link className="prod-name-link" to={productEditHref(p.slug)}>
                     <b>{p.name}</b>
                   </Link>
-                  <div className="prod-acts">
-                    <Link className="mini" to={productEditHref(p.slug)} aria-label={`${t("Editar")} · ${p.name}`}>
-                      <Icon name="pencil" /> {t("Editar")}
-                    </Link>
+                  <div className="prod-acts-left">
                     {p.status === "published" ? (
                       <a className="mini" href={`/producto/${p.slug}`} target="_blank" rel="noreferrer" aria-label={`${t("Ver en el sitio")} · ${p.name}`}>
                         <Icon name="eye" /> {t("Ver")}
@@ -142,9 +142,6 @@ export function ProductosPage() {
                     ) : null}
                     <button type="button" className="mini" disabled={busy} onClick={() => duplicate(p)} aria-label={`${t("Duplicar")} · ${p.name}`}>
                       <Icon name="copy" /> {t("Duplicar")}
-                    </button>
-                    <button type="button" className="mini danger" disabled={busy} onClick={() => remove(p)} aria-label={`${t("Borrar")} · ${p.name}`}>
-                      <Icon name="x" /> {t("Borrar")}
                     </button>
                   </div>
                 </td>
@@ -157,9 +154,19 @@ export function ProductosPage() {
                 <td className="nowrap">
                   <StatusCell p={p} />
                 </td>
+                <td className="prod-acts-col">
+                  <div className="prod-acts">
+                    <Link className="mini" to={productEditHref(p.slug)} title={t("Editar")} aria-label={`${t("Editar")} · ${p.name}`}>
+                      <Icon name="pencil" /> {t("Editar")}
+                    </Link>
+                    <button type="button" className="mini danger" disabled={busy} onClick={() => remove(p)} title={t("Borrar")} aria-label={`${t("Borrar")} · ${p.name}`}>
+                      <Icon name="trash-2" /> {t("Borrar")}
+                    </button>
+                  </div>
+                </td>
               </tr>
             ))}
-            {data && !rows.length ? <EmptyRow cols={6}>{t("No hay productos con esos filtros.")}</EmptyRow> : null}
+            {data && !rows.length ? <EmptyRow cols={7}>{t("No hay productos con esos filtros.")}</EmptyRow> : null}
           </tbody>
         </table>
       </div>
