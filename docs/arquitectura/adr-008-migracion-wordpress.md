@@ -14,9 +14,17 @@
 > - Cédula opcional; solo dígitos, hasta 8.
 > - `intentos_login` guarda el HMAC-SHA256 del correo con un secreto del servidor (Etapa 2); bloqueo tras varios intentos
 >   fallidos (número y ventana por definir en la Etapa 2).
-> - Borrado de cuenta en cascada a sus perfiles.
+> - H-024 (04/12/2026): borrar una cuenta o un perfil borra los datos personales, pero nunca las constancias. Los perfiles
+>   se borran en cascada; los datos de `legado` se anonimizan y la constancia conserva folio, curso, fecha y verificación,
+>   con el titular anonimizado (`20261204000000_h024_anonimizacion.sql`); la verificación muestra "Titular anonimizado".
+>   Los exámenes conservan solo puntajes y resultado. `legado.anonimizaciones` impide que una nueva carga reviva esos datos:
+>   un trigger de carga omite la contraseña y vacía los datos personales de esas personas, sea cual sea el importador. En la fase 3, `public.constancias.cuenta_id` referencia
+>   `auth.users` con `on delete set null`, nunca `cascade`.
 > - Por ahora solo Kirón. Dominios de Pet's Pharma y Vets Pharma: `null`.
-> - Render es el único entorno de la API; las redirecciones 301 siguen en `vercel.json` (web estática).
+> - Entornos (04/12/2026): Vercel quedó retirado (web y API). Render es solo un entorno provisional de pruebas (API y web). La producción
+>   definitiva será el servidor propio de Grupo Garvo (`docs/despliegue-render.md`, sección 4).
+>   Los puntos 5 y 6 de la decisión ya no usan Vercel: las redirecciones 301 y el mismo origen para web y API (cookies de
+>   sesión) se configuran en el servidor de Grupo Garvo. [FALTA DATO] servidor web y formato de esa configuración.
 
 ## Contexto
 El 24/11/2026 se entregó el paquete `Kiron_Migracion_WordPress_v1_24-11-2026` (esquema `legado`, importador, alta de cuentas,
@@ -72,7 +80,7 @@ Opción A. El paquete se integra por piezas, cada una con su lugar en el monorep
 - La API suma `bcryptjs`, `@supabase/supabase-js` y `postgres`; los scripts, `csv-parse`.
 - `env.ts` suma `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `AUTH_MODE`, opcionales mientras dure la coexistencia.
 - Las 29 pruebas del paquete se portan: 20 de contraseñas tal cual; las de inicio de sesión y redirecciones se reescriben.
-- El dominio kironmexico.com tendrá que apuntar a Vercel el día del corte. Hoy está en cPanel con WordPress.
+- El dominio kironmexico.com tendrá que apuntar al servidor de Grupo Garvo el día del corte. Hoy está en cPanel con WordPress.
 - Se dispara la revisión de ADR-001 (SEO). Este ADR no la resuelve: los módulos portados quedan en la API y sobrevivirían a una
   migración futura del frontend a Next.
 

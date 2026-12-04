@@ -3,7 +3,7 @@ import { z } from "zod";
 /* Variables de entorno validadas al arrancar. Si falta una obligatoria o un valor no es válido, el proceso no arranca.
    Ningún mensaje de error incluye el valor recibido: solo el nombre de la variable. */
 
-/* Render y Vercel pueden definir una variable vacía: se trata igual que si no existiera. */
+/* El hosting (Render, el servidor de producción) puede definir una variable vacía: se trata igual que si no existiera. */
 const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), schema.optional());
 

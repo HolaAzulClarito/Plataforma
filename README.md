@@ -18,7 +18,7 @@ supabase/
 docs/
   arquitectura/         ADRs
   mapa-rutas.md         Rutas del frontend y endpoints de la API
-  despliegue-render.md  API en Render, web en Vercel, BD en Supabase
+  despliegue-render.md  Pruebas en Render (API y web), producción en el servidor de Grupo Garvo, BD en Supabase
 ```
 
 ## Requisitos
@@ -41,11 +41,12 @@ Para ver el demo original, abre `legacy/index.html` en el navegador.
 
 ## Variables de entorno
 Copia `apps/api/.env.example` a `apps/api/.env`; la API lo carga sola al arrancar en local. No se sube ningún `.env` al repositorio.
-En el frontend, `VITE_API_URL` apunta a la API cuando vive en otro dominio (vacío en local). Detalle en `docs/despliegue-render.md`.
+En el frontend, `VITE_API_URL` apunta a la API cuando vive en otro dominio (vacío en local y cuando comparten origen). Detalle en `docs/despliegue-render.md`.
 
 ## Despliegue
-- API: Render con `render.yaml` (`npm run build -w @kiron/api` empaqueta `apps/api/dist/server.mjs`). Es el único entorno de la API.
-- Web: Vercel, con `VITE_API_URL` apuntando a Render.
+- Vercel quedó retirado (web y API). `vercel.json` es obsoleto: sigue en el repo, sin uso.
+- Pruebas (provisional): Render. API con `render.yaml` (`npm run build -w @kiron/api` empaqueta `apps/api/dist/server.mjs`) y web estática.
+- Producción (definitiva): servidor propio de Grupo Garvo. PENDIENTE de confirmación del equipo: [FALTA DATO] detalles del servidor.
 - Base de datos: Supabase con Drizzle (ADR-007, aprobado). Etapa 1 lista: catálogo, marcas, esquema `legado`, perfiles y rol `kiron_api`. Detalle en `supabase/README.md`.
 
 ## Reglas de negocio clave
@@ -53,5 +54,5 @@ Ver `docs/arquitectura/adr-005-reglas-lms-compartidas.md`. En resumen: un solo e
 
 ## Pendientes conocidos
 - [FALTA DATO] Si los precios de Kirón incluyen IVA (`packages/shared/src/format.ts`, `PRICE_IVA`).
-- [FALTA DATO] Costo mensual en MXN de Render y Supabase.
+- [FALTA DATO] Costo mensual en MXN de Supabase (Render es solo para pruebas).
 - Login simulado: no apto para producción (ADR-003).

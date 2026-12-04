@@ -1,5 +1,5 @@
-# Blueprint de Render para la API (docs/despliegue-render.md).
-# El frontend vive en Vercel; aquí solo corre apps/api empaquetada con esbuild.
+# Blueprint de Render para la API (docs/despliegue-render.md). Render es solo el entorno PROVISIONAL de pruebas;
+# producción será el servidor propio de Grupo Garvo. Aquí solo corre apps/api empaquetada con esbuild.
 services:
   - type: web
     name: kiron-api
@@ -24,7 +24,7 @@ services:
         value: "22"
       - key: NODE_ENV
         value: production
-      # Front en Vercel (proyecto kiron-plataforma, equipo azul-clarito). No es secreto.
+      # PENDIENTE: Vercel quedó retirado; reemplazar por la URL de la web provisional en Render ([FALTA DATO]). No es secreto.
       # El patrón cubre cada deploy (kiron-plataforma-peyx1u9du-azul-clarito) y las ramas (kiron-plataforma-git-<rama>-azul-clarito).
       # Al conectar un dominio propio, agrégalo aquí separado por coma.
       - key: ALLOWED_ORIGINS

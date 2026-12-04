@@ -102,7 +102,7 @@ export type CatalogResponses = {
 export type { DateRange };
 
 /* ---------- Sesión de demo y reinicio ----------
-   GET  /api/sesion         (mvz | admin) -> MeResponse   (401 sin rol). Las rutas del médico viven bajo /api/me/*.
+   GET  /api/sesion         (mvz | admin) -> MeResponse   (401 sin rol). Las rutas del rol mvz viven bajo /api/me/*.
    POST /api/demo/reset     (público; 404 en producción) -> { ok: true }   Restaura todos los datos semilla.
 */
 export interface MeResponse {
@@ -362,8 +362,9 @@ export interface CertificateVerification {
   titulo: string;
   tipo: CertificateKind;
   fecha: string;
-  /* Nombre abreviado del titular, p. ej. "L. Méndez". */
-  titular: string;
+  /* Nombre abreviado del titular, p. ej. "L. Méndez". null si la cuenta se borró y el titular quedó anonimizado (H-024):
+     la constancia sigue siendo válida. */
+  titular: string | null;
 }
 
 /* ---------- Webinars ----------

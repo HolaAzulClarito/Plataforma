@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { admin, get, mvz, useDemo } from "./helpers";
+import { shortName } from "../src/modules/constancias/service";
 
 useDemo();
 
@@ -9,6 +10,12 @@ describe("Constancias", () => {
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ folio: "KI-2026-001234", tipo: "diplomado", fecha: "12/09/2026", titular: "L. Méndez" });
     expect(r.text).not.toContain("Laura");
+  });
+
+  it("titular anonimizado (H-024): sin nombre devuelve null, no una cadena vacía", () => {
+    expect(shortName("Dra. Laura Méndez")).toBe("L. Méndez");
+    expect(shortName("Laura")).toBe("Laura");
+    for (const vacio of [null, undefined, "", "   ", "Dra. "]) expect(shortName(vacio)).toBeNull();
   });
 
   it("acepta minúsculas y espacios; folio inexistente 404; formato inválido 400", async () => {

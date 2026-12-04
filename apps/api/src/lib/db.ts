@@ -14,7 +14,7 @@ import { HttpError } from "./http";
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 /* Opciones del driver. prepare: false es obligatorio con el pooler de Supabase en modo transacción (puerto 6543).
-   max bajo: el pooler de Supabase reparte pocas conexiones entre todos los clientes. La API vive solo en Render. */
+   max bajo: el pooler de Supabase reparte pocas conexiones entre todos los clientes. Pruebas en Render; producción en el servidor de Grupo Garvo. */
 export const connectionOptions = (): Options<Record<string, never>> => ({
   prepare: false,
   max: 5,
