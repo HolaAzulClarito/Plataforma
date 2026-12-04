@@ -25,6 +25,7 @@ Fuente: `legacy/assets/js/app.js` (`route()`, línea 956). Las rutas nuevas no l
 | `/admin/medicos`, `/admin/webinars`, `/admin/club`, `/admin/paginas` | igual | admin | Rol `admin` |
 | `/admin/academia/:tab` (cursos, inscripciones, alumnos, calificaciones, intentos, examenes, constancias, automatizaciones, reportes, ajustes) | igual | admin | Rol `admin` |
 | `/admin/academia/editor/:ci/:mi/:li` | igual | admin | Rol `admin` |
+| `/admin/productos`, `/admin/productos/nuevo`, `/admin/productos/editar/:slug` | nuevas (ADR-009) | admin | Rol `admin` |
 | `*` | 404 | sitio | Público |
 
 Comportamiento heredado: entrar a `/panel` o `/admin` sin sesión inicia sesión simulada con ese rol (ver ADR-003).
@@ -40,7 +41,7 @@ Contrato completo (tipos de request/response) en `packages/shared/src/api.ts`. P
 | Módulo | Público | Rol `mvz` (`/api/me`) | Rol `admin` (`/api/admin`) |
 |---|---|---|---|
 | demo | `GET /sesion` (mvz o admin), `POST /demo/reset` | | |
-| catalogo | `GET /categorias`, `/productos`, `/productos/:slug`, `/representantes`, `/distribuidores`, `/paises`, `/videos` | | |
+| catalogo | `GET /categorias`, `/productos`, `/productos/:slug` (solo publicados, ADR-009), `/representantes`, `/distribuidores`, `/paises`, `/videos` | | `GET /productos?q=&cat=&status=&inventory=`, `GET\|PATCH\|DELETE /productos/:slug`, `POST /productos`, `POST /productos/:slug/duplicar` |
 | cursos | `GET /cursos` (`?todos=1` solo admin), `GET /cursos/:slug` | | `GET /cursos?estado=&cat=&q=&rango=`, `PATCH /cursos/:slug`, `POST /cursos/lote`, `GET /cursos/:slug/vista`, `GET\|PUT /cursos/:slug/examen` |
 | inscripciones | | `GET\|POST /inscripciones` | `GET /inscripciones?curso=&estado=&q=&rango=`, `POST /inscripciones`, `PATCH /inscripciones/:id`, `POST /inscripciones/lote` |
 | progreso | | `GET /cursos`, `GET /cursos/:slug/progreso`, `POST /cursos/:slug/lecciones/:i/avance` | |

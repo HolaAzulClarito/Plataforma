@@ -27,13 +27,20 @@ describe("Repositorio de Postgres contra el store en memoria", () => {
     expect(await pg.videos()).toEqual(await memoryRepo.videos());
   });
 
-  it("conectado como kiron_api (rol de producción) lee lo mismo y no puede escribir", async () => {
+  it("conectado como kiron_api (rol de producción) lee lo mismo, escribe solo productos (ADR-009)", async () => {
     await t.pg.exec("set role kiron_api");
     try {
       const pg = pgRepo(t.db);
       expect(await pg.products()).toEqual(await memoryRepo.products());
       expect(await pg.reps()).toEqual(await memoryRepo.reps());
-      await expect(t.pg.query("update public.productos set nombre = 'x'")).rejects.toThrow(/permission denied/);
+      await t.pg.query("begin");
+      try {
+        await t.pg.query("update public.productos set nombre = 'x' where slug = 'vibix-rabia'");
+      } finally {
+        await t.pg.query("rollback");
+      }
+      await expect(t.pg.query("update public.categorias set nombre = 'x'")).rejects.toThrow(/permission denied/);
+      await expect(t.pg.query("truncate public.productos")).rejects.toThrow(/permission denied/);
       await expect(t.pg.query("select * from public.perfiles")).rejects.toThrow(/permission denied/);
     } finally {
       await t.pg.exec("reset role");

@@ -6,12 +6,24 @@ import { AcademiaAdmin, isAcademiaTab } from "./academia/Academia";
 import { ClubPage } from "./Club";
 import { EditorView } from "./editor/Editor";
 import { PaginasPage } from "./Paginas";
+import { ProductoEditorPage } from "./productos/ProductoEditor";
+import { ProductosPage } from "./productos/Productos";
 import { AdminShell, type AdminSection } from "./Shell";
 import { MedicosPage, TableroPage } from "./Tablero";
 import { WebinarsPage } from "./Webinars";
 
 export function AdminPage() {
-  const sub = (useParams()["*"] ?? "").split("/")[0] ?? "";
+  const parts = (useParams()["*"] ?? "").split("/");
+  const sub = parts[0] ?? "";
+  /* /admin/productos, /admin/productos/nuevo y /admin/productos/editar/:slug */
+  if (sub === "productos") {
+    const editing = parts[1] === "editar" && parts[2] ? parts[2] : null;
+    return (
+      <AdminShell section="productos">
+        {parts[1] === "nuevo" || editing ? <ProductoEditorPage key={editing ?? "nuevo"} slug={editing} /> : <ProductosPage />}
+      </AdminShell>
+    );
+  }
   if (sub === "academia")
     return (
       <AdminShell section="academia">

@@ -8,7 +8,7 @@ import { cx } from "../../lib/cx";
 import { session } from "../../state/session";
 import { useAdminApi } from "./common";
 
-export type AdminSection = "" | "medicos" | "webinars" | "club" | "academia" | "paginas";
+export type AdminSection = "" | "medicos" | "webinars" | "club" | "academia" | "productos" | "paginas";
 
 const LINKS: Array<[AdminSection, IconName, string, string?]> = [
   ["", "chart-column", "Tablero"],
@@ -16,6 +16,7 @@ const LINKS: Array<[AdminSection, IconName, string, string?]> = [
   ["webinars", "video", "Webinars"],
   ["club", "gift", "Club MVZ"],
   ["academia", "graduation-cap", "Academia"],
+  ["productos", "package", "Productos"],
   ["paginas", "pencil", "Páginas", "hide-m"],
 ];
 

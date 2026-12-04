@@ -2,7 +2,8 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { AdminWebinarList, AutomationList, CertTemplateDetail, GradebookRow, Group, StudentRow, AttemptRow, AcademyReport, ExamConfigRow, PageList } from "@kiron/shared";
-import { EXAM_DEFAULTS } from "@kiron/shared";
+import { EXAM_DEFAULTS, expandProduct, type AdminProductList } from "@kiron/shared";
+import { PRODUCTS } from "../../test/fixtures";
 import { clearMissing, getMissing } from "../../i18n";
 import { session } from "../../state/session";
 import { renderApp } from "../../test/utils";
@@ -64,6 +65,8 @@ const API = {
     promedioPorExamen: [{ slug: "oftalmologia", titulo: "Bloque 1", intentos: 2, promedio: 9 }],
     porCurso: [{ slug: "oftalmologia", titulo: "Bloque 1", inscritas: 3, terminaron: 1, tasa: 33, promedio: 9.5, constancias: 1 }],
   } satisfies AcademyReport,
+  "/api/admin/productos": { items: [expandProduct({ ...PRODUCTS[0]!, sku: "KI-OF-01" })], total: 1, counts: { all: 1, published: 1, draft: 0 } } satisfies AdminProductList,
+  "/api/admin/productos/kiroftal": expandProduct({ ...PRODUCTS[0]!, images: ["/img/p2.png"] }),
   ...srv.routes,
 };
 
@@ -73,6 +76,9 @@ const ROUTES = [
   "/admin/webinars",
   "/admin/club",
   "/admin/paginas",
+  "/admin/productos",
+  "/admin/productos/nuevo",
+  "/admin/productos/editar/kiroftal",
   "/admin/academia/cursos",
   "/admin/academia/inscripciones",
   "/admin/academia/alumnos",

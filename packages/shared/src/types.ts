@@ -21,7 +21,23 @@ export interface Product {
   desc?: string;
   related?: string[];
   indications?: string[];
+  /* Administración de productos (ADR-009). Todos opcionales: los productos semilla no los traen.
+     Sin valor equivale al default de expandProduct() (publicado, en existencia, sin galería). */
+  shortDesc?: string;
+  /* Galería adicional; la imagen principal es `img`. */
+  images?: string[];
+  /* Categorías adicionales; la principal es `cat`. */
+  categories?: string[];
+  inventoryStatus?: InventoryStatus;
+  stock?: number;
+  sku?: string;
+  status?: ProductStatus;
+  /* ISO 8601. Si es futura, el producto no se ve en el sitio hasta esa fecha. */
+  publishedAt?: string;
 }
+
+export type ProductStatus = "published" | "draft";
+export type InventoryStatus = "in_stock" | "out_of_stock" | "on_backorder";
 
 /* ---------- Academia ---------- */
 export type CourseTone = "a" | "b" | "c" | "d" | "e" | "f";

@@ -288,7 +288,6 @@ export function Header() {
 
   return (
     <>
-      <DemoBar />
       <header className={cx("hdr", scrolled && "scrolled")} id="hdr">
         <div className="wrap">
           <Link className="brand" to="/" aria-label={t("Kirón, inicio")}>

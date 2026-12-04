@@ -1,8 +1,9 @@
-/* /producto/:slug: ficha de producto (producto() del demo). La ficha completa (hechos y descripción) solo se muestra
-   si el producto tiene registro (`reg`). Acciones: ficha técnica (pide sesión), PDF por idioma, video de ejemplo. */
+/* /producto/:slug: ficha de producto (producto() del demo). Los hechos técnicos solo se muestran si el producto tiene
+   registro (`reg`). Galería (principal + miniaturas), descripción corta y descripción completa administrables (ADR-009).
+   Acciones: ficha técnica (pide sesión) y PDF por idioma. La pestaña "Videos" se retiró el 04/12/2026. */
 import { useState, type KeyboardEvent } from "react";
 import { Link, useParams } from "react-router";
-import type { Product } from "@kiron/shared";
+import { descBlocks, productGallery, type Product } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
 import { ProductCard, ProductImage } from "../../components/ProductCard";
 import { ApiStatus } from "../../components/ui";
@@ -65,7 +66,76 @@ export function fichaTecnica(p: Pick<Product, "name">): void {
   requireSession("mvz", () => openModal({ title: `Ficha técnica · ${p.name}`, size: "sm", content: <FichaModal /> }));
 }
 
-const TABS = ["Descripción", "Ficha técnica", "Videos"] as const;
+const TABS = ["Descripción", "Ficha técnica"] as const;
+
+/* Descripción completa sin HTML: "## Título" como subtítulo y párrafos por línea en blanco. */
+function Description({ text }: { text: string }) {
+  const blocks = descBlocks(text);
+  /* Agrupa cada encabezado ## con sus párrafos para pintarlo en tarjetas limpias y escaneables. */
+  const groups: Array<{ heading?: string; paragraphs: string[] }> = [];
+  for (const b of blocks) {
+    if (b.kind === "h") {
+      groups.push({ heading: b.text, paragraphs: [] });
+    } else {
+      if (!groups.length) groups.push({ paragraphs: [] });
+      groups[groups.length - 1]!.paragraphs.push(b.text);
+    }
+  }
+  return (
+    <div className="pdesc">
+      {groups.map((g, i) => (
+        <section key={i} className={g.heading ? "pdesc-sec" : "pdesc-intro"}>
+          {g.heading ? <h3>{g.heading}</h3> : null}
+          {g.paragraphs.map((p, k) => (
+            <p key={k}>{p}</p>
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function ImageZoomModal({ src, name }: { src: string; name: string }) {
+  return (
+    <div className="modal-b" style={{ textAlign: "center" }}>
+      <img src={src} alt={name} style={{ maxWidth: "100%", maxHeight: "72vh", objectFit: "contain" }} />
+    </div>
+  );
+}
+
+/* Imagen principal grande con escenario de estudio, zoom y miniaturas cuando hay más de una foto. */
+function Gallery({ p }: { p: Product }) {
+  const t = useT();
+  const photos = productGallery(p);
+  const [i, setI] = useState(0);
+  const current = photos[i] ?? p.img;
+  return (
+    <div className="pdp-media rv">
+      <div className="pdp-gallery">
+        <ProductImage key={current} product={{ name: p.name, img: current }} large />
+        {current ? (
+          <button
+            type="button"
+            className="pdp-zoom-btn"
+            aria-label={`${t("Ver en grande")} · ${p.name}`}
+            onClick={() => openModal({ title: p.name, size: "md", content: <ImageZoomModal src={current} name={p.name} /> })}
+          >
+            <Icon name="search" /> {t("Ampliar")}
+          </button>
+        ) : null}
+      </div>
+      {photos.length > 1 ? (
+        <div className="pdp-thumbs" role="group" aria-label={t("Fotos del producto")}>
+          {photos.map((src, k) => (
+            <button key={src} type="button" className={k === i ? "on" : undefined} aria-pressed={k === i} aria-label={`${t("Foto")} ${k + 1}`} onClick={() => setI(k)}>
+              <img src={src} alt="" loading="lazy" />
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 export function Producto() {
   const { slug = "" } = useParams();
@@ -86,7 +156,6 @@ function ProductoView({ product: p, related }: { product: Product; related: Prod
   const { lang } = useI18n();
   const { role } = useSession();
   const [tab, setTab] = useState(0);
-  const [playing, setPlaying] = useState(false);
   const full = !!p.reg;
   const catHref = `/productos?cat=${encodeURIComponent(p.cat)}`;
 
@@ -109,21 +178,24 @@ function ProductoView({ product: p, related }: { product: Product; related: Prod
           <Link to={catHref}>{t(p.cat)}</Link>
         </nav>
         <div className="pdp">
-          <div className="pdp-gallery rv">
-            <ProductImage product={p} large />
-          </div>
-          <div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Gallery p={p} />
+          <div className="pdp-info">
+            <div className="pdp-badges">
               {p.isNew ? <span className="badge badge-new">{t("Nuevo")}</span> : null}
               <Link className="badge badge-soft" to={catHref}>
                 {t(p.cat)}
               </Link>
+              {p.sku ? <span className="pdp-sku">SKU: {p.sku}</span> : null}
             </div>
             <h1 className="rv">{p.name}</h1>
+            {p.shortDesc ? <p className="pdp-short rv">{p.shortDesc}</p> : null}
             {p.active ? (
               <p className="active rv">
-                {p.active}
-                {p.form ? " · " + p.form : ""}
+                <Icon name="flask-conical" />
+                <span>
+                  {p.active}
+                  {p.form ? " · " + p.form : ""}
+                </span>
               </p>
             ) : null}
             {full ? (
@@ -146,7 +218,7 @@ function ProductoView({ product: p, related }: { product: Product; related: Prod
                 </div>
               </div>
             ) : (
-              <div className="notice rv" style={{ margin: "24px 0" }}>
+              <div className="pdp-info-card rv">
                 <Icon name="info" />
                 <span>{t("La información técnica de este producto está en su ficha técnica, disponible en PDF en español y en inglés para médicos registrados.")}</span>
               </div>
@@ -158,79 +230,82 @@ function ProductoView({ product: p, related }: { product: Product; related: Prod
               <Link className="btn btn-ghost" to="/representantes">
                 <Icon name="users" /> {t("Contactar a un representante")}
               </Link>
+              {role === "admin" ? (
+                <Link className="btn btn-ghost pdp-edit-btn" to={`/admin/productos/editar/${p.slug}`}>
+                  <Icon name="pencil" /> {t("Editar producto")}
+                </Link>
+              ) : null}
             </div>
-            <div className="notice">
+            <div className="pdp-pharma">
               <Icon name="shield-check" />
               <span>
                 {t("Contenido para profesionales de la salud animal. ¿Observaste un evento adverso?")}{" "}
                 <Link to={`/farmacovigilancia?p=${encodeURIComponent(p.slug)}`}>{t("Reporte de farmacovigilancia")}</Link>.
               </span>
             </div>
-            <div className="tabs" role="tablist" aria-label={t("Ficha técnica")} onKeyDown={onTabKey}>
-              {TABS.map((label, i) => (
-                <button
-                  key={label}
-                  id={`ptab-${i}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === i}
-                  aria-controls={`ppane-${i}`}
-                  tabIndex={tab === i ? 0 : -1}
-                  className={tab === i ? "on" : undefined}
-                  onClick={() => setTab(i)}
-                >
-                  {t(label)}
-                </button>
-              ))}
-            </div>
-            <div className="tabpane" id="ppane-0" role="tabpanel" aria-labelledby="ptab-0" hidden={tab !== 0}>
-              {full ? p.desc : t("Descripción comercial del producto, editable desde el administrador por el equipo de Marketing.")}
-            </div>
-            <div className="tabpane" id="ppane-1" role="tabpanel" aria-labelledby="ptab-1" hidden={tab !== 1}>
-              {role ? (
-                <div className="ft-list">
-                  {(lang === "en" ? (["en", "es"] as const) : (["es", "en"] as const)).map((l, k) => (
-                    <div className="locked" key={l}>
-                      <Icon name="file-text" />
-                      <div>
-                        <b style={{ color: "var(--web-navy)" }}>{t(l === "es" ? "Ficha técnica en español" : "Ficha técnica en inglés")}</b>
-                        <p style={{ fontSize: 14, color: "var(--muted)" }}>{t("PDF · versión vigente aprobada por el área técnica")}</p>
-                      </div>
-                      <button className={`btn ${k ? "btn-ghost" : "btn-primary"} btn-sm`} type="button" style={{ marginLeft: "auto" }} onClick={() => fichaPdf(l)}>
-                        <Icon name="download" /> {t("Descargar PDF")}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="locked">
-                  <Icon name="lock" />
-                  <div>
-                    <b style={{ color: "var(--web-navy)" }}>{t("Exclusivo para médicos registrados")}</b>
-                    <p style={{ fontSize: 14, color: "var(--muted)" }}>{t("Inicia sesión para descargar la ficha técnica en PDF, en español o en inglés.")}</p>
-                  </div>
-                  <button className="btn btn-primary btn-sm" type="button" style={{ marginLeft: "auto" }} onClick={() => openLogin({ role: "mvz", stay: true })}>
-                    {t("Entrar")}
-                  </button>
-                </div>
-              )}
-            </div>
-            <div className="tabpane" id="ppane-2" role="tabpanel" aria-labelledby="ptab-2" hidden={tab !== 2}>
-              <div className="player" id="pvid">
-                {playing ? (
-                  <KStage label="Video de ejemplo" />
-                ) : (
-                  <>
-                    <span className="ptitle">{t("Video del producto · ejemplo")}</span>
-                    <button className="playbtn" type="button" aria-label={t("Reproducir video")} onClick={() => setPlaying(true)}>
-                      <Icon name="play" />
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
           </div>
         </div>
+
+        {/* Sección detallada a ancho completo: Descripción y Ficha técnica */}
+        <section className="pdp-details rv" aria-label={t("Información del producto")}>
+          <div className="tabs pdp-tabs" role="tablist" aria-label={t("Ficha técnica")} onKeyDown={onTabKey}>
+            {TABS.map((label, i) => (
+              <button
+                key={label}
+                id={`ptab-${i}`}
+                type="button"
+                role="tab"
+                aria-selected={tab === i}
+                aria-controls={`ppane-${i}`}
+                tabIndex={tab === i ? 0 : -1}
+                className={tab === i ? "on" : undefined}
+                onClick={() => setTab(i)}
+              >
+                <Icon name={i === 0 ? "file-text" : "shield-check"} />
+                {t(label)}
+              </button>
+            ))}
+          </div>
+          <div className="tabpane pdp-tabpane" id="ppane-0" role="tabpanel" aria-labelledby="ptab-0" hidden={tab !== 0}>
+            {p.desc ? (
+              <Description text={p.desc} />
+            ) : (
+              <div className="pdesc-empty">
+                <Icon name="file-text" />
+                <p>{t("Descripción comercial del producto, editable desde el administrador por el equipo de Marketing.")}</p>
+              </div>
+            )}
+          </div>
+          <div className="tabpane pdp-tabpane" id="ppane-1" role="tabpanel" aria-labelledby="ptab-1" hidden={tab !== 1}>
+            {role ? (
+              <div className="ft-list">
+                {(lang === "en" ? (["en", "es"] as const) : (["es", "en"] as const)).map((l, k) => (
+                  <div className="locked" key={l}>
+                    <Icon name="file-text" />
+                    <div>
+                      <b style={{ color: "var(--web-navy)" }}>{t(l === "es" ? "Ficha técnica en español" : "Ficha técnica en inglés")}</b>
+                      <p style={{ fontSize: 14, color: "var(--muted)" }}>{t("PDF · versión vigente aprobada por el área técnica")}</p>
+                    </div>
+                    <button className={`btn ${k ? "btn-ghost" : "btn-primary"} btn-sm`} type="button" style={{ marginLeft: "auto" }} onClick={() => fichaPdf(l)}>
+                      <Icon name="download" /> {t("Descargar PDF")}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="locked">
+                <Icon name="lock" />
+                <div>
+                  <b style={{ color: "var(--web-navy)" }}>{t("Exclusivo para médicos registrados")}</b>
+                  <p style={{ fontSize: 14, color: "var(--muted)" }}>{t("Inicia sesión para descargar la ficha técnica en PDF, en español o en inglés.")}</p>
+                </div>
+                <button className="btn btn-primary btn-sm" type="button" style={{ marginLeft: "auto" }} onClick={() => openLogin({ role: "mvz", stay: true })}>
+                  {t("Entrar")}
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
       </div>
       <section className="sec" style={{ paddingTop: 80 }}>
         <div className="wrap">

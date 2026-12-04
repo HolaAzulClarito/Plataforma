@@ -17,7 +17,7 @@ const fails = async (sql: string, params: unknown[] = []) => {
 };
 
 describe("Migraciones", () => {
-  it("se aplican en orden: catálogo, marcas, legado, perfiles, rol de la API, H-024", () => {
+  it("se aplican en orden: catálogo, marcas, legado, perfiles, rol de la API, H-024, productos administrables", () => {
     expect(migrationFiles()).toEqual([
       "20261201000000_catalogo.sql",
       "20261202000000_marcas.sql",
@@ -25,6 +25,7 @@ describe("Migraciones", () => {
       "20261202000200_perfiles_auth.sql",
       "20261202000300_rol_kiron_api.sql",
       "20261204000000_h024_anonimizacion.sql",
+      "20261204000100_productos_admin.sql",
     ]);
   });
 
@@ -52,15 +53,13 @@ describe("Seguridad", () => {
     expect(sinRls).toEqual([]);
   });
 
-  it("las únicas políticas son de lectura para kiron_api, sobre catálogo y marcas", async () => {
+  it("las políticas son de kiron_api: lectura de catálogo y marcas, y escritura solo sobre productos (ADR-009)", async () => {
     const pol = await q<{ tablename: string; cmd: string; roles: string }>(
-      "select tablename, cmd, roles::text as roles from pg_policies where schemaname in ('public', 'legado') order by tablename",
+      "select tablename, cmd, roles::text as roles from pg_policies where schemaname in ('public', 'legado') order by tablename, cmd",
     );
-    expect(pol.map((p) => p.tablename)).toEqual(["categorias", "marcas", "paises", "productos", "representantes", "videos", "zonas_representacion"]);
-    for (const p of pol) {
-      expect(p.cmd, p.tablename).toBe("SELECT");
-      expect(p.roles, p.tablename).toBe("{kiron_api}");
-    }
+    expect(pol.filter((p) => p.cmd === "SELECT").map((p) => p.tablename)).toEqual(["categorias", "marcas", "paises", "productos", "representantes", "videos", "zonas_representacion"]);
+    expect(pol.filter((p) => p.cmd !== "SELECT").map((p) => `${p.tablename}:${p.cmd}`)).toEqual(["productos:DELETE", "productos:INSERT", "productos:UPDATE"]);
+    for (const p of pol) expect(p.roles, p.tablename).toBe("{kiron_api}");
   });
 
   it("anon y authenticated no tienen permisos sobre perfiles, intentos de login ni el esquema legado", async () => {
@@ -101,14 +100,32 @@ describe("Rol de la API (kiron_api)", () => {
     expect(r).toEqual({ rolcanlogin: false, rolbypassrls: false, rolsuper: false, rolcreaterole: false, rolcreatedb: false });
   });
 
-  it("solo lee catálogo y marcas; no escribe nada", async () => {
-    for (const tabla of ["marcas", "categorias", "productos", "paises", "zonas_representacion", "representantes", "videos"]) {
+  it("lee catálogo y marcas; solo escribe productos (sin truncate)", async () => {
+    for (const tabla of ["marcas", "categorias", "paises", "zonas_representacion", "representantes", "videos"]) {
       const [r] = await q<{ sel: boolean; esc: boolean }>(
         "select has_table_privilege('kiron_api', $1, 'select') as sel, has_table_privilege('kiron_api', $1, 'insert,update,delete,truncate') as esc",
         [`public.${tabla}`],
       );
       expect(r, tabla).toEqual({ sel: true, esc: false });
     }
+    const [p] = await q<{ sel: boolean; ins: boolean; upd: boolean; del: boolean; tru: boolean }>(
+      `select has_table_privilege('kiron_api', 'public.productos', 'select') as sel, has_table_privilege('kiron_api', 'public.productos', 'insert') as ins,
+              has_table_privilege('kiron_api', 'public.productos', 'update') as upd, has_table_privilege('kiron_api', 'public.productos', 'delete') as del,
+              has_table_privilege('kiron_api', 'public.productos', 'truncate') as tru`,
+    );
+    expect(p).toEqual({ sel: true, ins: true, upd: true, del: true, tru: false });
+  });
+
+  it("productos rechaza estados, inventario, existencias y SKU inválidos", async () => {
+    await q("insert into public.categorias (nombre) values ('Prueba') on conflict do nothing");
+    const ins = (col: string, val: string) => `insert into public.productos (slug, nombre, categoria, imagen, ${col}) values ('x-prueba', 'X', 'Prueba', '', ${val})`;
+    await fails(ins("estado", "'otro'"));
+    await fails(ins("inventario", "'nada'"));
+    await fails(ins("existencias", "-1"));
+    await q("insert into public.productos (slug, nombre, categoria, imagen, sku) values ('sku-a', 'A', 'Prueba', '', 'SKU-1')");
+    await fails("insert into public.productos (slug, nombre, categoria, imagen, sku) values ('sku-b', 'B', 'Prueba', '', 'SKU-1')");
+    await q("delete from public.productos where slug = 'sku-a'");
+    await q("delete from public.categorias where nombre = 'Prueba'");
   });
 
   it("en la Etapa 1 no toca perfiles, intentos de login ni el esquema legado", async () => {

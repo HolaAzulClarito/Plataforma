@@ -9,6 +9,7 @@ import { API_BASE, ApiError, useApi, type ApiState } from "../../lib/api";
 import { cx } from "../../lib/cx";
 import { downloadText } from "../../lib/download";
 import { createStore, useStore } from "../../state/createStore";
+import { closeModal, openModal } from "../../state/modal";
 import { getSession } from "../../state/session";
 import { toast } from "../../state/toasts";
 
@@ -186,6 +187,38 @@ export function readImage(file: File | undefined, types: RegExp, maxBytes: numbe
     r.onerror = () => resolve(null);
     r.readAsDataURL(file);
   });
+}
+
+/* Confirmación antes de una acción destructiva. title y confirm en español (se traducen); message ya traducido. */
+function ConfirmDialog({ message, confirm, onConfirm }: { message: ReactNode; confirm: string; onConfirm: () => unknown }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="modal-b">
+      <p style={{ margin: "0 0 18px" }}>{message}</p>
+      <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => closeModal()}>
+          {t("Cancelar")}
+        </button>
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            closeModal();
+            await onConfirm();
+          }}
+        >
+          {t(confirm)}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function confirmAction(opts: { title: string; message: ReactNode; confirm: string; onConfirm: () => unknown }): void {
+  openModal({ title: opts.title, size: "sm", content: <ConfirmDialog message={opts.message} confirm={opts.confirm} onConfirm={opts.onConfirm} /> });
 }
 
 /* Descarga un CSV que genera la API (tablero, reportes) con el rol de la sesión. */

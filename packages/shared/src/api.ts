@@ -47,6 +47,8 @@ import type {
   WebinarSummary,
 } from "./types";
 import type { DateRange } from "./format";
+import type { AdminProduct } from "./productos";
+import type { InventoryStatus, ProductStatus } from "./types";
 
 export const DEMO_ROLE_HEADER = "X-Demo-Role";
 export const DEMO_USER = { name: "Dra. Laura Méndez", email: "laura.mendez@clinica.mx", initials: "LM" } as const;
@@ -97,6 +99,53 @@ export type CatalogResponses = {
   webinarProximo: NextWebinar;
   cursos: Course[];
 };
+
+/* ---------- Productos (admin, ADR-009) ----------
+   GET    /api/admin/productos?q=&cat=&status=&inventory=   -> AdminProductList   (incluye borradores y programados)
+   GET    /api/admin/productos/:slug                         -> AdminProduct | 404
+   POST   /api/admin/productos                               ProductSaveRequest -> 201 AdminProduct   (409 slug ocupado)
+   PATCH  /api/admin/productos/:slug                         ProductSaveRequest -> AdminProduct   (el slug puede cambiar)
+   POST   /api/admin/productos/:slug/duplicar                -> 201 AdminProduct   (borrador "… (copia)")
+   DELETE /api/admin/productos/:slug                         -> 204
+   El catálogo público (/api/productos y /api/productos/:slug) solo muestra los que cumplen isPublic(). */
+export interface AdminProductList {
+  items: AdminProduct[];
+  /* Total que cumple los filtros. */
+  total: number;
+  /* Conteos por estado sobre todo el catálogo (para las pestañas del listado). */
+  counts: { all: number; published: number; draft: number };
+}
+
+export interface ProductSaveRequest {
+  name: string;
+  slug: string;
+  cat: string;
+  categories?: string[];
+  /* URL https o data URL JPG/PNG/WebP de hasta 1 MB. "" = sin imagen. */
+  img: string;
+  images?: string[];
+  shortDesc?: string;
+  desc?: string;
+  inventoryStatus: InventoryStatus;
+  stock?: number | null;
+  sku?: string;
+  status: ProductStatus;
+  /* ISO 8601 o "" (al publicar sin fecha se usa la hora del servidor). */
+  publishedAt?: string;
+  isNew?: boolean;
+  featured?: boolean;
+  active?: string;
+  form?: string;
+  species?: string[];
+  pres?: string;
+  via?: string;
+  reg?: string;
+  indications?: string[];
+  related?: string[];
+}
+
+export type ProductListStatus = "" | ProductStatus;
+export type ProductListInventory = "" | InventoryStatus;
 
 /* Filtro de fechas de los listados del administrador: "" | "7" | "30" | "anio". */
 export type { DateRange };
