@@ -34,7 +34,7 @@ export const productos = pgTable("productos", {
   orden: integer("orden").notNull().default(0),
   creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
   actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
-  /* Administración de productos (20261204000000_productos_admin.sql, ADR-009). */
+  /* Administración de productos (20261204000100_productos_admin.sql, ADR-009). */
   descripcionCorta: text("descripcion_corta"),
   imagenes: text("imagenes").array().notNull().default(sql`'{}'::text[]`),
   categoriasExtra: text("categorias_extra").array().notNull().default(sql`'{}'::text[]`),

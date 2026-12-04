@@ -38,7 +38,7 @@ Contrato completo (tipos de request/response) en `packages/shared/src/api.ts`. P
 - El rol viaja en `X-Demo-Role: mvz | admin` (ADR-003, no es seguridad). Sin rol en `/api/me` o `/api/admin`: 401. Rol equivocado: 403.
 - Errores `{ error }` (400 validación con `campos`, 401, 403, 404, 409, 413 cuerpo de más de 5 MB). Datos en memoria; `POST /api/demo/reset` los restaura (404 en producción).
 
-| Módulo | Público | Médico (`/api/me`) | Admin (`/api/admin`) |
+| Módulo | Público | Rol `mvz` (`/api/me`) | Rol `admin` (`/api/admin`) |
 |---|---|---|---|
 | demo | `GET /sesion` (mvz o admin), `POST /demo/reset` | | |
 | catalogo | `GET /categorias`, `/productos`, `/productos/:slug` (solo publicados, ADR-009), `/representantes`, `/distribuidores`, `/paises`, `/videos` | | `GET /productos?q=&cat=&status=&inventory=`, `GET\|PATCH\|DELETE /productos/:slug`, `POST /productos`, `POST /productos/:slug/duplicar` |

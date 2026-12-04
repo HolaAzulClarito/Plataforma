@@ -22,7 +22,7 @@ como en un e-commerce: alta, edición, duplicado, borrado, fotos, borradores y f
    Publicar sin fecha toma la hora del servidor solo al pasar de borrador a publicado.
 4. **Llave = slug.** Las rutas `/api/admin/productos/:slug` usan el slug porque es la llave primaria. Cambiar el slug
    actualiza los `related` que lo citaban; borrar un producto lo quita de ellos.
-5. **Escritura en Postgres.** `20261204000000_productos_admin.sql` agrega las columnas (con default o nulas, sin tocar
+5. **Escritura en Postgres.** `20261204000100_productos_admin.sql` agrega las columnas (con default o nulas, sin tocar
    `seed.sql`) y da a `kiron_api` `INSERT`, `UPDATE` y `DELETE` **solo** sobre `public.productos`, con una política RLS
    explícita por operación. Sin `TRUNCATE`. El resto del catálogo sigue de solo lectura.
 6. **Imágenes como data URL.** Mismo patrón que flyers y constancias: JPG, PNG o WebP de hasta 1 MB cada una, máximo 8

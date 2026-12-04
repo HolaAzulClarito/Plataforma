@@ -6,6 +6,13 @@ comparado contra `apps/api`, `apps/web`, `packages/shared` y `supabase/`. No se 
 > **Estado al 02/12/2026.** ADR-007 y ADR-008 aprobados. Hecho en la Etapa 1: 0.1, 1.2 (marcas, renombre y rol propio, que se
 > llama `kiron_api`), 1.3 (funciones movidas a `legado` y `legado.mapa_cursos`) y `public.perfiles` / `public.intentos_login`
 > de 1.4, con las reglas de ADR-008. Las secciones 2 en adelante siguen pendientes. Detalle en `supabase/README.md`.
+>
+> **Cambio al 04/12/2026.** Vercel quedó retirado (web y API). Render es solo un entorno provisional de pruebas (API y web). La producción
+> definitiva será el servidor propio de Grupo Garvo (`docs/despliegue-render.md`, sección 4).
+> Donde este plan dice `vercel.json` (redirecciones 301 en 2, 3.1 y 3.4; rewrite de `/api` en 3.3), léase la configuración
+> del servidor web de Grupo Garvo. [FALTA DATO] servidor web y formato. H-024 (anonimización sin borrar constancias, exámenes
+> incluidos, y guardas para que la nueva carga respete `legado.anonimizaciones`) ya está en
+> `20261204000000_h024_anonimizacion.sql`. `vercel.json` queda obsoleto; no se ha borrado.
 
 ## 0. Antes de empezar (personas)
 
@@ -90,7 +97,7 @@ Todo lo anterior al paso 5 se puede hacer en un proyecto de Supabase **de prueba
 | Falta | Fase ADR-007 | Contenido |
 |---|---|---|
 | `public.perfiles` | 4 | `id uuid references auth.users`, `marca`, `nombre`, `cedula`, `nivel`, `perfil_completo`, `rol` |
-| `public.constancias` | 3 | `folio text primary key`, `cuenta_id`, `tipo`, `ref`, `titulo`, `fecha`, `origen` (`migrada`, `academia`, `webinar`), `plantilla`, `folio_original` |
+| `public.constancias` | 3 | `folio text primary key`, `cuenta_id` (`on delete set null`, nunca `cascade`: H-024), `tipo`, `ref`, `titulo`, `fecha`, `origen` (`migrada`, `academia`, `webinar`), `plantilla`, `folio_original` |
 | `public.intentos_login` | 4 | Para el bloqueo por intentos (H-002). En memoria no sirve: Render duerme y reinicia |
 | SQL de transformación `legado → public` | 3 | Constancias de curso (conservan el folio) y de webinar (folio `KI-` nuevo) |
 
@@ -247,11 +254,11 @@ redirección; conviene usar el mismo patrón en los dos lados.
 | 1 | `marcas` + `legado` (renombrado) en el proyecto de pruebas | 0.1 | `supabase db push`; `anon` sin acceso al esquema |
 | 2 | Scripts en `scripts/migracion/` con los ajustes de la sección 2 | 1 | Muestra ficticia de 200 usuarios, incluidos correos con mayúsculas |
 | 3 | `normalizeFolio` en shared; verificación de folios de Tutor desde `legado`; `Verificar.tsx`; respaldo en `redirects.tsx` | 1 | Pruebas de shared, API y web |
-| 4 | Generador de `redirects` en `vercel.json` | 2, revisión de `destino_final` por el equipo | Preview de Vercel con las 465 rutas |
+| 4 | Generador de las redirecciones 301 para el servidor de Grupo Garvo | 2, revisión de `destino_final` por el equipo, formato del servidor | Entorno de pruebas con las 465 rutas |
 | 5 | Fase 3: `public.constancias` + transformación `legado → public` | 0.4, ADR-007 fase 3 | Conciliación: 3,176 de curso + 18,866 de webinar |
 | 6 | Fase 4: `perfiles`, módulos `auth` y `migracion`, sesión, login real, completar perfil, bloqueo | ADR-008 aprobado, aviso de privacidad LFPDPPP | 25 pruebas portadas + nuevas de `auth` |
 | 7 | Carga real: `importar-legado.mjs` y `crear-cuentas.mjs --simular` y luego sin simular, en producción | 0.2, 0.3 | Conciliación con código 0 |
-| 8 | Corte: mantenimiento en WordPress, nueva exportación, segunda carga, conciliación, DNS de kironmexico.com a Vercel | 7 | Verificar 10 folios reales y 20 redirecciones al azar |
+| 8 | Corte: mantenimiento en WordPress, nueva exportación, segunda carga, conciliación, DNS de kironmexico.com al servidor de Grupo Garvo | 7 | Verificar 10 folios reales y 20 redirecciones al azar |
 
 Los pasos 1 a 4 no necesitan datos reales ni la fase 4, y ya permiten mostrar la verificación de constancias migradas.
 
@@ -259,8 +266,8 @@ Los pasos 1 a 4 no necesitan datos reales ni la fase 4, y ya permiten mostrar la
 
 | # | Riesgo | Mitigación |
 |---|---|---|
-| 1 | Cookies entre `vercel.app` y `onrender.com` bloqueadas por el navegador | Rewrite `/api/*` en Vercel (3.3) |
-| 2 | Render se duerme en el plan gratuito y el primer login tarda cerca de un minuto | Plan de pago antes del paso 8. [FALTA DATO] costo en MXN |
+| 1 | Cookies entre dominios distintos de web y API bloqueadas por el navegador | En producción, web y API en el mismo origen del servidor de Grupo Garvo. En pruebas (Render), [FALTA DATO] |
+| 2 | Render se duerme en el plan gratuito y el primer login tarda cerca de un minuto | Solo afecta pruebas: producción va en el servidor de Grupo Garvo |
 | 3 | `crear-cuentas.mjs` falla con correos en mayúsculas | Corrección de la sección 2 |
 | 4 | Contraseñas de WordPress fuera de la política de Supabase | 401 genérico y restablecimiento (3.3) |
 | 5 | Dos copias del módulo de migración (aquí y en `petspharma-plataforma`) | Decisión 0.5 |

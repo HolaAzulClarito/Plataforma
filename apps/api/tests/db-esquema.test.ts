@@ -17,14 +17,15 @@ const fails = async (sql: string, params: unknown[] = []) => {
 };
 
 describe("Migraciones", () => {
-  it("se aplican en orden: catálogo, marcas, legado, perfiles, rol de la API, productos administrables", () => {
+  it("se aplican en orden: catálogo, marcas, legado, perfiles, rol de la API, H-024, productos administrables", () => {
     expect(migrationFiles()).toEqual([
       "20261201000000_catalogo.sql",
       "20261202000000_marcas.sql",
       "20261202000100_migracion_legado.sql",
       "20261202000200_perfiles_auth.sql",
       "20261202000300_rol_kiron_api.sql",
-      "20261204000000_productos_admin.sql",
+      "20261204000000_h024_anonimizacion.sql",
+      "20261204000100_productos_admin.sql",
     ]);
   });
 
@@ -202,6 +203,7 @@ describe("Legado", () => {
   it("crea las tablas del paquete de migración y el mapa de cursos", async () => {
     const tablas = (await q<{ t: string }>("select table_name as t from information_schema.tables where table_schema = 'legado' order by 1")).map((r) => r.t);
     expect(tablas).toEqual([
+      "anonimizaciones",
       "avance_lecciones",
       "calificaciones_curso",
       "conciliacion",

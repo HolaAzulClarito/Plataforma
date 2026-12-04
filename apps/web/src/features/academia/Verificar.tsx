@@ -51,7 +51,9 @@ export function VerificarPage() {
                 <div>
                   <b>{t("Constancia válida")}</b>
                   <p>
-                    {t("Folio")} {v.folio} · {t(KIND[v.tipo])} · {v.titulo} · {t("emitida el")} {v.fecha} {t("a nombre de")} {v.titular}.
+                    {t("Folio")} {v.folio} · {t(KIND[v.tipo])} · {v.titulo} · {t("emitida el")} {v.fecha}
+                    {/* H-024: si la cuenta se borró, el titular queda anonimizado y la constancia sigue siendo válida. */}
+                    {v.titular ? ` ${t("a nombre de")} ${v.titular}.` : ` · ${t("Titular anonimizado")}.`}
                   </p>
                 </div>
               </div>

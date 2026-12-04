@@ -43,7 +43,7 @@ export const app = new Hono<RoleVars>()
   .route("/api", webinarsPublic)
   .route("/api", constanciasPublic)
   .route("/api", clubPublic)
-  /* Médico */
+  /* Rol mvz */
   .route("/api/me", inscripcionesMe)
   .route("/api/me", progresoMe)
   .route("/api/me", examenesMe)
