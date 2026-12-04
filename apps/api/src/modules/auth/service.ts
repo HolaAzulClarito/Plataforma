@@ -12,6 +12,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { AUTH_MENSAJES } from "@kiron/shared";
 import { env, type Env } from "../../env";
+import { registrarFallaAuth } from "../../lib/diagnostico";
 import { HttpError } from "../../lib/http";
 import { perfilDeCuenta, type SesionActual, type Tokens } from "../../lib/session";
 import { adminClientOptions, getSupabaseAdmin } from "../../lib/supabase-admin";
@@ -60,10 +61,6 @@ interface ClienteAdmin {
 /* Errores de signInWithPassword que significan "no entra" (no una falla del servicio). */
 const CODIGOS_NO_ENTRA = new Set(["invalid_credentials", "email_not_confirmed", "user_banned", "user_not_found", "validation_failed", "weak_password"]);
 const noEntra = (e: NonNullable<ErrorAuth>): boolean => (e.code ? CODIGOS_NO_ENTRA.has(e.code) : e.status === 400 || e.status === 422);
-const codigo = (e: unknown): string => {
-  const c = (e as { code?: unknown; status?: unknown } | null) ?? {};
-  return typeof c.code === "string" && /^[a-z0-9_]{1,64}$/i.test(c.code) ? c.code : typeof c.status === "number" ? String(c.status) : "desconocido";
-};
 
 /* Envuelve Supabase con el contrato de AuthSupabase. Recibe fábricas para poder probarlo. */
 export function crearAuthSupabase(login: () => ClienteLogin, admin: () => ClienteAdmin): AuthSupabase {
@@ -72,11 +69,13 @@ export function crearAuthSupabase(login: () => ClienteLogin, admin: () => Client
       let r: Awaited<ReturnType<ClienteLogin["signInWithPassword"]>>;
       try {
         r = await login().signInWithPassword({ email, password });
-      } catch {
+      } catch (e) {
+        registrarFallaAuth("inicio de sesión no disponible", e);
         throw servicio();
       }
       if (r.error) {
         if (noEntra(r.error)) return null;
+        registrarFallaAuth("inicio de sesión no disponible", r.error);
         throw servicio();
       }
       const { user, session } = r.data;
@@ -90,17 +89,17 @@ export function crearAuthSupabase(login: () => ClienteLogin, admin: () => Client
       try {
         const { error } = await admin().signOut(accessToken, "local");
         /* Un token ya vencido o revocado no es una falla. */
-        if (error && error.status !== 401 && error.status !== 403 && error.status !== 404) console.error(`[auth] no se pudo revocar la sesión (código ${codigo(error)})`);
+        if (error && error.status !== 401 && error.status !== 403 && error.status !== 404) registrarFallaAuth("no se pudo revocar la sesión", error);
       } catch (e) {
-        console.error(`[auth] no se pudo revocar la sesión (código ${codigo(e)})`);
+        registrarFallaAuth("no se pudo revocar la sesión", e);
       }
     },
     async recuperar(email) {
       try {
         const { error } = await login().resetPasswordForEmail(email);
-        if (error) console.error(`[auth] recuperación no enviada (código ${codigo(error)})`);
+        if (error) registrarFallaAuth("recuperación no enviada", error);
       } catch (e) {
-        console.error(`[auth] recuperación no enviada (código ${codigo(e)})`);
+        registrarFallaAuth("recuperación no enviada", e);
       }
     },
   };

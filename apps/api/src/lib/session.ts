@@ -21,6 +21,7 @@ import { sql } from "drizzle-orm";
 import { AUTH_MENSAJES, type Role, type SesionInfo } from "@kiron/shared";
 import { env, type Env } from "../env";
 import { withDb } from "./db";
+import { registrarFallaAuth } from "./diagnostico";
 import { HttpError } from "./http";
 import { adminClientOptions, getSupabaseAdmin } from "./supabase-admin";
 
@@ -97,11 +98,13 @@ export function crearProveedorSupabase(validar: () => ClienteAuth, renovar: () =
       let r: Awaited<ReturnType<ClienteAuth["getUser"]>>;
       try {
         r = await validar().getUser(accessToken);
-      } catch {
+      } catch (e) {
+        registrarFallaAuth("validación de sesión no disponible", e);
         throw servicio();
       }
       if (r.error) {
         if (esInvalido(r.error)) return null;
+        registrarFallaAuth("validación de sesión no disponible", r.error);
         throw servicio();
       }
       return r.data.user ? { id: r.data.user.id } : null;
@@ -110,11 +113,13 @@ export function crearProveedorSupabase(validar: () => ClienteAuth, renovar: () =
       let r: Awaited<ReturnType<ClienteAuth["refreshSession"]>>;
       try {
         r = await renovar().refreshSession({ refresh_token: refreshToken });
-      } catch {
+      } catch (e) {
+        registrarFallaAuth("renovación de sesión no disponible", e);
         throw servicio();
       }
       if (r.error) {
         if (esInvalido(r.error)) return null;
+        registrarFallaAuth("renovación de sesión no disponible", r.error);
         throw servicio();
       }
       const s = r.data.session;

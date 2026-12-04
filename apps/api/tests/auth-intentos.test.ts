@@ -222,7 +222,7 @@ describe("Fallas: 503 genérico y sin datos sensibles", () => {
 
     expect(salida.length).toBeGreaterThan(0);
     for (const linea of salida) {
-      expect(linea).toMatch(/^\[db\] consulta fallida \(código \w+\)$/);
+      expect(linea).toMatch(/^\[db\] consulta fallida \(código \w+(: [^()]+)?\)$/);
       expect(linea).not.toContain("persona1");
       expect(linea).not.toContain(correoHash(CORREO, SECRETO));
       expect(linea).not.toContain(SECRETO);

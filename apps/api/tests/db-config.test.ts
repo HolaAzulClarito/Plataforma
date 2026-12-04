@@ -94,7 +94,7 @@ describe("Cliente de Postgres", () => {
     expect(err).toBeInstanceOf(HttpError);
     expect((err as HttpError).status).toBe(503);
     expect((err as HttpError).message).not.toContain("ficticio");
-    expect(log.mock.calls.flat().join(" ")).toBe("[db] consulta fallida (código ECONNREFUSED)");
+    expect(log.mock.calls.flat().join(" ")).toBe("[db] consulta fallida (código ECONNREFUSED: conexión rechazada; revisa host y puerto de DATABASE_URL)");
     log.mockRestore();
   });
 

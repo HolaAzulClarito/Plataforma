@@ -12,6 +12,7 @@
 import { sql } from "drizzle-orm";
 import { env, type Env } from "../../env";
 import { withDb } from "../../lib/db";
+import { registrarFallaAuth } from "../../lib/diagnostico";
 import { HttpError } from "../../lib/http";
 import { getSupabaseAdmin } from "../../lib/supabase-admin";
 import { verificarPasswordWordPress } from "./password-wordpress";
@@ -76,12 +77,14 @@ export async function migrarPasswordLegado(
     let error: { status?: number; code?: string } | null;
     try {
       ({ error } = await admin.updateUserById(h.cuenta_id, { password }));
-    } catch {
+    } catch (e) {
+      registrarFallaAuth("migración de contraseña no disponible", e);
       /* Red o respuesta inesperada de Supabase. Sin detalles: pueden traer datos de la petición. */
       throw new HttpError(503, SERVICIO_NO_DISPONIBLE);
     }
     if (error) {
       if (esErrorDePolitica(error)) return { estado: "fuera_de_politica" };
+      registrarFallaAuth("migración de contraseña no disponible", error);
       throw new HttpError(503, SERVICIO_NO_DISPONIBLE);
     }
 
