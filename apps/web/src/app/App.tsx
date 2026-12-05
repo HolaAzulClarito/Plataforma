@@ -2,6 +2,7 @@
 import { BrowserRouter } from "react-router";
 import { ModalHost } from "../components/Modal";
 import { ToastHost } from "../components/Toast";
+import { SesionRealBoot } from "../features/auth";
 import { Chatbot } from "../features/chatbot";
 import { I18nProvider, useT } from "../i18n";
 import { useLenis } from "../lib/motion";
@@ -24,6 +25,7 @@ export function AppShell() {
     <I18nProvider>
       <SkipLink />
       <RouteEffects />
+      <SesionRealBoot />
       <AppRoutes />
       <ModalHost />
       <ToastHost />

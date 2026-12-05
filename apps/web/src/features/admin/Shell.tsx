@@ -5,7 +5,7 @@ import { DEMO_ADMIN, type Dashboard } from "@kiron/shared";
 import { Icon, type IconName } from "../../components/Icon";
 import { useT } from "../../i18n";
 import { cx } from "../../lib/cx";
-import { session } from "../../state/session";
+import { cerrarSesion } from "../auth/sesionReal";
 import { useAdminApi } from "./common";
 
 export type AdminSection = "" | "medicos" | "webinars" | "club" | "academia" | "productos" | "paginas";
@@ -62,7 +62,7 @@ export function AdminShell({ section, children }: { section: AdminSection; child
             <Icon name="globe" />
             <span>{t("Ver sitio")}</span>
           </Link>
-          <button type="button" className="side-btn" onClick={() => session.signOut()}>
+          <button type="button" className="side-btn" onClick={() => void cerrarSesion()}>
             <Icon name="log-out" />
             <span>{t("Salir")}</span>
           </button>

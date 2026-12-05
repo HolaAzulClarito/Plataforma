@@ -3,6 +3,7 @@ import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeAll, vi } from "vitest";
 import { clearApiCache } from "../lib/api";
 import { closeModal } from "../state/modal";
+import { resetCuenta } from "../state/cuenta";
 import { session } from "../state/session";
 import { clearMissing, loadEnglish } from "../i18n";
 
@@ -20,7 +21,9 @@ Element.prototype.scrollIntoView = () => {};
 afterEach(() => {
   cleanup();
   closeModal();
+  vi.unstubAllEnvs();
   session.reset();
+  resetCuenta();
   clearApiCache();
   clearMissing();
   sessionStorage.clear();

@@ -7,21 +7,38 @@
 | Vercel | — | Retirado (web y API). `vercel.json` es **obsoleto**: queda en el repo sin uso y no se debe editar |
 
 ```
-Pruebas:     Navegador ──> Render (apps/web, estático) ──fetch──> Render (apps/api, Node) ──> Supabase (Postgres, ADR-007)
-                                VITE_API_URL ─────────────────┘   ALLOWED_ORIGINS          DATABASE_URL (rol kiron_api)
-Producción:  Navegador ──> Servidor de Grupo Garvo (web + /api, mismo origen) ──> Supabase
+Pruebas, modo demo:      Navegador ──> Render (apps/web) ──fetch a VITE_API_URL──> Render (apps/api) ──> Supabase
+Pruebas, modo supabase:  Navegador ──> Render (apps/web)  /api/* ──rewrite──> Render (apps/api) ──> Supabase (Postgres + Auth)
+                                       mismo origen: las cookies de sesión viajan              DATABASE_URL (rol kiron_api)
+Producción:              Navegador ──> Servidor de Grupo Garvo (web + /api, mismo origen) ──> Supabase
 ```
+
+**Sesión real (Etapa 2) y cookies.** Con `AUTH_MODE=supabase` la sesión viaja en cookies httpOnly con `SameSite=Lax` y,
+fuera de desarrollo, `Secure` y prefijo `__Host-`. El navegador solo las manda dentro del mismo sitio, y dos subdominios
+de `onrender.com` son sitios distintos (está en la lista de sufijos públicos). Por eso, en modo supabase, la web **no** usa
+`VITE_API_URL`: llama a `/api` de su propio dominio y Render reescribe `/api/*` hacia la API (sección 2).
 
 ## 1. API de pruebas en Render
 
 El repo trae `render.yaml` (Blueprint).
 
 1. En Render: **New → Blueprint** y conecta `HolaAzulClarito/Plataforma`. Para probar antes de mezclar a `main`,
-   elige la rama de trabajo en el Blueprint.
-2. `ALLOWED_ORIGINS` debe tener la URL de la web de pruebas en Render: PENDIENTE [FALTA DATO]. `render.yaml` todavía trae los
-   dominios de Vercel, que ya no se usan; hay que reemplazarlos. El `*` cubre un solo segmento del host.
-   Render solo pide `DATABASE_URL`: vacía = datos en memoria. Con valor, usa el rol `kiron_api` (sección 3).
-3. Deploy. Comprueba `https://<servicio>.onrender.com/api/health` → `{"ok":true,...}`.
+   elige la rama de trabajo en el Blueprint. Crea dos servicios: `kiron-api` (Node) y `kiron-web` (estático, sección 2).
+2. Render pide los valores marcados con `sync: false`. Ninguno se escribe en el repositorio:
+
+   | Variable | Valor |
+   |---|---|
+   | `ALLOWED_ORIGINS` | Origen de la web de pruebas, `https://<kiron-web>.onrender.com` ([FALTA DATO] hasta crearla). Obligatorio también con el rewrite: la API ve su propio dominio y `verificarOrigen` (CSRF) rechaza con 403 un POST que venga de otro origen no listado |
+   | `DATABASE_URL` | Pooler en modo transacción (6543) del proyecto **de pruebas**, rol `kiron_api` (sección 3) |
+   | `SUPABASE_URL` | `https://<ref>.supabase.co` del proyecto de pruebas |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Llave `service_role` o `sb_secret_` de ese mismo proyecto |
+   | `LOGIN_HMAC_SECRET` | Secreto nuevo de 32 caracteres o más, generado en el gestor del equipo. No reutilices contraseñas ni llaves, ni el de tu `.env` local |
+
+   El Blueprint ya fija `NODE_ENV=test`, `AUTH_MODE=supabase` y `MARCA=kiron`. Para volver al rol simulado: `AUTH_MODE=demo`
+   en la API y `VITE_AUTH_MODE=demo` en la web (con nuevo deploy de la web).
+3. Deploy. Comprueba `https://<servicio>.onrender.com/api/health` → `{"ok":true,...}`. Si falta una variable obligatoria,
+   la API no arranca y el log dice cuál (sin mostrar valores). Si la base o Supabase Auth rechazan las credenciales, el
+   log dice `[db] consulta fallida (código 28P01: ...)` o `[auth] ... (código 401: llave rechazada ...)`.
 
 Qué hace el Blueprint:
 
@@ -42,7 +59,8 @@ El servicio actual (`https://plataforma-voz1.onrender.com`) se creó desde **New
 | Start Command | `npm start` (arranca `node dist/server.mjs`; nunca `npm run dev`) |
 | Health Check Path | `/api/health` |
 | `ALLOWED_ORIGINS` | URL de la web de pruebas en Render: [FALTA DATO] |
-| `NODE_ENV` | `test` (Render es de pruebas en modo demo: con `production` la API no arranca y con `development` quedaría público `/api/demo/reset`) |
+| `NODE_ENV` | `test` (Render es de pruebas: `production` queda para el servidor de Grupo Garvo y con `development` quedaría público `/api/demo/reset` en modo demo) |
+| `AUTH_MODE` | `supabase` para la sesión real, con `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `LOGIN_HMAC_SECRET` en Environment (tabla del paso 2). `demo` para el rol simulado |
 
 La versión de Node sale de `.node-version` (22); `NODE_VERSION` en Environment la sobrescribe si hace falta.
 En el log del deploy debe aparecer `node --env-file-if-exists=.env --enable-source-maps dist/server.mjs`, no `concurrently`.
@@ -76,17 +94,33 @@ Mientras tanto el sitio muestra "Cargando…" y, si vence, el aviso con **Reinte
 ## 2. Web de pruebas en Render
 
 Vercel quedó retirado: la web estática de pruebas también vive en Render. URL del servicio: PENDIENTE [FALTA DATO].
+El Blueprint la crea como `kiron-web`. Si se crea a mano (**New → Static Site**), en **Settings** y **Redirects/Rewrites**:
 
-| Campo | Valor |
-|---|---|
-| Build Command | `npm ci --include=dev && npm run build -w @kiron/web` |
-| Publish Directory | `apps/web/dist` |
-| Rewrite | `/*` → `/index.html` (la SPA resuelve sus rutas en el navegador) |
-| `VITE_API_URL` | `https://plataforma-voz1.onrender.com` (sin `/api` y sin barra final) |
+| Campo | Modo supabase (sesión real) | Modo demo |
+|---|---|---|
+| Build Command | `npm ci --include=dev && npm run build -w @kiron/web` | Igual |
+| Publish Directory | `apps/web/dist` | Igual |
+| `VITE_AUTH_MODE` | `supabase` | `demo` o sin definir |
+| `VITE_API_URL` | **Sin definir** (la web llama a `/api` de su mismo origen) | `https://plataforma-voz1.onrender.com` (sin `/api` y sin barra final) |
+| Regla 1 (Rewrite) | Source `/api/*` → Destination `https://plataforma-voz1.onrender.com/api/*` | No hace falta |
+| Regla 2 (Rewrite) | Source `/*` → Destination `/index.html` (la SPA resuelve sus rutas en el navegador) | Igual |
 
-`VITE_API_URL` es una variable de build: hay que volver a desplegar para que tome efecto. Sin ella el front pide `/api` a
-su propio dominio, que no tiene API; eso se muestra como "No pudimos cargar esta información" en vez de dejar las secciones
-en blanco.
+- El orden de las reglas importa: Render aplica la primera que coincide, así que `/api/*` va antes que `/*`.
+- Las variables `VITE_*` se leen al compilar: cualquier cambio exige un nuevo deploy de la web.
+- `VITE_AUTH_MODE` de la web y `AUTH_MODE` de la API deben coincidir. Si la web está en `supabase` y la API en `demo`,
+  `/api/auth/*` responde 404 y nadie puede entrar. Al revés, la API ignora el rol simulado y `/panel` responde 401.
+- En modo demo, sin `VITE_API_URL`, el front pide `/api` a su propio dominio, que no tiene API; eso se muestra como "No
+  pudimos cargar esta información" en vez de dejar las secciones en blanco.
+
+### Comprobar la sesión real en Render
+1. `https://<kiron-web>.onrender.com/api/health` responde `{"ok":true,...}`: el rewrite llega a la API.
+2. Con una cuenta ficticia `.test` del proyecto de pruebas (con su fila en `public.perfiles`), entra desde **Iniciar sesión**.
+   En las herramientas del navegador, la cookie `__Host-kiron_sesion` debe ser del dominio de la web, no del de la API.
+3. Recargar la página conserva la sesión (la web consulta `GET /api/auth/yo` al cargar). **Salir** la borra.
+4. Un perfil incompleto lleva a `/panel/perfil` al entrar.
+
+Pendiente en Supabase Auth para el correo de recuperación: Site URL y Redirect URLs con la URL de la web ([FALTA DATO]).
+Mientras no se configuren, el enlace del correo apunta a la Site URL por defecto del proyecto.
 
 ## 3. Supabase (ADR-007, aprobado)
 
@@ -107,8 +141,8 @@ El entorno definitivo de la API y la web es el servidor de Grupo Garvo. Lo que y
 
 - API: el mismo paquete (`apps/api/dist/server.mjs`) con Node 22.9 o superior y las variables de la sección 1.
 - Web: `apps/web/dist` servido como estático, con todas las rutas hacia `index.html`.
-- Web y API en el **mismo origen** (`/api` del mismo dominio): `VITE_API_URL` vacío y la sesión de la Etapa 2 viaja en
-  cookies del mismo sitio.
+- Web y API en el **mismo origen** (`/api` del mismo dominio): `VITE_API_URL` vacío, `VITE_AUTH_MODE=supabase` al compilar
+  la web, `AUTH_MODE=supabase` en la API y la sesión de la Etapa 2 viaja en cookies del mismo sitio.
 - Las 465 redirecciones 301 de kironmexico.com (H-042) se configuran en el servidor web, no en Vercel (ADR-008).
 - Base de datos: Supabase con el rol `kiron_api` (ADR-007).
 - El día del corte, kironmexico.com apunta a este servidor.

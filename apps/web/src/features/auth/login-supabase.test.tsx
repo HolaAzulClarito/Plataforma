@@ -1,0 +1,295 @@
+/* Inicio de sesión real (VITE_AUTH_MODE=supabase) y modo demo (por defecto), contra el contrato de packages/shared/src/auth.ts.
+   El fetch simulado responde con el código HTTP que daría la API para cada caso. */
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AUTH_MENSAJES, DEMO_ROLE_HEADER, type MyCoursesResponse, type SesionInfo } from "@kiron/shared";
+import { clearMissing, getMissing } from "../../i18n";
+import { apiGet } from "../../lib/api";
+import { getCuenta } from "../../state/cuenta";
+import { getSession, session } from "../../state/session";
+import { CATALOG } from "../../test/fixtures";
+import { renderApp } from "../../test/utils";
+
+type Respuesta = { status: number; body?: unknown };
+type Manejador = (body: unknown) => Respuesta;
+interface Llamada {
+  method: string;
+  path: string;
+  body: unknown;
+  credentials: RequestCredentials | undefined;
+  headers: Record<string, string>;
+}
+
+/* Rutas como "POST /api/auth/sesion" o solo "/api/x" (GET). Sin ruta: el catálogo público con 200, si no 404. */
+function api(rutas: Record<string, Manejador | Respuesta>): Llamada[] {
+  const llamadas: Llamada[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      const path = String(input).split("?")[0]!;
+      const body = init?.body ? (JSON.parse(String(init.body)) as unknown) : undefined;
+      llamadas.push({ method, path, body, credentials: init?.credentials, headers: (init?.headers ?? {}) as Record<string, string> });
+      const def = rutas[`${method} ${path}`] ?? (method === "GET" ? rutas[path] : undefined);
+      const r: Respuesta = typeof def === "function" ? def(body) : (def ?? (method === "GET" && Object.hasOwn(CATALOG, path) ? { status: 200, body: CATALOG[path] } : { status: 404, body: { error: "No encontrado" } }));
+      return new Response(r.body === undefined ? null : JSON.stringify(r.body), { status: r.status, headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  return llamadas;
+}
+
+const ok = (body: unknown): Respuesta => ({ status: 200, body });
+const SIN_SESION: Respuesta = { status: 401, body: { error: AUTH_MENSAJES.sinSesion } };
+const COMPLETO: SesionInfo = { rol: "mvz", perfilCompleto: true, nombre: "María López Ruiz" };
+const INCOMPLETO: SesionInfo = { rol: "mvz", perfilCompleto: false, nombre: null };
+const SIN_CURSOS: MyCoursesResponse = { cursos: [], solicitudes: [] };
+/* Lo que pide el inicio del panel. */
+const PANEL = {
+  "/api/me/cursos": ok(SIN_CURSOS),
+  "/api/me/constancias": ok([]),
+  "/api/me/puntos": ok({ saldo: 0, canjeados: [], movimientos: [] }),
+  "/api/club/premios": ok([]),
+};
+
+const de = (ll: Llamada[], method: string, path: string) => ll.filter((l) => l.method === method && l.path === path);
+const dialogo = () => screen.findByRole("dialog", { name: "Tu cuenta de médico" });
+
+async function entrar(email: string, password: string) {
+  const d = await dialogo();
+  fireEvent.change(within(d).getByLabelText("Correo"), { target: { value: email } });
+  fireEvent.change(within(d).getByLabelText("Contraseña"), { target: { value: password } });
+  fireEvent.click(within(d).getByRole("button", { name: "Iniciar sesión" }));
+  return d;
+}
+
+describe("VITE_AUTH_MODE=supabase", () => {
+  beforeEach(() => {
+    vi.stubEnv("VITE_AUTH_MODE", "supabase");
+    session.reset();
+  });
+
+  it("al cargar consulta /api/auth/yo con cookies y sin X-Demo-Role; sin sesión, /panel abre el login real sin datos escritos", async () => {
+    const ll = api({ "/api/auth/yo": SIN_SESION });
+    renderApp("/panel");
+    const d = await dialogo();
+    const yo = de(ll, "GET", "/api/auth/yo");
+    expect(yo).toHaveLength(1);
+    expect(yo[0]!.credentials).toBe("include");
+    expect(yo[0]!.headers[DEMO_ROLE_HEADER]).toBeUndefined();
+    expect(within(d).getByLabelText("Correo")).toHaveValue("");
+    expect(within(d).getByLabelText("Contraseña")).toHaveValue("");
+    expect(within(d).queryByRole("tab", { name: "Crear cuenta" })).toBeNull();
+    expect(getSession().role).toBeNull();
+    /* Nunca se inicia la sesión simulada. */
+    expect(screen.getByText(AUTH_MENSAJES.sinSesion)).toBeInTheDocument();
+  });
+
+  it("con cookie vigente entra directo al panel con el nombre real y sin pedir /api/sesion", async () => {
+    const ll = api({ "/api/auth/yo": ok(COMPLETO), ...PANEL });
+    renderApp("/panel");
+    /* Aparece en el menú de usuario y en el panel. */
+    expect((await screen.findAllByText("María López Ruiz")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("ML").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(de(ll, "GET", "/api/me/cursos").length).toBeGreaterThan(0));
+    expect(de(ll, "GET", "/api/sesion")).toEqual([]);
+    const cursos = de(ll, "GET", "/api/me/cursos");
+    expect(cursos[0]!.credentials).toBe("include");
+    expect(cursos[0]!.headers[DEMO_ROLE_HEADER]).toBeUndefined();
+  });
+
+  it("login correcto con perfil incompleto: POST /api/auth/sesion y redirige a /panel/perfil", async () => {
+    const ll = api({ "/api/auth/yo": SIN_SESION, "POST /api/auth/sesion": () => ok(INCOMPLETO), ...PANEL });
+    renderApp("/panel/cursos");
+    await entrar("  MVZ1@Ficticio.TEST ", "Clave Ficticia 1");
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/panel/perfil"));
+    const [login] = de(ll, "POST", "/api/auth/sesion");
+    /* El correo se normaliza como en la API; la contraseña nunca se recorta. */
+    expect(login!.body).toEqual({ email: "mvz1@ficticio.test", password: "Clave Ficticia 1" });
+    expect(login!.credentials).toBe("include");
+    expect(getSession().role).toBe("mvz");
+    expect(getCuenta()).toMatchObject({ verificada: true, perfilCompleto: false, nombre: null });
+    expect(await screen.findByRole("heading", { name: "Mi perfil" })).toBeInTheDocument();
+  });
+
+  it("login correcto con perfil completo: va al destino pedido", async () => {
+    api({ "/api/auth/yo": SIN_SESION, "POST /api/auth/sesion": () => ok(COMPLETO), ...PANEL });
+    renderApp("/panel/constancias");
+    await entrar("mvz1@ficticio.test", "x");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByTestId("location")).toHaveTextContent("/panel/constancias");
+    expect(await screen.findByRole("heading", { name: "Mis constancias" })).toBeInTheDocument();
+  });
+
+  it.each([
+    [401, AUTH_MENSAJES.credencialesInvalidas],
+    [429, AUTH_MENSAJES.demasiadosIntentos],
+    [503, "Servicio no disponible. Intenta de nuevo en unos minutos."],
+  ])("login con %i: muestra el mensaje de la API en una alerta y no inicia sesión", async (status, mensaje) => {
+    api({ "/api/auth/yo": SIN_SESION, "POST /api/auth/sesion": () => ({ status, body: { error: mensaje } }) });
+    renderApp("/panel");
+    const d = await entrar("mvz1@ficticio.test", "incorrecta");
+    expect(await within(d).findByRole("alert")).toHaveTextContent(mensaje);
+    expect(within(d).getByLabelText("Correo")).toHaveAttribute("aria-invalid", "true");
+    expect(getSession().role).toBeNull();
+  });
+
+  it("valida en la web antes de llamar a la API (correo inválido o sin contraseña)", async () => {
+    const ll = api({ "/api/auth/yo": SIN_SESION });
+    renderApp("/panel");
+    const d = await entrar("no-es-correo", "x");
+    expect(within(d).getByRole("alert")).toHaveTextContent("Escribe un correo válido y tu contraseña.");
+    expect(de(ll, "POST", "/api/auth/sesion")).toEqual([]);
+  });
+
+  it("recuperar contraseña: POST /api/auth/recuperar y muestra siempre el mismo aviso", async () => {
+    const ll = api({ "/api/auth/yo": SIN_SESION, "POST /api/auth/recuperar": () => ({ status: 202, body: { mensaje: AUTH_MENSAJES.recuperacionEnviada } }) });
+    renderApp("/panel");
+    const d = await dialogo();
+    fireEvent.click(within(d).getByRole("button", { name: "¿Olvidaste tu contraseña?" }));
+    fireEvent.change(within(d).getByLabelText("Correo"), { target: { value: "Alguien@Ficticio.test" } });
+    fireEvent.click(within(d).getByRole("button", { name: "Enviar instrucciones" }));
+    expect(await within(d).findByRole("status")).toHaveTextContent(AUTH_MENSAJES.recuperacionEnviada);
+    expect(de(ll, "POST", "/api/auth/recuperar").map((l) => l.body)).toEqual([{ email: "alguien@ficticio.test" }]);
+  });
+
+  it("completar perfil: PATCH /api/me/perfil con nombre, cédula y nivel; actualiza la sesión y vuelve al panel", async () => {
+    const ll = api({ "/api/auth/yo": ok(INCOMPLETO), "PATCH /api/me/perfil": () => ok({ rol: "mvz", perfilCompleto: true, nombre: "María López Ruiz" }), ...PANEL });
+    renderApp("/panel/perfil");
+    const form = await screen.findByRole("form", { name: "Mi perfil" });
+    fireEvent.change(within(form).getByLabelText("Nombre completo"), { target: { value: "María López Ruiz" } });
+    fireEvent.change(within(form).getByLabelText("Cédula profesional"), { target: { value: "1234-567" } });
+    fireEvent.change(within(form).getByLabelText("Nivel académico"), { target: { value: "medico_veterinario" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Guardar perfil" }));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/panel$/));
+    expect(de(ll, "PATCH", "/api/me/perfil").map((l) => l.body)).toEqual([{ nombre: "María López Ruiz", cedula: "1234-567", nivel: "medico_veterinario" }]);
+    expect(getCuenta()).toMatchObject({ perfilCompleto: true, nombre: "María López Ruiz" });
+  });
+
+  it("completar perfil: sin nombre ni nivel no llama a la API; cédula inválida y 400 de la API se muestran en la alerta", async () => {
+    const ll = api({ "/api/auth/yo": ok(INCOMPLETO), "PATCH /api/me/perfil": () => ({ status: 400, body: { error: "Datos inválidos", campos: ["nombre"] } }), ...PANEL });
+    renderApp("/panel/perfil");
+    const form = await screen.findByRole("form", { name: "Mi perfil" });
+    const alerta = within(form).getByRole("alert");
+    fireEvent.click(within(form).getByRole("button", { name: "Guardar perfil" }));
+    expect(alerta).toHaveTextContent("Escribe tu nombre completo.");
+    fireEvent.change(within(form).getByLabelText("Nombre completo"), { target: { value: "María" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Guardar perfil" }));
+    expect(alerta).toHaveTextContent("Elige tu nivel académico.");
+    fireEvent.change(within(form).getByLabelText("Nivel académico"), { target: { value: "estudiante" } });
+    fireEvent.change(within(form).getByLabelText("Cédula profesional"), { target: { value: "123456789" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Guardar perfil" }));
+    expect(alerta).toHaveTextContent(AUTH_MENSAJES.cedulaInvalida);
+    expect(de(ll, "PATCH", "/api/me/perfil")).toEqual([]);
+    fireEvent.change(within(form).getByLabelText("Cédula profesional"), { target: { value: "" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Guardar perfil" }));
+    await waitFor(() => expect(de(ll, "PATCH", "/api/me/perfil")).toHaveLength(1));
+    expect(de(ll, "PATCH", "/api/me/perfil")[0]!.body).toEqual({ nombre: "María", cedula: null, nivel: "estudiante" });
+    await waitFor(() => expect(alerta).toHaveTextContent("Escribe tu nombre completo."));
+  });
+
+  it("un 401 en /api/me (sesión vencida) borra la sesión local y pide entrar de nuevo; un 401 de /api/auth/* no", async () => {
+    let vencida = false;
+    api({
+      "/api/auth/yo": ok(COMPLETO),
+      ...PANEL,
+      "/api/me/cursos": () => (vencida ? SIN_SESION : ok(SIN_CURSOS)),
+    });
+    renderApp("/panel");
+    await screen.findAllByText("María López Ruiz");
+    vencida = true;
+    await act(async () => {
+      await apiGet("/api/me/cursos").catch(() => undefined);
+    });
+    expect(getSession().role).toBeNull();
+    expect(await dialogo()).toBeInTheDocument();
+  });
+
+  it("salir: POST /api/auth/salir, borra la sesión local y vuelve al inicio", async () => {
+    const ll = api({ "/api/auth/yo": ok(COMPLETO), "POST /api/auth/salir": () => ({ status: 204 }), ...PANEL });
+    renderApp("/panel");
+    /* El panel carga en diferido: el botón Salir del menú lateral llega después del encabezado. */
+    fireEvent.click(await screen.findByRole("button", { name: "Salir" }));
+    await waitFor(() => expect(getSession().role).toBeNull());
+    /* signOut corre después de esperar a la API (fuera del act del clic): la navegación se pinta un ciclo después. */
+    await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/"));
+    expect(de(ll, "POST", "/api/auth/salir")).toHaveLength(1);
+    expect(getCuenta()).toMatchObject({ nombre: null, perfilCompleto: false });
+    /* Al salir no se abre el login. */
+    expect(screen.queryByRole("dialog", { name: "Tu cuenta de médico" })).toBeNull();
+  });
+
+  it("/admin sin sesión: abre el acceso del equipo con el aviso de doble factor pendiente, sin login simulado", async () => {
+    api({ "/api/auth/yo": SIN_SESION });
+    renderApp("/admin");
+    const d = await screen.findByRole("dialog", { name: "Administrador · acceso del equipo" });
+    expect(d).toHaveTextContent("El acceso del equipo requiere doble factor");
+    expect(within(d).queryByLabelText("Código de doble factor")).toBeNull();
+    expect(getSession().role).toBeNull();
+  });
+
+  it("/admin con sesión de médico: aviso de permiso, sin abrir el login", async () => {
+    api({ "/api/auth/yo": ok(COMPLETO) });
+    renderApp("/admin");
+    expect(await screen.findByText(AUTH_MENSAJES.sinPermiso)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("en inglés no quedan textos sin traducir (login, recuperación, perfil y aviso del equipo)", async () => {
+    session.setLang("en");
+    api({
+      "/api/auth/yo": ok(INCOMPLETO),
+      "POST /api/auth/sesion": () => ({ status: 401, body: { error: AUTH_MENSAJES.credencialesInvalidas } }),
+      "POST /api/auth/recuperar": () => ({ status: 202, body: { mensaje: AUTH_MENSAJES.recuperacionEnviada } }),
+      ...PANEL,
+    });
+    clearMissing();
+    renderApp("/panel/perfil");
+    const form = await screen.findByRole("form", { name: "My profile" });
+    fireEvent.click(within(form).getByRole("button", { name: "Save profile" }));
+    expect(within(form).getByRole("alert")).toHaveTextContent("Enter your full name.");
+    act(() => session.setRole(null));
+    const d = await screen.findByRole("dialog", { name: "Your vet account" });
+    fireEvent.change(within(d).getByLabelText("Email"), { target: { value: "mvz1@ficticio.test" } });
+    fireEvent.change(within(d).getByLabelText("Password"), { target: { value: "x" } });
+    fireEvent.click(within(d).getByRole("button", { name: "Sign in" }));
+    expect(await within(d).findByRole("alert")).toHaveTextContent("Incorrect email or password");
+    fireEvent.click(within(d).getByRole("button", { name: "Forgot your password?" }));
+    fireEvent.click(within(d).getByRole("button", { name: "Send instructions" }));
+    fireEvent.click(within(d).getByRole("button", { name: "Back to sign in" }));
+    fireEvent.click(within(d).getByRole("button", { name: /I'm on the Kirón team/ }));
+    expect(await screen.findByRole("dialog", { name: "Admin · team access" })).toHaveTextContent("two-factor");
+    expect(getMissing()).toEqual([]);
+  });
+});
+
+describe("VITE_AUTH_MODE=demo (por defecto)", () => {
+  it("envía X-Demo-Role y cookies, no consulta /api/auth/yo y /panel inicia la sesión simulada como siempre", async () => {
+    const ll = api({ "/api/sesion": ok({ rol: "mvz", usuario: { name: "Dra. Laura Méndez", email: "laura@x.mx", initials: "LM" }, puntos: 0 }), ...PANEL });
+    renderApp("/panel");
+    await waitFor(() => expect(getSession().role).toBe("mvz"));
+    await waitFor(() => expect(de(ll, "GET", "/api/me/cursos").length).toBeGreaterThan(0));
+    const cursos = de(ll, "GET", "/api/me/cursos")[0]!;
+    expect(cursos.headers[DEMO_ROLE_HEADER]).toBe("mvz");
+    expect(cursos.credentials).toBe("include");
+    expect(de(ll, "GET", "/api/auth/yo")).toEqual([]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("/panel/perfil no existe en demo: muestra el inicio del panel y no hay pestaña Mi perfil", async () => {
+    api({ ...PANEL });
+    renderApp("/panel/perfil");
+    expect(await screen.findByRole("heading", { name: /Buenas tardes/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Mi perfil" })).toBeNull();
+  });
+
+  it("el login del demo conserva los datos escritos y la pestaña Crear cuenta", async () => {
+    api({});
+    renderApp("/");
+    fireEvent.click(screen.getAllByRole("button", { name: /Iniciar sesión|Entrar/ })[0]!);
+    const d = await dialogo();
+    expect(within(d).getByRole("tab", { name: "Crear cuenta" })).toBeInTheDocument();
+    /* La pestaña Crear cuenta también tiene un campo Correo (oculto): el primero es el de Entrar. */
+    expect(within(d).getAllByLabelText("Correo")[0]).not.toHaveValue("");
+  });
+});

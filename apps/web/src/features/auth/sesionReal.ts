@@ -1,0 +1,63 @@
+/* Acciones de la sesión real (VITE_AUTH_MODE=supabase). Contrato en packages/shared/src/auth.ts:
+   GET  /api/auth/yo        -> 200 SesionInfo | 401
+   POST /api/auth/sesion    LoginBody -> 200 SesionInfo (+ cookies) | 400 | 401 genérico | 429 | 503
+   POST /api/auth/recuperar RecuperarBody -> 202 { mensaje } (siempre igual)
+   POST /api/auth/salir     -> 204
+   PATCH /api/me/perfil     PerfilBody -> 200 SesionInfo | 400 { campos }
+   La web nunca ve tokens: viajan en cookies httpOnly. Nada aquí guarda el correo ni la contraseña. */
+import { AUTH_MENSAJES, type LoginBody, type PerfilBody, type RecuperarResponse, type SesionInfo } from "@kiron/shared";
+import { ApiError, apiGet, apiPatch, apiPost, clearApiCache } from "../../lib/api";
+import { esAuthReal } from "../../lib/authMode";
+import { aplicarSesion, limpiarCuenta } from "../../state/cuenta";
+import { session } from "../../state/session";
+
+/* Al cargar la app: ¿hay sesión? Un 401 es "sin sesión". Cualquier otra falla también deja la app sin sesión (se puede
+   volver a entrar); no se reintenta para no esconder una API caída detrás de un "Cargando" eterno. */
+export async function cargarSesion(): Promise<void> {
+  try {
+    aplicarSesion(await apiGet<SesionInfo>("/api/auth/yo"));
+  } catch {
+    aplicarSesion(null);
+  }
+}
+
+export async function iniciarSesion(body: LoginBody): Promise<SesionInfo> {
+  const info = await apiPost<SesionInfo>("/api/auth/sesion", body);
+  /* Otra persona puede haber usado este navegador: nada del caché de la anterior debe verse. */
+  clearApiCache();
+  aplicarSesion(info);
+  return info;
+}
+
+export async function recuperarPassword(email: string): Promise<string> {
+  const r = await apiPost<RecuperarResponse>("/api/auth/recuperar", { email });
+  return r?.mensaje ?? AUTH_MENSAJES.recuperacionEnviada;
+}
+
+export async function completarPerfil(body: PerfilBody): Promise<SesionInfo> {
+  const info = await apiPatch<SesionInfo>("/api/me/perfil", body);
+  aplicarSesion(info);
+  return info;
+}
+
+/* "Salir" desde cualquier pantalla. Con sesión real revoca la sesión en la API (si falla, igual se cierra aquí: la API
+   también borra las cookies al responder, y sin ellas no hay sesión). */
+export async function cerrarSesion(): Promise<void> {
+  if (esAuthReal()) {
+    try {
+      await apiPost("/api/auth/salir");
+    } catch {
+      /* Sin conexión o API caída: se cierra la sesión local de todos modos. */
+    }
+    clearApiCache();
+    /* Primero sale de /panel o /admin (signOut quita el rol en el siguiente ciclo); si el rol se quitara antes,
+       RequireRole abriría el inicio de sesión en plena salida. */
+    session.signOut();
+    limpiarCuenta();
+    return;
+  }
+  session.signOut();
+}
+
+/* Mensaje para el usuario a partir de un error de la API. Los 400 de los formularios se resuelven en cada formulario. */
+export const mensajeDeError = (e: unknown): string => (e instanceof ApiError ? e.message : "No pudimos conectar con el servidor.");
