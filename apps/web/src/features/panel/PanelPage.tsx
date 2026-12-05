@@ -1,5 +1,7 @@
 /* /panel/* del médico (panelShell(), panel(), misCursos(), misConstancias() y clubView() del demo).
-   Todo sale de la API: /api/me/cursos, /api/me/constancias, /api/me/puntos, /api/club/* y /api/me/webinars/proximo. */
+   Todo sale de la API: /api/me/cursos, /api/me/constancias, /api/me/puntos, /api/club/* y /api/me/webinars/proximo.
+   Con VITE_AUTH_MODE=supabase el nombre sale de la sesión real y existe /panel/perfil (MiPerfil.tsx); en demo, el
+   médico de ejemplo y /panel/perfil cae en Inicio, como cualquier subruta desconocida. */
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import {
@@ -17,42 +19,63 @@ import { ApiStatus, ICONS, Icon, type IconName } from "../../components";
 import { useI18n, useT } from "../../i18n";
 import { ApiError, apiPost, useApi } from "../../lib/api";
 import { cx } from "../../lib/cx";
+import { esAuthReal } from "../../lib/authMode";
+import { iniciales, useCuenta } from "../../state/cuenta";
 import { closeModal, openModal } from "../../state/modal";
-import { session } from "../../state/session";
 import { toast } from "../../state/toasts";
 import { SAMPLE_FOLIO } from "../../app/links";
 import { downloadCertificate } from "../academia/print";
 import { downloadWebinarIcs, enterLive, useWebinarStatus, webinarReg } from "../webinars/actions";
 import { WebinarDate } from "../webinars/NextWebinar";
 import { webinarIsPast } from "../webinars/status";
+import { cerrarSesion } from "../auth/sesionReal";
+import { MiPerfil } from "./MiPerfil";
 import { refreshMe } from "./useMe";
 
-type Tab = "" | "cursos" | "constancias" | "club";
+type Tab = "" | "cursos" | "constancias" | "club" | "perfil";
 const TABS: Array<[Tab, IconName, string]> = [
   ["", "layout-dashboard", "Inicio"],
   ["cursos", "graduation-cap", "Mis cursos"],
   ["constancias", "award", "Constancias"],
   ["club", "gift", "Club"],
 ];
+/* Solo con sesión real. */
+const TAB_PERFIL: [Tab, IconName, string] = ["perfil", "user", "Mi perfil"];
 
 const fmt = (n: number) => n.toLocaleString("es-MX");
 const firstName = DEMO_USER.name.replace("Laura ", "");
 
+/* Quién aparece en el panel: el médico de ejemplo (demo) o la cuenta de la sesión real. Ya traducido: el nombre de una
+   persona nunca pasa por t(). */
+function useQuien(): { nombre: string; iniciales: string; nota: string; saludo: string } {
+  const t = useT();
+  const cuenta = useCuenta();
+  if (!esAuthReal()) return { nombre: DEMO_USER.name, iniciales: DEMO_USER.initials, nota: t("Cédula verificada"), saludo: firstName };
+  return {
+    nombre: cuenta.nombre ?? t("Mi cuenta"),
+    iniciales: iniciales(cuenta.nombre) ?? "MV",
+    nota: t(cuenta.perfilCompleto ? "Perfil completo" : "Perfil incompleto"),
+    saludo: cuenta.nombre ?? "",
+  };
+}
+
 function Shell({ tab, children }: { tab: Tab; children: ReactNode }) {
   const t = useT();
+  const quien = useQuien();
+  const tabs = esAuthReal() ? [...TABS, TAB_PERFIL] : TABS;
   return (
     <div className="app">
       <nav className="side" aria-label={t("Mi panel")}>
         <div className="who">
-          <span className="avatar">{DEMO_USER.initials}</span>
+          <span className="avatar">{quien.iniciales}</span>
           <div>
-            <b>{DEMO_USER.name}</b>
+            <b>{quien.nombre}</b>
             <small>
-              <Icon name="badge-check" /> {t("Cédula verificada")}
+              <Icon name="badge-check" /> {quien.nota}
             </small>
           </div>
         </div>
-        {TABS.map(([k, ic, label]) => (
+        {tabs.map(([k, ic, label]) => (
           <Link key={k} to={k ? `/panel/${k}` : "/panel"} className={tab === k ? "on" : undefined} aria-current={tab === k ? "page" : undefined}>
             <Icon name={ic} />
             <span>{t(label)}</span>
@@ -63,7 +86,7 @@ function Shell({ tab, children }: { tab: Tab; children: ReactNode }) {
             <Icon name="book-open" />
             <span>{t("Academia")}</span>
           </Link>
-          <button className="side-btn" type="button" onClick={() => session.logout()}>
+          <button className="side-btn" type="button" onClick={() => void cerrarSesion()}>
             <Icon name="log-out" />
             <span>{t("Salir")}</span>
           </button>
@@ -79,10 +102,10 @@ function Shell({ tab, children }: { tab: Tab; children: ReactNode }) {
 export function PanelPage() {
   const params = useParams();
   const raw = (params["*"] ?? "").replace(/\/$/, "");
-  const tab: Tab = raw === "cursos" || raw === "constancias" || raw === "club" ? raw : "";
+  const tab: Tab = raw === "cursos" || raw === "constancias" || raw === "club" || (raw === "perfil" && esAuthReal()) ? raw : "";
   return (
     <Shell tab={tab}>
-      {tab === "cursos" ? <MisCursos /> : tab === "constancias" ? <MisConstancias /> : tab === "club" ? <Club /> : <Inicio />}
+      {tab === "cursos" ? <MisCursos /> : tab === "constancias" ? <MisConstancias /> : tab === "club" ? <Club /> : tab === "perfil" ? <MiPerfil /> : <Inicio />}
     </Shell>
   );
 }
@@ -148,6 +171,7 @@ function LiveCard() {
 
 function Inicio() {
   const t = useT();
+  const { saludo } = useQuien();
   const cursos = useApi<MyCoursesResponse>("/api/me/cursos");
   const certs = useApi<CertificateSummary[]>("/api/me/constancias");
   const pts = useApi<PointsBalance>("/api/me/puntos");
@@ -168,7 +192,8 @@ function Inicio() {
       <div className="main-head">
         <div>
           <h1>
-            {t("Buenas tardes")}, {firstName}
+            {t("Buenas tardes")}
+            {saludo ? `, ${saludo}` : ""}
           </h1>
           <p>{t("Tus cursos, el webinar en vivo y tus puntos · datos de ejemplo")}</p>
         </div>

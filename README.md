@@ -41,7 +41,7 @@ Para ver el demo original, abre `legacy/index.html` en el navegador.
 
 ## Variables de entorno
 Copia `apps/api/.env.example` a `apps/api/.env`; la API lo carga sola al arrancar en local. No se sube ningún `.env` al repositorio.
-En el frontend, `VITE_API_URL` apunta a la API cuando vive en otro dominio (vacío en local y cuando comparten origen). Detalle en `docs/despliegue-render.md`.
+En el frontend, `VITE_API_URL` apunta a la API cuando vive en otro dominio (vacío en local y cuando comparten origen) y `VITE_AUTH_MODE` elige el inicio de sesión: `demo` (por defecto, rol simulado) o `supabase` (sesión real en cookies; exige `AUTH_MODE=supabase` en la API y mismo origen, como el proxy de `npm run dev`). Detalle en `docs/despliegue-render.md`.
 
 ## Despliegue
 - Vercel quedó retirado (web y API). `vercel.json` es obsoleto: sigue en el repo, sin uso.

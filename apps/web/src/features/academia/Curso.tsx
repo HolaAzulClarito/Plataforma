@@ -22,7 +22,9 @@ import {
 import { ApiStatus, Icon, PageHead, Price, QrCode } from "../../components";
 import { useI18n, useT, type TFunction } from "../../i18n";
 import { ApiError, apiPost, useApi } from "../../lib/api";
+import { esAuthReal } from "../../lib/authMode";
 import { prefersReducedMotion } from "../../lib/motion";
+import { getCuenta } from "../../state/cuenta";
 import { closeModal, openModal } from "../../state/modal";
 import { navigate, useSession } from "../../state/session";
 import { toast } from "../../state/toasts";
@@ -146,14 +148,14 @@ function CheckoutForm({ c, onSent }: { c: Course; onSent: () => void }) {
         <label className="l" htmlFor="ck-n">
           {t("Nombre")}
         </label>
-        <input className="input" id="ck-n" defaultValue={DEMO_USER.name.replace(/^Dra?\.\s+/, "")} required autoComplete="name" />
+        <input className="input" id="ck-n" defaultValue={esAuthReal() ? (getCuenta().nombre ?? "") : DEMO_USER.name.replace(/^Dra?\.\s+/, "")} required autoComplete="name" />
       </div>
       <div className="grid2">
         <div className="form-row">
           <label className="l" htmlFor="ck-e">
             {t("Correo")}
           </label>
-          <input className="input" id="ck-e" type="email" defaultValue={DEMO_USER.email} required autoComplete="email" />
+          <input className="input" id="ck-e" type="email" defaultValue={esAuthReal() ? "" : DEMO_USER.email} required autoComplete="email" />
         </div>
         <div className="form-row">
           <label className="l" htmlFor="ck-t">

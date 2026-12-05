@@ -1,16 +1,20 @@
-/* Inicio de sesión simulado (APP.login / APP.doLogin / APP.gate del demo).
-   - openLogin({ role, dest, stay, signup, next }) abre el modal de médico (Entrar / Crear cuenta) o el del equipo.
+/* Inicio de sesión (APP.login / APP.doLogin / APP.gate del demo).
+   - openLogin({ role, dest, stay, signup, next }) abre el modal de médico o el del equipo.
    - requireSession(role, next) ejecuta `next` si ya hay sesión; si no, pide iniciar sesión y lo ejecuta después.
    - <GatedLink role to> es un enlace que pide sesión antes de navegar.
-   No hay autenticación real (ADR-003): los datos vienen escritos y solo cambian el rol del store. */
+   VITE_AUTH_MODE=demo (ADR-003): Entrar / Crear cuenta con datos escritos que solo cambian el rol del store.
+   VITE_AUTH_MODE=supabase: formularios reales de LoginReal.tsx (POST /api/auth/sesion). Si el perfil está incompleto,
+   al entrar se va a /panel/perfil antes que a cualquier otro destino. */
 import { useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Link } from "react-router";
-import { DEMO_ADMIN, DEMO_USER, type Role } from "@kiron/shared";
+import { DEMO_ADMIN, DEMO_USER, type Role, type SesionInfo } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
+import { esAuthReal } from "../../lib/authMode";
 import { closeModal, openModal } from "../../state/modal";
-import { getSession, hasRole, session } from "../../state/session";
+import { getSession, hasRole, navigate, session } from "../../state/session";
 import { toast } from "../../state/toasts";
+import { AdminLoginReal, MvzLoginReal } from "./LoginReal";
 
 export interface LoginOptions {
   role?: Role;
@@ -31,7 +35,33 @@ function doLogin(role: Role, dest: string | null, next?: () => void): void {
   else toast(role === "admin" ? "Sesión del equipo iniciada con doble factor" : "Sesión iniciada · Dra. Laura Méndez (ejemplo)");
 }
 
+/* Sesión real iniciada: completar el perfil va primero; si no, el destino o la acción pendiente. */
+function alEntrar(info: SesionInfo, dest: string | null, next?: () => void): void {
+  closeModal();
+  if (!info.perfilCompleto) {
+    navigate("/panel/perfil");
+    toast("Completa tu perfil para continuar");
+    return;
+  }
+  if (dest) navigate(dest);
+  if (next) setTimeout(next, 350);
+  else toast("Sesión iniciada");
+}
+
 export function openLogin({ role = "mvz", dest = null, stay = false, signup = false, next }: LoginOptions = {}): void {
+  if (esAuthReal()) {
+    const target = stay ? null : (dest ?? (role === "admin" ? "/admin" : "/panel"));
+    if (role === "admin") {
+      openModal({ title: "Administrador · acceso del equipo", size: "sm", content: <AdminLoginReal onVolver={() => openLogin({ role: "mvz", stay: true })} /> });
+      return;
+    }
+    openModal({
+      title: "Tu cuenta de médico",
+      size: "sm",
+      content: <MvzLoginReal onEntrar={(info) => alEntrar(info, target, next)} onEquipo={() => openLogin({ role: "admin", dest: "/admin" })} />,
+    });
+    return;
+  }
   if (role === "admin") {
     openModal({ title: "Administrador · acceso del equipo", size: "sm", content: <AdminLogin dest={dest ?? "/admin"} next={next} /> });
     return;

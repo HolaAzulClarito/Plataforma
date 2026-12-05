@@ -1,10 +1,15 @@
 /* Cliente HTTP tipado contra /api (contrato en packages/shared/src/api.ts).
-   - Envía el rol de demo en DEMO_ROLE_HEADER.
+   - Siempre con credentials: "include": con VITE_AUTH_MODE=supabase la sesión viaja en cookies httpOnly.
+   - VITE_AUTH_MODE=demo: envía el rol simulado en DEMO_ROLE_HEADER. Con supabase no lo envía (la API lo ignora).
+   - Con supabase, un 401 en /api/me/* o /api/admin/* (sesión vencida o cerrada en otro lado) llama al manejador que
+     registra features/auth (borra la sesión local y abre el inicio de sesión). Los 401 de /api/auth/* no lo llaman: son
+     respuestas esperadas (credenciales incorrectas, sin sesión al cargar).
    - Errores: la API responde { error }; aquí se lanza ApiError con ese mensaje y el status.
    - useApi<T>(path) para lecturas en componentes; apiPost/apiPatch/apiPut/apiDelete para escrituras. */
 import { useCallback, useEffect, useState } from "react";
 import { DEMO_ROLE_HEADER, type ApiError as ApiErrorBody } from "@kiron/shared";
 import { getSession, useSession } from "../state/session";
+import { esAuthReal } from "./authMode";
 
 /* Origen de la API. Vacío = mismo dominio (desarrollo con el proxy de Vite).
    En un despliegue con la API aparte (Vercel + Render) se define VITE_API_URL=https://<servicio>.onrender.com en el build. */
@@ -30,13 +35,22 @@ export function errorField<T>(e: unknown, key: string, is: (v: unknown) => v is 
   return is(v) ? v : undefined;
 }
 
-const toUrl = (path: string) =>
-  path.startsWith("/api/") ? API_ORIGIN + path : API_BASE + (path.startsWith("/") ? path : "/" + path);
+/* Ruta con el prefijo /api, sin el origen. */
+const apiPath = (path: string) => (path.startsWith("/api/") ? path : "/api" + (path.startsWith("/") ? path : "/" + path));
+const toUrl = (path: string) => API_ORIGIN + apiPath(path);
+
+/* Manejador de 401 con sesión real (lo registra features/auth). */
+let alNoAutorizado: ((path: string) => void) | null = null;
+export function setAlNoAutorizado(fn: ((path: string) => void) | null): void {
+  alNoAutorizado = fn;
+}
+const RUTAS_CON_SESION = /^\/api\/(me|admin)(\/|$)/;
 
 export async function apiRequest<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
+  const real = esAuthReal();
   const role = getSession().role;
-  if (role) headers[DEMO_ROLE_HEADER] = role;
+  if (role && !real) headers[DEMO_ROLE_HEADER] = role;
   if (body !== undefined) headers["Content-Type"] = "application/json";
   let res: Response;
   try {
@@ -44,6 +58,7 @@ export async function apiRequest<T>(method: string, path: string, body?: unknown
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: "include",
       signal,
     });
   } catch (e) {
@@ -64,6 +79,7 @@ export async function apiRequest<T>(method: string, path: string, body?: unknown
      si se tomara como éxito, la página quedaría en blanco sin aviso ni botón de reintentar. */
   if (res.ok && invalid) throw new ApiError("El servidor respondió en un formato inesperado.", res.status);
   if (!res.ok) {
+    if (res.status === 401 && real && RUTAS_CON_SESION.test(apiPath(path).split("?")[0]!)) alNoAutorizado?.(path);
     const msg = (data as Partial<ApiErrorBody> | undefined)?.error;
     throw new ApiError(typeof msg === "string" && msg ? msg : `Error ${res.status}`, res.status, data);
   }

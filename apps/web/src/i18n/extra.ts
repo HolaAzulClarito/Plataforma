@@ -85,6 +85,54 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "ENERO": "JANUARY", "FEBRERO": "FEBRUARY", "MARZO": "MARCH", "ABRIL": "APRIL", "MAYO": "MAY", "JUNIO": "JUNE",
   "JULIO": "JULY", "AGOSTO": "AUGUST", "SEPTIEMBRE": "SEPTEMBER", "OCTUBRE": "OCTOBER", "NOVIEMBRE": "NOVEMBER", "DICIEMBRE": "DECEMBER",
   "Lunes": "Monday", "Miércoles": "Wednesday", "Jueves": "Thursday", "Viernes": "Friday", "Sábado": "Saturday", "Domingo": "Sunday",
+
+  // Sesión real (VITE_AUTH_MODE=supabase). Mensajes de la API (AUTH_MENSAJES en packages/shared/src/auth.ts y lib/db.ts)
+  "Correo o contraseña incorrectos": "Incorrect email or password",
+  "Demasiados intentos. Intenta más tarde.": "Too many attempts. Try again later.",
+  "Inicia sesión para continuar": "Sign in to continue",
+  "No tienes permiso para esta acción": "You don't have permission for this action",
+  "Si el correo está registrado, te enviaremos instrucciones para restablecer tu contraseña.":
+    "If the email is registered, we'll send you instructions to reset your password.",
+  "La cédula debe tener solo dígitos, hasta 8": "The license number must contain only digits, up to 8",
+  "Servicio no disponible. Intenta de nuevo en unos minutos.": "Service unavailable. Try again in a few minutes.",
+  "No pudimos conectar con el servidor.": "We couldn't connect to the server.",
+  "El servidor respondió en un formato inesperado.": "The server responded in an unexpected format.",
+  // Inicio de sesión y recuperación de contraseña
+  "Escribe un correo válido y tu contraseña.": "Enter a valid email and your password.",
+  "Escribe un correo válido.": "Enter a valid email.",
+  "Entrando…": "Signing in…",
+  "¿Olvidaste tu contraseña?": "Forgot your password?",
+  "Recuperar contraseña": "Recover password",
+  "Escribe el correo de tu cuenta y te enviaremos instrucciones para restablecer tu contraseña.":
+    "Enter your account email and we'll send you instructions to reset your password.",
+  "Enviando…": "Sending…",
+  "Enviar instrucciones": "Send instructions",
+  "Volver a iniciar sesión": "Back to sign in",
+  "El acceso del equipo requiere doble factor y todavía no está disponible en esta versión.":
+    "Team access requires two-factor authentication and isn't available in this version yet.",
+  "Volver al acceso de médicos": "Back to vet sign-in",
+  "Sesión iniciada": "Signed in",
+  "Completa tu perfil para continuar": "Complete your profile to continue",
+  "Tu sesión terminó. Inicia sesión de nuevo.": "Your session ended. Please sign in again.",
+  "Verificando tu sesión…": "Checking your session…",
+  // Mi perfil (/panel/perfil)
+  "Mi perfil": "My profile",
+  "Perfil completo": "Profile complete",
+  "Perfil incompleto": "Profile incomplete",
+  "Mantén tus datos al día.": "Keep your details up to date.",
+  "Completa tu perfil para continuar. Tu nombre aparece en tus constancias.": "Complete your profile to continue. Your name appears on your certificates.",
+  "Nombre completo": "Full name",
+  "Opcional. Solo dígitos, hasta 8.": "Optional. Digits only, up to 8.",
+  "Selecciona una opción": "Select an option",
+  "Médico veterinario": "Veterinarian",
+  "Estudiante": "Student",
+  "Otro": "Other",
+  "Consulta cómo tratamos tus datos en el": "Learn how we handle your data in the",
+  "Escribe tu nombre completo.": "Enter your full name.",
+  "Elige tu nivel académico.": "Choose your academic level.",
+  "Guardando…": "Saving…",
+  "Guardar perfil": "Save profile",
+  "Perfil actualizado": "Profile updated",
 };
 
 /* Reglas nuevas con expresión regular (se prueban antes que las del demo). */

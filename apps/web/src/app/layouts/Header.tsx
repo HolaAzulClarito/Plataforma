@@ -6,7 +6,9 @@ import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
 import { cx } from "../../lib/cx";
 import { session, useSession } from "../../state/session";
-import { GatedLink, openLogin } from "../../features/auth";
+import { cerrarSesion, GatedLink, openLogin } from "../../features/auth";
+import { esAuthReal } from "../../lib/authMode";
+import { iniciales, useCuenta } from "../../state/cuenta";
 import { useMyPoints } from "../../features/panel/useMe";
 import { AC_TABS, VT_TABS } from "../links";
 
@@ -122,7 +124,14 @@ function UserMenu() {
   }, [open]);
   const admin = role === "admin";
   const points = useMyPoints();
-  const who = admin ? DEMO_ADMIN : DEMO_USER;
+  const cuenta = useCuenta();
+  /* Sesión real: nombre de la cuenta (la API no devuelve el correo). Demo: usuarios de ejemplo. El nombre de una persona
+     nunca pasa por t(). */
+  const real = esAuthReal();
+  const demo = admin ? DEMO_ADMIN : DEMO_USER;
+  const who = real
+    ? { name: cuenta.nombre ?? t("Mi cuenta"), initials: iniciales(cuenta.nombre) ?? "MV", detalle: t(cuenta.perfilCompleto ? "Perfil completo" : "Perfil incompleto") }
+    : { name: demo.name, initials: demo.initials, detalle: admin ? demo.email : `${demo.email} · ${t("ejemplo")}` };
   const close = () => setOpen(false);
   return (
     <div className={cx("umenu", open && "open")} ref={ref}>
@@ -142,7 +151,7 @@ function UserMenu() {
       <div className="umenu-pop" role="menu" id="umenu-pop">
         <div className="umenu-h">
           <b>{who.name}</b>
-          <small>{admin ? who.email : `${who.email} · ${t("ejemplo")}`}</small>
+          <small>{who.detalle}</small>
         </div>
         {admin ? (
           <Link role="menuitem" to="/admin" onClick={close}>
@@ -170,7 +179,7 @@ function UserMenu() {
           type="button"
           onClick={() => {
             close();
-            session.signOut();
+            void cerrarSesion();
           }}
         >
           <Icon name="log-out" /> {t("Cerrar sesión")}
@@ -240,7 +249,7 @@ function MobileNav({ open, onClose }: { open: boolean; onClose: () => void }) {
           style={{ marginTop: 18 }}
           onClick={() => {
             onClose();
-            session.signOut();
+            void cerrarSesion();
           }}
         >
           <Icon name="log-out" /> {t("Cerrar sesión")}

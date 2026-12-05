@@ -1,5 +1,10 @@
-# Blueprint de Render para la API (docs/despliegue-render.md). Render es solo el entorno PROVISIONAL de pruebas;
-# producción será el servidor propio de Grupo Garvo. Aquí solo corre apps/api empaquetada con esbuild.
+# Blueprint de Render (docs/despliegue-render.md). Render es solo el entorno PROVISIONAL de pruebas; producción será el
+# servidor propio de Grupo Garvo. Dos servicios:
+#   - kiron-api: apps/api empaquetada con esbuild, en modo de sesión real (AUTH_MODE=supabase).
+#   - kiron-web: apps/web estática. Reescribe /api/* hacia la API para que web y API compartan origen: las cookies de
+#     sesión (httpOnly, SameSite=Lax, prefijo __Host-) solo viajan en el mismo sitio, y dos subdominios de onrender.com
+#     son sitios distintos para el navegador.
+# Los valores con sync: false se capturan en el panel de Render al crear el Blueprint; nunca se escriben aquí.
 services:
   - type: web
     name: kiron-api
@@ -22,15 +27,60 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # test: Render es un entorno de pruebas en modo demo. production con AUTH_MODE=demo no arranca (src/env.ts)
-      # y development expondría /api/demo/reset. Pasa a production solo con el login real (Etapa 2), fuera de Render.
+      # test: Render es un entorno de pruebas. production queda para el servidor de Grupo Garvo. Con test (no development)
+      # las cookies llevan Secure y el prefijo __Host-, y /api/demo/reset no existe.
       - key: NODE_ENV
         value: test
-      # PENDIENTE: Vercel quedó retirado; reemplazar por la URL de la web provisional en Render ([FALTA DATO]). No es secreto.
-      # El patrón cubre cada deploy (kiron-plataforma-peyx1u9du-azul-clarito) y las ramas (kiron-plataforma-git-<rama>-azul-clarito).
-      # Al conectar un dominio propio, agrégalo aquí separado por coma.
+      # Sesión real (Etapa 2). Con supabase la API no arranca sin SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DATABASE_URL y
+      # LOGIN_HMAC_SECRET. Para volver al rol simulado: demo (y VITE_AUTH_MODE=demo en kiron-web).
+      - key: AUTH_MODE
+        value: supabase
+      - key: MARCA
+        value: kiron
+      # Origen de la web de pruebas (https://<kiron-web>.onrender.com), sin barra final. No es secreto, pero aún no se
+      # conoce la URL ([FALTA DATO]). Es obligatorio aunque la web llegue por el rewrite: la API ve su propio dominio y
+      # verificarOrigen (CSRF) solo acepta peticiones que escriben desde este origen o uno de esta lista.
       - key: ALLOWED_ORIGINS
-        value: https://kiron-plataforma.vercel.app,https://kiron-plataforma-*-azul-clarito.vercel.app
-      # Supabase (ADR-007). Vacío = datos en memoria. Cadena del pooler, puerto 6543.
+        sync: false
+      # Supabase (ADR-007): cadena del pooler en modo transacción (6543) con el rol kiron_api. Secreta.
       - key: DATABASE_URL
         sync: false
+      # Supabase Auth: URL del proyecto de PRUEBAS y su llave service_role (o sb_secret_). La llave es secreta.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      # Secreto del HMAC del correo en public.intentos_login (mínimo 32 caracteres). Distinto de cualquier contraseña o
+      # llave, y distinto del que se use en local. Si cambia, se reinician los conteos de intentos.
+      - key: LOGIN_HMAC_SECRET
+        sync: false
+
+  - type: web
+    name: kiron-web
+    runtime: static
+    rootDir: .
+    buildCommand: npm ci --include=dev && npm run build -w @kiron/web
+    staticPublishPath: apps/web/dist
+    buildFilter:
+      paths:
+        - apps/web/**
+        - packages/shared/**
+        - package.json
+        - package-lock.json
+        - render.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Debe coincidir con AUTH_MODE de kiron-api. Se lee al compilar (Vite): cambiarlo exige un nuevo deploy de la web.
+      - key: VITE_AUTH_MODE
+        value: supabase
+      # VITE_API_URL no se define: vacío = la web llama a /api de su mismo origen y el rewrite lo lleva a la API.
+    routes:
+      # El orden importa: primero /api, después el respaldo de la SPA.
+      # Destino: la API de pruebas actual (servicio creado a mano). Si se usa la de este Blueprint, cambiar por su URL.
+      - type: rewrite
+        source: /api/*
+        destination: https://plataforma-voz1.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html

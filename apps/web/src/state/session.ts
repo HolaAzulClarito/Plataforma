@@ -1,7 +1,10 @@
-/* Sesión de interfaz del demo: idioma, aviso de demo y rol simulado.
+/* Sesión de interfaz: idioma, aviso de demo y rol.
    Se guarda en sessionStorage (como el demo: se conserva al recargar dentro de la misma pestaña).
-   No es autenticación real (ADR-003): el rol viaja a la API en el encabezado DEMO_ROLE_HEADER. */
+   - VITE_AUTH_MODE=demo: rol simulado (ADR-003); viaja a la API en el encabezado DEMO_ROLE_HEADER.
+   - VITE_AUTH_MODE=supabase: el rol sale de la API (GET /api/auth/yo y POST /api/auth/sesion, state/cuenta.ts) y no se
+     lee ni se guarda en sessionStorage: la sesión es la cookie httpOnly. */
 import type { Lang, Role } from "@kiron/shared";
+import { esAuthReal } from "../lib/authMode";
 import { createStore, useStore } from "./createStore";
 import { toast } from "./toasts";
 
@@ -23,7 +26,7 @@ function read(): SessionState {
     return {
       lang: v.lang === "en" ? "en" : "es",
       demoHidden: v.demoHidden === true,
-      role: v.role === "mvz" || v.role === "admin" ? v.role : null,
+      role: !esAuthReal() && (v.role === "mvz" || v.role === "admin") ? v.role : null,
     };
   } catch {
     return DEFAULT_SESSION;
@@ -32,7 +35,7 @@ function read(): SessionState {
 
 function persist(s: SessionState): void {
   try {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(esAuthReal() ? { ...s, role: null } : s));
   } catch {
     /* Modo privado o almacenamiento bloqueado: la sesión vive solo en memoria. */
   }
@@ -63,6 +66,10 @@ export const session = {
     patch({ role });
     if (redirect) go(redirect);
   },
+  /* Fija el rol sin navegar ni avisar (la sesión real lo toma de la API: state/cuenta.ts). */
+  setRole(role: Role | null): void {
+    patch({ role });
+  },
   /* Cierra la sesión y vuelve al inicio. */
   logout(): void {
     patch({ role: null });
@@ -87,8 +94,10 @@ export const session = {
   hideDemo(): void {
     patch({ demoHidden: true });
   },
-  /* Comportamiento heredado (route() del demo): entrar a /panel o /admin sin el rol inicia la sesión simulada. */
+  /* Comportamiento heredado (route() del demo): entrar a /panel o /admin sin el rol inicia la sesión simulada.
+     Con la sesión real no hace nada: RequireRole abre el inicio de sesión. */
   ensureRole(role: Role): void {
+    if (esAuthReal()) return;
     if (!hasRole(sessionStore.get().role, role)) patch({ role });
   },
   /* Solo para tests. */

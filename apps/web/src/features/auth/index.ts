@@ -1,2 +1,4 @@
-/* Sesión simulada del demo: modal de inicio de sesión y enlaces que piden sesión. */
+/* Inicio de sesión: modal (demo o real según VITE_AUTH_MODE), enlaces que piden sesión y acciones de la sesión real. */
 export { openLogin, requireSession, GatedLink, type LoginOptions } from "./LoginModal";
+export { cargarSesion, cerrarSesion, completarPerfil, mensajeDeError } from "./sesionReal";
+export { SesionRealBoot } from "./SesionRealBoot";
