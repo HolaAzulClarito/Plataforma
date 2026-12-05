@@ -10,6 +10,10 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "PMVZ": "PMVZ",
   "EMVZ": "EMVZ",
 
+  // Ficha de producto (Producto.tsx)
+  "Ampliar": "Zoom in",
+  "Información del producto": "Product information",
+
   // Demo bar y encabezado (antes vivían en la tabla T de app.js con HTML)
   "Prototipo navegable · Azul Clarito.": "Clickable prototype · Azul Clarito.",
   "Productos, cursos, webinar y representantes vienen de kironmexico.com; médicos, alumnos y puntos son de ejemplo.":

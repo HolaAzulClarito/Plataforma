@@ -50,14 +50,21 @@ describe("textos fijos del layout", () => {
       </>,
     );
 
-  it("todos tienen traducción al inglés sin sesión (encabezado, menús, menú móvil, demo y pie)", () => {
+  it("todos tienen traducción al inglés sin sesión (encabezado, menús, menú móvil y pie)", () => {
     session.setLang("en");
     clearMissing();
     renderLayout();
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     expect(getMissing()).toEqual([]);
     expect(screen.getAllByText("Products").length).toBeGreaterThan(0);
-    expect(screen.getByText("Clickable prototype · Azul Clarito.")).toBeInTheDocument();
+  });
+
+  it("el banner de demo está oculto (77eef0d): el encabezado ya no lo muestra en ningún idioma", () => {
+    session.setLang("en");
+    renderLayout();
+    expect(screen.queryByText("Clickable prototype · Azul Clarito.")).not.toBeInTheDocument();
+    act(() => session.setLang("es"));
+    expect(screen.queryByText("Prototipo navegable · Azul Clarito.")).not.toBeInTheDocument();
   });
 
   it("todos tienen traducción al inglés con sesión de médico y de administrador (menú de usuario)", () => {
