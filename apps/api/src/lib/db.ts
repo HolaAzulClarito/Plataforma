@@ -8,6 +8,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "../db/schema";
 import { env, esBaseLocal } from "../env";
+import { registrarFallaDb } from "./diagnostico";
 import { HttpError } from "./http";
 
 /* Cualquier base de Drizzle con este esquema: postgres-js en producción, PGlite en los tests. */
@@ -59,14 +60,14 @@ export const setDbForTests = (db: Db | null | undefined): void => {
 };
 
 /* Ejecuta una consulta y convierte cualquier falla de la base en 503 genérico.
-   No se registra ni se devuelve el mensaje del driver (puede traer host, usuario o datos de la consulta): solo su código. */
+   No se registra ni se devuelve el mensaje del driver (puede traer host, usuario o datos de la consulta): solo su código
+   (también el que Drizzle guarda en `cause`) y una pista fija de qué revisar (lib/diagnostico.ts). */
 export const withDb = async <T>(fn: (db: Db) => Promise<T>): Promise<T> => {
   try {
     return await fn(getDb());
   } catch (err) {
     if (err instanceof HttpError) throw err;
-    const code = typeof err === "object" && err !== null && "code" in err ? String((err as { code: unknown }).code) : "desconocido";
-    console.error(`[db] consulta fallida (código ${code})`);
+    registrarFallaDb(err);
     throw new HttpError(503, "Servicio no disponible. Intenta de nuevo en unos minutos.");
   }
 };

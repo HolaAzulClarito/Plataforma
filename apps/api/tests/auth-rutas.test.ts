@@ -373,7 +373,7 @@ describe("Adaptador de Supabase (crearAuthSupabase)", () => {
       }),
     ).revocar("at-secreto-ficticio");
     const registros = log.mock.calls.flat().join(" ");
-    expect(registros).toContain("[auth] no se pudo revocar la sesión (código unexpected_failure)");
+    expect(registros).toContain("[auth] no se pudo revocar la sesión (código unexpected_failure: Supabase Auth no disponible)");
     expect(registros).not.toContain("secreto-ficticio");
   });
 

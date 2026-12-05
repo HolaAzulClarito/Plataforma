@@ -249,7 +249,7 @@ describe("readSession: validación de la sesión", () => {
     try {
       const r = await pedir(appSesion({ proveedor: proveedor({ "at-secreto-ficticio": mvz }) }), "/api/yo", cookies({ [SES]: "at-secreto-ficticio" }));
       expect(r.status).toBe(503);
-      expect(log.mock.calls.flat().join(" ")).toBe("[db] consulta fallida (código ECONNREFUSED)");
+      expect(log.mock.calls.flat().join(" ")).toBe("[db] consulta fallida (código ECONNREFUSED: conexión rechazada; revisa host y puerto de DATABASE_URL)");
     } finally {
       setDbForTests(t.db);
     }
