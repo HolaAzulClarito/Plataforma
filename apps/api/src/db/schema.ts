@@ -3,7 +3,7 @@
    ni aplica migraciones: si cambias una tabla, cambia primero el SQL y luego este espejo.
    tests/db-esquema.test.ts compara ambos para detectar diferencias.
    Solo se reflejan las tablas que la API usa o usará en la Etapa 2; el resto del esquema legado lo leen los scripts. */
-import { bigint, boolean, check, integer, pgSchema, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, date, integer, pgSchema, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { NIVELES_ACADEMICOS, type Role } from "@kiron/shared";
 
@@ -123,6 +123,21 @@ export const intentosLogin = pgTable("intentos_login", {
   correoHash: text("correo_hash").notNull(),
   exitoso: boolean("exitoso").notNull(),
   creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/* ---------- Constancias (20261207000000_constancias_alta_perfil.sql; ADR-007 fase 3) ---------- */
+/* Registro propio de la constancia. cuenta_id con ON DELETE SET NULL (H-024): la constancia sobrevive a la cuenta. */
+export const constancias = pgTable("constancias", {
+  folio: text("folio").primaryKey(),
+  cuentaId: uuid("cuenta_id").references(() => authUsers.id, { onDelete: "set null" }),
+  tipo: text("tipo", { enum: ["curso", "diplomado", "webinar"] }).notNull(),
+  ref: text("ref").notNull(),
+  titulo: text("titulo").notNull(),
+  fecha: date("fecha").notNull(),
+  origen: text("origen", { enum: ["migrada", "academia", "webinar"] }).notNull(),
+  plantilla: text("plantilla"),
+  folioOriginal: text("folio_original"),
+  creadaEn: timestamp("creada_en", { withTimezone: true }).notNull().defaultNow(),
 });
 
 /* ---------- Legado (20261202000100_migracion_legado.sql) ---------- */

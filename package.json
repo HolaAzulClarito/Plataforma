@@ -21,7 +21,9 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint .",
-    "supabase:seed": "node scripts/supabase-seed.mjs"
+    "supabase:seed": "node scripts/supabase-seed.mjs",
+    "migracion:importar": "tsx scripts/migracion/importar-legado.mjs",
+    "migracion:cuentas": "tsx scripts/migracion/crear-cuentas.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
