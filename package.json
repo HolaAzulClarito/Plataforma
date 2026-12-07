@@ -23,7 +23,8 @@
     "lint": "eslint .",
     "supabase:seed": "node scripts/supabase-seed.mjs",
     "migracion:importar": "tsx scripts/migracion/importar-legado.mjs",
-    "migracion:cuentas": "tsx scripts/migracion/crear-cuentas.mjs"
+    "migracion:cuentas": "tsx scripts/migracion/crear-cuentas.mjs",
+    "migracion:muestra": "tsx scripts/migracion/generar-muestra-ficticia.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
