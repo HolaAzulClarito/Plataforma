@@ -37,7 +37,7 @@ function History({ u, s, titulo }: { u: string; s: string; titulo: string }) {
 }
 
 export const reportCsv = async (tipo: string) => {
-  if (await downloadApiCsv(`/admin/academia/reportes/${tipo}`, `reporte-${tipo}-kiron-demo.csv`)) toast("Reporte descargado (datos de ejemplo)");
+  if (await downloadApiCsv(`/admin/academia/reportes/${tipo}`, `reporte-${tipo}-kiron.csv`)) toast("Reporte descargado (datos de ejemplo)");
 };
 
 export function CalificacionesTab() {

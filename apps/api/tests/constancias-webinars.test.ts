@@ -77,7 +77,7 @@ describe("Webinars", () => {
     const r = await admin.post("/webinars", nuevo);
     expect(r.status).toBe(201);
     expect(r.body).toMatchObject({ slug: "dermatitis-atopica", inicio: "2027-01-20T20:00:00-06:00", servidor: expect.stringContaining("rtmps://") });
-    expect(r.body.clave).toMatch(/^demo-/);
+    expect(r.body.clave).toMatch(/^ejemplo-/);
     const pub = await get("/api/webinars/dermatitis-atopica");
     expect(pub.status).toBe(200);
     expect(pub.text).not.toContain(r.body.clave);

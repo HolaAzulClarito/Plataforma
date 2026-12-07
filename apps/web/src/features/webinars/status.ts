@@ -36,7 +36,7 @@ export function webinarIcs(w: NextWebinar, now: number = Date.now()): string {
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Kirón//Demo//ES",
+    "PRODID:-//Laboratorios Kirón//Webinars//ES",
     "BEGIN:VEVENT",
     `UID:webinar-${(w.date || "").replace(/-/g, "")}@kironmexico.com`,
     `DTSTAMP:${icsDate(now)}`,
@@ -64,7 +64,7 @@ export function summaryIcs(w: Pick<WebinarSummary, "slug" | "titulo" | "inicio" 
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Kirón//Demo//ES",
+    "PRODID:-//Laboratorios Kirón//Webinars//ES",
     "BEGIN:VEVENT",
     `UID:webinar-${w.slug}@kironmexico.com`,
     `DTSTAMP:${icsDate(now)}`,

@@ -80,7 +80,7 @@ export function Footer() {
             <GatedLink role="admin" to="/admin" style={{ color: "inherit", textDecoration: "underline", display: "inline" }}>
               {t("Acceso del equipo Kirón")}
             </GatedLink>{" "}
-            {t("· Demo desarrollado por Azul Clarito Marketing & Developers")}
+            {t("· Desarrollado por Azul Clarito Marketing & Developers")}
           </span>
         </div>
       </div>

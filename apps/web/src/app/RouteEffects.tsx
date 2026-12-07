@@ -21,11 +21,12 @@ const TITLES: Record<string, string> = {
   restablecer: "Restablecer contraseña",
 };
 
-/* Título como el demo: "<Sección> · Kirón · Demo" (o "Kirón · Demo" en el inicio). Sección en español. */
+/* Título: "<Sección> · Laboratorios Kirón", o "Laboratorios Kirón" en el inicio y en rutas sin sección. Sección en español. */
+export const TITULO_SITIO = "Laboratorios Kirón";
 export function titleFor(pathname: string): string {
   const seg = pathname.split("/").filter(Boolean)[0];
-  if (!seg) return "Kirón · Demo";
-  return `${TITLES[seg] ?? "Kirón"} · Kirón · Demo`;
+  const seccion = seg ? TITLES[seg] : undefined;
+  return seccion ? `${seccion} · ${TITULO_SITIO}` : TITULO_SITIO;
 }
 
 export function RouteEffects() {
