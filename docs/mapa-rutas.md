@@ -12,6 +12,7 @@ Fuente: `legacy/assets/js/app.js` (`route()`, línea 956). Las rutas nuevas no l
 | `/academia?tab=cursos\|diplomados\|webinars&sec=` | `#/academia` | academia | Público |
 | `/academia/curso/:slug` | `#/academia/curso/:slug` | academia | Público; lecciones con inscripción aprobada |
 | `/verificar/:folio` | `#/verificar/:folio` | academia | Público |
+| `/restablecer` | (nueva) | auth | Público. Enlace del correo de recuperación (`?token_hash=…&type=recovery`); solo con sesión real |
 | `/webinar/:slug` | `#/webinar/:slug` | webinars | Público |
 | `/webinar` (sin slug) | `#/webinar` | webinars | Redirige a `/webinar/proximo` |
 | `/videoteca?tab=productos\|tutoriales` | `#/videoteca`, `#/videoteca-pets` | sitio | Videos solo con sesión |

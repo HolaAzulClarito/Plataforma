@@ -128,6 +128,9 @@ const supabaseFalso = () => {
       vivos.delete(at);
     }),
     recuperar: vi.fn(async () => {}),
+    revocarTodas: vi.fn(async () => {}),
+    verificarRecuperacion: vi.fn(async () => null),
+    fijarPassword: vi.fn(async () => "ok" as const),
   };
   const proveedor: ProveedorAuth = { usuario: async (at) => (vivos.has(at) ? { id: vivos.get(at)! } : null), renovar: async () => null };
   return { supabase, proveedor };

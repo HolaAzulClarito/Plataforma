@@ -24,6 +24,11 @@ export const AUTH_MENSAJES = {
   sinPermiso: "No tienes permiso para esta acción",
   recuperacionEnviada: "Si el correo está registrado, te enviaremos instrucciones para restablecer tu contraseña.",
   cedulaInvalida: "La cédula debe tener solo dígitos, hasta 8",
+  enlaceInvalido: "El enlace para restablecer tu contraseña no es válido o ya venció. Pide uno nuevo.",
+  passwordPolitica: "La contraseña debe tener entre 8 y 72 caracteres.",
+  passwordRestablecida: "Listo. Ya puedes iniciar sesión con tu nueva contraseña.",
+  /* El token ya se canjeó: hay que pedir otro enlace. */
+  passwordRechazada: "No se aceptó esa contraseña. Pide un enlace nuevo y elige otra de al menos 8 caracteres.",
 } as const;
 
 /* Límites. EMAIL_MAX: máximo práctico de una dirección (RFC 5321). PASSWORD_MAX solo protege al servidor de cuerpos
@@ -47,6 +52,41 @@ export type RecuperarBody = z.input<typeof RecuperarBodySchema>;
 
 export interface RecuperarResponse {
   mensaje: typeof AUTH_MENSAJES.recuperacionEnviada;
+}
+
+/* Política de contraseña nueva (restablecer y, después, registro). 72 bytes es el límite duro de Supabase Auth (bcrypt):
+   se cuenta en bytes porque una letra acentuada ocupa dos. El mínimo de 8 es propio; el del proyecto de Supabase
+   (6 por defecto) debe ser igual o menor. No se recorta ni se transforma. */
+export const PASSWORD_NUEVA_MIN = 8;
+export const PASSWORD_NUEVA_MAX_BYTES = 72;
+/* Bytes en UTF-8 sin TextEncoder (este paquete no depende del DOM ni de Node). Un sustituto suelto cuenta 3, como U+FFFD. */
+export const bytesUtf8 = (s: string): number => {
+  let n = 0;
+  for (const ch of s) {
+    const c = ch.codePointAt(0)!;
+    n += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
+  }
+  return n;
+};
+export const PasswordNuevaSchema = z
+  .string()
+  .min(PASSWORD_NUEVA_MIN, AUTH_MENSAJES.passwordPolitica)
+  .refine((p) => bytesUtf8(p) <= PASSWORD_NUEVA_MAX_BYTES, AUTH_MENSAJES.passwordPolitica);
+
+/* token_hash del correo de recuperación (plantilla de Supabase: {{ .TokenHash }}). Opaco: solo se acota la forma. */
+export const TokenRecuperacionSchema = z.string().regex(/^[A-Za-z0-9_-]{16,256}$/);
+
+/* POST /api/auth/restablecer -> 200 RestablecerResponse (+ borra las cookies de sesión)
+                                400 { error: AUTH_MENSAJES.enlaceInvalido }  enlace inválido, vencido o ya usado
+                                400 { error, campos }                         contraseña fuera de política
+                                429 / 503 como el resto de /api/auth/*
+   Al restablecer: se borran las contraseñas de WordPress pendientes de ese correo (no pueden volver a pisar la nueva) y
+   se cierran todas las sesiones de la cuenta. La persona entra después con POST /api/auth/sesion. */
+export const RestablecerBodySchema = z.object({ token: TokenRecuperacionSchema, password: PasswordNuevaSchema });
+export type RestablecerBody = z.input<typeof RestablecerBodySchema>;
+
+export interface RestablecerResponse {
+  mensaje: typeof AUTH_MENSAJES.passwordRestablecida;
 }
 
 /* Respuesta de POST /api/auth/sesion, GET /api/auth/yo y PATCH /api/me/perfil. El rol sale de public.perfiles. */

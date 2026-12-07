@@ -8,7 +8,7 @@ import { HttpError } from "../src/lib/http";
 import { COOKIE_RENOVACION, COOKIE_SESION, type ProveedorAuth, type Tokens } from "../src/lib/session";
 import { INTENTOS_MAX } from "../src/modules/auth/intentos";
 import { authRoutes } from "../src/modules/auth/routes";
-import { crearAuthSupabase, type AuthSupabase } from "../src/modules/auth/service";
+import { BloqueoError, crearAuthSupabase, ESPERA_LIMITE_SUPABASE, type AuthSupabase } from "../src/modules/auth/service";
 import { migrarPasswordLegado, type AdminAuth } from "../src/modules/migracion/service";
 import { createTestDb, fakeAccount, type TestDb } from "./db/pglite";
 
@@ -85,6 +85,28 @@ const supabaseFalso = () => {
       vivos.delete(at);
     }),
     recuperar: vi.fn(async () => {}),
+    revocarTodas: vi.fn(async (at: string) => {
+      const cuenta = vivos.get(at);
+      for (const [k, v] of vivos) if (v === cuenta) vivos.delete(k);
+    }),
+    verificarRecuperacion: vi.fn(async (token: string) => {
+      const correo = enlaces.get(token);
+      if (!correo) return null;
+      enlaces.delete(token); // un solo uso
+      return { cuentaId: ids[correo]!, email: correo, accessToken: emitir(correo).accessToken };
+    }),
+    fijarPassword: vi.fn(async (id: string, password: string) => {
+      if (password.length < 6) return "fuera_de_politica" as const;
+      claves.set(Object.keys(ids).find((k) => ids[k] === id)!, password);
+      return "ok" as const;
+    }),
+  };
+  /* Enlaces de recuperación emitidos (token -> correo), como los que manda Supabase. */
+  const enlaces = new Map<string, string>();
+  const enlace = (correo: string) => {
+    const token = `tk${String(enlaces.size + 1).padStart(30, "0")}`;
+    enlaces.set(token, correo);
+    return token;
   };
   const proveedor: ProveedorAuth = {
     usuario: async (at) => (vivos.has(at) ? { id: vivos.get(at)! } : null),
@@ -98,7 +120,7 @@ const supabaseFalso = () => {
       return { error: null };
     },
   };
-  return { supabase, proveedor, admin, vivos };
+  return { supabase, proveedor, admin, vivos, enlace };
 };
 
 let sb: ReturnType<typeof supabaseFalso>;
@@ -315,8 +337,8 @@ describe("POST /api/auth/recuperar", () => {
   it("si Supabase falla responde igual 202", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const auth = crearAuthSupabase(
-      () => ({ signInWithPassword: async () => ({ data: { user: null, session: null }, error: null }), resetPasswordForEmail: async () => ({ error: { status: 500, code: "unexpected_failure" } }) }),
-      () => ({ signOut: async () => ({ error: null }) }),
+      () => ({ signInWithPassword: async () => ({ data: { user: null, session: null }, error: null }), resetPasswordForEmail: async () => ({ error: { status: 500, code: "unexpected_failure" } }), verifyOtp: async () => ({ data: { user: null, session: null }, error: null }) }),
+      () => ({ signOut: async () => ({ error: null }), updateUserById: async () => ({ error: null }) }),
     );
     const a = new Hono().route("/api", authRoutes({ auth: { supabase: auth, marca: "kiron" }, sesion: { seguro: true }, origenes: [] }));
     const r = await a.request(`${BASE}/api/auth/recuperar`, { method: "POST", headers: { Origin: BASE, "Content-Type": "application/json" }, body: JSON.stringify({ email: MVZ }) });
@@ -345,13 +367,12 @@ describe("Adaptador de Supabase (crearAuthSupabase)", () => {
     }
   });
 
-  it("iniciar: red caída, 5xx o límite de Supabase -> 503 sin detalles", async () => {
+  it("iniciar: red caída o 5xx -> 503 sin detalles", async () => {
     const casos = [
       login(async () => {
         throw new Error("fetch failed ficticio.supabase.co");
       }),
       login(async () => ({ data: { user: null, session: null }, error: { status: 500, code: "unexpected_failure" } })),
-      login(async () => ({ data: { user: null, session: null }, error: { status: 429, code: "over_request_rate_limit" } })),
     ];
     for (const l of casos) {
       const e = await crearAuthSupabase(l, admin()).iniciar(MVZ, CLAVE).catch((x: unknown) => x);
@@ -389,5 +410,161 @@ describe("Adaptador de Supabase (crearAuthSupabase)", () => {
       admin(),
     ).recuperar(MVZ);
     expect(log.mock.calls.flat().join(" ")).not.toContain("persona1");
+  });
+});
+
+describe("Adaptador de Supabase: límite y restablecer", () => {
+  type Err = { status?: number; code?: string } | null;
+  const cliente = (p: { signIn?: () => Promise<{ data: unknown; error: Err }>; reset?: (...a: unknown[]) => Promise<{ error: Err }>; verify?: () => Promise<{ data: unknown; error: Err }> }) =>
+    () =>
+      ({
+        signInWithPassword: p.signIn ?? (async () => ({ data: { user: null, session: null }, error: null })),
+        resetPasswordForEmail: p.reset ?? (async () => ({ error: null })),
+        verifyOtp: p.verify ?? (async () => ({ data: { user: null, session: null }, error: null })),
+      }) as never;
+  const admin = (p: { signOut?: (...a: unknown[]) => Promise<{ error: Err }>; update?: () => Promise<{ error: Err }> } = {}) =>
+    () => ({ signOut: p.signOut ?? (async () => ({ error: null })), updateUserById: p.update ?? (async () => ({ error: null })) }) as never;
+
+  it("iniciar: límite de peticiones de Supabase -> 429 (BloqueoError) con espera, no 503", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const error of [{ status: 429, code: "over_request_rate_limit" }, { status: 429 }]) {
+      const e = await crearAuthSupabase(cliente({ signIn: async () => ({ data: { user: null, session: null }, error }) }), admin())
+        .iniciar(MVZ, CLAVE)
+        .catch((x: unknown) => x);
+      expect(e).toBeInstanceOf(BloqueoError);
+      expect((e as BloqueoError).reintentarEn).toBe(ESPERA_LIMITE_SUPABASE);
+    }
+  });
+
+  it("recuperar: manda redirectTo a la página de restablecer", async () => {
+    const reset = vi.fn(async () => ({ error: null }));
+    await crearAuthSupabase(cliente({ reset }), admin(), { redirectTo: "https://kiron.ficticio.test/restablecer" }).recuperar(MVZ);
+    expect(reset).toHaveBeenCalledWith(MVZ, { redirectTo: "https://kiron.ficticio.test/restablecer" });
+  });
+
+  it("verificarRecuperacion: válido -> cuenta, correo y token; vencido o usado -> null; límite -> 429; falla -> 503", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const ok = crearAuthSupabase(cliente({ verify: async () => ({ data: { user: { id: "u1", email: MVZ }, session: { access_token: "at-r" } }, error: null }) }), admin());
+    expect(await ok.verificarRecuperacion("t".repeat(56))).toEqual({ cuentaId: "u1", email: MVZ, accessToken: "at-r" });
+    for (const error of [{ status: 403, code: "otp_expired" }, { status: 400 }, { status: 404 }]) {
+      expect(await crearAuthSupabase(cliente({ verify: async () => ({ data: { user: null, session: null }, error }) }), admin()).verificarRecuperacion("t".repeat(56))).toBeNull();
+    }
+    const lim = await crearAuthSupabase(cliente({ verify: async () => ({ data: { user: null, session: null }, error: { status: 429, code: "over_request_rate_limit" } }) }), admin())
+      .verificarRecuperacion("t".repeat(56))
+      .catch((x: unknown) => x);
+    expect(lim).toBeInstanceOf(BloqueoError);
+    const caida = await crearAuthSupabase(cliente({ verify: async () => ({ data: { user: null, session: null }, error: { status: 500, code: "unexpected_failure" } }) }), admin())
+      .verificarRecuperacion("t".repeat(56))
+      .catch((x: unknown) => x);
+    expect((caida as HttpError).status).toBe(503);
+  });
+
+  it("fijarPassword: política -> fuera_de_politica; otra falla -> 503; revocarTodas usa scope global", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await crearAuthSupabase(cliente({}), admin()).fijarPassword("u1", "Nueva-Clave-1")).toBe("ok");
+    expect(await crearAuthSupabase(cliente({}), admin({ update: async () => ({ error: { status: 422, code: "weak_password" } }) })).fijarPassword("u1", "x")).toBe("fuera_de_politica");
+    const e = await crearAuthSupabase(cliente({}), admin({ update: async () => ({ error: { status: 500 } }) }))
+      .fijarPassword("u1", "Nueva-Clave-1")
+      .catch((x: unknown) => x);
+    expect((e as HttpError).status).toBe(503);
+    const signOut = vi.fn(async () => ({ error: null }));
+    await crearAuthSupabase(cliente({}), admin({ signOut })).revocarTodas("at-x");
+    expect(signOut).toHaveBeenCalledWith("at-x", "global");
+  });
+});
+
+describe("POST /api/auth/sesion: límite de Supabase", () => {
+  it("429 con Retry-After y no cuenta como intento fallido", async () => {
+    vi.mocked(sb.supabase.iniciar).mockRejectedValueOnce(new BloqueoError(ESPERA_LIMITE_SUPABASE));
+    const r = await entrar(MVZ, CLAVE);
+    expect(r.status).toBe(429);
+    expect(r.headers.get("retry-after")).toBe(String(ESPERA_LIMITE_SUPABASE));
+    expect(await r.json()).toEqual({ error: AUTH_MENSAJES.demasiadosIntentos });
+    expect(await intentos()).toEqual([]);
+  });
+});
+
+describe("POST /api/auth/restablecer", () => {
+  const NUEVA = "Nueva-Clave-Ficticia-1";
+  const restablecer = (token: string, password = NUEVA, headers: Record<string, string> = {}) => post("/api/auth/restablecer", { token, password }, headers);
+  const pendiente = () =>
+    comoSuper(async () => (await t.pg.query<{ hash: string | null; migrado_en: Date | null }>("select hash, migrado_en from legado.password_legado where wp_id = 1")).rows[0]);
+
+  it("enlace válido: 200, la nueva contraseña entra y se cierran todas las sesiones y las cookies", async () => {
+    const antes = cookiesDe(await entrar(MVZ, CLAVE));
+    const r = await restablecer(sb.enlace(MVZ), NUEVA, conCookies(antes));
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ mensaje: AUTH_MENSAJES.passwordRestablecida });
+    expect(r.headers.get("cache-control")).toBe("no-store");
+    for (const c of r.headers.getSetCookie()) expect(c).toMatch(/Max-Age=0/);
+    /* La sesión abierta antes ya no sirve. */
+    const yo = await app.request(`${BASE}/api/auth/yo`, { headers: conCookies(antes) });
+    expect(yo.status).toBe(401);
+    expect((await entrar(MVZ, CLAVE)).status).toBe(401);
+    expect((await entrar(MVZ, NUEVA)).status).toBe(200);
+  });
+
+  it("la contraseña vieja de WordPress ya no entra ni pisa la nueva (hash descartado)", async () => {
+    expect((await pendiente())?.hash).toBe(PHPASS);
+    expect((await restablecer(sb.enlace(MIGRADO))).status).toBe(200);
+    const fila = await pendiente();
+    expect(fila?.hash).toBeNull();
+    expect(fila?.migrado_en).not.toBeNull();
+    expect((await entrar(MIGRADO, CLAVE_WP)).status).toBe(401);
+    expect((await entrar(MIGRADO, NUEVA)).status).toBe(200);
+  });
+
+  it("enlace usado, desconocido o mal formado: 400 sin cambiar nada", async () => {
+    const token = sb.enlace(MVZ);
+    expect((await restablecer(token)).status).toBe(200);
+    const usado = await restablecer(token, "Otra-Clave-Ficticia-2");
+    expect(usado.status).toBe(400);
+    expect(await usado.json()).toEqual({ error: AUTH_MENSAJES.enlaceInvalido });
+    expect((await restablecer("x".repeat(40))).status).toBe(400);
+    expect((await restablecer("no válido")).status).toBe(400);
+    expect((await entrar(MVZ, NUEVA)).status).toBe(200);
+  });
+
+  it("contraseña fuera de política: 400 antes de canjear el enlace (el enlace sigue sirviendo)", async () => {
+    const token = sb.enlace(MVZ);
+    const r = await restablecer(token, "corta");
+    expect(r.status).toBe(400);
+    expect(sb.supabase.verificarRecuperacion).not.toHaveBeenCalled();
+    expect((await restablecer(token)).status).toBe(200);
+  });
+
+  it("Supabase rechaza la contraseña: 400 pide otro enlace y no deja sesión abierta", async () => {
+    vi.mocked(sb.supabase.fijarPassword).mockResolvedValueOnce("fuera_de_politica");
+    const r = await restablecer(sb.enlace(MVZ));
+    expect(r.status).toBe(400);
+    expect(await r.json()).toEqual({ error: AUTH_MENSAJES.passwordRechazada });
+    expect(sb.supabase.revocarTodas).toHaveBeenCalledTimes(1);
+    expect((await entrar(MVZ, CLAVE)).status).toBe(200);
+  });
+
+  it("si la base falla al descartar WordPress: 503 y la contraseña no cambia", async () => {
+    const a = new Hono()
+      .route(
+        "/api",
+        authRoutes({
+          auth: { supabase: sb.supabase, marca: "kiron", intentos: { secreto: SECRETO }, descartarLegado: async () => { throw new HttpError(503, "Servicio no disponible. Intenta de nuevo en unos minutos."); } },
+          sesion: { proveedor: sb.proveedor, seguro: true },
+          origenes: [],
+        }),
+      )
+      .onError((err, c) => (err instanceof HttpError ? c.json({ error: err.message }, err.status) : c.json({ error: "Error interno" }, 500)));
+    const r = await a.request(`${BASE}/api/auth/restablecer`, {
+      method: "POST",
+      headers: { Origin: BASE, "Content-Type": "application/json" },
+      body: JSON.stringify({ token: sb.enlace(MVZ), password: NUEVA }),
+    });
+    expect(r.status).toBe(503);
+    expect(sb.supabase.fijarPassword).not.toHaveBeenCalled();
+    expect(sb.supabase.revocarTodas).toHaveBeenCalledTimes(1);
+    expect((await entrar(MVZ, CLAVE)).status).toBe(200);
+  });
+
+  it("origen ajeno: 403", async () => {
+    expect((await restablecer(sb.enlace(MVZ), NUEVA, { Origin: "https://malicioso.ficticio.test" })).status).toBe(403);
   });
 });

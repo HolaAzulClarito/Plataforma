@@ -24,6 +24,8 @@ export interface LoginOptions {
   stay?: boolean;
   /* Abrir directo en "Crear cuenta". */
   signup?: boolean;
+  /* Sesión real: abrir directo en "Recuperar contraseña" (p. ej. desde un enlace de restablecer vencido). */
+  recuperar?: boolean;
   /* Acción pendiente que se ejecuta al iniciar sesión (equivale a window.__next del demo). */
   next?: () => void;
 }
@@ -48,7 +50,7 @@ function alEntrar(info: SesionInfo, dest: string | null, next?: () => void): voi
   else toast("Sesión iniciada");
 }
 
-export function openLogin({ role = "mvz", dest = null, stay = false, signup = false, next }: LoginOptions = {}): void {
+export function openLogin({ role = "mvz", dest = null, stay = false, signup = false, recuperar = false, next }: LoginOptions = {}): void {
   if (esAuthReal()) {
     const target = stay ? null : (dest ?? (role === "admin" ? "/admin" : "/panel"));
     if (role === "admin") {
@@ -58,7 +60,13 @@ export function openLogin({ role = "mvz", dest = null, stay = false, signup = fa
     openModal({
       title: "Tu cuenta de médico",
       size: "sm",
-      content: <MvzLoginReal onEntrar={(info) => alEntrar(info, target, next)} onEquipo={() => openLogin({ role: "admin", dest: "/admin" })} />,
+      content: (
+        <MvzLoginReal
+          inicial={recuperar ? "recuperar" : "entrar"}
+          onEntrar={(info) => alEntrar(info, target, next)}
+          onEquipo={() => openLogin({ role: "admin", dest: "/admin" })}
+        />
+      ),
     });
     return;
   }

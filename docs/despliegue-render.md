@@ -74,6 +74,7 @@ Variables de la API (las mismas en pruebas y en producción):
 | `HOST` | No | Interfaz; vacío = todas |
 | `NODE_ENV` | **Sí** | `development`, `test` o `production`; sin valor la API no arranca. Render de pruebas: `test`. Con `production` exige `AUTH_MODE=supabase`. `npm run dev` la toma de `apps/api/config/desarrollo.env` |
 | `ALLOWED_ORIGINS` | Sí si la web vive en otro origen | Orígenes CORS permitidos |
+| `WEB_URL` | No | URL pública de la web, sin barra final. El correo de recuperación regresa a `<WEB_URL>/restablecer`. Vacío = primer origen de `ALLOWED_ORIGINS` sin comodín. Debe estar en Redirect URLs de Supabase (sección 3) |
 | `DATABASE_URL` | Con `AUTH_MODE=supabase` | Postgres de Supabase con el rol `kiron_api`, pooler en modo transacción (6543). Con valor, el catálogo se lee de la base y una falla responde 503; vacío = datos en memoria |
 | `SUPABASE_URL` | Con `AUTH_MODE=supabase` | URL del proyecto. Va junto con la llave service_role |
 | `SUPABASE_SERVICE_ROLE_KEY` | Con `AUTH_MODE=supabase` | Secreta: solo en el entorno de la API y en el `.env` local, nunca en el repositorio ni con prefijo `VITE_` |
@@ -134,6 +135,30 @@ Mientras no se configuren, el enlace del correo apunta a la Site URL por defecto
    Va en `DATABASE_URL` del entorno de la API y de tu `apps/api/.env`. Empieza por el proyecto **de pruebas**.
 
 Las tablas quedan con RLS activo. La única política es de lectura del catálogo para `kiron_api`: la llave `anon` no expone nada aunque se filtre.
+
+### Supabase Auth: recuperación de contraseña e inicios de sesión
+
+Sin estos ajustes el correo de recuperación no lleva a la página de Kirón. Se hacen en cada proyecto (pruebas y producción).
+
+1. **Authentication → URL Configuration → Redirect URLs:** agrega `<WEB_URL>/restablecer` de cada web (pruebas y producción).
+   Si falta, Supabase usa su Site URL; la web redirige ese enlace a `/restablecer`, pero solo si la Site URL es la web.
+2. **Authentication → Emails → Reset Password:** el enlace debe llevar el `token_hash`, no `{{ .ConfirmationURL }}`
+   (la API canjea el token del lado del servidor con `verifyOtp`). Asunto y texto en español con la marca Kirón:
+
+   ```html
+   <h2>Restablece tu contraseña</h2>
+   <p>Recibimos una solicitud para restablecer la contraseña de tu cuenta de médico en Laboratorios Kirón.</p>
+   <p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery">Elegir una contraseña nueva</a></p>
+   <p>Si no la pediste, ignora este correo: tu contraseña no cambia.</p>
+   ```
+3. **Authentication → Emails → SMTP Settings:** servicio de correo propio ([FALTA DATO] proveedor y dominio remitente).
+   El correo incluido en Supabase solo envía unos cuantos mensajes por hora y no es para producción.
+4. **Authentication → Providers → Email → Minimum password length:** 8 o menos. La plataforma exige al menos 8
+   (`PasswordNuevaSchema`); si Supabase pide más, rechazaría contraseñas que la web acepta y el enlace se gastaría.
+5. **Authentication → Rate Limits:** todos los inicios de sesión salen de la IP de la API, y cada médico que entra por
+   primera vez con su contraseña de WordPress usa dos. Al topar el límite la API responde 429 "Demasiados intentos" con
+   `Retry-After` y no lo cuenta contra el médico. Antes del corte: [FALTA DATO] límite actual del proyecto de producción y
+   médicos esperados en la primera hora, para dimensionarlo.
 
 ## 4. Producción: servidor propio de Grupo Garvo (pendiente)
 

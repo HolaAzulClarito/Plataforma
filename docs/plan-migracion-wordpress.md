@@ -160,6 +160,8 @@ POST /api/auth/sesion      { email, password }
   429 { error: "Demasiados intentos. Intenta más tarde." }   (H-002)
 POST /api/auth/salir       204
 POST /api/auth/recuperar   { email }  -> 202 siempre (plan B de R-04: correo de restablecimiento)
+POST /api/auth/restablecer { token, password } -> 200 | 400 enlace o contraseña   (descarta el hash de WordPress del
+                           correo antes de fijar la nueva: la contraseña vieja ya no puede pisarla; cierra todas las sesiones)
 GET  /api/auth/yo          200 { rol, perfilCompleto, nombre } | 401
 PATCH /api/me/perfil       { nombre?, cedula, nivel } -> 200   (completar perfil del médico migrado)
 ```
