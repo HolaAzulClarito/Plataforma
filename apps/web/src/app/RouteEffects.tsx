@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from "react-router";
 import { useT } from "../i18n";
 import { scrollToTop } from "../lib/motion";
 import { closeModal } from "../state/modal";
-import { setNavigator } from "../state/session";
+import { avisarRuta, setNavigator } from "../state/session";
 
 const TITLES: Record<string, string> = {
   productos: "Productos",
@@ -37,6 +37,11 @@ export function RouteEffects() {
     setNavigator((to) => navigate(to));
     return () => setNavigator(null);
   }, [navigate]);
+
+  /* Ruta ya pintada: completa una salida en curso (session.signOut) en cuanto se deja /panel o /admin. */
+  useLayoutEffect(() => {
+    avisarRuta(pathname);
+  }, [pathname]);
 
   useEffect(() => {
     const [section, ...rest] = titleFor(pathname).split(" · ");
