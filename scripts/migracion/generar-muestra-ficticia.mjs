@@ -218,7 +218,7 @@ update legado.usuarios set email = 'anonimizado-kiron-${anonimizar.wp_id}@anonim
 
   const n = (f) => f.length - 1;
   writeFileSync(join(dest, "conteos.csv"), csv([["entidad", "total_en_wordpress", "filas_exportadas"],
-    ["usuarios", N, N], ["cursos", 2, 2], ["inscripciones", n(insc), n(insc)], ["avance_lecciones", n(avance), n(avance)], ["intentos_examen", n(intentos), n(intentos)],
+    ["usuarios", N, N], ["passwords", N, n(pass)], ["cursos", 2, 2], ["inscripciones", n(insc), n(insc)], ["avance_lecciones", n(avance), n(avance)], ["intentos_examen", n(intentos), n(intentos)],
     ["respuestas_examen", n(resp), n(resp)], ["constancias_cursos", n(constancias), n(constancias)], ["plantillas_certificado", 1, 1], ["webinars", 1, 1],
     ["registros_webinar", n(regs), n(regs)], ["calificaciones_curso", 1, 1], ["redirecciones", "", 2]]));
   writeFileSync(join(dest, MARCA_MUESTRA), "Muestra con datos ficticios (.test). privado/contrasenas-de-prueba.csv tiene contraseñas en claro: no lo copies al repositorio.\n");

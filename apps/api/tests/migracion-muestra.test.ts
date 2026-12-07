@@ -88,6 +88,9 @@ describe("contenido de la muestra", () => {
 
   it("los conteos cuadran con los archivos", () => {
     const conteos = Object.fromEntries(leer(dir, "conteos.csv").map((f) => [f.entidad, f.filas_exportadas]));
+    /* La muestra trae una cuenta sin hash (caso sin_hash): declara su propio conteo de contraseñas. */
+    expect(Number(conteos.passwords)).toBe(leer(dir, join("privado", "password_legado.csv")).length);
+    expect(Number(conteos.passwords)).toBe(Number(conteos.usuarios) - 1);
     for (const ent of ["usuarios", "inscripciones", "avance_lecciones", "intentos_examen", "respuestas_examen", "constancias_cursos", "registros_webinar"]) {
       expect(Number(conteos[ent]), ent).toBe(leer(dir, `${ent}.csv`).length);
     }

@@ -207,7 +207,9 @@ export async function importarLegado({ sql, carpeta, marca = "kiron", log = cons
   log("entidad".padEnd(24), "wordpress".padStart(10), "exportado".padStart(10), "en base".padStart(10));
   for (const [entidad, tabla] of Object.entries(enBase)) {
     const [{ n }] = await sql`select count(*)::int as n from ${sql("legado." + tabla)} where marca = ${marca}`;
-    const ref = conteos[entidadConteo[entidad] ?? entidad] ?? {};
+    /* Si la exportación declara la entidad (p. ej. la muestra ficticia declara "passwords" porque trae una cuenta sin
+       hash) se usa ese conteo; si no, el de la entidad equivalente (exportar-kiron.php: una contraseña por usuario). */
+    const ref = conteos[entidad] ?? conteos[entidadConteo[entidad] ?? entidad] ?? {};
     const esperado = ref.exp ?? cargados[entidad];
     const ok = n === esperado;
     if (!ok) descuadres++;
