@@ -3,7 +3,7 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
-import { DEMO_ROLE_HEADER, type HealthResponse } from "@kiron/shared";
+import { AUTH_MENSAJES, DEMO_ROLE_HEADER, type HealthResponse } from "@kiron/shared";
 import { env, type Env } from "./env";
 import { HttpError } from "./lib/http";
 import { readRole, requireRole } from "./lib/demo-role";
@@ -30,7 +30,7 @@ import { tableroAdmin } from "./modules/tablero/routes";
 import { webinarsAdmin, webinarsMe, webinarsPublic } from "./modules/webinars/routes";
 
 /* Lo que la app toma de la configuración. Las pruebas arman la app con otra configuración sin tocar process.env. */
-export type ConfigApp = Pick<Env, "NODE_ENV" | "AUTH_MODE" | "ALLOWED_ORIGINS" | "MARCA">;
+export type ConfigApp = Pick<Env, "NODE_ENV" | "AUTH_MODE" | "ALLOWED_ORIGINS" | "MARCA"> & Partial<Pick<Env, "ADMIN_SIN_2FA">>;
 /* Solo pruebas: sustituyen Supabase Auth y el secreto del HMAC. En producción se usan los reales de env. */
 export interface DepsApp {
   auth?: OpcionesAuth;
@@ -42,9 +42,13 @@ export interface DepsApp {
    AUTH_MODE=supabase (Etapa 2): sesión real en cookies (lib/session.ts), rutas /api/auth/* y PATCH /api/me/perfil.
      X-Demo-Role se ignora y /api/sesion y /api/demo/reset no existen. Todas las peticiones que escriben pasan por
      verificarOrigen. La sesión se valida solo donde se usa (/api/me, /api/admin y /api/cursos), no en todo el sitio público. */
+export const ADMIN_REQUIERE_2FA = AUTH_MENSAJES.adminRequiere2fa;
+
 export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
   const allowOrigin = originMatcher(e.ALLOWED_ORIGINS);
   const real = e.AUTH_MODE === "supabase";
+  /* Solo pruebas: admin sin doble factor (env.ts lo rechaza en producción). */
+  const adminSin2fa = e.ADMIN_SIN_2FA === "si";
   const sesion: OpcionesSesion = { marca: e.MARCA, ...deps.sesion };
   const allowHeaders = real ? ["Content-Type"] : ["Content-Type", DEMO_ROLE_HEADER];
 
@@ -58,10 +62,14 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     base
       .use("/api/*", verificarOrigen(allowOrigin, sesion))
       .use("/api/me/*", readSession(sesion), requireSession("mvz"), usuarioDeSesion)
-      .use("/api/admin/*", readSession(sesion), requireSession("admin"))
+      .use("/api/admin/*", readSession(sesion), requireSession("admin"), async (c, next) => {
+        /* Sin el interruptor, una sesión de admin que haya quedado abierta (cookie de renovación) tampoco pasa. */
+        if (!adminSin2fa) return c.json({ error: ADMIN_REQUIERE_2FA }, 403);
+        await next();
+      })
       /* El detalle público de un curso muestra el temario a quien tiene sesión (ajuste "login" del administrador). */
       .use("/api/cursos/*", readSession(sesion))
-      .route("/api", authRoutes({ auth: { marca: e.MARCA, ...deps.auth }, sesion, origenes: e.ALLOWED_ORIGINS }))
+      .route("/api", authRoutes({ auth: { marca: e.MARCA, adminSin2fa, ...deps.auth }, sesion, origenes: e.ALLOWED_ORIGINS }))
       .route("/api/me", perfilMe(e.MARCA));
   } else {
     base

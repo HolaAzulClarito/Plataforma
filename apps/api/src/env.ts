@@ -51,6 +51,9 @@ const EnvSchema = z
     /* demo = rol simulado en X-Demo-Role (ADR-003). supabase = sesión real con cookies (Etapa 2; lib/session.ts y
        modules/auth). Con supabase son obligatorias SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DATABASE_URL y LOGIN_HMAC_SECRET. */
     AUTH_MODE: z.enum(["demo", "supabase"]).default("demo"),
+    /* Solo pruebas (Render): "si" deja entrar a los administradores sin doble factor (decisión del 07/12/2026). La API no
+       arranca con "si" y NODE_ENV=production: en el servidor de Grupo Garvo el doble factor es obligatorio. */
+    ADMIN_SIN_2FA: optional(z.enum(["si", "no"])).transform((v) => v ?? "no"),
     /* Marca que atiende esta API. Esta plataforma es la de Kirón. */
     MARCA: z.enum(MARCAS).default("kiron"),
   })
@@ -65,6 +68,9 @@ const EnvSchema = z
       for (const k of ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "DATABASE_URL", "LOGIN_HMAC_SECRET"] as const) {
         if (!e[k]) ctx.addIssue({ code: "custom", path: [k], message: "Obligatoria con AUTH_MODE=supabase" });
       }
+    }
+    if (e.ADMIN_SIN_2FA === "si" && e.NODE_ENV === "production") {
+      ctx.addIssue({ code: "custom", path: ["ADMIN_SIN_2FA"], message: "ADMIN_SIN_2FA=si no se permite con NODE_ENV=production: el administrador exige doble factor" });
     }
     /* Guarda de seguridad: el rol simulado (X-Demo-Role) no es autenticación. En producción cualquiera podría
        declararse admin, así que la API no arranca con AUTH_MODE=demo y NODE_ENV=production. */

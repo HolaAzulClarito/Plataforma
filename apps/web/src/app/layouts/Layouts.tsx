@@ -13,7 +13,7 @@ import { AUTH_MENSAJES, type Role } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
 import { cargarSesion, openLogin } from "../../features/auth";
 import { useT } from "../../i18n";
-import { ADMIN_SIN_2FA, esAuthReal } from "../../lib/authMode";
+import { ADMIN_SIN_2FA, adminSin2fa, esAuthReal } from "../../lib/authMode";
 import { useReveal } from "../../lib/motion";
 import { reiniciarVerificacion, useCuenta } from "../../state/cuenta";
 import { hasRole, session, useSession } from "../../state/session";
@@ -69,7 +69,7 @@ export function RequireRole({ role, children }: { role: Role; children: ReactNod
   const real = esAuthReal();
   const ok = hasRole(current, role);
   /* TODO(2FA admin): cuando exista el doble factor, /admin vuelve a pedir el inicio de sesión. [FALTA DATO] proveedor. */
-  const adminBloqueado = real && role === "admin";
+  const adminBloqueado = real && role === "admin" && !adminSin2fa();
   const pedirSesion = real && verificada && !error && !ok && current === null && !adminBloqueado;
   useEffect(() => {
     if (ok) return;

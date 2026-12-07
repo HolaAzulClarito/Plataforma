@@ -4,6 +4,7 @@
    3. Perfil en public.perfiles de esta marca. Decisiones del 04/12/2026:
       - Sin perfil en la marca: 401 genérico, cuenta como fallido y se revoca la sesión que Supabase acaba de emitir.
       - Rol admin: 401 genérico (igual que sin perfil) hasta definir el doble factor ([FALTA DATO] proveedor de 2FA).
+        Excepción del 07/12/2026: con ADMIN_SIN_2FA=si (solo pruebas; env.ts lo rechaza en producción) el admin entra.
    4. Se registra el intento (exitoso o no) y, si falló, 401 genérico.
    Cierre: se revoca en Supabase la sesión de este dispositivo (scope local); si falla, igual se borran las cookies.
    Recuperación: resetPasswordForEmail con redirectTo <WEB_URL>/restablecer. Siempre la misma respuesta.
@@ -28,8 +29,8 @@ type Marca = Env["MARCA"];
 const SERVICIO_NO_DISPONIBLE = "Servicio no disponible. Intenta de nuevo en unos minutos.";
 const servicio = () => new HttpError(503, SERVICIO_NO_DISPONIBLE);
 
-/* Rol que puede entrar por POST /api/auth/sesion mientras no haya doble factor para admin. */
-export const ROLES_LOGIN = new Set<SesionActual["rol"]>(["mvz"]);
+/* Roles que pueden entrar por POST /api/auth/sesion. admin solo con ADMIN_SIN_2FA=si (pruebas) hasta tener doble factor. */
+export const rolesLogin = (adminSin2fa: boolean): ReadonlySet<SesionActual["rol"]> => new Set<SesionActual["rol"]>(adminSin2fa ? ["mvz", "admin"] : ["mvz"]);
 
 /* Lo único que se usa de Supabase Auth para estas rutas. Contrato:
    iniciar:               { cuentaId, tokens } si las credenciales son válidas; null si no. Falla del servicio -> 503;
@@ -55,6 +56,8 @@ export interface OpcionesAuth {
   descartarLegado?: (email: string) => Promise<void>;
   marca?: Marca;
   intentos?: OpcionesIntentos;
+  /* Deja entrar al admin sin doble factor (por defecto ADMIN_SIN_2FA de env). */
+  adminSin2fa?: boolean;
 }
 
 /* ---------- Supabase ---------- */
@@ -208,6 +211,7 @@ export async function iniciarSesion(email: string, password: string, opciones: O
   const intentos: OpcionesIntentos = { marca, ...opciones.intentos };
   const supabase = resolverSupabase(opciones);
   const migrar = opciones.migrar ?? ((e: string, p: string) => migrarPasswordLegado(e, p, marca));
+  const roles = rolesLogin(opciones.adminSin2fa ?? env.ADMIN_SIN_2FA === "si");
 
   const bloqueo = await estadoBloqueo(email, intentos);
   if (bloqueo.bloqueado) throw new BloqueoError(bloqueo.reintentarEn ?? 1);
@@ -222,7 +226,7 @@ export async function iniciarSesion(email: string, password: string, opciones: O
   try {
     if (r) {
       const perfil = await perfilDeCuenta(r.cuentaId, marca);
-      if (perfil && ROLES_LOGIN.has(perfil.rol)) sesion = perfil;
+      if (perfil && roles.has(perfil.rol)) sesion = perfil;
     }
     await registrarIntento(email, sesion !== null, intentos);
   } catch (e) {

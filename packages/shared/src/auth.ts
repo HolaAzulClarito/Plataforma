@@ -29,6 +29,8 @@ export const AUTH_MENSAJES = {
   passwordRestablecida: "Listo. Ya puedes iniciar sesión con tu nueva contraseña.",
   /* El token ya se canjeó: hay que pedir otro enlace. */
   passwordRechazada: "No se aceptó esa contraseña. Pide un enlace nuevo y elige otra de al menos 8 caracteres.",
+  /* El administrador exige doble factor (salvo ADMIN_SIN_2FA=si en pruebas). */
+  adminRequiere2fa: "El acceso del equipo requiere doble factor y todavía no está disponible en esta versión.",
 } as const;
 
 /* Límites. EMAIL_MAX: máximo práctico de una dirección (RFC 5321). PASSWORD_MAX solo protege al servidor de cuerpos
