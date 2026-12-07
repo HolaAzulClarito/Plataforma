@@ -55,6 +55,29 @@ export const navigate = (to: string): void => go(to);
 
 const patch = (p: Partial<SessionState>) => sessionStore.set((s) => ({ ...s, ...p }));
 
+/* Salida en curso. El rol se quita hasta que el router ya pintó una ruta pública (avisarRuta, desde RouteEffects): si se
+   quitara con /panel o /admin todavía en pantalla, RequireRole abriría el inicio de sesión (sesión real) o volvería a
+   iniciar la simulada (demo). React Router navega dentro de una transición y puede tardar más de un ciclo, así que no
+   basta con esperar un setTimeout. */
+const esPrivada = (pathname: string) => /^\/(panel|admin)(\/|$)/.test(pathname);
+let rutaActual: string | null = null;
+let salidaPendiente: ReturnType<typeof setTimeout> | null = null;
+/* Si la navegación no llega (router desmontado), la sesión se cierra igual pasado este tiempo. */
+const ESPERA_MAX_SALIDA_MS = 1500;
+
+const completarSalida = () => {
+  if (salidaPendiente) clearTimeout(salidaPendiente);
+  salidaPendiente = null;
+  patch({ role: null });
+  toast("Sesión cerrada");
+};
+
+/* RouteEffects avisa cada ruta ya pintada. Si hay una salida en curso y la ruta ya es pública, se completa. */
+export function avisarRuta(pathname: string): void {
+  rutaActual = pathname;
+  if (salidaPendiente && !esPrivada(pathname)) completarSalida();
+}
+
 /* ¿El rol actual cubre el rol pedido? admin también puede ver lo de mvz, como en el demo (APP.gate). */
 export function hasRole(current: Role | null, needed: Role): boolean {
   return needed === "mvz" ? current !== null : current === "admin";
@@ -76,12 +99,13 @@ export const session = {
     go("/");
     toast("Sesión cerrada");
   },
-  /* "Salir" desde cualquier pantalla (encabezado, menú móvil, administrador). Primero sale de /panel o /admin y en el
-     siguiente ciclo cierra la sesión: si se cierra antes, RequireRole volvería a iniciarla (ensureRole). */
+  /* "Salir" desde cualquier pantalla (encabezado, menú móvil, administrador). Desde una ruta pública cierra de inmediato.
+     Desde /panel o /admin navega al inicio y cierra la sesión cuando la ruta pública ya está pintada (avisarRuta). */
   signOut(): void {
-    if (!navigator) return session.logout();
+    if (!navigator || rutaActual === null || !esPrivada(rutaActual)) return session.logout();
+    if (salidaPendiente) return;
+    salidaPendiente = setTimeout(completarSalida, ESPERA_MAX_SALIDA_MS);
     go("/");
-    setTimeout(() => session.logout(), 0);
   },
   setLang(lang: Lang): void {
     patch({ lang });
@@ -102,6 +126,9 @@ export const session = {
   },
   /* Solo para tests. */
   reset(): void {
+    if (salidaPendiente) clearTimeout(salidaPendiente);
+    salidaPendiente = null;
+    rutaActual = null;
     sessionStore.set(DEFAULT_SESSION);
   },
 };
