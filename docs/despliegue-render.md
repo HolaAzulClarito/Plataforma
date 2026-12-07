@@ -81,6 +81,7 @@ Variables de la API (las mismas en pruebas y en producción):
 | `LOGIN_HMAC_SECRET` | Con `AUTH_MODE=supabase` | Secreta, mínimo 32 caracteres: HMAC del correo en `public.intentos_login` (bloqueo de H-002). Si cambia, se reinician los conteos |
 | `AUTH_MODE` | No | `demo` (por defecto, rol simulado) o `supabase` (sesión real en cookies, rutas `/api/auth/*`). Con `supabase` la API no arranca sin `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL` y `LOGIN_HMAC_SECRET`. `demo` con `NODE_ENV=production` se rechaza |
 | `MARCA` | No | `kiron` (por defecto), `petspharma` o `vetspharma` |
+| `ADMIN_SIN_2FA` | No | **Solo pruebas.** `si` deja entrar al administrador sin doble factor (decisión del 07/12/2026); por defecto `no`. Con `NODE_ENV=production` la API no arranca. En la web va con `VITE_ADMIN_SIN_2FA=si` (se lee al compilar). En el servidor de Grupo Garvo el doble factor es obligatorio |
 
 Plantilla sin valores en `apps/api/.env.example`. Estrategia de datos de prueba y limpieza: `supabase/README.md`.
 
@@ -119,6 +120,27 @@ El Blueprint la crea como `kiron-web`. Si se crea a mano (**New → Static Site*
    En las herramientas del navegador, la cookie `__Host-kiron_sesion` debe ser del dominio de la web, no del de la API.
 3. Recargar la página conserva la sesión (la web consulta `GET /api/auth/yo` al cargar). **Salir** la borra.
 4. Un perfil incompleto lleva a `/panel/perfil` al entrar.
+
+### Cuentas de prueba: un médico y un administrador
+
+Solo correos ficticios `.test` en el proyecto de pruebas (R-09 y R-10). Las contraseñas se generan en el gestor del
+equipo y no se escriben en el repositorio, en tickets ni en chats.
+
+1. En Render: `ADMIN_SIN_2FA=si` en la API y `VITE_ADMIN_SIN_2FA=si` en la web (después, nuevo deploy de la web).
+2. Supabase (proyecto de pruebas) → **Authentication → Users → Add user → Create new user**, con **Auto Confirm User**:
+   `medico.prueba@kiron.test` y `admin.prueba@kiron.test`, cada una con su contraseña del gestor.
+3. **SQL Editor**, para darles perfil en Kirón:
+
+   ```sql
+   insert into public.perfiles (cuenta_id, marca, nombre, nivel, perfil_completo, rol)
+   select id, 'kiron', 'Médico de Prueba', 'medico_veterinario', true, 'mvz' from auth.users where email = 'medico.prueba@kiron.test'
+   union all
+   select id, 'kiron', 'Administrador de Prueba', 'otro', true, 'admin' from auth.users where email = 'admin.prueba@kiron.test'
+   on conflict (cuenta_id, marca) do nothing;
+   ```
+4. Comprobar: el médico entra desde **Iniciar sesión** y llega a su panel; el administrador entra desde **Soy del equipo
+   Kirón** (aviso amarillo de "Acceso de pruebas sin doble factor") y llega a `/admin`. Un médico en `/admin` ve "No
+   tienes permiso".
 
 Pendiente en Supabase Auth para el correo de recuperación: Site URL y Redirect URLs con la URL de la web ([FALTA DATO]).
 Mientras no se configuren, el enlace del correo apunta a la Site URL por defecto del proyecto.

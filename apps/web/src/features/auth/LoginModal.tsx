@@ -40,7 +40,8 @@ function doLogin(role: Role, dest: string | null, next?: () => void): void {
 /* Sesión real iniciada: completar el perfil va primero; si no, el destino o la acción pendiente. */
 function alEntrar(info: SesionInfo, dest: string | null, next?: () => void): void {
   closeModal();
-  if (!info.perfilCompleto) {
+  /* Completar el perfil es del médico (/panel/perfil exige rol mvz). */
+  if (info.rol === "mvz" && !info.perfilCompleto) {
     navigate("/panel/perfil");
     toast("Completa tu perfil para continuar");
     return;
@@ -54,7 +55,11 @@ export function openLogin({ role = "mvz", dest = null, stay = false, signup = fa
   if (esAuthReal()) {
     const target = stay ? null : (dest ?? (role === "admin" ? "/admin" : "/panel"));
     if (role === "admin") {
-      openModal({ title: "Administrador · acceso del equipo", size: "sm", content: <AdminLoginReal onVolver={() => openLogin({ role: "mvz", stay: true })} /> });
+      openModal({
+        title: "Administrador · acceso del equipo",
+        size: "sm",
+        content: <AdminLoginReal onEntrar={(info) => alEntrar(info, stay ? null : (dest ?? "/admin"), next)} onVolver={() => openLogin({ role: "mvz", stay: true })} />,
+      });
       return;
     }
     openModal({

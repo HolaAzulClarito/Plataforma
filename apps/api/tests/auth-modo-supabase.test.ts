@@ -3,7 +3,7 @@
    como kiron_api. Solo datos ficticios. */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ASISTENCIA_NO_DISPONIBLE, AUTH_MENSAJES, DEMO_ROLE_HEADER } from "@kiron/shared";
-import { app as appDemo, crearApp, type ConfigApp } from "../src/app";
+import { ADMIN_REQUIERE_2FA, app as appDemo, crearApp, type ConfigApp } from "../src/app";
 import { demoResetHabilitado, parseEnv } from "../src/env";
 import { setDbForTests } from "../src/lib/db";
 import type { ProveedorAuth, Tokens } from "../src/lib/session";
@@ -70,6 +70,14 @@ describe("env.ts con AUTH_MODE=supabase", () => {
     expect(parseEnv({ NODE_ENV: "test" }).AUTH_MODE).toBe("demo");
     expect(parseEnv({ NODE_ENV: "development", AUTH_MODE: "demo" }).LOGIN_HMAC_SECRET).toBeUndefined();
     expect(fallaEnv({ NODE_ENV: "production", AUTH_MODE: "demo" })).toMatch(/AUTH_MODE=demo no se permite con NODE_ENV=production/);
+  });
+
+  it("ADMIN_SIN_2FA: por defecto no; si en pruebas o desarrollo; nunca en producción", () => {
+    expect(parseEnv(SUPABASE_COMPLETO).ADMIN_SIN_2FA).toBe("no");
+    expect(parseEnv({ ...SUPABASE_COMPLETO, ADMIN_SIN_2FA: "" }).ADMIN_SIN_2FA).toBe("no");
+    for (const NODE_ENV of ["development", "test"]) expect(parseEnv({ ...SUPABASE_COMPLETO, NODE_ENV, ADMIN_SIN_2FA: "si" }).ADMIN_SIN_2FA).toBe("si");
+    expect(fallaEnv({ ...SUPABASE_COMPLETO, NODE_ENV: "production", ADMIN_SIN_2FA: "si" })).toMatch(/ADMIN_SIN_2FA=si no se permite con NODE_ENV=production/);
+    expect(fallaEnv({ ...SUPABASE_COMPLETO, ADMIN_SIN_2FA: "true" })).toContain("ADMIN_SIN_2FA");
   });
 
   it("/api/demo/reset nunca se habilita con supabase", () => {
@@ -281,6 +289,21 @@ describe("modo de sesión, administrador y webinars con sesión real", () => {
     expect(r.status).toBe(401);
     expect(r.headers.getSetCookie()).toEqual([]);
     expect(await r.json()).toEqual({ error: AUTH_MENSAJES.credencialesInvalidas });
+  });
+
+  it("ADMIN_SIN_2FA=si (solo pruebas): el admin entra y usa /api/admin; sin el interruptor, su sesión ya no pasa", async () => {
+    const pruebas = crearApp({ ...CONFIG, ADMIN_SIN_2FA: "si" }, { auth: { supabase: sb.supabase, intentos: { secreto: SECRETO }, migrar: async () => ({ estado: "sin_legado" }) }, sesion: { proveedor: sb.proveedor, seguro: true } });
+    const r = await pedir(pruebas, "POST", "/api/auth/sesion", { body: { email: ADMIN, password: CLAVE } });
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ rol: "admin" });
+    const c = { Cookie: r.headers.getSetCookie().map((x) => x.split(";")[0]).join("; ") };
+    expect((await pedir(pruebas, "GET", "/api/admin/cursos", { headers: c })).status).toBe(200);
+    /* El médico sigue sin entrar al administrador. */
+    expect((await pedir(pruebas, "GET", "/api/admin/cursos", { headers: await entrar(ANA) })).status).toBe(403);
+    /* La misma sesión contra una API sin el interruptor: 403 con el aviso de doble factor. */
+    const sin = await pedir(app, "GET", "/api/admin/cursos", { headers: c });
+    expect(sin.status).toBe(403);
+    expect(await sin.json()).toEqual({ error: ADMIN_REQUIERE_2FA });
   });
 
   it("webinar: el registro se guarda con la cuenta real e informa que no hay asistencia simulada", async () => {

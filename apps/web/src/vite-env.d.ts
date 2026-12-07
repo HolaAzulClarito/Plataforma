@@ -5,6 +5,8 @@ interface ImportMetaEnv {
   readonly VITE_API_URL?: string;
   /* demo (por defecto): rol simulado. supabase: sesión real en cookies (lib/authMode.ts). Debe coincidir con AUTH_MODE de la API. */
   readonly VITE_AUTH_MODE?: "demo" | "supabase";
+  /* Solo pruebas: "si" muestra el acceso del equipo sin doble factor (lib/authMode.ts). */
+  readonly VITE_ADMIN_SIN_2FA?: "si" | "no";
 }
 
 interface ImportMeta {

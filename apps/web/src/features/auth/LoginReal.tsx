@@ -8,7 +8,7 @@ import { EmailSchema, LoginBodySchema, type SesionInfo } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
 import { ApiError } from "../../lib/api";
-import { ADMIN_SIN_2FA } from "../../lib/authMode";
+import { ADMIN_SIN_2FA, AVISO_ADMIN_PRUEBAS, adminSin2fa } from "../../lib/authMode";
 import { iniciarSesion, mensajeDeError, recuperarPassword } from "./sesionReal";
 
 const CORREO_Y_CLAVE = "Escribe un correo válido y tu contraseña.";
@@ -169,21 +169,74 @@ export function MvzLoginReal({
   );
 }
 
-/* TODO(2FA admin): [FALTA DATO] proveedor de doble factor (Supabase MFA TOTP es la opción natural, ADR-008). Mientras no
-   exista, la API responde 401 a las cuentas admin (decisión del 04/12/2026) y aquí solo se avisa. Reemplazar este
-   componente por el formulario real con código de doble factor cuando se defina. */
-export function AdminLoginReal({ onVolver }: { onVolver: () => void }) {
+/* Acceso del equipo con sesión real.
+   - Normal: la API responde 401 a las cuentas admin hasta tener doble factor (decisión del 04/12/2026); aquí solo se avisa.
+   - Solo pruebas (VITE_ADMIN_SIN_2FA=si con ADMIN_SIN_2FA=si en la API, decisión del 07/12/2026): formulario de correo y
+     contraseña con un aviso visible de que no hay doble factor.
+   TODO(2FA admin): [FALTA DATO] proveedor (Supabase MFA TOTP es la opción natural, ADR-008); obligatorio antes del
+   servidor de Grupo Garvo. */
+export function AdminLoginReal({ onEntrar, onVolver }: { onEntrar: (info: SesionInfo) => void; onVolver: () => void }) {
   const t = useT();
-  return (
-    <div className="modal-b">
-      <div className="notice warn" role="status">
-        <Icon name="shield-check" />
-        <span>{t(ADMIN_SIN_2FA)}</span>
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  const volver = (
+    <button className="link-team" type="button" onClick={onVolver}>
+      <Icon name="arrow-left" /> {t("Volver al acceso de médicos")}
+    </button>
+  );
+
+  if (!adminSin2fa()) {
+    return (
+      <div className="modal-b">
+        <div className="notice warn" role="status">
+          <Icon name="shield-check" />
+          <span>{t(ADMIN_SIN_2FA)}</span>
+        </div>
+        {volver}
       </div>
-      <button className="link-team" type="button" onClick={onVolver}>
-        <Icon name="arrow-left" /> {t("Volver al acceso de médicos")}
+    );
+  }
+
+  const entrar = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (enviando) return;
+    const datos = LoginBodySchema.safeParse({ email: valor(e.currentTarget, "email"), password: valor(e.currentTarget, "password") });
+    if (!datos.success) return setError(CORREO_Y_CLAVE);
+    setError(null);
+    setEnviando(true);
+    try {
+      onEntrar(await iniciarSesion(datos.data));
+    } catch (err) {
+      setError(err instanceof ApiError && err.status === 400 ? CORREO_Y_CLAVE : mensajeDeError(err));
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <form className="modal-b" onSubmit={entrar} noValidate aria-label={t("Acceso del equipo")}>
+      <div className="notice warn" role="note" style={{ marginBottom: 14 }}>
+        <Icon name="shield-check" />
+        <span>{t(AVISO_ADMIN_PRUEBAS)}</span>
+      </div>
+      <div className="form-row">
+        <label className="l" htmlFor="adm-mail">
+          {t("Correo")}
+        </label>
+        <input className="input" id="adm-mail" name="email" type="email" autoComplete="username" required maxLength={254} aria-invalid={error ? true : undefined} aria-describedby="adm-error" />
+      </div>
+      <div className="form-row">
+        <label className="l" htmlFor="adm-pass">
+          {t("Contraseña")}
+        </label>
+        <input className="input" id="adm-pass" name="password" type="password" autoComplete="current-password" required aria-invalid={error ? true : undefined} aria-describedby="adm-error" />
+      </div>
+      <Alerta id="adm-error" msg={error} />
+      <button className="btn btn-primary btn-block" type="submit" disabled={enviando}>
+        {t(enviando ? "Entrando…" : "Iniciar sesión")}
       </button>
-    </div>
+      {volver}
+    </form>
   );
 }
-

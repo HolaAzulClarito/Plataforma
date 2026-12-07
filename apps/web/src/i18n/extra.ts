@@ -127,6 +127,9 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "El acceso del equipo requiere doble factor y todavía no está disponible en esta versión.":
     "Team access requires two-factor authentication and isn't available in this version yet.",
   "Volver al acceso de médicos": "Back to vet sign-in",
+  "Acceso del equipo": "Team access",
+  "Acceso de pruebas sin doble factor. En producción el equipo entra con doble factor.":
+    "Test access without two-factor authentication. In production the team signs in with two-factor authentication.",
   "Sesión iniciada": "Signed in",
   "Completa tu perfil para continuar": "Complete your profile to continue",
   "Tu sesión terminó. Inicia sesión de nuevo.": "Your session ended. Please sign in again.",

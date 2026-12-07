@@ -236,6 +236,23 @@ describe("VITE_AUTH_MODE=supabase", () => {
     expect(screen.queryByText(/Doble factor activo/)).toBeNull();
   });
 
+  it("solo pruebas (VITE_ADMIN_SIN_2FA=si): /admin pide correo y contraseña con aviso, entra y queda en /admin", async () => {
+    vi.stubEnv("VITE_ADMIN_SIN_2FA", "si");
+    const ADMIN_INFO: SesionInfo = { rol: "admin", perfilCompleto: false, nombre: "Admin Pruebas" };
+    const ll = api({ "/api/auth/yo": SIN_SESION, "POST /api/auth/sesion": () => ok(ADMIN_INFO) });
+    renderApp("/admin");
+    const d = await screen.findByRole("dialog", { name: "Administrador · acceso del equipo" });
+    expect(d).toHaveTextContent("Acceso de pruebas sin doble factor");
+    fireEvent.change(within(d).getByLabelText("Correo"), { target: { value: "admin.prueba@kiron.test" } });
+    fireEvent.change(within(d).getByLabelText("Contraseña"), { target: { value: "Clave-Ficticia-123" } });
+    fireEvent.click(within(d).getByRole("button", { name: "Iniciar sesión" }));
+    await waitFor(() => expect(getSession().role).toBe("admin"));
+    expect(de(ll, "POST", "/api/auth/sesion").map((l) => l.body)).toEqual([{ email: "admin.prueba@kiron.test", password: "Clave-Ficticia-123" }]);
+    /* El perfil incompleto no manda al admin a /panel/perfil (eso es del médico). */
+    await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/admin"));
+    expect(screen.queryByText(ADMIN_SIN_2FA)).toBeNull();
+  });
+
   it("/admin desde el login de médico: 'Soy del equipo' muestra el mismo aviso y no pide credenciales", async () => {
     api({ "/api/auth/yo": SIN_SESION });
     renderApp("/panel");
