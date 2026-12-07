@@ -157,7 +157,7 @@ function LiveCard() {
             reg
               ? st?.asistio
                 ? "Tu asistencia ya quedó registrada · +50 puntos."
-                : "En el demo puedes entrar antes de la hora para ver la sala."
+                : "Ya estás registrado. El día del webinar entras desde aquí."
               : "Regístrate para que el botón Entrar aparezca aquí el día del webinar.",
           )}
         </p>

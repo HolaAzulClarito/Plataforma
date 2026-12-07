@@ -40,8 +40,8 @@ export function printDoc(title: string, body: string, t: TFunction, lang: string
     `<!doctype html><html lang="${lang === "en" ? "en" : "es-MX"}"><head><meta charset="utf-8"><title>${esc(title)}</title><base href="${base}">${styles()}` +
       `<style>body{background:#fff;padding:0}.doc{max-width:760px;margin:0 auto;padding:48px 40px;font-size:14px}.doc h1{font-size:30px;margin:18px 0 6px}.doc .bar{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #b42318;padding-bottom:14px}.doc .foot{margin-top:40px;font-size:11.5px;color:#6b7065;border-top:1px solid #dfe2da;padding-top:12px}.noprint{position:fixed;right:20px;top:20px}@media print{.noprint{display:none}}</style></head>` +
       `<body><div class="noprint"><button class="btn btn-primary" onclick="print()">${esc(t("Guardar como PDF o imprimir"))}</button></div>` +
-      `<div class="doc"><div class="bar"><img src="/img/kiron-logo.png" style="height:52px" alt="Kirón"><span style="font:600 12px var(--f-body);color:#6b7065">${esc(t("Documento de ejemplo · demo"))}</span></div>${body}` +
-      `<div class="foot">${esc(t("Laboratorios Kirón México · kironmexico.com · Generado desde la plataforma (demo)"))} · ${todayMx()}</div></div></body></html>`,
+      `<div class="doc"><div class="bar"><img src="/img/kiron-logo.png" style="height:52px" alt="Kirón"><span style="font:600 12px var(--f-body);color:#6b7065">${esc(t("Documento de ejemplo"))}</span></div>${body}` +
+      `<div class="foot">${esc(t("Laboratorios Kirón México · kironmexico.com · Generado desde la plataforma"))} · ${todayMx()}</div></div></body></html>`,
   );
   w.document.close();
   return true;

@@ -43,7 +43,7 @@ export function TableroPage() {
   const t = useT();
   const { data, loading, error, refetch } = useAdminApi<Dashboard>("/admin/tablero");
   const exportCsv = async () => {
-    if (await downloadApiCsv("/admin/tablero?formato=csv", "tablero-kiron-demo.csv")) toast("Tablero exportado (cifras de ejemplo)");
+    if (await downloadApiCsv("/admin/tablero?formato=csv", "tablero-kiron.csv")) toast("Tablero exportado (cifras de ejemplo)");
   };
   return (
     <>

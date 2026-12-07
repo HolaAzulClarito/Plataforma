@@ -81,6 +81,6 @@ export const academiaAdmin = new Hono()
     const tipo = c.req.valid("param").tipo;
     return c.body(await reportCsv(tipo), 200, {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="reporte-${tipo}-kiron-demo.csv"`,
+      "Content-Disposition": `attachment; filename="reporte-${tipo}-kiron.csv"`,
     });
   });

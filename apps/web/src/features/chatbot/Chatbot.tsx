@@ -68,7 +68,7 @@ export function Chatbot() {
           </span>
           <div>
             <b>{en ? "Academy assistant" : "Asistente de la Academia"}</b>
-            <small>{en ? "Answers in seconds · demo" : "Responde al momento · demo"}</small>
+            <small>{en ? "Instant answers · FAQ" : "Responde al momento · preguntas frecuentes"}</small>
           </div>
         </div>
         <div className="bot-msgs" ref={msgsRef} aria-live="polite">

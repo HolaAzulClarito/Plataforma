@@ -137,7 +137,7 @@ export function Legal() {
       <PageHead eyebrow="Legal" title={priv ? "Aviso de privacidad" : "Condiciones de uso"} />
       <section className="sec" style={{ paddingTop: 40 }}>
         <div className="wrap prose">
-          <Notice tone="warn">{t("En el demo se muestra la estructura. El texto legal vigente de Kirón se migra tal cual desde el sitio actual y lo valida su área legal.")}</Notice>
+          <Notice tone="warn">{t("Texto provisional. El texto legal vigente de Kirón se migra tal cual desde el sitio actual y lo valida su área legal.")}</Notice>
           {priv ? (
             <>
               {block("Responsable", "Laboratorios Kirón México. Razón social y domicilio: se toman del aviso vigente.")}

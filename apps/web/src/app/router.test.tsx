@@ -66,16 +66,16 @@ describe("enlaces viejos con #/ y alias", () => {
 
 describe("título del documento por sección", () => {
   it("sigue el formato del demo", () => {
-    expect(titleFor("/")).toBe("Kirón · Demo");
-    expect(titleFor("/productos")).toBe("Productos · Kirón · Demo");
-    expect(titleFor("/producto/x")).toBe("Producto · Kirón · Demo");
-    expect(titleFor("/verificar/KI-2026-001234")).toBe("Verificar constancia · Kirón · Demo");
-    expect(titleFor("/videoteca")).toBe("Kirón · Kirón · Demo");
+    expect(titleFor("/")).toBe("Laboratorios Kirón");
+    expect(titleFor("/productos")).toBe("Productos · Laboratorios Kirón");
+    expect(titleFor("/producto/x")).toBe("Producto · Laboratorios Kirón");
+    expect(titleFor("/verificar/KI-2026-001234")).toBe("Verificar constancia · Laboratorios Kirón");
+    expect(titleFor("/videoteca")).toBe("Laboratorios Kirón");
   });
 
   it("se aplica al navegar", async () => {
     mockFetch();
     renderApp("/representantes");
-    await waitFor(() => expect(document.title).toBe("Representantes · Kirón · Demo"));
+    await waitFor(() => expect(document.title).toBe("Representantes · Laboratorios Kirón"));
   });
 });

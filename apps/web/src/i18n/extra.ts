@@ -4,6 +4,8 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   // Iguales en ambos idiomas (se declaran para que el test de faltantes no los marque)
   "Webinars": "Webinars",
   "Laboratorios Kirón México": "Laboratorios Kirón México",
+  "Laboratorios Kirón": "Laboratorios Kirón",
+  "Laboratorios Kirón México · kironmexico.com · Generado desde la plataforma": "Laboratorios Kirón México · kironmexico.com · Generated from the platform",
   "© 2026 Laboratorios Kirón México": "© 2026 Laboratorios Kirón México",
   "WhatsApp": "WhatsApp",
   "MVZ": "DVM",

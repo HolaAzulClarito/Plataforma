@@ -177,7 +177,7 @@ export const createWebinar = async (body: WebinarCreateRequest): Promise<AdminWe
     youtube: body.modo === "youtube" ? (body.youtube ?? "") : "",
     flyer: body.flyer ?? null,
     /* En la plataforma la clave la genera Cloudflare Stream. */
-    clave: "demo-" + randomBytes(6).toString("hex"),
+    clave: "ejemplo-" + randomBytes(6).toString("hex"),
   };
   s.webinarsNuevos.unshift(w);
   return toAdmin(w);
