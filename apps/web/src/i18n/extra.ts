@@ -108,6 +108,22 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Enviando…": "Sending…",
   "Enviar instrucciones": "Send instructions",
   "Volver a iniciar sesión": "Back to sign in",
+  // Restablecer contraseña (/restablecer)
+  "Restablecer contraseña": "Reset password",
+  "Contraseña nueva": "New password",
+  "Confirma la contraseña nueva": "Confirm the new password",
+  "Entre 8 y 72 caracteres. Al guardarla se cierran tus sesiones abiertas en otros dispositivos.":
+    "8 to 72 characters. Saving it signs you out on your other devices.",
+  "Guardar contraseña": "Save password",
+  "Pedir un enlace nuevo": "Request a new link",
+  "Las contraseñas no coinciden.": "The passwords don't match.",
+  "Restablecer la contraseña solo está disponible con el inicio de sesión real.": "Password reset is only available with real sign-in.",
+  "El enlace para restablecer tu contraseña no es válido o ya venció. Pide uno nuevo.":
+    "The password reset link is invalid or has expired. Request a new one.",
+  "La contraseña debe tener entre 8 y 72 caracteres.": "The password must be 8 to 72 characters long.",
+  "Listo. Ya puedes iniciar sesión con tu nueva contraseña.": "Done. You can now sign in with your new password.",
+  "No se aceptó esa contraseña. Pide un enlace nuevo y elige otra de al menos 8 caracteres.":
+    "That password wasn't accepted. Request a new link and choose another one with at least 8 characters.",
   "El acceso del equipo requiere doble factor y todavía no está disponible en esta versión.":
     "Team access requires two-factor authentication and isn't available in this version yet.",
   "Volver al acceso de médicos": "Back to vet sign-in",

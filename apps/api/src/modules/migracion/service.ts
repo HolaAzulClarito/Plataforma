@@ -98,3 +98,16 @@ export async function migrarPasswordLegado(
   }
   return { estado: "no_coincide" };
 }
+
+/* Al restablecer la contraseña por correo: marca como migradas (y vacía) las contraseñas de WordPress pendientes de ese
+   correo en todas las marcas. Sin esto, la contraseña vieja de WordPress volvería a entrar y migrarPasswordLegado
+   pisaría la nueva. Idempotente. Falla de la base: lanza (el llamador responde 503 sin cambiar la contraseña). */
+export async function descartarPasswordLegado(email: string): Promise<void> {
+  await withDb(async (db) => {
+    const hashes = filas<Pick<HashLegado, "marca" | "wp_id">>(await db.execute(sql`select marca, wp_id from legado.legado_hashes_por_email(${email})`));
+    if (!hashes.length) return;
+    await db.transaction(async (tx) => {
+      for (const h of hashes) await tx.execute(sql`select legado.legado_marcar_migrado(${h.marca}, ${Number(h.wp_id)})`);
+    });
+  });
+}

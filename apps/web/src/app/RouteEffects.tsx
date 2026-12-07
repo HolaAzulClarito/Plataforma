@@ -18,6 +18,7 @@ const TITLES: Record<string, string> = {
   farmacovigilancia: "Farmacovigilancia",
   verificar: "Verificar constancia",
   legal: "Legal",
+  restablecer: "Restablecer contraseña",
 };
 
 /* Título como el demo: "<Sección> · Kirón · Demo" (o "Kirón · Demo" en el inicio). Sección en español. */

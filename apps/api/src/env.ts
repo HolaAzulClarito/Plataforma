@@ -25,6 +25,15 @@ const EnvSchema = z
       .string()
       .default("http://localhost:5173")
       .transform((v) => v.split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean)),
+    /* URL pública de la web (sin barra final). El correo de recuperación regresa a <WEB_URL>/restablecer. Sin valor se
+       usa el primer origen de ALLOWED_ORIGINS sin comodín (urlWeb). La dirección debe estar en Redirect URLs de Supabase. */
+    WEB_URL: optional(
+      z
+        .string()
+        .url()
+        .refine((u) => u.startsWith("https://") || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/.test(u), "Debe usar https")
+        .transform((u) => u.replace(/\/+$/, "")),
+    ),
     /* Postgres de Supabase (ADR-007). Sin valor, la API usa el store en memoria de ADR-003.
        En la API: cadena del pooler en modo transacción (puerto 6543). Los scripts de migración usan la conexión directa (5432). */
     DATABASE_URL: optional(
@@ -71,6 +80,9 @@ const EnvSchema = z
 export const demoResetHabilitado = (e: Pick<Env, "NODE_ENV" | "AUTH_MODE">): boolean => e.NODE_ENV === "development" && e.AUTH_MODE === "demo";
 
 export type Env = z.infer<typeof EnvSchema>;
+
+/* Web a la que regresan los enlaces de los correos: WEB_URL, o el primer origen permitido sin comodín. */
+export const urlWeb = (e: Pick<Env, "WEB_URL" | "ALLOWED_ORIGINS">): string | null => e.WEB_URL ?? e.ALLOWED_ORIGINS.find((o) => !o.includes("*")) ?? null;
 
 /* Lanza un error que nombra las variables inválidas, sin sus valores. */
 export const parseEnv = (source: Record<string, string | undefined>): Env => {

@@ -2,10 +2,19 @@
    GET  /api/auth/yo        -> 200 SesionInfo | 401
    POST /api/auth/sesion    LoginBody -> 200 SesionInfo (+ cookies) | 400 | 401 genérico | 429 | 503
    POST /api/auth/recuperar RecuperarBody -> 202 { mensaje } (siempre igual)
+   POST /api/auth/restablecer RestablecerBody -> 200 { mensaje } | 400 enlace o contraseña | 429 | 503
    POST /api/auth/salir     -> 204
    PATCH /api/me/perfil     PerfilBody -> 200 SesionInfo | 400 { campos }
    La web nunca ve tokens: viajan en cookies httpOnly. Nada aquí guarda el correo ni la contraseña. */
-import { AUTH_MENSAJES, type LoginBody, type PerfilBody, type RecuperarResponse, type SesionInfo } from "@kiron/shared";
+import {
+  AUTH_MENSAJES,
+  type LoginBody,
+  type PerfilBody,
+  type RecuperarResponse,
+  type RestablecerBody,
+  type RestablecerResponse,
+  type SesionInfo,
+} from "@kiron/shared";
 import { ApiError, apiGet, apiPatch, apiPost, clearApiCache } from "../../lib/api";
 import { esAuthReal } from "../../lib/authMode";
 import { aplicarSesion, fallaVerificacion, limpiarCuenta } from "../../state/cuenta";
@@ -37,6 +46,14 @@ export async function iniciarSesion(body: LoginBody): Promise<SesionInfo> {
 export async function recuperarPassword(email: string): Promise<string> {
   const r = await apiPost<RecuperarResponse>("/api/auth/recuperar", { email });
   return r?.mensaje ?? AUTH_MENSAJES.recuperacionEnviada;
+}
+
+/* La API cierra todas las sesiones de la cuenta y borra las cookies: aquí también se olvida la sesión local. */
+export async function restablecerPassword(body: RestablecerBody): Promise<string> {
+  const r = await apiPost<RestablecerResponse>("/api/auth/restablecer", body);
+  clearApiCache();
+  aplicarSesion(null);
+  return r?.mensaje ?? AUTH_MENSAJES.passwordRestablecida;
 }
 
 export async function completarPerfil(body: PerfilBody): Promise<SesionInfo> {

@@ -2,6 +2,7 @@
    POST /auth/sesion     LoginBody -> 200 SesionInfo + cookies | 401 genérico | 429 (+ Retry-After) | 503
    POST /auth/salir      -> 204, revoca la sesión de este dispositivo y borra las cookies
    POST /auth/recuperar  RecuperarBody -> 202 { mensaje } siempre igual
+   POST /auth/restablecer RestablecerBody -> 200 { mensaje } + borra las cookies | 400 enlace o contraseña | 429 | 503
    GET  /auth/yo         -> 200 SesionInfo | 401
 
    Todo /auth/* pasa por verificarOrigen (CSRF, también login CSRF). Las respuestas nunca incluyen cuentaId, tokens ni
@@ -9,7 +10,16 @@
 
    Todavía no se monta en app.ts: eso es el Bloque 8 y solo con AUTH_MODE=supabase (env.ts aún lo rechaza). */
 import { Hono } from "hono";
-import { AUTH_MENSAJES, LoginBodySchema, RecuperarBodySchema, type RecuperarResponse, type SesionInfo } from "@kiron/shared";
+import type { Context } from "hono";
+import {
+  AUTH_MENSAJES,
+  LoginBodySchema,
+  RecuperarBodySchema,
+  RestablecerBodySchema,
+  type RecuperarResponse,
+  type RestablecerResponse,
+  type SesionInfo,
+} from "@kiron/shared";
 import { env } from "../../env";
 import { v } from "../../lib/http";
 import { originMatcher } from "../../lib/origins";
@@ -23,7 +33,7 @@ import {
   type SesionActual,
   type SesionVars,
 } from "../../lib/session";
-import { BloqueoError, cerrarSesion, iniciarSesion, recuperarPassword, type OpcionesAuth } from "./service";
+import { BloqueoError, cerrarSesion, iniciarSesion, recuperarPassword, restablecerPassword, type OpcionesAuth } from "./service";
 
 export interface OpcionesRutasAuth {
   auth?: OpcionesAuth;
@@ -31,6 +41,13 @@ export interface OpcionesRutasAuth {
   /* Orígenes permitidos además del propio (por defecto ALLOWED_ORIGINS). */
   origenes?: readonly string[];
 }
+
+/* 429 con Retry-After: bloqueo H-002 o límite de peticiones de Supabase. Cualquier otro error sigue a onError. */
+const bloqueo = (c: Context, e: unknown) => {
+  if (!(e instanceof BloqueoError)) throw e;
+  c.header("Retry-After", String(e.reintentarEn));
+  return c.json({ error: AUTH_MENSAJES.demasiadosIntentos }, 429);
+};
 
 /* Solo lo que dice el contrato: nunca el id de la cuenta. */
 const info = (s: SesionActual): SesionInfo => ({ rol: s.rol, perfilCompleto: s.perfilCompleto, nombre: s.nombre });
@@ -51,11 +68,7 @@ export const authRoutes = (o: OpcionesRutasAuth = {}) => {
         escribirCookiesSesion(c, tokens, sesionOpc);
         return c.json(info(sesion), 200);
       } catch (e) {
-        if (e instanceof BloqueoError) {
-          c.header("Retry-After", String(e.reintentarEn));
-          return c.json({ error: AUTH_MENSAJES.demasiadosIntentos }, 429);
-        }
-        throw e;
+        return bloqueo(c, e);
       }
     })
     .post("/auth/salir", async (c) => {
@@ -67,6 +80,17 @@ export const authRoutes = (o: OpcionesRutasAuth = {}) => {
     .post("/auth/recuperar", v("json", RecuperarBodySchema), async (c) => {
       await recuperarPassword(c.req.valid("json").email, o.auth);
       return c.json({ mensaje: AUTH_MENSAJES.recuperacionEnviada } satisfies RecuperarResponse, 202);
+    })
+    /* Se borran las cookies: el navegador pudo tener abierta otra cuenta, y las sesiones de esta ya se cerraron. */
+    .post("/auth/restablecer", v("json", RestablecerBodySchema), async (c) => {
+      const { token, password } = c.req.valid("json");
+      try {
+        await restablecerPassword(token, password, o.auth);
+      } catch (e) {
+        return bloqueo(c, e);
+      }
+      limpiarCookiesSesion(c, sesionOpc);
+      return c.json({ mensaje: AUTH_MENSAJES.passwordRestablecida } satisfies RestablecerResponse, 200);
     })
     .get("/auth/yo", readSession(sesionOpc), (c) => {
       const sesion = c.get("sesion");

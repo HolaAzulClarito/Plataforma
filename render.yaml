@@ -42,6 +42,8 @@ services:
       # verificarOrigen (CSRF) solo acepta peticiones que escriben desde este origen o uno de esta lista.
       - key: ALLOWED_ORIGINS
         sync: false
+      - key: WEB_URL
+        sync: false
       # Supabase (ADR-007): cadena del pooler en modo transacción (6543) con el rol kiron_api. Secreta.
       - key: DATABASE_URL
         sync: false

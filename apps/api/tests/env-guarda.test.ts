@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { Hono } from "hono";
-import { demoResetHabilitado, esBaseLocal, parseEnv } from "../src/env";
+import { demoResetHabilitado, esBaseLocal, parseEnv, urlWeb } from "../src/env";
 import { demoReset } from "../src/modules/demo/routes";
 import { app } from "../src/app";
 
@@ -138,5 +138,18 @@ describe("/api/demo/reset solo en desarrollo con modo demo", () => {
     const r = await app.request("/api/demo/reset", { method: "POST" });
     expect(r.status).toBe(404);
     expect(await r.json()).toEqual({ error: "No encontrado" });
+  });
+});
+
+describe("WEB_URL: regreso del correo de recuperación", () => {
+  it("usa WEB_URL sin barra final; sin ella, el primer origen permitido sin comodín", () => {
+    expect(urlWeb(parseEnv({ NODE_ENV: "test", WEB_URL: "https://kiron.ficticio.test/" }))).toBe("https://kiron.ficticio.test");
+    expect(urlWeb(parseEnv({ NODE_ENV: "test", ALLOWED_ORIGINS: "https://*.ficticio.test,https://web.ficticio.test" }))).toBe("https://web.ficticio.test");
+    expect(urlWeb(parseEnv({ NODE_ENV: "test", ALLOWED_ORIGINS: "https://*.ficticio.test" }))).toBeNull();
+  });
+
+  it("rechaza http fuera de localhost", () => {
+    expect(falla({ NODE_ENV: "test", WEB_URL: "http://kiron.ficticio.test" })).toMatch(/WEB_URL: Debe usar https/);
+    expect(urlWeb(parseEnv({ NODE_ENV: "test", WEB_URL: "http://localhost:5173" }))).toBe("http://localhost:5173");
   });
 });

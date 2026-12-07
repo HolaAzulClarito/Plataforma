@@ -28,9 +28,17 @@ function Alerta({ id, msg }: { id: string; msg: string | null }) {
   );
 }
 
-export function MvzLoginReal({ onEntrar, onEquipo }: { onEntrar: (info: SesionInfo) => void; onEquipo: () => void }) {
+export function MvzLoginReal({
+  onEntrar,
+  onEquipo,
+  inicial = "entrar",
+}: {
+  onEntrar: (info: SesionInfo) => void;
+  onEquipo: () => void;
+  inicial?: "entrar" | "recuperar";
+}) {
   const t = useT();
-  const [vista, setVista] = useState<"entrar" | "recuperar">("entrar");
+  const [vista, setVista] = useState<"entrar" | "recuperar">(inicial);
   const [correo, setCorreo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
