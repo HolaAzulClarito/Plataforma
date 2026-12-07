@@ -10,9 +10,12 @@ export interface CuentaState {
   verificada: boolean;
   nombre: string | null;
   perfilCompleto: boolean;
+  /* No se pudo saber si hay sesión (API caída, sin sesión real activada, respuesta inesperada). No es "sin sesión":
+     se muestra el motivo con opción de reintentar en vez de pedir el inicio de sesión. */
+  error: string | null;
 }
 
-const INICIAL: CuentaState = { verificada: false, nombre: null, perfilCompleto: false };
+const INICIAL: CuentaState = { verificada: false, nombre: null, perfilCompleto: false, error: null };
 
 export const cuentaStore = createStore<CuentaState>(INICIAL);
 export const useCuenta = () => useStore(cuentaStore);
@@ -20,13 +23,24 @@ export const getCuenta = () => cuentaStore.get();
 
 /* Aplica la respuesta de la API (o null si no hay sesión) a la cuenta y al rol. */
 export function aplicarSesion(info: SesionInfo | null): void {
-  cuentaStore.set({ verificada: true, nombre: info?.nombre ?? null, perfilCompleto: info?.perfilCompleto ?? false });
+  cuentaStore.set({ verificada: true, nombre: info?.nombre ?? null, perfilCompleto: info?.perfilCompleto ?? false, error: null });
   session.setRole(info?.rol ?? null);
+}
+
+/* GET /api/auth/yo falló por algo distinto de un 401: no hay sesión en esta pestaña y se guarda el motivo. */
+export function fallaVerificacion(motivo: string): void {
+  cuentaStore.set({ verificada: true, nombre: null, perfilCompleto: false, error: motivo });
+  session.setRole(null);
+}
+
+/* Reintento de la verificación: vuelve a "Verificando tu sesión…". */
+export function reiniciarVerificacion(): void {
+  cuentaStore.set(INICIAL);
 }
 
 /* Sesión cerrada: borra los datos de la cuenta sin tocar el rol (session.signOut lo quita al salir de la zona privada). */
 export function limpiarCuenta(): void {
-  cuentaStore.set({ verificada: true, nombre: null, perfilCompleto: false });
+  cuentaStore.set({ verificada: true, nombre: null, perfilCompleto: false, error: null });
 }
 
 /* Iniciales para el avatar: "María López Ruiz" -> "ML". Sin nombre, null. */

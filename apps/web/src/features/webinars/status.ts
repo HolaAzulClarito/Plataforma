@@ -81,3 +81,6 @@ export function summaryIcs(w: Pick<WebinarSummary, "slug" | "titulo" | "inicio" 
     "END:VCALENDAR",
   ].join("\r\n");
 }
+
+/* Sesión real: la API no registra asistencia todavía (POST /api/me/webinars/:slug/asistencia -> 409). */
+export const ASISTENCIA_SIN_MEDICION = "La asistencia en vivo todavía no se mide en esta versión: este webinar no genera constancia ni puntos por ahora.";

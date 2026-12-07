@@ -1,11 +1,15 @@
 /* /webinar/:slug (webinarLanding() del demo): landing del webinar, registro, sala en vivo simulada, asistencia con
-   puntos y constancia, y .ics. Estado del médico desde la API (GET/POST /api/me/webinars/:slug...). */
+   puntos y constancia, y .ics. Estado del médico desde la API (GET/POST /api/me/webinars/:slug...).
+   Con sesión real (VITE_AUTH_MODE=supabase) no hay nada simulado: sin barra "Vista del demo", sin "Simular minutos",
+   sin conectados ni preguntas de ejemplo y sin grabación de ejemplo. La asistencia no se registra mientras el reproductor
+   no mida los minutos (la API responde 409; decisión del 07/12/2026), y la página lo dice. */
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { youtubeId, type MyWebinarStatus, type WebinarSummary } from "@kiron/shared";
 import { ApiStatus, Countdown, Icon } from "../../components";
 import { useI18n, useT } from "../../i18n";
 import { ApiError, apiPost, useApi } from "../../lib/api";
+import { esAuthReal } from "../../lib/authMode";
 import { downloadText } from "../../lib/download";
 import { useNow } from "../../lib/time";
 import { useStore } from "../../state/createStore";
@@ -16,7 +20,7 @@ import { downloadCertificate } from "../academia/print";
 import { refreshMe } from "../panel/useMe";
 import { NotFound } from "../sitio/NotFound";
 import { registerWebinar, useWebinarStatus, webinarRegStore, webinarViewStore, type WebinarView } from "./actions";
-import { summaryIcs } from "./status";
+import { ASISTENCIA_SIN_MEDICION, summaryIcs } from "./status";
 
 const VIEWS: Array<[WebinarView, string]> = [
   ["antes", "Antes del evento"],
@@ -95,10 +99,14 @@ export function WebinarPage() {
   const subtitulo = lang === "en" && d.subtituloEn ? d.subtituloEn : d.subtitulo;
   const t0 = Date.parse(d.inicio);
   const real: WebinarView = now < t0 ? "antes" : now < t0 + d.duracion * 60_000 ? "vivo" : "concluido";
-  const vista = forced ?? real;
+  const demo = !esAuthReal();
+  /* La vista forzada es solo del demo: con sesión real manda la hora del evento. */
+  const vista = demo ? (forced ?? real) : real;
   const st: MyWebinarStatus | undefined = me.data;
   const reg = localReg || !!st?.registrado;
   const att = !!st?.asistio;
+  /* La API dice si registra asistencia (demo) o no (sesión real, sin medición todavía). */
+  const asistenciaDisponible = st?.asistenciaDisponible ?? demo;
   const logged = hasRole(role, "mvz");
 
   const setView = (v: WebinarView) => webinarViewStore.set((s) => ({ ...s, [slug]: v }));
@@ -149,7 +157,9 @@ export function WebinarPage() {
         </span>
         <span className="vlabel">{t("En vivo")}</span>
       </div>
-      <span className="lr-tag">{t("Reproductor del sitio · la señal llega desde Zoom por Cloudflare Stream")}</span>
+      <span className="lr-tag">
+        {t(demo ? "Reproductor del sitio · la señal llega desde Zoom por Cloudflare Stream" : "El reproductor de la transmisión todavía no está conectado en esta versión.")}
+      </span>
     </>
   );
 
@@ -235,16 +245,20 @@ export function WebinarPage() {
         <div className="lr-main">
           <div className="lr-stage">
             {player}
-            <span className="lr-count">
-              <Icon name="users" /> {t("342 conectados")}
-            </span>
+            {demo ? (
+              <span className="lr-count">
+                <Icon name="users" /> {t("342 conectados")}
+              </span>
+            ) : null}
           </div>
-          <LiveQuestions />
+          {demo ? <LiveQuestions /> : null}
         </div>
         <div className="lr-foot" role="status">
-          <Icon name="circle-check" />{" "}
+          <Icon name={att || asistenciaDisponible ? "circle-check" : "info"} />{" "}
           {att ? (
             <span>{t("Tu asistencia quedó registrada · +50 puntos Club MVZ")}</span>
+          ) : !asistenciaDisponible ? (
+            <span>{t(ASISTENCIA_SIN_MEDICION)}</span>
           ) : (
             <>
               <span>{t("Tu asistencia se mide cada minuto mientras esta página está abierta.")}</span>
@@ -259,16 +273,24 @@ export function WebinarPage() {
   else
     body = (
       <div className="two" style={{ marginTop: 0 }}>
-        <div className="player" style={{ minHeight: 260 }}>
-          <span className="ptitle">{t("Grabación · ejemplo")}</span>
-          <button className="playbtn" type="button" aria-label={t("Reproducir grabación")} onClick={() => toast("En el sitio real se reproduce la grabación que guarda Cloudflare Stream")}>
-            <Icon name="play" />
-          </button>
-        </div>
+        {demo ? (
+          <div className="player" style={{ minHeight: 260 }}>
+            <span className="ptitle">{t("Grabación · ejemplo")}</span>
+            <button className="playbtn" type="button" aria-label={t("Reproducir grabación")} onClick={() => toast("En el sitio real se reproduce la grabación que guarda Cloudflare Stream")}>
+              <Icon name="play" />
+            </button>
+          </div>
+        ) : null}
         <div className="panel">
-          <h3>{t(att ? "Asististe a este webinar" : "Grabación disponible")}</h3>
+          <h3>{t(att ? "Asististe a este webinar" : demo ? "Grabación disponible" : "Este webinar ya concluyó")}</h3>
           <p className="sub">
-            {t(att ? "Tu constancia ya está en tu panel, con folio y QR." : "No alcanzaste los minutos en vivo para la constancia; puedes ver la grabación cuando quieras.")}
+            {t(
+              att
+                ? "Tu constancia ya está en tu panel, con folio y QR."
+                : asistenciaDisponible
+                  ? "No alcanzaste los minutos en vivo para la constancia; puedes ver la grabación cuando quieras."
+                  : ASISTENCIA_SIN_MEDICION,
+            )}
           </p>
           {att && st?.constancia ? (
             <button className="btn btn-primary btn-sm" type="button" onClick={() => void downloadCertificate(st.constancia!.folio, t, lang)}>
@@ -281,14 +303,16 @@ export function WebinarPage() {
 
   return (
     <>
-      <div className="wl-demo" role="group" aria-label={t("Vista del demo")}>
-        <span>{t("Vista del demo")}</span>
-        {VIEWS.map(([v, label]) => (
-          <button key={v} type="button" className={vista === v ? "on" : undefined} aria-pressed={vista === v} onClick={() => setView(v)}>
-            {t(label)}
-          </button>
-        ))}
-      </div>
+      {demo ? (
+        <div className="wl-demo" role="group" aria-label={t("Vista del demo")}>
+          <span>{t("Vista del demo")}</span>
+          {VIEWS.map(([v, label]) => (
+            <button key={v} type="button" className={vista === v ? "on" : undefined} aria-pressed={vista === v} onClick={() => setView(v)}>
+              {t(label)}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <section className="wl-hero">
         <div className="wrap wl-grid">
           <div>

@@ -7,3 +7,7 @@ export type AuthMode = "demo" | "supabase";
 
 export const authMode = (): AuthMode => (import.meta.env.VITE_AUTH_MODE === "supabase" ? "supabase" : "demo");
 export const esAuthReal = (): boolean => authMode() === "supabase";
+
+/* Con sesión real, la API rechaza a los administradores hasta que exista el doble factor ([FALTA DATO] proveedor de 2FA;
+   decisión del 07/12/2026: se mantiene bloqueado). Lo muestran AdminLoginReal, RequireRole y el administrador. */
+export const ADMIN_SIN_2FA = "El acceso del equipo requiere doble factor y todavía no está disponible en esta versión.";

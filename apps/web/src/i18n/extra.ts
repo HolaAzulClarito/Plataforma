@@ -133,6 +133,20 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Guardando…": "Saving…",
   "Guardar perfil": "Save profile",
   "Perfil actualizado": "Profile updated",
+  // Verificación de la sesión, configuración y webinars con sesión real (fix/login-webinars-datos-falsos)
+  "No pudimos verificar tu sesión.": "We couldn't verify your session.",
+  "El servidor no tiene activado el inicio de sesión real. Avisa al equipo de soporte.":
+    "The server doesn't have real sign-in enabled. Please let the support team know.",
+  "Configuración inconsistente: esta web está compilada en modo demo y la API usa la sesión real. El inicio de sesión de esta página es simulado y no da acceso a ninguna cuenta. Compila la web con VITE_AUTH_MODE=supabase.":
+    "Inconsistent configuration: this site was built in demo mode and the API uses real sessions. Sign-in on this page is simulated and doesn't give access to any account. Build the site with VITE_AUTH_MODE=supabase.",
+  "Configuración inconsistente: esta web usa la sesión real, pero la API está en modo demo. Nadie puede iniciar sesión hasta que la API use AUTH_MODE=supabase.":
+    "Inconsistent configuration: this site uses real sessions, but the API is in demo mode. Nobody can sign in until the API uses AUTH_MODE=supabase.",
+  "La asistencia en vivo todavía no se mide en esta versión: este webinar no genera constancia ni puntos por ahora.":
+    "Live attendance isn't measured in this version yet: this webinar doesn't issue a certificate or points for now.",
+  "La asistencia en vivo todavía no se mide en esta versión. Tu registro al webinar sigue activo.":
+    "Live attendance isn't measured in this version yet. Your webinar registration is still active.",
+  "El reproductor de la transmisión todavía no está conectado en esta versión.": "The stream player isn't connected in this version yet.",
+  "Médico sin nombre en su perfil": "Vet without a name in their profile",
 };
 
 /* Reglas nuevas con expresión regular (se prueban antes que las del demo). */

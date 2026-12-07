@@ -2,13 +2,14 @@
    Supabase Auth se sustituye por uno ficticio en memoria; perfiles e intentos van contra las migraciones reales en PGlite
    como kiron_api. Solo datos ficticios. */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { AUTH_MENSAJES, DEMO_ROLE_HEADER } from "@kiron/shared";
+import { ASISTENCIA_NO_DISPONIBLE, AUTH_MENSAJES, DEMO_ROLE_HEADER } from "@kiron/shared";
 import { app as appDemo, crearApp, type ConfigApp } from "../src/app";
 import { demoResetHabilitado, parseEnv } from "../src/env";
 import { setDbForTests } from "../src/lib/db";
 import type { ProveedorAuth, Tokens } from "../src/lib/session";
 import type { AuthSupabase } from "../src/modules/auth/service";
 import { issueCertificate, NOMBRE_PENDIENTE } from "../src/modules/constancias/service";
+import { attendees, SIN_NOMBRE } from "../src/modules/webinars/service";
 import { db as store } from "../src/store";
 import { createTestDb, fakeAccount, type TestDb } from "./db/pglite";
 import { useDemo } from "./helpers";
@@ -263,6 +264,55 @@ describe("/api/me/* con sesión real", () => {
     expect(cuerpo).not.toContain(ids[ANA]!);
     expect((await json(pedir(app, "GET", `/api/constancias/${cert.folio}`))).titular).toBe("A. López");
     expect((await pedir(app, "GET", `/api/me/constancias/${cert.folio}`, { headers: await entrar(BETO) })).status).toBe(404); // no es suya
+  });
+});
+
+describe("modo de sesión, administrador y webinars con sesión real", () => {
+  it("GET /api/health informa el modo de sesión (la web lo compara con VITE_AUTH_MODE)", async () => {
+    expect(await json(pedir(app, "GET", "/api/health"))).toMatchObject({ ok: true, auth: "supabase" });
+    expect(await json(appDemo.request(`${BASE}/api/health`))).toMatchObject({ ok: true, auth: "demo" });
+  });
+
+  it("el administrador no puede iniciar sesión hasta que exista el doble factor (401 genérico, sin cookies)", async () => {
+    const r = await pedir(app, "POST", "/api/auth/sesion", { body: { email: ADMIN, password: CLAVE } });
+    expect(r.status).toBe(401);
+    expect(r.headers.getSetCookie()).toEqual([]);
+    expect(await r.json()).toEqual({ error: AUTH_MENSAJES.credencialesInvalidas });
+  });
+
+  it("webinar: el registro se guarda con la cuenta real e informa que no hay asistencia simulada", async () => {
+    const ana = await entrar(ANA);
+    const r = await pedir(app, "POST", "/api/me/webinars/proximo/registro", { headers: ana });
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ registrado: true, asistio: false, asistenciaDisponible: false, constancia: null });
+    expect(store().registros.some((x) => x.u === ids[ANA] && x.slug === "proximo")).toBe(true);
+  });
+
+  it("webinar: POST /asistencia responde 409 y no emite constancia ni puntos", async () => {
+    const ana = await entrar(ANA);
+    const constancias = store().constancias.length;
+    const r = await pedir(app, "POST", "/api/me/webinars/proximo/asistencia", { headers: ana });
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({ error: ASISTENCIA_NO_DISPONIBLE });
+    expect(store().asistencias.some((x) => x.u === ids[ANA])).toBe(false);
+    expect(store().constancias.length).toBe(constancias);
+    expect((await json(pedir(app, "GET", "/api/me/puntos", { headers: ana }))).saldo).toBe(0);
+    expect(await json(pedir(app, "GET", "/api/me/webinars/proximo", { headers: ana }))).toMatchObject({ asistio: false, constancia: null });
+  });
+
+  it("webinar: la lista de asistentes muestra el nombre del perfil, nunca el id de la cuenta", async () => {
+    store().asistencias.push({ u: ids[ANA]!, slug: "proximo" }, { u: ids[BETO]!, slug: "proximo" });
+    const lista = await attendees("proximo");
+    expect(lista).toContain("Ana Ficticia López");
+    expect(lista).toContain(SIN_NOMBRE);
+    expect(lista.join(" ")).not.toContain(ids[ANA]!);
+    expect(lista.join(" ")).not.toContain(ids[BETO]!);
+  });
+
+  it("demo sin cambios: la asistencia simulada sigue funcionando", async () => {
+    const r = await appDemo.request(`${BASE}/api/me/webinars/proximo/asistencia`, { method: "POST", headers: { [DEMO_ROLE_HEADER]: "mvz" } });
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ asistio: true, asistenciaDisponible: true });
   });
 });
 

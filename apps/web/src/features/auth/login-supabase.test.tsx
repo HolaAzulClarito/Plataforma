@@ -2,9 +2,14 @@
    El fetch simulado responde con el código HTTP que daría la API para cada caso. */
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AUTH_MENSAJES, DEMO_ROLE_HEADER, type MyCoursesResponse, type SesionInfo } from "@kiron/shared";
+import { AUTH_MENSAJES, DEMO_ROLE_HEADER, type MyCoursesResponse, type MyWebinarStatus, type SesionInfo, type WebinarSummary } from "@kiron/shared";
+import { downloadApiCsv } from "../admin/common";
+import { ASISTENCIA_SIN_MEDICION } from "../webinars/status";
+import { AVISO_API_DEMO, AVISO_WEB_DEMO } from "./ModoAuthAviso";
+import { SESION_REAL_NO_DISPONIBLE } from "./sesionReal";
 import { clearMissing, getMissing } from "../../i18n";
 import { apiGet } from "../../lib/api";
+import { ADMIN_SIN_2FA } from "../../lib/authMode";
 import { getCuenta } from "../../state/cuenta";
 import { getSession, session } from "../../state/session";
 import { CATALOG } from "../../test/fixtures";
@@ -219,13 +224,72 @@ describe("VITE_AUTH_MODE=supabase", () => {
     expect(screen.queryByRole("dialog", { name: "Tu cuenta de médico" })).toBeNull();
   });
 
-  it("/admin sin sesión: abre el acceso del equipo con el aviso de doble factor pendiente, sin login simulado", async () => {
-    api({ "/api/auth/yo": SIN_SESION });
+  it("/admin sin sesión: aviso de doble factor pendiente en la página, sin formulario ni login simulado", async () => {
+    const ll = api({ "/api/auth/yo": SIN_SESION });
     renderApp("/admin");
-    const d = await screen.findByRole("dialog", { name: "Administrador · acceso del equipo" });
-    expect(d).toHaveTextContent("El acceso del equipo requiere doble factor");
-    expect(within(d).queryByLabelText("Código de doble factor")).toBeNull();
+    expect(await screen.findByText(ADMIN_SIN_2FA)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByLabelText("Contraseña")).toBeNull();
     expect(getSession().role).toBeNull();
+    /* Nada del administrador se pide a la API ni se muestra el administrador de ejemplo. */
+    expect(ll.filter((l) => l.path.startsWith("/api/admin"))).toEqual([]);
+    expect(screen.queryByText(/Doble factor activo/)).toBeNull();
+  });
+
+  it("/admin desde el login de médico: 'Soy del equipo' muestra el mismo aviso y no pide credenciales", async () => {
+    api({ "/api/auth/yo": SIN_SESION });
+    renderApp("/panel");
+    const d = await dialogo();
+    fireEvent.click(within(d).getByRole("button", { name: /Soy del equipo Kirón/ }));
+    const a = await screen.findByRole("dialog", { name: "Administrador · acceso del equipo" });
+    expect(a).toHaveTextContent(ADMIN_SIN_2FA);
+    expect(within(a).queryByLabelText("Contraseña")).toBeNull();
+  });
+
+  it("si /api/auth/yo falla (503) no se disfraza de 'sin sesión': muestra el motivo y Reintentar vuelve a consultar", async () => {
+    let n = 0;
+    const ll = api({ "/api/auth/yo": () => (++n === 1 ? { status: 503, body: { error: "Servicio no disponible. Intenta de nuevo en unos minutos." } } : ok(COMPLETO)), ...PANEL });
+    renderApp("/panel");
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent("No pudimos verificar tu sesión.");
+    expect(alerta).toHaveTextContent("Servicio no disponible");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(getCuenta().error).toBeTruthy();
+    fireEvent.click(within(alerta).getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findAllByText("María López Ruiz")).not.toHaveLength(0);
+    expect(de(ll, "GET", "/api/auth/yo")).toHaveLength(2);
+    expect(getCuenta().error).toBeNull();
+  });
+
+  it("si /api/auth/yo no existe (API en demo): lo dice en lugar de abrir un login que no puede funcionar", async () => {
+    api({ "/api/auth/yo": { status: 404, body: { error: "No encontrado" } } });
+    renderApp("/panel");
+    expect(await screen.findByRole("alert")).toHaveTextContent(SESION_REAL_NO_DISPONIBLE);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("aviso de configuración: web en supabase con API en demo (GET /api/health)", async () => {
+    api({ "/api/health": ok({ ok: true, version: "2.5.0", auth: "demo" }), "/api/auth/yo": SIN_SESION });
+    renderApp("/");
+    expect(await screen.findByText(AVISO_API_DEMO)).toBeInTheDocument();
+  });
+
+  it("sin aviso de configuración cuando la API también usa la sesión real", async () => {
+    const ll = api({ "/api/health": ok({ ok: true, version: "2.5.0", auth: "supabase" }), "/api/auth/yo": SIN_SESION });
+    renderApp("/");
+    await waitFor(() => expect(de(ll, "GET", "/api/health")).toHaveLength(1));
+    await act(async () => {});
+    expect(screen.queryByText(AVISO_API_DEMO)).toBeNull();
+    expect(screen.queryByText(AVISO_WEB_DEMO)).toBeNull();
+  });
+
+  it("CSV del administrador: con cookie y sin X-Demo-Role", async () => {
+    const ll = api({ "/api/admin/tablero/csv": { status: 401, body: { error: AUTH_MENSAJES.sinSesion } } });
+    act(() => session.setRole("admin"));
+    expect(await downloadApiCsv("/admin/tablero/csv", "x.csv")).toBe(false);
+    const [l] = de(ll, "GET", "/api/admin/tablero/csv");
+    expect(l!.credentials).toBe("include");
+    expect(l!.headers[DEMO_ROLE_HEADER]).toBeUndefined();
   });
 
   it("/admin con sesión de médico: aviso de permiso, sin abrir el login", async () => {
@@ -263,7 +327,120 @@ describe("VITE_AUTH_MODE=supabase", () => {
   });
 });
 
+/* Webinar con sesión real: nada simulado y sin asistencia mientras no se mida (la API responde 409). */
+const enVivo = (): WebinarSummary => {
+  const inicio = new Date(Date.now() - 10 * 60_000);
+  return {
+    slug: "proximo",
+    titulo: "Webinar ficticio",
+    subtitulo: "",
+    tituloEn: "",
+    subtituloEn: "",
+    grado: "MVZ",
+    ponente: "Ponente ficticio",
+    inicio: inicio.toISOString(),
+    fecha: "01/01/2099",
+    hora: "20:00",
+    duracion: 90,
+    umbral: 45,
+    flyer: null,
+    modo: "cloudflare",
+    publicado: true,
+  };
+};
+const estadoWebinar = (over: Partial<MyWebinarStatus> = {}): MyWebinarStatus => ({
+  slug: "proximo",
+  registrado: true,
+  asistio: false,
+  youtube: null,
+  puntos: 0,
+  constancia: null,
+  asistenciaDisponible: false,
+  ...over,
+});
+
+describe("webinars con VITE_AUTH_MODE=supabase", () => {
+  beforeEach(() => {
+    vi.stubEnv("VITE_AUTH_MODE", "supabase");
+    session.reset();
+  });
+
+  it("sala en vivo sin simulación: sin 'Vista del demo', sin 'Simular', sin conectados ni preguntas de ejemplo; dice que la asistencia no se mide", async () => {
+    const ll = api({ "/api/auth/yo": ok(COMPLETO), "/api/webinars": ok([enVivo()]), "/api/me/webinars/proximo": ok(estadoWebinar()) });
+    renderApp("/webinar/proximo");
+    expect(await screen.findByText(ASISTENCIA_SIN_MEDICION)).toBeInTheDocument();
+    expect(screen.getByText("EN VIVO")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Vista del demo" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Simular/ })).toBeNull();
+    expect(screen.queryByText("342 conectados")).toBeNull();
+    expect(screen.queryByText("MVZ Paola R.")).toBeNull();
+    expect(screen.getByText("El reproductor de la transmisión todavía no está conectado en esta versión.")).toBeInTheDocument();
+    expect(de(ll, "POST", "/api/me/webinars/proximo/asistencia")).toEqual([]);
+    const est = de(ll, "GET", "/api/me/webinars/proximo")[0]!;
+    expect(est.credentials).toBe("include");
+    expect(est.headers[DEMO_ROLE_HEADER]).toBeUndefined();
+  });
+
+  it("webinar concluido: sin grabación de ejemplo y con el aviso de asistencia", async () => {
+    const w = { ...enVivo(), inicio: new Date(Date.now() - 3 * 60 * 60_000).toISOString() };
+    api({ "/api/auth/yo": ok(COMPLETO), "/api/webinars": ok([w]), "/api/me/webinars/proximo": ok(estadoWebinar()) });
+    renderApp("/webinar/proximo");
+    expect(await screen.findByText(ASISTENCIA_SIN_MEDICION)).toBeInTheDocument();
+    expect(screen.queryByText("Grabación · ejemplo")).toBeNull();
+  });
+
+  it("registro: POST /registro con la cookie de la cuenta real", async () => {
+    const w = { ...enVivo(), inicio: "2099-12-15T20:00:00-06:00" };
+    let reg = false;
+    const ll = api({
+      "/api/auth/yo": ok(COMPLETO),
+      "/api/webinars": ok([w]),
+      "/api/me/webinars/proximo": () => ok(estadoWebinar({ registrado: reg })),
+      "POST /api/me/webinars/proximo/registro": () => ((reg = true), ok(estadoWebinar())),
+    });
+    renderApp("/webinar/proximo");
+    fireEvent.click(await screen.findByRole("button", { name: /^Registrarme$/ }));
+    expect(await screen.findByText("Ya estás registrado")).toBeInTheDocument();
+    const [p] = de(ll, "POST", "/api/me/webinars/proximo/registro");
+    expect(p!.credentials).toBe("include");
+    expect(p!.headers[DEMO_ROLE_HEADER]).toBeUndefined();
+  });
+
+  it("en inglés no quedan textos sin traducir en la sala real ni en los avisos nuevos", async () => {
+    session.setLang("en");
+    api({ "/api/health": ok({ ok: true, version: "2.5.0", auth: "demo" }), "/api/auth/yo": ok(COMPLETO), "/api/webinars": ok([enVivo()]), "/api/me/webinars/proximo": ok(estadoWebinar()) });
+    clearMissing();
+    renderApp("/webinar/proximo");
+    expect(await screen.findByText(/Live attendance isn't measured/)).toBeInTheDocument();
+    expect(await screen.findByText(/Inconsistent configuration/)).toBeInTheDocument();
+    expect(getMissing()).toEqual([]);
+  });
+
+  it("en inglés: error de verificación y aviso de administrador", async () => {
+    session.setLang("en");
+    api({ "/api/auth/yo": { status: 404, body: { error: "No encontrado" } } });
+    clearMissing();
+    renderApp("/admin");
+    expect(await screen.findByText(/We couldn't verify your session/)).toBeInTheDocument();
+    expect(getMissing()).toEqual([]);
+  });
+});
+
 describe("VITE_AUTH_MODE=demo (por defecto)", () => {
+  it("aviso de configuración: web en demo con API en sesión real", async () => {
+    api({ "/api/health": ok({ ok: true, version: "2.5.0", auth: "supabase" }) });
+    renderApp("/");
+    expect(await screen.findByText(AVISO_WEB_DEMO)).toBeInTheDocument();
+  });
+
+  it("el webinar del demo conserva la simulación (vista forzada y botón Simular)", async () => {
+    api({ "/api/webinars": ok([{ ...enVivo(), inicio: "2099-12-15T20:00:00-06:00" }]), "/api/me/webinars/proximo": ok(estadoWebinar({ asistenciaDisponible: true })) });
+    act(() => session.login("mvz"));
+    renderApp("/webinar/proximo");
+    fireEvent.click(await screen.findByRole("button", { name: "En vivo" }));
+    expect(await screen.findByRole("button", { name: "Simular 45 minutos vistos" })).toBeInTheDocument();
+  });
+
   it("envía X-Demo-Role y cookies, no consulta /api/auth/yo y /panel inicia la sesión simulada como siempre", async () => {
     const ll = api({ "/api/sesion": ok({ rol: "mvz", usuario: { name: "Dra. Laura Méndez", email: "laura@x.mx", initials: "LM" }, puntos: 0 }), ...PANEL });
     renderApp("/panel");
