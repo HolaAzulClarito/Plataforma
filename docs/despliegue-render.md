@@ -2,13 +2,13 @@
 
 | Entorno | Dónde | Estado |
 |---|---|---|
-| Pruebas (provisional) | Render: API (Web Service) y web estática | En uso. Solo para pruebas y demos; no es producción |
+| Pruebas (provisional) | API en Render (`https://plataforma-30gs.onrender.com`); web en Vercel (`https://kiron-plataforma.vercel.app`) | En uso. Solo para pruebas; no es producción |
 | Producción (definitivo) | Servidor propio de Grupo Garvo: API y web | Pendiente. Ver sección 4 |
-| Vercel | — | Retirado (web y API). `vercel.json` es **obsoleto**: queda en el repo sin uso y no se debe editar |
+| Web estática en Render (`kiron-web` de `render.yaml`) | — | Alternativa a Vercel; hoy sin uso |
 
 ```
 Pruebas, modo demo:      Navegador ──> Render (apps/web) ──fetch a VITE_API_URL──> Render (apps/api) ──> Supabase
-Pruebas, modo supabase:  Navegador ──> Render (apps/web)  /api/* ──rewrite──> Render (apps/api) ──> Supabase (Postgres + Auth)
+Pruebas, modo supabase:  Navegador ──> Vercel (apps/web)  /api/* ──rewrite──> Render (apps/api) ──> Supabase (Postgres + Auth)
                                        mismo origen: las cookies de sesión viajan              DATABASE_URL (rol kiron_api)
 Producción:              Navegador ──> Servidor de Grupo Garvo (web + /api, mismo origen) ──> Supabase
 ```
@@ -16,7 +16,16 @@ Producción:              Navegador ──> Servidor de Grupo Garvo (web + /api,
 **Sesión real (Etapa 2) y cookies.** Con `AUTH_MODE=supabase` la sesión viaja en cookies httpOnly con `SameSite=Lax` y,
 fuera de desarrollo, `Secure` y prefijo `__Host-`. El navegador solo las manda dentro del mismo sitio, y dos subdominios
 de `onrender.com` son sitios distintos (está en la lista de sufijos públicos). Por eso, en modo supabase, la web **no** usa
-`VITE_API_URL`: llama a `/api` de su propio dominio y Render reescribe `/api/*` hacia la API (sección 2).
+`VITE_API_URL`: llama a `/api` de su propio dominio y Vercel reescribe `/api/*` hacia la API (`vercel.json`, sección 2).
+
+### Web de pruebas en Vercel (en uso)
+
+- `vercel.json` reenvía `/api/:path*` a `https://plataforma-30gs.onrender.com/api/:path*`. Si la API cambia de dirección,
+  se cambia ahí. La segunda regla manda el resto a `index.html` (la SPA resuelve sus rutas).
+- Vercel → proyecto → Settings → Environment Variables: `VITE_AUTH_MODE=supabase` y `VITE_ADMIN_SIN_2FA=si`. **Sin**
+  `VITE_API_URL`: si existe, la web llama a Render directo y la cookie de sesión no vuelve (sitios distintos). Se leen al
+  compilar: cualquier cambio exige Redeploy.
+- En la API (Render): `ALLOWED_ORIGINS=https://kiron-plataforma.vercel.app` y `WEB_URL=https://kiron-plataforma.vercel.app`.
 
 ## 1. API de pruebas en Render
 
@@ -95,7 +104,7 @@ Mientras tanto el sitio muestra "Cargando…" y, si vence, el aviso con **Reinte
 
 ## 2. Web de pruebas en Render
 
-Vercel quedó retirado: la web estática de pruebas también vive en Render. URL del servicio: PENDIENTE [FALTA DATO].
+Hoy la web de pruebas está en Vercel (sección 1). Esta es la alternativa en Render, sin uso por ahora.
 El Blueprint la crea como `kiron-web`. Si se crea a mano (**New → Static Site**), en **Settings** y **Redirects/Rewrites**:
 
 | Campo | Modo supabase (sesión real) | Modo demo |
