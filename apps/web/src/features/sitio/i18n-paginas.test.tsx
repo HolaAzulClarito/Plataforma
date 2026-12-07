@@ -63,7 +63,7 @@ describe("sitio público en inglés", () => {
     session.setLang("en");
     session.login("mvz");
     /* El registro ahora va a la API (POST /api/me/webinars/proximo/registro) y el modal aparece al responder. */
-    mockFetch({ ...CATALOG, "/api/me/webinars/proximo/registro": { slug: "proximo", registrado: true, asistio: false, youtube: null, puntos: 0, constancia: null } });
+    mockFetch({ ...CATALOG, "/api/me/webinars/proximo/registro": { slug: "proximo", registrado: true, asistio: false, youtube: null, puntos: 0, constancia: null, asistenciaDisponible: true } });
     clearMissing();
     renderApp("/");
     await settle();

@@ -8,6 +8,7 @@ import { EmailSchema, LoginBodySchema, type SesionInfo } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
 import { ApiError } from "../../lib/api";
+import { ADMIN_SIN_2FA } from "../../lib/authMode";
 import { iniciarSesion, mensajeDeError, recuperarPassword } from "./sesionReal";
 
 const CORREO_Y_CLAVE = "Escribe un correo válido y tu contraseña.";
@@ -169,7 +170,7 @@ export function AdminLoginReal({ onVolver }: { onVolver: () => void }) {
     <div className="modal-b">
       <div className="notice warn" role="status">
         <Icon name="shield-check" />
-        <span>{t("El acceso del equipo requiere doble factor y todavía no está disponible en esta versión.")}</span>
+        <span>{t(ADMIN_SIN_2FA)}</span>
       </div>
       <button className="link-team" type="button" onClick={onVolver}>
         <Icon name="arrow-left" /> {t("Volver al acceso de médicos")}

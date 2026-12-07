@@ -4,7 +4,9 @@ import { Link } from "react-router";
 import { DEMO_ADMIN, type Dashboard } from "@kiron/shared";
 import { Icon, type IconName } from "../../components/Icon";
 import { useT } from "../../i18n";
+import { esAuthReal } from "../../lib/authMode";
 import { cx } from "../../lib/cx";
+import { iniciales, useCuenta } from "../../state/cuenta";
 import { cerrarSesion } from "../auth/sesionReal";
 import { useAdminApi } from "./common";
 
@@ -29,18 +31,25 @@ export function useAdminCounts() {
 export function AdminShell({ section, children }: { section: AdminSection; children: ReactNode }) {
   const t = useT();
   const counts = useAdminCounts();
+  const cuenta = useCuenta();
+  /* Con sesión real: la cuenta de la sesión y sin afirmar un doble factor que todavía no existe (TODO(2FA admin)).
+     En demo: el administrador de ejemplo. El nombre de una persona nunca pasa por t(). */
+  const real = esAuthReal();
+  const quien = real ? { nombre: cuenta.nombre ?? t("Administrador"), iniciales: iniciales(cuenta.nombre) ?? "AD" } : { nombre: DEMO_ADMIN.name, iniciales: DEMO_ADMIN.initials };
   return (
     <div className="app">
       <nav className="side" aria-label={t("Administrador")}>
         <div className="who">
           <span className="avatar" style={{ background: "var(--pp-red)", color: "var(--ink)" }} aria-hidden="true">
-            {DEMO_ADMIN.initials}
+            {quien.iniciales}
           </span>
           <div>
-            <b>{DEMO_ADMIN.name}</b>
-            <small>
-              <Icon name="shield-check" /> {t("Doble factor activo")}
-            </small>
+            <b>{quien.nombre}</b>
+            {real ? null : (
+              <small>
+                <Icon name="shield-check" /> {t("Doble factor activo")}
+              </small>
+            )}
           </div>
         </div>
         {LINKS.map(([s, ic, label, cls]) => {

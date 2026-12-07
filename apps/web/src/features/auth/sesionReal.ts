@@ -8,16 +8,21 @@
 import { AUTH_MENSAJES, type LoginBody, type PerfilBody, type RecuperarResponse, type SesionInfo } from "@kiron/shared";
 import { ApiError, apiGet, apiPatch, apiPost, clearApiCache } from "../../lib/api";
 import { esAuthReal } from "../../lib/authMode";
-import { aplicarSesion, limpiarCuenta } from "../../state/cuenta";
+import { aplicarSesion, fallaVerificacion, limpiarCuenta } from "../../state/cuenta";
 import { session } from "../../state/session";
 
-/* Al cargar la app: ¿hay sesión? Un 401 es "sin sesión". Cualquier otra falla también deja la app sin sesión (se puede
-   volver a entrar); no se reintenta para no esconder una API caída detrás de un "Cargando" eterno. */
+/* /api/auth/yo no existe: la API corre con AUTH_MODE=demo (o /api no llega a la API). */
+export const SESION_REAL_NO_DISPONIBLE = "El servidor no tiene activado el inicio de sesión real. Avisa al equipo de soporte.";
+
+/* Al cargar la app: ¿hay sesión? Un 401 es "sin sesión". Cualquier otra falla (404, 503, sin conexión, formato inesperado)
+   deja la app sin sesión pero con el motivo visible (cuenta.error): no se disfraza de "inicia sesión" ni de "Cargando". */
 export async function cargarSesion(): Promise<void> {
   try {
     aplicarSesion(await apiGet<SesionInfo>("/api/auth/yo"));
-  } catch {
-    aplicarSesion(null);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) aplicarSesion(null);
+    else if (e instanceof ApiError && e.status === 404) fallaVerificacion(SESION_REAL_NO_DISPONIBLE);
+    else fallaVerificacion(mensajeDeError(e));
   }
 }
 

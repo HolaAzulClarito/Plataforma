@@ -155,6 +155,13 @@ export type { DateRange };
    POST /api/demo/reset     (público; solo existe con NODE_ENV=development y AUTH_MODE=demo, si no 404) -> { ok: true }   Restaura todos los datos semilla.
    Sesión real (Etapa 2, AUTH_MODE=supabase): /api/auth/* y PATCH /api/me/perfil, con esquemas Zod en ./auth.ts.
 */
+/* GET /api/health (público). auth = AUTH_MODE de la API; la web lo compara con VITE_AUTH_MODE. */
+export interface HealthResponse {
+  ok: true;
+  version: string;
+  auth: "demo" | "supabase";
+}
+
 export interface MeResponse {
   rol: Role;
   usuario: { name: string; email: string; initials: string };
@@ -423,10 +430,13 @@ export interface CertificateVerification {
    GET  /api/me/webinars/:slug               (mvz)     -> MyWebinarStatus
    POST /api/me/webinars/:slug/registro      (mvz)     -> MyWebinarStatus   (idempotente)
    POST /api/me/webinars/:slug/asistencia    (mvz)     -> MyWebinarStatus   (+puntos de la regla "webinar" y constancia la primera vez)
+        Solo con AUTH_MODE=demo (asistencia simulada). Con AUTH_MODE=supabase responde 409 ASISTENCIA_NO_DISPONIBLE hasta que
+        el reproductor mida los minutos vistos (decisión del 07/12/2026): no se emiten constancias ni puntos de webinar.
    GET  /api/admin/webinars                  (admin)   -> AdminWebinarList
    POST /api/admin/webinars                  (admin)   WebinarCreateRequest -> 201 AdminWebinar
         400 si slug = "proximo" (reservado); 409 si el slug ya existe (nuevos o historial).
-   GET  /api/admin/webinars/:slug/asistentes (admin)   -> string[]   (webinars nuevos y filas del historial, por slug)
+   GET  /api/admin/webinars/:slug/asistentes (admin)   -> string[]   (webinars nuevos y filas del historial, por slug). Con sesión
+        real, el nombre del perfil; nunca el id de la cuenta.
 */
 export interface MyWebinarStatus {
   slug: string;
@@ -437,7 +447,12 @@ export interface MyWebinarStatus {
   /* Puntos sumados en esta llamada. */
   puntos: number;
   constancia: CertificateSummary | null;
+  /* true si esta API registra asistencia (POST .../asistencia). false con sesión real mientras no exista la medición. */
+  asistenciaDisponible: boolean;
 }
+
+/* Respuesta 409 de POST /api/me/webinars/:slug/asistencia con AUTH_MODE=supabase. */
+export const ASISTENCIA_NO_DISPONIBLE = "La asistencia en vivo todavía no se mide en esta versión. Tu registro al webinar sigue activo.";
 
 export interface WebinarCreateRequest {
   titulo: string;

@@ -1,11 +1,18 @@
 /* Webinars: el próximo webinar real ("proximo") y los que crea el equipo desde el administrador. */
 import { randomBytes } from "node:crypto";
-import { isoToMx, type AdminWebinar, type AdminWebinarList, type MyWebinarStatus, type WebinarCreateRequest, type WebinarSummary } from "@kiron/shared";
+import { ASISTENCIA_NO_DISPONIBLE, isoToMx, type AdminWebinar, type AdminWebinarList, type MyWebinarStatus, type WebinarCreateRequest, type WebinarSummary } from "@kiron/shared";
 import { db, type StoredWebinar } from "../../store";
 import { now } from "../../lib/clock";
 import { badRequest, conflict, notFound } from "../../lib/http";
 import { awardRule } from "../club/service";
-import { certificateFor, issueCertificate, summary } from "../constancias/service";
+import { certificateFor, issueCertificate, nombreTitular, summary } from "../constancias/service";
+
+/* Asistencia simulada (AUTH_MODE=demo): el botón del demo la registra en cualquier momento. Con sesión real no existe
+   todavía la medición de minutos del reproductor, así que la API no registra asistencia, constancia ni puntos de webinar
+   (decisión del 07/12/2026). */
+export interface OpcionesWebinars {
+  asistenciaSimulada: boolean;
+}
 
 /* Slug reservado del próximo webinar real. GET /api/webinars/proximo es una excepción explícita del contrato: devuelve
    NextWebinar (contador del inicio), no WebinarSummary. Por eso ningún webinar nuevo puede usar este slug. */
@@ -82,7 +89,7 @@ export const listWebinars = async (): Promise<WebinarSummary[]> => [
 
 export const getWebinar = async (slug: string): Promise<WebinarSummary> => publicWebinar(slug);
 
-const statusOf = (u: string, slug: string, puntos = 0): MyWebinarStatus => {
+const statusOf = (u: string, slug: string, o: OpcionesWebinars, puntos = 0): MyWebinarStatus => {
   const s = db();
   const cert = certificateFor(u, slug);
   const w = stored(slug);
@@ -93,31 +100,33 @@ const statusOf = (u: string, slug: string, puntos = 0): MyWebinarStatus => {
     youtube: w?.modo === "youtube" ? w.youtube : null,
     puntos,
     constancia: cert ? summary(cert) : null,
+    asistenciaDisponible: o.asistenciaSimulada,
   };
 };
 
-export const myWebinar = async (u: string, slug: string): Promise<MyWebinarStatus> => {
+export const myWebinar = async (u: string, slug: string, o: OpcionesWebinars): Promise<MyWebinarStatus> => {
   publicWebinar(slug);
-  return statusOf(u, slug);
+  return statusOf(u, slug, o);
 };
 
-export const register = async (u: string, slug: string): Promise<MyWebinarStatus> => {
+export const register = async (u: string, slug: string, o: OpcionesWebinars): Promise<MyWebinarStatus> => {
   publicWebinar(slug);
   if (!db().registros.some((r) => r.u === u && r.slug === slug)) db().registros.push({ u, slug });
-  return statusOf(u, slug);
+  return statusOf(u, slug, o);
 };
 
 /* Asistencia: en la plataforma la reporta el reproductor al cumplir el umbral de minutos en vivo.
-   En la etapa 1 no se valida la ventana de tiempo, porque el demo simula la transmisión en vivo. */
-export const attend = async (u: string, slug: string): Promise<MyWebinarStatus> => {
+   Solo en demo (asistencia simulada, sin validar la ventana de tiempo). Con sesión real: 409 sin registrar nada. */
+export const attend = async (u: string, slug: string, o: OpcionesWebinars): Promise<MyWebinarStatus> => {
   const w = publicWebinar(slug);
+  if (!o.asistenciaSimulada) throw conflict(ASISTENCIA_NO_DISPONIBLE);
   const s = db();
-  if (s.asistencias.some((r) => r.u === u && r.slug === slug)) return statusOf(u, slug);
+  if (s.asistencias.some((r) => r.u === u && r.slug === slug)) return statusOf(u, slug, o);
   s.asistencias.push({ u, slug });
   if (!s.registros.some((r) => r.u === u && r.slug === slug)) s.registros.push({ u, slug });
   const puntos = awardRule(u, "webinar", `Asistencia a webinar: ${w.titulo}`);
   issueCertificate(u, "webinar", slug, `Webinar · ${w.titulo}`);
-  return statusOf(u, slug, puntos);
+  return statusOf(u, slug, o, puntos);
 };
 
 /* ---------- Administración ---------- */
@@ -133,12 +142,16 @@ export const adminWebinars = async (): Promise<AdminWebinarList> => {
   };
 };
 
+/* Con sesión real la asistencia se guarda con el id de la cuenta: se muestra el nombre del perfil, nunca el id. */
+export const SIN_NOMBRE = "Médico sin nombre en su perfil";
+
 export const attendees = async (slug: string): Promise<string[]> => {
   const s = db();
   /* Cada fila del historial de ejemplo tiene slug estable en los datos semilla; nunca se busca por título. */
   const h = s.historial.find((x) => x.slug === slug);
   if (!h && !stored(slug)) throw notFound("Webinar no encontrado");
-  return [...s.asistencias.filter((a) => a.slug === slug).map((a) => a.u), ...(h?.nombres ?? [])];
+  const propios = await Promise.all(s.asistencias.filter((a) => a.slug === slug).map(async (a) => (await nombreTitular(a.u)) ?? SIN_NOMBRE));
+  return [...propios, ...(h?.nombres ?? [])];
 };
 
 export const createWebinar = async (body: WebinarCreateRequest): Promise<AdminWebinar> => {

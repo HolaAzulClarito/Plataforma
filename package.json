@@ -13,6 +13,7 @@
   },
   "scripts": {
     "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @kiron/api\" \"npm run dev -w @kiron/web\"",
+    "dev:supabase": "concurrently -n api,web -c blue,green \"npm run dev:supabase -w @kiron/api\" \"npm run dev:supabase -w @kiron/web\"",
     "dev:web": "npm run dev --workspace @kiron/web",
     "dev:api": "npm run dev --workspace @kiron/api",
     "build": "npm run build --workspaces --if-present",

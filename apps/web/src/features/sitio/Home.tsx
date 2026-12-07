@@ -6,7 +6,9 @@ import { Icon, type IconName } from "../../components/Icon";
 import { ProductCard } from "../../components/ProductCard";
 import { ApiStatus, ExtLink } from "../../components/ui";
 import { useT } from "../../i18n";
+import { esAuthReal } from "../../lib/authMode";
 import { scrollToId } from "../../lib/motion";
+import { useCuenta } from "../../state/cuenta";
 import { useNow } from "../../lib/time";
 import { GatedLink } from "../auth";
 import { useMyPoints } from "../panel/useMe";
@@ -277,6 +279,9 @@ export function PanelMock({ webinar, stats = {} }: { webinar?: NextWebinarData; 
   const now = useNow();
   const live = webinar && !webinarIsPast(webinar, now);
   const fmt = (n: number) => n.toLocaleString("es-MX");
+  const cuenta = useCuenta();
+  /* Sesión real: el nombre de la cuenta si hay sesión, si no solo el saludo. Demo: la médica de ejemplo. */
+  const saludoNombre = esAuthReal() ? (cuenta.nombre?.trim().split(/\s+/)[0] ?? null) : DEMO_USER.name.replace("Laura ", "");
   const cells: Array<[string, string, boolean]> = [
     ["Puntos", stats.points !== undefined ? fmt(stats.points) : t("Tu saldo"), stats.points !== undefined],
     ["Cursos en curso", stats.courses !== undefined ? fmt(stats.courses) : t("Tu avance"), stats.courses !== undefined],
@@ -292,7 +297,8 @@ export function PanelMock({ webinar, stats = {} }: { webinar?: NextWebinarData; 
       </div>
       <div className="pmock-body">
         <p className="pm-hi">
-          {t("Buenas tardes")}, {DEMO_USER.name.replace("Laura ", "")}
+          {t("Buenas tardes")}
+          {saludoNombre ? `, ${saludoNombre}` : ""}
         </p>
         {webinar ? (
           <div className="pm-live">

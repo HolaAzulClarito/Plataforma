@@ -5,6 +5,7 @@ import type { NextWebinar as NextWebinarData } from "@kiron/shared";
 import { Countdown } from "../../components/Countdown";
 import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
+import { esAuthReal } from "../../lib/authMode";
 import { useNow } from "../../lib/time";
 import { useSession } from "../../state/session";
 import { downloadWebinarIcs, enterLive, useWebinarRegistered, webinarReg } from "./actions";
@@ -103,7 +104,7 @@ export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebina
           <Icon name="info" />{" "}
           {t(
             "Exclusivo para profesionales de la salud animal. Se transmite dentro del sitio: entras con tu cuenta, sin instalar Zoom." +
-              (logged && registered ? " En el demo puedes entrar antes de la hora para ver la sala." : ""),
+              (logged && registered && !esAuthReal() ? " En el demo puedes entrar antes de la hora para ver la sala." : ""),
           )}
         </p>
       </div>

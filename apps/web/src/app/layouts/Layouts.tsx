@@ -4,16 +4,18 @@
    - RequireRole:
        VITE_AUTH_MODE=demo: comportamiento heredado del demo: entrar a /panel o /admin sin el rol inicia la sesión simulada.
        VITE_AUTH_MODE=supabase: espera a saber si hay sesión (GET /api/auth/yo); sin sesión abre el inicio de sesión con
-       esta ruta como destino; con un rol que no alcanza (médico en /admin) muestra el aviso de permiso. */
+       esta ruta como destino; con un rol que no alcanza (médico en /admin) muestra el aviso de permiso. Si la sesión no se
+       pudo verificar (API caída o sin sesión real activada) muestra el motivo y "Reintentar", sin abrir el inicio de sesión.
+       /admin sin sesión: el acceso del equipo exige doble factor y la API todavía lo rechaza; se dice así, sin formulario. */
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { Outlet, useLocation } from "react-router";
 import { AUTH_MENSAJES, type Role } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
-import { openLogin } from "../../features/auth";
+import { cargarSesion, openLogin } from "../../features/auth";
 import { useT } from "../../i18n";
-import { esAuthReal } from "../../lib/authMode";
+import { ADMIN_SIN_2FA, esAuthReal } from "../../lib/authMode";
 import { useReveal } from "../../lib/motion";
-import { useCuenta } from "../../state/cuenta";
+import { reiniciarVerificacion, useCuenta } from "../../state/cuenta";
 import { hasRole, session, useSession } from "../../state/session";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
@@ -62,11 +64,13 @@ export function AppLayout() {
 
 export function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
   const current = useSession().role;
-  const { verificada } = useCuenta();
+  const { verificada, error } = useCuenta();
   const { pathname, search } = useLocation();
   const real = esAuthReal();
   const ok = hasRole(current, role);
-  const pedirSesion = real && verificada && !ok && current === null;
+  /* TODO(2FA admin): cuando exista el doble factor, /admin vuelve a pedir el inicio de sesión. [FALTA DATO] proveedor. */
+  const adminBloqueado = real && role === "admin";
+  const pedirSesion = real && verificada && !error && !ok && current === null && !adminBloqueado;
   useEffect(() => {
     if (ok) return;
     if (!real) session.ensureRole(role);
@@ -74,18 +78,45 @@ export function RequireRole({ role, children }: { role: Role; children: ReactNod
   }, [ok, real, pedirSesion, role, pathname, search]);
   if (ok) return <>{children}</>;
   if (!real) return null;
-  return <SinSesion role={role} estado={!verificada ? "verificando" : current === null ? "sin-sesion" : "sin-permiso"} destino={pathname + search} />;
+  const estado: EstadoSinSesion = !verificada
+    ? "verificando"
+    : error
+      ? "error"
+      : current !== null
+        ? "sin-permiso"
+        : adminBloqueado
+          ? "admin-no-disponible"
+          : "sin-sesion";
+  return <SinSesion role={role} estado={estado} destino={pathname + search} error={error} />;
 }
 
-/* Lo que se ve en /panel o /admin mientras se verifica la sesión real, sin sesión o sin el rol necesario. */
-function SinSesion({ role, estado, destino }: { role: Role; estado: "verificando" | "sin-sesion" | "sin-permiso"; destino: string }) {
+type EstadoSinSesion = "verificando" | "sin-sesion" | "sin-permiso" | "error" | "admin-no-disponible";
+
+/* Lo que se ve en /panel o /admin mientras se verifica la sesión real, sin sesión, sin el rol necesario o si no se pudo
+   verificar. */
+function SinSesion({ role, estado, destino, error }: { role: Role; estado: EstadoSinSesion; destino: string; error: string | null }) {
   const t = useT();
+  const reintentar = () => {
+    reiniciarVerificacion();
+    void cargarSesion();
+  };
   return (
     <div className="app">
       <main className="main page-enter" id="main">
         <div className="card" style={{ maxWidth: 480, margin: "48px auto", textAlign: "center" }} role="status" aria-live="polite">
           {estado === "verificando" ? (
             <p>{t("Verificando tu sesión…")}</p>
+          ) : estado === "error" ? (
+            <div role="alert">
+              <p>
+                <b>{t("No pudimos verificar tu sesión.")}</b> {t(error ?? "No pudimos conectar con el servidor.")}
+              </p>
+              <button className="btn btn-primary" type="button" style={{ marginTop: 12 }} onClick={reintentar}>
+                {t("Reintentar")}
+              </button>
+            </div>
+          ) : estado === "admin-no-disponible" ? (
+            <p>{t(ADMIN_SIN_2FA)}</p>
           ) : estado === "sin-permiso" ? (
             <p>{t(AUTH_MENSAJES.sinPermiso)}</p>
           ) : (

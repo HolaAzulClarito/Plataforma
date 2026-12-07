@@ -22,7 +22,7 @@ const W: WebinarSummary = {
   modo: "cloudflare",
   publicado: true,
 };
-const st = (over: Partial<MyWebinarStatus> = {}): MyWebinarStatus => ({ slug: "proximo", registrado: false, asistio: false, youtube: null, puntos: 0, constancia: null, ...over });
+const st = (over: Partial<MyWebinarStatus> = {}): MyWebinarStatus => ({ slug: "proximo", registrado: false, asistio: false, youtube: null, puntos: 0, constancia: null, asistenciaDisponible: true, ...over });
 
 describe("landing del webinar", () => {
   it("registro con la API: el médico pasa a 'Ya estás registrado'", async () => {

@@ -3,7 +3,7 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
-import { DEMO_ROLE_HEADER } from "@kiron/shared";
+import { DEMO_ROLE_HEADER, type HealthResponse } from "@kiron/shared";
 import { env, type Env } from "./env";
 import { HttpError } from "./lib/http";
 import { readRole, requireRole } from "./lib/demo-role";
@@ -73,7 +73,9 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
   }
 
   return base
-    .get("/api/health", (c) => c.json({ ok: true, version: "2.5.0" }))
+    /* auth: modo de sesión de esta API (no es secreto). La web lo compara con su VITE_AUTH_MODE al arrancar y avisa si no
+       coinciden, en vez de caer en silencio en el rol simulado o en un login que responde 404. */
+    .get("/api/health", (c) => c.json({ ok: true, version: "2.5.0", auth: e.AUTH_MODE } satisfies HealthResponse))
     /* Público */
     .route("/api", catalogoPublic)
     .route("/api", cursosPublic)
@@ -85,7 +87,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .route("/api/me", progresoMe)
     .route("/api/me", examenesMe)
     .route("/api/me", constanciasMe)
-    .route("/api/me", webinarsMe)
+    .route("/api/me", webinarsMe({ asistenciaSimulada: !real }))
     .route("/api/me", clubMe)
     /* Administración */
     .route("/api/admin", cursosAdmin)
