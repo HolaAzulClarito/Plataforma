@@ -4,7 +4,8 @@
      /distribuidores (y cualquier subruta que no sea "mundo") -> /distribuidores/mexico, /donde-comprar -> /representantes,
      /webinar (sin slug) -> /webinar/proximo (legacy app.js: webinarLanding(seg[1] || "proximo"))
    - Enlace de recuperación que llegó a otra ruta (?token_hash=…&type=recovery, p. ej. si Supabase usó su Site URL porque
-     redirectTo no estaba en Redirect URLs) -> /restablecer con los mismos parámetros. */
+     redirectTo no estaba en Redirect URLs) -> /restablecer con los mismos parámetros. Igual el de alta de cuenta
+     (?token_hash=…&type=email o signup) -> /confirmar. */
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 
@@ -33,6 +34,7 @@ export function resolveAlias(pathname: string): string | null {
 export function redirectTarget(pathname: string, search: string, hash: string): string | null {
   const q = new URLSearchParams(search);
   if (q.has("token_hash") && q.get("type") === "recovery" && pathname !== "/restablecer") return "/restablecer" + search;
+  if (q.has("token_hash") && (q.get("type") === "email" || q.get("type") === "signup") && pathname !== "/confirmar") return "/confirmar" + search;
   const fromHash = legacyHashToPath(hash);
   if (fromHash !== null) {
     const [path = "/", qs = ""] = fromHash.split("?");

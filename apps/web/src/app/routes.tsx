@@ -24,6 +24,7 @@ const AcademiaPage = lazy(() => import("../features/academia/Academia").then((m)
 const CursoPage = lazy(() => import("../features/academia/Curso").then((m) => ({ default: m.CursoPage })));
 const VerificarPage = lazy(() => import("../features/academia/Verificar").then((m) => ({ default: m.VerificarPage })));
 const PanelPage = lazy(() => import("../features/panel/PanelPage").then((m) => ({ default: m.PanelPage })));
+const ConfirmarPage = lazy(() => import("../features/auth/Confirmar").then((m) => ({ default: m.ConfirmarPage })));
 const RestablecerPage = lazy(() => import("../features/auth/Restablecer").then((m) => ({ default: m.RestablecerPage })));
 const WebinarPage = lazy(() => import("../features/webinars/WebinarPage").then((m) => ({ default: m.WebinarPage })));
 /* Administrador: pesado y solo para el rol admin; un chunk compartido por sus tres rutas. */
@@ -44,6 +45,7 @@ export function AppRoutes() {
           <Route path="academia/curso/:slug" element={lz(<CursoPage />)} />
           <Route path="verificar" element={lz(<VerificarPage />)} />
           <Route path="restablecer" element={lz(<RestablecerPage />)} />
+          <Route path="confirmar" element={lz(<ConfirmarPage />)} />
           <Route path="verificar/:folio" element={lz(<VerificarPage />)} />
           <Route path="webinar/:slug" element={lz(<WebinarPage />)} />
           <Route path="videoteca" element={lz(<Videoteca />)} />

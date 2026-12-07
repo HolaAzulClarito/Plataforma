@@ -22,7 +22,7 @@ export interface LoginOptions {
   dest?: string | null;
   /* true = quedarse en la página actual al entrar. */
   stay?: boolean;
-  /* Abrir directo en "Crear cuenta". */
+  /* Abrir directo en "Crear cuenta" (también con la sesión real). */
   signup?: boolean;
   /* Sesión real: abrir directo en "Recuperar contraseña" (p. ej. desde un enlace de restablecer vencido). */
   recuperar?: boolean;
@@ -67,7 +67,7 @@ export function openLogin({ role = "mvz", dest = null, stay = false, signup = fa
       size: "sm",
       content: (
         <MvzLoginReal
-          inicial={recuperar ? "recuperar" : "entrar"}
+          inicial={recuperar ? "recuperar" : signup ? "registro" : "entrar"}
           onEntrar={(info) => alEntrar(info, target, next)}
           onEquipo={() => openLogin({ role: "admin", dest: "/admin" })}
         />

@@ -12,9 +12,10 @@ import { useT } from "../../i18n";
 import { ApiError } from "../../lib/api";
 import { esAuthReal } from "../../lib/authMode";
 import { openLogin } from "./LoginModal";
+import { NO_COINCIDEN } from "./LoginReal";
 import { mensajeDeError, restablecerPassword } from "./sesionReal";
 
-export const NO_COINCIDEN = "Las contraseñas no coinciden.";
+export { NO_COINCIDEN };
 export const RESTABLECER_SOLO_REAL = "Restablecer la contraseña solo está disponible con el inicio de sesión real.";
 
 /* Errores que significan "este enlace ya no sirve": hay que pedir otro. */

@@ -63,6 +63,7 @@ describe("registros", () => {
         signInWithPassword: async () => ({ data: { user: null, session: null }, error: { status: 401 } }),
         resetPasswordForEmail: async () => ({ error: null }),
         verifyOtp: async () => ({ data: { user: null, session: null }, error: null }),
+        signUp: async () => ({ data: { user: null, session: null }, error: null }),
       }),
       () => ({ signOut: async () => ({ error: null }), updateUserById: async () => ({ error: null }) }),
     );
@@ -82,6 +83,7 @@ describe("registros", () => {
         },
         resetPasswordForEmail: async () => ({ error: null }),
         verifyOtp: async () => ({ data: { user: null, session: null }, error: null }),
+        signUp: async () => ({ data: { user: null, session: null }, error: null }),
       }),
       () => ({ signOut: async () => ({ error: null }), updateUserById: async () => ({ error: null }) }),
     );

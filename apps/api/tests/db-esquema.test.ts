@@ -28,6 +28,7 @@ describe("Migraciones", () => {
       "20261204000100_productos_admin.sql",
       "20261204000200_auth_kiron_api.sql",
       "20261207000000_constancias_alta_perfil.sql",
+      "20261208000000_registro_medicos.sql",
     ]);
   });
 

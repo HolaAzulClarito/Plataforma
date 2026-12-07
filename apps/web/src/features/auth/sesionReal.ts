@@ -3,6 +3,8 @@
    POST /api/auth/sesion    LoginBody -> 200 SesionInfo (+ cookies) | 400 | 401 genérico | 429 | 503
    POST /api/auth/recuperar RecuperarBody -> 202 { mensaje } (siempre igual)
    POST /api/auth/restablecer RestablecerBody -> 200 { mensaje } | 400 enlace o contraseña | 429 | 503
+   POST /api/auth/registro  RegistroBody -> 202 { mensaje } (siempre igual) | 400 | 429 | 503
+   POST /api/auth/confirmar ConfirmarBody -> 200 SesionInfo (+ cookies) | 400 enlace inválido | 429 | 503
    POST /api/auth/salir     -> 204
    PATCH /api/me/perfil     PerfilBody -> 200 SesionInfo | 400 { campos }
    La web nunca ve tokens: viajan en cookies httpOnly. Nada aquí guarda el correo ni la contraseña. */
@@ -11,6 +13,8 @@ import {
   type LoginBody,
   type PerfilBody,
   type RecuperarResponse,
+  type RegistroBody,
+  type RegistroResponse,
   type RestablecerBody,
   type RestablecerResponse,
   type SesionInfo,
@@ -54,6 +58,19 @@ export async function restablecerPassword(body: RestablecerBody): Promise<string
   clearApiCache();
   aplicarSesion(null);
   return r?.mensaje ?? AUTH_MENSAJES.passwordRestablecida;
+}
+
+export async function registrarCuenta(body: RegistroBody): Promise<string> {
+  const r = await apiPost<RegistroResponse>("/api/auth/registro", body);
+  return r?.mensaje ?? AUTH_MENSAJES.registroEnviado;
+}
+
+/* Activa la cuenta con el token del correo de alta: la API abre la sesión. */
+export async function confirmarCuenta(token: string): Promise<SesionInfo> {
+  const info = await apiPost<SesionInfo>("/api/auth/confirmar", { token });
+  clearApiCache();
+  aplicarSesion(info);
+  return info;
 }
 
 export async function completarPerfil(body: PerfilBody): Promise<SesionInfo> {

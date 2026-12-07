@@ -11,17 +11,22 @@
    Restablecer: verifyOtp del token_hash del correo, se descartan las contraseñas de WordPress pendientes de ese correo
    (si no, la contraseña vieja de WordPress pisaría la nueva en el siguiente inicio de sesión), se fija la nueva y se
    cierran todas las sesiones de la cuenta.
+   Registro: signUp con emailRedirectTo <WEB_URL>/confirmar. Cuenta nueva: se crea su perfil de médico. Correo que ya
+   tenía cuenta: no se crea nada y se manda el correo de restablecer (la respuesta es la misma: no revela si existe).
+   Confirmar: verifyOtp del token_hash del correo de alta, se descartan las contraseñas de WordPress pendientes de ese
+   correo (manda la que eligió al registrarse) y se abre la sesión. Si el perfil no llegó a crearse, se crea incompleto.
    Límite de peticiones de Supabase (over_request_rate_limit): 429 con Retry-After, sin contar como intento fallido.
 
    Nunca registra correos, contraseñas, hashes ni tokens: solo códigos de error. Falla de Supabase o de la base: 503 genérico. */
 import { createClient } from "@supabase/supabase-js";
-import { AUTH_MENSAJES } from "@kiron/shared";
+import { AUTH_MENSAJES, type RegistroDatos } from "@kiron/shared";
 import { env, urlWeb, type Env } from "../../env";
 import { registrarFallaAuth } from "../../lib/diagnostico";
 import { HttpError } from "../../lib/http";
 import { perfilDeCuenta, type SesionActual, type Tokens } from "../../lib/session";
 import { adminClientOptions, getSupabaseAdmin } from "../../lib/supabase-admin";
 import { descartarPasswordLegado, migrarPasswordLegado, type ResultadoMigracion } from "../migracion/service";
+import { registrarPerfil, type DatosAlta } from "../perfil/service";
 import { estadoBloqueo, registrarIntento, type OpcionesIntentos } from "./intentos";
 
 type Marca = Env["MARCA"];
@@ -39,7 +44,10 @@ export const rolesLogin = (adminSin2fa: boolean): ReadonlySet<SesionActual["rol"
    revocarTodas:          cierra todas las sesiones de la cuenta de ese access token. Nunca lanza.
    recuperar:             pide el correo de restablecimiento. Nunca lanza ni dice si la cuenta existe.
    verificarRecuperacion: canjea el token del correo (un solo uso). null si no es válido, venció o ya se usó.
-   fijarPassword:         "ok", o "fuera_de_politica" si Supabase no acepta la contraseña. Falla del servicio -> 503. */
+   fijarPassword:         "ok", o "fuera_de_politica" si Supabase no acepta la contraseña. Falla del servicio -> 503.
+   registrar:             crea la cuenta pendiente de confirmar y manda el correo de alta. "existente" si el correo ya
+                          tenía cuenta (no manda nada). Límite -> BloqueoError; falla del servicio -> 503.
+   confirmar:             canjea el token del correo de alta (un solo uso) y abre sesión. null si no sirve. */
 export interface AuthSupabase {
   iniciar(email: string, password: string): Promise<{ cuentaId: string; tokens: Tokens } | null>;
   revocar(accessToken: string): Promise<void>;
@@ -47,6 +55,8 @@ export interface AuthSupabase {
   recuperar(email: string): Promise<void>;
   verificarRecuperacion(token: string): Promise<{ cuentaId: string; email: string | null; accessToken: string } | null>;
   fijarPassword(cuentaId: string, password: string): Promise<"ok" | "fuera_de_politica">;
+  registrar(email: string, password: string): Promise<{ estado: "nueva"; cuentaId: string } | { estado: "existente" } | { estado: "fuera_de_politica" }>;
+  confirmar(token: string): Promise<{ cuentaId: string; email: string | null; tokens: Tokens } | null>;
 }
 
 export interface OpcionesAuth {
@@ -58,6 +68,8 @@ export interface OpcionesAuth {
   intentos?: OpcionesIntentos;
   /* Deja entrar al admin sin doble factor (por defecto ADMIN_SIN_2FA de env). */
   adminSin2fa?: boolean;
+  /* Alta del perfil de una cuenta nueva (por defecto registrarPerfil). */
+  altaPerfil?: (cuentaId: string, datos: DatosAlta, marca: Marca) => Promise<boolean>;
 }
 
 /* ---------- Supabase ---------- */
@@ -69,8 +81,15 @@ interface ClienteLogin {
     error: ErrorAuth;
   }>;
   resetPasswordForEmail(email: string, opciones?: { redirectTo?: string }): Promise<{ error: ErrorAuth }>;
-  verifyOtp(p: { token_hash: string; type: "recovery" }): Promise<{
-    data: { user: { id: string; email?: string | null } | null; session: { access_token: string } | null };
+  verifyOtp(p: { token_hash: string; type: "recovery" | "email" }): Promise<{
+    data: {
+      user: { id: string; email?: string | null } | null;
+      session: { access_token: string; refresh_token: string; expires_in?: number } | null;
+    };
+    error: ErrorAuth;
+  }>;
+  signUp(c: { email: string; password: string; options?: { emailRedirectTo?: string } }): Promise<{
+    data: { user: { id: string; identities?: unknown[] | null } | null; session: { access_token: string } | null };
     error: ErrorAuth;
   }>;
 }
@@ -91,10 +110,17 @@ const CODIGOS_ENLACE = new Set(["otp_expired", "validation_failed", "bad_jwt", "
 const enlaceNoSirve = (e: NonNullable<ErrorAuth>): boolean =>
   e.code ? CODIGOS_ENLACE.has(e.code) : e.status === 400 || e.status === 401 || e.status === 403 || e.status === 404 || e.status === 422;
 const CODIGOS_POLITICA = new Set(["weak_password", "validation_failed"]);
+/* signUp con un correo que ya tiene cuenta, cuando el proyecto no pide confirmar correo (con confirmación, Supabase
+   responde una cuenta sin identidades en lugar de error, para no revelar que existe). */
+const CODIGOS_EXISTE = new Set(["user_already_exists", "email_exists"]);
 
 /* Envuelve Supabase con el contrato de AuthSupabase. Recibe fábricas para poder probarlo.
    redirectTo: a dónde regresa el enlace del correo de recuperación (<WEB_URL>/restablecer). */
-export function crearAuthSupabase(login: () => ClienteLogin, admin: () => ClienteAdmin, opciones: { redirectTo?: string | null } = {}): AuthSupabase {
+export function crearAuthSupabase(
+  login: () => ClienteLogin,
+  admin: () => ClienteAdmin,
+  opciones: { redirectTo?: string | null; confirmarTo?: string | null } = {},
+): AuthSupabase {
   const cerrar = async (accessToken: string, scope: "global" | "local") => {
     try {
       const { error } = await admin().signOut(accessToken, scope);
@@ -103,6 +129,32 @@ export function crearAuthSupabase(login: () => ClienteLogin, admin: () => Client
     } catch (e) {
       registrarFallaAuth("no se pudo revocar la sesión", e);
     }
+  };
+  /* Canjea un token_hash de correo (recuperación o alta). null si no sirve; límite -> 429; falla -> 503. */
+  const verificar = async (token: string, type: "recovery" | "email") => {
+    let r: Awaited<ReturnType<ClienteLogin["verifyOtp"]>>;
+    try {
+      r = await login().verifyOtp({ token_hash: token, type });
+    } catch (e) {
+      registrarFallaAuth("verificación del enlace no disponible", e);
+      throw servicio();
+    }
+    if (r.error) {
+      if (esLimite(r.error)) {
+        registrarFallaAuth("límite de peticiones de Supabase Auth", r.error);
+        throw new BloqueoError(ESPERA_LIMITE_SUPABASE);
+      }
+      if (enlaceNoSirve(r.error)) return null;
+      registrarFallaAuth("verificación del enlace no disponible", r.error);
+      throw servicio();
+    }
+    const { user, session } = r.data;
+    if (!user || !session) return null;
+    return {
+      cuentaId: user.id,
+      email: user.email ?? null,
+      tokens: { accessToken: session.access_token, refreshToken: session.refresh_token, expiraEn: session.expires_in ?? 3600 },
+    };
   };
   return {
     async iniciar(email, password) {
@@ -140,11 +192,16 @@ export function crearAuthSupabase(login: () => ClienteLogin, admin: () => Client
       }
     },
     async verificarRecuperacion(token) {
-      let r: Awaited<ReturnType<ClienteLogin["verifyOtp"]>>;
+      const v = await verificar(token, "recovery");
+      return v && { cuentaId: v.cuentaId, email: v.email, accessToken: v.tokens.accessToken };
+    },
+    confirmar: (token) => verificar(token, "email"),
+    async registrar(email, password) {
+      let r: Awaited<ReturnType<ClienteLogin["signUp"]>>;
       try {
-        r = await login().verifyOtp({ token_hash: token, type: "recovery" });
+        r = await login().signUp({ email, password, options: opciones.confirmarTo ? { emailRedirectTo: opciones.confirmarTo } : undefined });
       } catch (e) {
-        registrarFallaAuth("verificación del enlace no disponible", e);
+        registrarFallaAuth("registro no disponible", e);
         throw servicio();
       }
       if (r.error) {
@@ -152,13 +209,20 @@ export function crearAuthSupabase(login: () => ClienteLogin, admin: () => Client
           registrarFallaAuth("límite de peticiones de Supabase Auth", r.error);
           throw new BloqueoError(ESPERA_LIMITE_SUPABASE);
         }
-        if (enlaceNoSirve(r.error)) return null;
-        registrarFallaAuth("verificación del enlace no disponible", r.error);
+        if (r.error.code && CODIGOS_EXISTE.has(r.error.code)) return { estado: "existente" };
+        if (r.error.code ? CODIGOS_POLITICA.has(r.error.code) : r.error.status === 422) return { estado: "fuera_de_politica" };
+        registrarFallaAuth("registro no disponible", r.error);
         throw servicio();
       }
       const { user, session } = r.data;
-      if (!user || !session) return null;
-      return { cuentaId: user.id, email: user.email ?? null, accessToken: session.access_token };
+      /* Cuenta sin identidades: el correo ya existía (Supabase no lo dice para no revelarlo). */
+      if (!user || !user.identities?.length) return { estado: "existente" };
+      if (session) {
+        /* El proyecto no pide confirmar el correo: no se deja la sesión abierta aquí; la persona entra con su contraseña. */
+        console.error("[auth] registro: el proyecto de Supabase no pide confirmar el correo (código sin_confirmacion)");
+        await cerrar(session.access_token, "local");
+      }
+      return { estado: "nueva", cuentaId: user.id };
     },
     async fijarPassword(cuentaId, password) {
       let error: ErrorAuth;
@@ -187,7 +251,7 @@ export const authSupabase = (): AuthSupabase | null => {
   return crearAuthSupabase(
     () => createClient(url, llave, adminClientOptions).auth as unknown as ClienteLogin,
     () => admin.auth.admin as unknown as ClienteAdmin,
-    { redirectTo: web ? `${web}/restablecer` : null },
+    { redirectTo: web ? `${web}/restablecer` : null, confirmarTo: web ? `${web}/confirmar` : null },
   );
 };
 
@@ -285,4 +349,60 @@ export async function restablecerPassword(token: string, password: string, opcio
     await supabase.revocarTodas(v.accessToken);
   }
   if (resultado === "fuera_de_politica") throw new HttpError(400, AUTH_MENSAJES.passwordRechazada);
+}
+
+/* Registro de un médico nuevo. La respuesta de la ruta es siempre la misma; lo que cambia es qué correo recibe:
+   - Cuenta nueva: Supabase manda el correo de alta y aquí se crea el perfil (rol mvz, con la fecha del aviso de privacidad).
+     Si la base falla al crear el perfil, no se revierte la cuenta: al confirmar se crea incompleto y se completa en Mi perfil.
+   - Correo con cuenta: no se crea nada y se manda el correo de restablecer, para que pueda entrar.
+   - Contraseña que Supabase no acepta: 400 passwordPolitica. */
+export async function registrarCuenta(datos: RegistroDatos, opciones: OpcionesAuth = {}): Promise<void> {
+  const marca = opciones.marca ?? env.MARCA;
+  const supabase = resolverSupabase(opciones);
+  const alta = opciones.altaPerfil ?? registrarPerfil;
+
+  const r = await supabase.registrar(datos.email, datos.password);
+  if (r.estado === "fuera_de_politica") throw new HttpError(400, AUTH_MENSAJES.passwordPolitica, { campos: ["password"] });
+  if (r.estado === "existente") {
+    await supabase.recuperar(datos.email);
+    return;
+  }
+  try {
+    await alta(r.cuentaId, { nombre: datos.nombre, cedula: datos.cedula, nivel: datos.nivel, privacidadAceptada: datos.aceptaPrivacidad }, marca);
+  } catch (e) {
+    registrarFallaAuth("registro: perfil no creado", e);
+  }
+}
+
+/* Activa la cuenta con el token del correo de alta y abre la sesión. Orden:
+   1. Canjea el token (un solo uso). Inválido, vencido o ya usado: 400 confirmacionInvalida.
+   2. Descarta las contraseñas de WordPress pendientes de ese correo: manda la que eligió al registrarse.
+   3. Lee el perfil de esta marca; si no se creó al registrarse, lo crea incompleto. Debe ser de médico.
+   Cualquier falla después del paso 1 revoca la sesión que abrió el token. */
+export async function confirmarCuenta(token: string, opciones: OpcionesAuth = {}): Promise<{ tokens: Tokens; sesion: SesionActual }> {
+  const marca = opciones.marca ?? env.MARCA;
+  const supabase = resolverSupabase(opciones);
+  const descartar = opciones.descartarLegado ?? descartarPasswordLegado;
+  const alta = opciones.altaPerfil ?? registrarPerfil;
+
+  const v = await supabase.confirmar(token);
+  if (!v) throw new HttpError(400, AUTH_MENSAJES.confirmacionInvalida);
+
+  let sesion: SesionActual | null;
+  try {
+    if (v.email) await descartar(v.email);
+    sesion = await perfilDeCuenta(v.cuentaId, marca);
+    if (!sesion) {
+      await alta(v.cuentaId, { nombre: null, cedula: null, nivel: "sin_dato", privacidadAceptada: true }, marca);
+      sesion = await perfilDeCuenta(v.cuentaId, marca);
+    }
+  } catch (e) {
+    await supabase.revocar(v.tokens.accessToken);
+    throw e;
+  }
+  if (!sesion || sesion.rol !== "mvz") {
+    await supabase.revocar(v.tokens.accessToken);
+    throw new HttpError(400, AUTH_MENSAJES.confirmacionInvalida);
+  }
+  return { tokens: v.tokens, sesion };
 }
