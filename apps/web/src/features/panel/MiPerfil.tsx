@@ -13,13 +13,9 @@ import { ApiError, errorField } from "../../lib/api";
 import { useCuenta } from "../../state/cuenta";
 import { navigate } from "../../state/session";
 import { toast } from "../../state/toasts";
+import { ETIQUETA_NIVEL } from "../auth/niveles";
 import { completarPerfil, mensajeDeError } from "../auth/sesionReal";
 
-const ETIQUETA_NIVEL: Record<(typeof NIVELES_ELEGIBLES)[number], string> = {
-  medico_veterinario: "Médico veterinario",
-  estudiante: "Estudiante",
-  otro: "Otro",
-};
 
 const FALTA_NOMBRE = "Escribe tu nombre completo.";
 const FALTA_NIVEL = "Elige tu nivel académico.";

@@ -19,6 +19,7 @@ const TITLES: Record<string, string> = {
   verificar: "Verificar constancia",
   legal: "Legal",
   restablecer: "Restablecer contraseña",
+  confirmar: "Activar cuenta",
 };
 
 /* Título: "<Sección> · Laboratorios Kirón", o "Laboratorios Kirón" en el inicio y en rutas sin sección. Sección en español. */

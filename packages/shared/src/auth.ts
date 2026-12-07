@@ -7,6 +7,8 @@
                               429 { error: AUTH_MENSAJES.demasiadosIntentos }     (H-002)
    POST  /api/auth/salir      (sin cuerpo) -> 204
    POST  /api/auth/recuperar  RecuperarBody -> 202 RecuperarResponse  (siempre igual, exista o no la cuenta)
+   POST  /api/auth/registro   RegistroBody -> 202 RegistroResponse  (siempre igual, exista o no el correo)
+   POST  /api/auth/confirmar  ConfirmarBody -> 200 SesionInfo (+ cookies) | 400 enlace inválido
    GET   /api/auth/yo         -> 200 SesionInfo | 401 { error: AUTH_MENSAJES.sinSesion }
    PATCH /api/me/perfil       PerfilBody -> 200 SesionInfo   (rol mvz; completa el perfil del médico migrado)
 
@@ -31,6 +33,9 @@ export const AUTH_MENSAJES = {
   passwordRechazada: "No se aceptó esa contraseña. Pide un enlace nuevo y elige otra de al menos 8 caracteres.",
   /* El administrador exige doble factor (salvo ADMIN_SIN_2FA=si en pruebas). */
   adminRequiere2fa: "El acceso del equipo requiere doble factor y todavía no está disponible en esta versión.",
+  /* Registro: la misma respuesta exista o no el correo (si ya existe, se mandan instrucciones para entrar). */
+  registroEnviado: "Revisa tu correo: te enviamos un enlace para activar tu cuenta. Si ese correo ya estaba registrado, te enviamos instrucciones para entrar.",
+  confirmacionInvalida: "El enlace para activar tu cuenta no es válido o ya venció. Si ya la activaste, inicia sesión; si no, regístrate de nuevo.",
 } as const;
 
 /* Límites. EMAIL_MAX: máximo práctico de una dirección (RFC 5321). PASSWORD_MAX solo protege al servidor de cuerpos
@@ -123,3 +128,31 @@ export const PerfilBodySchema = z.object({
 });
 export type PerfilBody = z.input<typeof PerfilBodySchema>;
 export type PerfilDatos = z.output<typeof PerfilBodySchema>;
+
+/* POST /api/auth/registro RegistroBody -> 202 RegistroResponse  (siempre igual, exista o no el correo)
+                                          400 { error, campos }   datos inválidos
+                                          429 / 503 como el resto de /api/auth/*
+   Crea la cuenta en Supabase Auth (pendiente de confirmar por correo) y su perfil de médico en esta marca. Si el correo
+   ya tenía cuenta, no crea nada y manda el correo de restablecer contraseña. Mismos campos que Mi perfil; el aviso de
+   privacidad es obligatorio (LFPDPPP) y se guarda la fecha en que se aceptó. Sin WhatsApp: no se piden datos que no
+   se usan. */
+export const RegistroBodySchema = z.object({
+  nombre: z.string().trim().min(1).max(NOMBRE_MAX),
+  email: EmailSchema,
+  password: PasswordNuevaSchema,
+  cedula: CedulaSchema,
+  nivel: z.enum(NIVELES_ELEGIBLES),
+  aceptaPrivacidad: z.literal(true),
+});
+export type RegistroBody = z.input<typeof RegistroBodySchema>;
+export type RegistroDatos = z.output<typeof RegistroBodySchema>;
+
+export interface RegistroResponse {
+  mensaje: typeof AUTH_MENSAJES.registroEnviado;
+}
+
+/* POST /api/auth/confirmar ConfirmarBody -> 200 SesionInfo + cookies de sesión
+                                            400 { error: AUTH_MENSAJES.confirmacionInvalida }  enlace inválido, vencido o usado
+   token: el token_hash del correo de confirmación (plantilla "Confirm signup": {{ .TokenHash }}). Un solo uso. */
+export const ConfirmarBodySchema = z.object({ token: TokenRecuperacionSchema });
+export type ConfirmarBody = z.input<typeof ConfirmarBodySchema>;

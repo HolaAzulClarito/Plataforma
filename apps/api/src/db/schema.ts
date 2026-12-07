@@ -108,6 +108,8 @@ export const perfiles = pgTable(
     ocupacionOriginal: text("ocupacion_original"),
     perfilCompleto: boolean("perfil_completo").notNull().default(false),
     rol: text("rol", { enum: ROLES_PERFIL }).notNull().default("mvz"),
+    /* Cuándo aceptó el aviso de privacidad al registrarse desde la plataforma (LFPDPPP). Nulo en cuentas migradas. */
+    privacidadAceptadaEn: timestamp("privacidad_aceptada_en", { withTimezone: true }),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
     actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
   },

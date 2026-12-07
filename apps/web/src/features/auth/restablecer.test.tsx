@@ -122,6 +122,6 @@ describe("enlace que llegó a otra ruta", () => {
   it("se redirige a /restablecer con los mismos parámetros", () => {
     expect(redirectTarget("/", `?token_hash=${TOKEN}&type=recovery`, "")).toBe(`/restablecer?token_hash=${TOKEN}&type=recovery`);
     expect(redirectTarget("/restablecer", `?token_hash=${TOKEN}&type=recovery`, "")).toBeNull();
-    expect(redirectTarget("/", `?token_hash=${TOKEN}&type=signup`, "")).toBeNull();
+    expect(redirectTarget("/", `?token_hash=${TOKEN}&type=magiclink`, "")).toBeNull();
   });
 });

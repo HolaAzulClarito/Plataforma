@@ -38,3 +38,24 @@ export async function completarPerfil(cuentaId: string, datos: PerfilDatos, marc
   if (existe) throw new HttpError(400, "Datos inválidos", { campos: ["nombre"] });
   throw new HttpError(401, AUTH_MENSAJES.sinSesion);
 }
+
+/* Alta del perfil de una cuenta nueva (registro desde la plataforma). Va por public.registrar_perfil: kiron_api no puede
+   insertar en perfiles directamente ni elegir el rol (siempre mvz). No toca un perfil que ya exista. Devuelve true si
+   lo creó. Sin datos (null) crea un perfil incompleto: se completa en Mi perfil. */
+export interface DatosAlta {
+  nombre: string | null;
+  cedula: string | null;
+  nivel: PerfilDatos["nivel"] | "sin_dato";
+  privacidadAceptada: boolean;
+}
+
+export async function registrarPerfil(cuentaId: string, datos: DatosAlta, marca: Marca = env.MARCA): Promise<boolean> {
+  const [r] = await withDb(async (db) =>
+    filas<{ creado: boolean }>(
+      await db.execute(
+        sql`select public.registrar_perfil(${cuentaId}::uuid, ${marca}, ${datos.nombre}, ${datos.cedula}, ${datos.nivel}, ${datos.privacidadAceptada}) as creado`,
+      ),
+    ),
+  );
+  return r?.creado === true;
+}

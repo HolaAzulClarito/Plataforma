@@ -133,6 +133,24 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Acceso de pruebas sin doble factor. En producción el equipo entra con doble factor.":
     "Test access without two-factor authentication. In production the team signs in with two-factor authentication.",
   "Sesión iniciada": "Signed in",
+  // Registro de médicos (pestaña Crear cuenta) y activación (/confirmar)
+  "Confirma la contraseña": "Confirm the password",
+  "Entre 8 y 72 caracteres.": "8 to 72 characters.",
+  "Creando cuenta…": "Creating account…",
+  "Para crear tu cuenta debes aceptar el aviso de privacidad.": "You must accept the privacy notice to create your account.",
+  "Revisa los datos del formulario.": "Check the form details.",
+  "Si ya tenías cuenta en el sitio actual, no la crees de nuevo: entra con la misma contraseña.":
+    "If you already had an account on the current site, don't create a new one: sign in with the same password.",
+  "Revisa tu correo: te enviamos un enlace para activar tu cuenta. Si ese correo ya estaba registrado, te enviamos instrucciones para entrar.":
+    "Check your email: we sent you a link to activate your account. If that email was already registered, we sent you instructions to sign in.",
+  "El enlace para activar tu cuenta no es válido o ya venció. Si ya la activaste, inicia sesión; si no, regístrate de nuevo.":
+    "The account activation link is invalid or has expired. If you already activated it, sign in; if not, sign up again.",
+  "Activar cuenta": "Activate account",
+  "Activar mi cuenta": "Activate my account",
+  "Activando…": "Activating…",
+  "Cuenta activada": "Account activated",
+  "Confirma tu correo para activar tu cuenta y entrar a tu panel.": "Confirm your email to activate your account and go to your dashboard.",
+  "Activar la cuenta solo está disponible con el inicio de sesión real.": "Account activation is only available with real sign-in.",
   "Completa tu perfil para continuar": "Complete your profile to continue",
   "Tu sesión terminó. Inicia sesión de nuevo.": "Your session ended. Please sign in again.",
   "Verificando tu sesión…": "Checking your session…",

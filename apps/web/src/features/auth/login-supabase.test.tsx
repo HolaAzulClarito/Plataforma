@@ -83,7 +83,9 @@ describe("VITE_AUTH_MODE=supabase", () => {
     expect(yo[0]!.headers[DEMO_ROLE_HEADER]).toBeUndefined();
     expect(within(d).getByLabelText("Correo")).toHaveValue("");
     expect(within(d).getByLabelText("Contraseña")).toHaveValue("");
-    expect(within(d).queryByRole("tab", { name: "Crear cuenta" })).toBeNull();
+    /* Pestaña Crear cuenta real (registro), abierta en Entrar. */
+    expect(within(d).getByRole("tab", { name: "Entrar" })).toHaveAttribute("aria-selected", "true");
+    expect(within(d).getByRole("tab", { name: "Crear cuenta" })).toHaveAttribute("aria-selected", "false");
     expect(getSession().role).toBeNull();
     /* Nunca se inicia la sesión simulada. */
     expect(screen.getByText(AUTH_MENSAJES.sinSesion)).toBeInTheDocument();
