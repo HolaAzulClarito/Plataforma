@@ -11,7 +11,7 @@ import { scrollToId } from "../../lib/motion";
 import { useSession } from "../../state/session";
 import { AC_TABS } from "../../app/links";
 import { NextWebinar } from "../webinars/NextWebinar";
-import { GrabacionesWebinars, ProximosWebinars } from "../webinars/Secciones";
+import { GrabacionesWebinars, LIMITE_ACADEMIA, ProximosWebinars } from "../webinars/Secciones";
 
 type AcTab = (typeof AC_TABS)[number][0];
 
@@ -150,7 +150,7 @@ export function AcademiaPage() {
         <div className="sec-head">
           <div>
             <span className="eyebrow">{t("Webinars")}</span>
-            <h2 className="h-lg">{t("Webinars en vivo")}</h2>
+            <h2 className="h-lg">{t("Próximos webinars")}</h2>
           </div>
         </div>
         {sinProximos ? (
@@ -159,7 +159,7 @@ export function AcademiaPage() {
           <ApiStatus loading={webinar.loading && !webinar.data} error={webinar.error} onRetry={webinar.refetch} />
         )}
         {webinar.data ? <NextWebinar webinar={webinar.data} /> : null}
-        <ProximosWebinars siguiente={webinar.data ? (webinar.data.slug ?? "proximo") : undefined} />
+        <ProximosWebinars excluir={webinar.data ? (webinar.data.slug ?? "proximo") : undefined} limite={LIMITE_ACADEMIA} />
         <div className="sec-head" id="grabaciones" style={{ marginTop: 56 }}>
           <div>
             <span className="eyebrow">{t("Grabaciones")}</span>
@@ -169,7 +169,7 @@ export function AcademiaPage() {
             <p className="lead">{t("Disponibles para médicos registrados.")}</p>
           </div>
         </div>
-        <GrabacionesWebinars />
+        <GrabacionesWebinars limite={LIMITE_ACADEMIA} />
       </div>
     </section>
   );

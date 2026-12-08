@@ -318,6 +318,16 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
     "Paste it once you have it: when it ends, the webinar moves to Recordings in the Academy. Without a link it won't appear there.",
   "Publicar en Grabaciones de la Academia": "Publish in the Academy's Recordings",
   "Agregar grabación": "Add recording",
+  "Biblioteca de Supabase": "Supabase library",
+  // Webinars en Zoom (08/12/2026)
+  "Reunión de Zoom": "Zoom meeting",
+  "Liga de la reunión de Zoom": "Zoom meeting link",
+  "Privada: no se publica en el sitio. Es la liga que reciben por correo los médicos registrados.":
+    "Private: it isn't published on the site. It's the link registered vets receive by email.",
+  "Pega la liga de la reunión de Zoom": "Paste the Zoom meeting link",
+  "4. Reunión de Zoom y grabación": "4. Zoom meeting and recording",
+  "Los webinars son en Zoom: los médicos se registran con su cuenta en la landing y reciben la liga por correo. Al concluir, pega el enlace de YouTube de la grabación para que aparezca en Grabaciones de la Academia.":
+    "Webinars are held on Zoom: vets register with their account on the landing page and receive the link by email. When it ends, paste the recording's YouTube link so it appears in the Academy's Recordings.",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */

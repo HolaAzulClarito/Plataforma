@@ -177,8 +177,10 @@ Las tablas quedan con RLS activo. La única política es de lectura del catálog
 - Academia, dos secciones: **Próximos** (eventos publicados que no han terminado) y **Anteriores** (webinars concluidos
   con enlace de grabación; solo médicos con sesión, `GET /api/me/grabaciones`). Las grabaciones viejas se dan de alta en el
   admin con el tipo "Grabación de un webinar pasado" y el enlace de YouTube.
-- En modo real la transmisión es solo por YouTube en vivo no listado; la opción de Cloudflare Stream responde 400 hasta
-  que se conecte.
+- Webinars en Zoom (migración `20261210000000_webinars_zoom.sql`, decisión del 08/12/2026): cada evento lleva la liga de
+  su reunión de Zoom, que solo ve el admin y nunca sale en rutas públicas. Los médicos se registran con su cuenta y la liga
+  se les manda por correo ([FALTA DATO]: quién la manda, se define en la reunión con Kirón). Cloudflare Stream no se
+  conecta; YouTube queda para las grabaciones.
 
 ### Supabase Auth: registro, recuperación de contraseña e inicios de sesión
 

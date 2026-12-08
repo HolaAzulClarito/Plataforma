@@ -58,3 +58,28 @@ describe("academia: webinars", () => {
     expect(await screen.findByText(/Todavía no hay grabaciones/)).toBeInTheDocument();
   });
 });
+
+describe("Ver más", () => {
+  it("cada sección de la Academia lleva a su página", async () => {
+    act(() => session.login("mvz"));
+    mockFetch({ ...CATALOG, "/api/webinars": [OTRO], "/api/me/inscripciones": [], "/api/me/grabaciones": [GRAB] });
+    renderApp("/academia?tab=webinars");
+    expect(await screen.findByRole("link", { name: /Ver más webinars próximos/ })).toHaveAttribute("href", "/academia/webinars/proximos");
+    expect(await screen.findByRole("link", { name: /Ver más grabaciones/ })).toHaveAttribute("href", "/academia/webinars/anteriores");
+  });
+
+  it("la página de próximos busca por título o ponente, sin acentos", async () => {
+    mockFetch({ ...CATALOG, "/api/webinars": [OTRO, resumen("nutricion", "Nutrición clínica", "2099-12-22T20:00:00-06:00")] });
+    renderApp("/academia/webinars/proximos");
+    await screen.findByRole("link", { name: /Otitis externa/ });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar por título o ponente" }), { target: { value: "nutricion" } });
+    expect(screen.queryByRole("link", { name: /Otitis externa/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Nutrición clínica/ })).toBeInTheDocument();
+  });
+
+  it("la página de anteriores pide sesión", async () => {
+    mockFetch({ ...CATALOG, "/api/me/grabaciones": [GRAB] });
+    renderApp("/academia/webinars/anteriores");
+    expect(await screen.findByText("Grabaciones exclusivas para médicos veterinarios")).toBeInTheDocument();
+  });
+});

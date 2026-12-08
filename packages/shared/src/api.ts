@@ -491,6 +491,8 @@ export interface WebinarCreateRequest {
   slug: string;
   modo: WebinarMode;
   youtube?: string;
+  /* Liga de Zoom, obligatoria en modo zoom (https://…zoom.us/j/…). */
+  zoom?: string;
   publicado: boolean;
   /* Data URL JPG, PNG o WebP de hasta 2 MB. */
   flyer?: string | null;
@@ -513,8 +515,10 @@ export interface AdminWebinar extends WebinarSummary {
   servidor: string;
   clave: string;
   youtube: string;
-  /* Enlace de YouTube de la grabación; vacío = la misma transmisión. */
+  /* Enlace de YouTube de la grabación; vacío = sin grabación (no aparece en Grabaciones). */
   grabacion: string;
+  /* Liga de la reunión de Zoom (modo zoom). Privada: solo el admin; nunca en rutas públicas. */
+  zoom: string;
   /* URL completa de la landing. */
   landing: string;
   estado: EstadoWebinar;

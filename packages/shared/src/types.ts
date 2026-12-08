@@ -324,7 +324,9 @@ export interface SitePage {
 }
 
 /* ---------- Webinars v2.5 ---------- */
-export type WebinarMode = "cloudflare" | "youtube";
+/* "zoom": evento en Zoom con la liga por correo (decisión del 08/12/2026). "cloudflare" y "youtube" en vivo quedan del
+   modelo anterior (transmisión dentro del sitio); "youtube" también es el modo de las grabaciones. */
+export type WebinarMode = "cloudflare" | "youtube" | "zoom";
 
 export interface WebinarSummary {
   slug: string;

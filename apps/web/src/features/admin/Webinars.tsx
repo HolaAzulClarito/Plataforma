@@ -1,11 +1,12 @@
 /* Webinars (adminWebinars, APP.webinarNew/webinarSave, APP.webinarStream, APP.attendees).
    Alta y edición con el mismo formulario; por fila: landing, editar, publicar o despublicar, registrados, datos para el
-   ponente y borrar (solo sin registrados). Con sesión real los webinars viven en Supabase y la transmisión es YouTube no
-   listado hasta conectar Cloudflare Stream (la API lo indica con cloudflare: false). */
+   ponente y borrar (solo sin registrados). Con sesión real los webinars viven en Supabase. Los eventos son en Zoom con la
+   liga por correo a los registrados y las grabaciones en YouTube (decisión del 08/12/2026). */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import {
   csvDocument,
+  esLigaZoom,
   mxToIso,
   slugify,
   todayIso,
@@ -16,7 +17,6 @@ import {
   type WebinarCreateRequest,
   type WebinarHistoryRow,
   type TipoWebinar,
-  type WebinarMode,
 } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
 import { ApiStatus, Notice } from "../../components/ui";
@@ -69,7 +69,15 @@ function StreamInfo({ w }: { w: AdminWebinar }) {
       <Link className="btn btn-ghost btn-sm" style={{ margin: "-6px 0 18px" }} to={`/webinar/${w.slug}`} onClick={() => closeModal()}>
         <Icon name="eye" /> {t("Abrir la landing")}
       </Link>
-      {w.modo === "youtube" ? (
+      {w.modo === "zoom" ? (
+        <>
+          <h4 className="wf-h">{t("Reunión de Zoom")}</h4>
+          <CopyRow id="wRz" label="Liga de la reunión de Zoom" value={w.zoom} />
+          <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 16px" }}>
+            {t("Privada: no se publica en el sitio. Es la liga que reciben por correo los médicos registrados.")}
+          </p>
+        </>
+      ) : w.modo === "youtube" ? (
         <>
           <Notice style={{ marginBottom: 16 }}>{t("Respaldo con YouTube: el ponente transmite a YouTube en vivo como no listado y la landing incrusta ese enlace.")}</Notice>
           <CopyRow id="wRy" label="Enlace de YouTube" value={w.youtube} />
@@ -114,7 +122,7 @@ const ESTADO: Record<EstadoWebinar, [string, string]> = {
 /* Formulario por pasos del demo: 1. datos, 2. ponente y horario, 3. flyer y landing, 4. transmisión.
    inicial: editar ese webinar (PUT). La fecha solo tiene que ser futura si cambió; la dirección queda fija si ya hay
    registrados. Flyer: sin cambios se conserva; "Quitar flyer" lo borra. */
-function WebinarForm({ taken, inicial, cloudflare, landingBase }: { taken: string[]; inicial?: AdminWebinar; cloudflare: boolean; landingBase: string }) {
+function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial?: AdminWebinar; landingBase: string }) {
   const t = useT();
   const fechaIni = inicial ? mxToIso(inicial.fecha) : "";
   const [f, setF] = useState({
@@ -129,11 +137,11 @@ function WebinarForm({ taken, inicial, cloudflare, landingBase }: { taken: strin
     duracion: String(inicial?.duracion ?? 90),
     umbral: String(inicial?.umbral ?? 45),
     youtube: inicial?.youtube ?? "",
+    zoom: inicial?.zoom ?? "",
     grabacion: inicial?.grabacion ?? "",
   });
   const [slug, setSlug] = useState(inicial?.slug ?? "");
   const [manual, setManual] = useState(!!inicial);
-  const [modo, setModo] = useState<WebinarMode>(inicial?.modo ?? (cloudflare ? "cloudflare" : "youtube"));
   const [publicado, setPublicado] = useState(inicial?.publicado ?? true);
   /* Evento en vivo o grabación de un webinar que ya pasó (solo con su video). Un webinar concluido se edita como grabación. */
   const [tipo, setTipo] = useState<TipoWebinar>(inicial?.estado === "concluido" ? "grabacion" : "evento");
@@ -160,6 +168,7 @@ function WebinarForm({ taken, inicial, cloudflare, landingBase }: { taken: strin
       subtituloEn: f.subtituloEn.trim(),
       ponente: f.ponente.trim(),
       youtube: f.youtube.trim(),
+      zoom: f.zoom.trim(),
       grabacion: f.grabacion.trim(),
     };
     const duracion = Number(w.duracion);
@@ -179,7 +188,7 @@ function WebinarForm({ taken, inicial, cloudflare, landingBase }: { taken: strin
     else if (s === "proximo") msg = 'La dirección "proximo" está reservada para el próximo webinar; usa otra.';
     else if (s !== inicial?.slug && taken.includes(s)) msg = "Ya existe un webinar con esa dirección; cámbiala.";
     else if (grab && !youtubeId(w.grabacion)) msg = "Pega el enlace de YouTube de la grabación";
-    else if (!grab && modo === "youtube" && !youtubeId(w.youtube)) msg = "Pega un enlace válido de YouTube (youtube.com/live/…, youtu.be/… o watch?v=…).";
+    else if (!grab && !esLigaZoom(w.zoom)) msg = "Pega la liga de la reunión de Zoom";
     else if (w.grabacion && !youtubeId(w.grabacion)) msg = "Pega un enlace válido de YouTube para la grabación, o déjalo vacío.";
     if (msg) {
       setErr(msg);
@@ -198,8 +207,10 @@ function WebinarForm({ taken, inicial, cloudflare, landingBase }: { taken: strin
       /* La grabación no mide asistencia: se conserva un umbral válido. */
       umbral: grab ? Math.min(Math.max(umbral, 1), duracion) || duracion : umbral,
       slug: s,
-      modo: grab ? "youtube" : modo,
-      youtube: grab ? w.grabacion : modo === "youtube" ? w.youtube : "",
+      /* Los eventos son en Zoom (decisión del 08/12/2026); las grabaciones, en YouTube. */
+      modo: grab ? "youtube" : "zoom",
+      youtube: grab ? w.grabacion : "",
+      zoom: grab ? "" : w.zoom,
       grabacion: w.grabacion,
       publicado,
       tipo,
@@ -374,38 +385,16 @@ function WebinarForm({ taken, inicial, cloudflare, landingBase }: { taken: strin
           )}
         </p>
       </div>
-      <h4 className="wf-h">{t(grab ? "4. Video" : "4. Transmisión")}</h4>
+      <h4 className="wf-h">{t(grab ? "4. Video" : "4. Reunión de Zoom y grabación")}</h4>
       {grab ? null : (
-        <fieldset className="wf-modo">
-          <legend className="sr">{t("Cómo llega la transmisión a la landing")}</legend>
-          <label className="wf-op">
-            <input type="radio" name="wMo" value="cloudflare" checked={modo === "cloudflare"} disabled={!cloudflare} onChange={() => setModo("cloudflare")} />
-            <span>
-              <b>{t("Zoom → reproductor del sitio (recomendado)")}</b>
-              <small>
-                {t(
-                  cloudflare
-                    ? "No pegas ningún enlace. Al guardar se crea la sala de transmisión y te damos la dirección y la clave que el ponente pone en Zoom (Transmitir en vivo, servicio personalizado). La landing toma la señal sola y mide la asistencia."
-                    : "Todavía no está conectado: se activa al configurar Cloudflare Stream. Mientras tanto, usa YouTube.",
-                )}
-              </small>
-            </span>
-          </label>
-          <label className="wf-op">
-            <input type="radio" name="wMo" value="youtube" checked={modo === "youtube"} onChange={() => setModo("youtube")} />
-            <span>
-              <b>{t("YouTube en vivo no listado (respaldo)")}</b>
-              <small>{t("El ponente transmite a YouTube y aquí pegas el enlace; la landing lo incrusta. El enlace podría compartirse fuera del sitio.")}</small>
-            </span>
-          </label>
-        </fieldset>
-      )}
-      {!grab && modo === "youtube" ? (
         <div className="form-row">
-          <label className="l" htmlFor="wYt">{t("Enlace de la transmisión en YouTube")}</label>
-          <input className="input" id="wYt" type="url" placeholder="https://www.youtube.com/live/..." value={f.youtube} onChange={set("youtube")} />
+          <label className="l" htmlFor="wZo">{t("Liga de la reunión de Zoom")}</label>
+          <input className="input" id="wZo" type="url" placeholder="https://us02web.zoom.us/j/..." value={f.zoom} onChange={set("zoom")} aria-describedby="wZoAyuda" />
+          <small id="wZoAyuda" style={{ color: "var(--muted)", fontSize: 12.5 }}>
+            {t("Privada: no se publica en el sitio. Es la liga que reciben por correo los médicos registrados.")}
+          </small>
         </div>
-      ) : null}
+      )}
       <div className="form-row">
         <label className="l" htmlFor="wGb">{t(grab ? "Enlace de la grabación en YouTube" : "Grabación en YouTube (opcional)")}</label>
         <input className="input" id="wGb" type="url" placeholder="https://youtu.be/..." value={f.grabacion} onChange={set("grabacion")} aria-describedby="wGbAyuda" />
@@ -486,7 +475,7 @@ function Acciones({ w, data }: { w: AdminWebinar; data: AdminWebinarList }) {
   const { busy, run } = useAction();
   const taken = [...data.nuevos, ...data.historial].map((x) => x.slug);
   const editar = () =>
-    openModal({ title: "Editar webinar", content: <WebinarForm taken={taken} inicial={w} cloudflare={data.cloudflare} landingBase={data.landingBase} /> });
+    openModal({ title: "Editar webinar", content: <WebinarForm taken={taken} inicial={w} landingBase={data.landingBase} /> });
   const publicar = () =>
     run(() => apiPatch<AdminWebinar>(`/admin/webinars/${w.slug}/publicado`, { publicado: !w.publicado }), w.publicado ? "Webinar despublicado" : "Webinar publicado");
   const borrar = () =>
@@ -538,7 +527,7 @@ export function WebinarsPage() {
             className="btn btn-primary btn-sm"
             disabled={!data}
             onClick={() =>
-              data && openModal({ title: "Nuevo webinar", content: <WebinarForm taken={taken} cloudflare={data.cloudflare} landingBase={data.landingBase} /> })
+              data && openModal({ title: "Nuevo webinar", content: <WebinarForm taken={taken} landingBase={data.landingBase} /> })
             }
           >
             <Icon name="plus" /> {t("Nuevo webinar")}
@@ -619,11 +608,7 @@ export function WebinarsPage() {
         </div>
       ) : null}
       <Notice style={{ marginTop: 16 }}>
-        {t(
-          data && !data.cloudflare
-            ? "Por ahora la transmisión es por YouTube en vivo no listado, incrustada en la landing. La medición de asistencia, constancia y puntos se activa en la siguiente fase."
-            : "El ponente transmite desde Zoom con transmisión personalizada hacia el reproductor del sitio, y el público entra con su cuenta. Así se sabe quién asistió y se le suman sus puntos automáticamente.",
-        )}
+        {t("Los webinars son en Zoom: los médicos se registran con su cuenta en la landing y reciben la liga por correo. Al concluir, pega el enlace de YouTube de la grabación para que aparezca en Grabaciones de la Academia.")}
       </Notice>
     </>
   );

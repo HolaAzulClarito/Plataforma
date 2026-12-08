@@ -30,6 +30,7 @@ describe("Migraciones", () => {
       "20261207000000_constancias_alta_perfil.sql",
       "20261208000000_registro_medicos.sql",
       "20261209000000_webinars.sql",
+      "20261210000000_webinars_zoom.sql",
     ]);
   });
 

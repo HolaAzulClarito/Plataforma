@@ -279,3 +279,21 @@ describe("grabaciones (webinars anteriores)", () => {
     expect((await falla(createWebinar(pasada({ slug: "en-vivo", fecha: "2026-12-19", hora: "17:30" }), o))).message).toBe(GRABACION_PASADA);
   });
 });
+
+describe("Zoom (decisión del 08/12/2026)", () => {
+  const ZOOM = "https://us02web.zoom.us/j/81234567890?pwd=AbCdEf123";
+  it("el admin ve la liga de Zoom; el sitio público y el médico nunca la reciben", async () => {
+    const a = await createWebinar(base({ modo: "zoom", youtube: "", zoom: ZOOM }), o);
+    expect(a).toMatchObject({ modo: "zoom", zoom: ZOOM, youtube: "" });
+    const publicos = JSON.stringify([await listWebinars(o), await getWebinar(o, "dermatitis-atopica"), await nextWebinar(o), await register(ana, "dermatitis-atopica", o)]);
+    expect(publicos).not.toContain("zoom.us");
+    expect((await adminWebinars(o)).nuevos[0]!.zoom).toBe(ZOOM);
+  });
+
+  it("la base exige la liga en modo zoom y solo acepta ligas de zoom.us", async () => {
+    await createWebinar(base({ modo: "zoom", youtube: "", zoom: ZOOM }), o);
+    const fallaSql = (q: string) => comoSuper(() => t.pg.exec(q)).then(() => null, (e: Error) => e.message);
+    expect(await fallaSql("update public.webinars set zoom_url = null")).toMatch(/webinars_zoom_check/);
+    expect(await fallaSql("update public.webinars set zoom_url = 'https://zoom.evil.test/j/1'")).toMatch(/check/);
+  });
+});
