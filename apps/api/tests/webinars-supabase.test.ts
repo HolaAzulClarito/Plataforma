@@ -15,6 +15,8 @@ import {
   CUENTA_ELIMINADA,
   deleteWebinar,
   getWebinar,
+  GRABACION_PASADA,
+  grabaciones,
   horarioMx,
   inicioUtc,
   listWebinars,
@@ -249,5 +251,31 @@ describe("registrados", () => {
     await comoSuper(() => t.pg.query("delete from auth.users where id = $1", [beto]));
     expect(await registrados("dermatitis-atopica", o)).toEqual(["Ana Ficticia López", CUENTA_ELIMINADA]);
     expect((await adminWebinars(o)).nuevos[0]!.registrados).toBe(2);
+  });
+});
+
+describe("grabaciones (webinars anteriores)", () => {
+  const pasada = (extra: Partial<WebinarCreateRequest> = {}) =>
+    base({ tipo: "grabacion", fecha: "2026-10-15", hora: "20:00", slug: "otitis-externa", modo: "youtube", youtube: "", grabacion: "https://youtu.be/zyxwvutsrqp", ...extra });
+
+  it("una grabación se da de alta con fecha pasada y su video; un evento futuro no aparece hasta concluir con grabación", async () => {
+    const g = await createWebinar(pasada(), o);
+    expect(g.estado).toBe("concluido");
+    expect(g.youtube).toBe("https://youtu.be/zyxwvutsrqp");
+    await createWebinar(base({ grabacion: "https://youtu.be/abcdefghijk" }), o);
+    expect((await grabaciones(o)).map((x) => [x.slug, x.video])).toEqual([["otitis-externa", "zyxwvutsrqp"]]);
+    /* El evento concluye: con grabación pasa a la lista, arriba por ser el más reciente. */
+    setClock(() => new Date("2026-12-20T00:00:00Z"));
+    expect((await grabaciones(o)).map((x) => x.slug)).toEqual(["dermatitis-atopica", "otitis-externa"]);
+  });
+
+  it("sin video o sin publicar no aparece; la grabación exige fecha pasada y enlace", async () => {
+    await createWebinar(base({ fecha: "2026-12-01" }), o);
+    setClock(() => new Date("2026-12-20T00:00:00Z"));
+    await createWebinar(pasada({ publicado: false }), o);
+    expect(await grabaciones(o)).toEqual([]);
+    expect((await falla(createWebinar(pasada({ slug: "futura", fecha: "2026-12-25" }), o))).message).toBe(GRABACION_PASADA);
+    /* Recién empezó: todavía no termina. */
+    expect((await falla(createWebinar(pasada({ slug: "en-vivo", fecha: "2026-12-19", hora: "17:30" }), o))).message).toBe(GRABACION_PASADA);
   });
 });

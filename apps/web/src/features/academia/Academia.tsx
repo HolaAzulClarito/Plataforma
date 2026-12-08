@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Course, Enrollment, NextWebinar as NextWebinarData } from "@kiron/shared";
 import { ApiStatus, Icon, PageHead, Price } from "../../components";
+import { Notice } from "../../components/ui";
 import { useT } from "../../i18n";
 import { useApi } from "../../lib/api";
 import { cx } from "../../lib/cx";
@@ -10,8 +11,11 @@ import { scrollToId } from "../../lib/motion";
 import { useSession } from "../../state/session";
 import { AC_TABS } from "../../app/links";
 import { NextWebinar } from "../webinars/NextWebinar";
+import { GrabacionesWebinars, ProximosWebinars } from "../webinars/Secciones";
 
 type AcTab = (typeof AC_TABS)[number][0];
+
+const SIN_WEBINARS = "No hay webinars programados";
 
 /* Inscripciones del médico (solo con rol mvz; el administrador no tiene /api/me). */
 export function useMyEnrollments() {
@@ -96,7 +100,9 @@ export function AcademiaPage() {
   const list = cursos.data ?? [];
   const dipl = list.filter((c) => c.price);
   const free = list.filter((c) => !c.price);
-  const ready = !!cursos.data && !!webinar.data;
+  /* Sin webinars programados la API responde 404: la sección muestra un aviso, no un error. */
+  const sinProximos = webinar.error === SIN_WEBINARS;
+  const ready = !!cursos.data && (!!webinar.data || !!webinar.error);
 
   /* Como el demo: con ?sec= baja a la sección cuando ya se pintó. */
   useEffect(() => {
@@ -147,8 +153,13 @@ export function AcademiaPage() {
             <h2 className="h-lg">{t("Webinars en vivo")}</h2>
           </div>
         </div>
-        <ApiStatus loading={webinar.loading && !webinar.data} error={webinar.error} onRetry={webinar.refetch} />
+        {sinProximos ? (
+          <Notice>{t("Por ahora no hay webinars programados. Te avisaremos cuando se publique el siguiente.")}</Notice>
+        ) : (
+          <ApiStatus loading={webinar.loading && !webinar.data} error={webinar.error} onRetry={webinar.refetch} />
+        )}
         {webinar.data ? <NextWebinar webinar={webinar.data} /> : null}
+        <ProximosWebinars siguiente={webinar.data ? (webinar.data.slug ?? "proximo") : undefined} />
         <div className="sec-head" id="grabaciones" style={{ marginTop: 56 }}>
           <div>
             <span className="eyebrow">{t("Grabaciones")}</span>
@@ -158,14 +169,7 @@ export function AcademiaPage() {
             <p className="lead">{t("Disponibles para médicos registrados.")}</p>
           </div>
         </div>
-        <div className="notice">
-          <Icon name="info" />
-          <span>
-            {t(
-              "Las grabaciones de los webinars de Kirón están hoy detrás del acceso de médicos del sitio actual. Se migran a esta sección, con su flyer, ponente y constancia, cuando recibamos los accesos.",
-            )}
-          </span>
-        </div>
+        <GrabacionesWebinars />
       </div>
     </section>
   );

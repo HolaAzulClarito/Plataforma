@@ -154,4 +154,12 @@ describe("Webinars", () => {
     expect((await admin.del("/webinars/no-existe")).status).toBe(404);
     expect((await admin.put("/webinars/no-existe", nuevo)).status).toBe(404);
   });
+  it("grabaciones: solo médicos con sesión; alta de un webinar pasado con su video", async () => {
+    expect((await get("/api/me/grabaciones")).status).toBe(401);
+    expect((await mvz.get("/grabaciones")).body).toEqual([]);
+    const pasado = { ...nuevo, tipo: "grabacion", slug: "otitis", fecha: "2025-10-15", youtube: "", grabacion: "https://youtu.be/zyxwvutsrqp" };
+    expect((await admin.post("/webinars", { ...pasado, grabacion: "" })).status).toBe(400);
+    expect((await admin.post("/webinars", pasado)).status).toBe(201);
+    expect((await mvz.get("/grabaciones")).body).toMatchObject([{ slug: "otitis", video: "zyxwvutsrqp" }]);
+  });
 });

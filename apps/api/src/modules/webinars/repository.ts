@@ -64,6 +64,18 @@ export async function proximo(marca: string, ahora: Date): Promise<FilaWebinar |
   return w ?? null;
 }
 
+/* Webinars anteriores con video: publicados, ya concluidos y con grabación; del más reciente al más antiguo. */
+export async function grabaciones(marca: string, ahora: Date): Promise<FilaWebinar[]> {
+  return withDb(async (db) =>
+    filas<FilaWebinar>(
+      await db.execute(sql`select ${COLUMNAS} from public.webinars w
+        where w.marca = ${marca} and w.publicado and w.grabacion_id is not null
+          and w.inicio + make_interval(mins => w.duracion) <= ${ahora.toISOString()}::timestamptz
+        order by w.inicio desc`),
+    ),
+  );
+}
+
 export async function crear(marca: string, d: DatosWebinar): Promise<void> {
   try {
     await withDb(async (db) => {

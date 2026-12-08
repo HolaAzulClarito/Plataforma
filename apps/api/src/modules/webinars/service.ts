@@ -15,6 +15,7 @@ import {
   type MyWebinarStatus,
   type NextWebinar,
   type WebinarCreateRequest,
+  type WebinarGrabacion,
   type WebinarSummary,
 } from "@kiron/shared";
 import { env, urlWeb, type Env } from "../../env";
@@ -52,6 +53,7 @@ export const WEBINAR_CONCLUIDO = "Este webinar ya concluyó; el registro está c
 /* Con sesión real la asistencia se guarda con el id de la cuenta: se muestra el nombre del perfil, nunca el id. */
 export const SIN_NOMBRE = "Médico sin nombre en su perfil";
 export const CUENTA_ELIMINADA = "Cuenta eliminada";
+export const GRABACION_PASADA = "Una grabación es de un webinar que ya terminó: usa una fecha y hora pasadas";
 
 const usarBase = (o: OpcionesWebinars): boolean => o.persistente?.() ?? false;
 const marcaDe = (o: OpcionesWebinars): Marca => o.marca ?? env.MARCA;
@@ -76,9 +78,18 @@ export const horarioMx = (inicio: string): { fecha: string; hora: string } => {
 const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const MESES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
 
-/* Validaciones comunes del alta y la edición. exigirFuturo: solo si el horario es nuevo o cambió. */
+/* Una grabación (webinar que ya pasó, solo con su video) se guarda como webinar de YouTube cuyo video es la grabación:
+   sin transmisión que configurar ni registro (ya concluyó). */
+const normalizar = (body: WebinarCreateRequest): WebinarCreateRequest =>
+  body.tipo === "grabacion" ? { ...body, modo: "youtube", youtube: body.grabacion ?? "" } : body;
+
+/* Validaciones comunes del alta y la edición. Evento: la fecha tiene que ser futura solo si el horario es nuevo o cambió.
+   Grabación: el webinar ya tiene que haber terminado. */
 const validarHorario = (body: WebinarCreateRequest, exigirFuturo: boolean) => {
-  if (exigirFuturo && Date.parse(inicioUtc(body.fecha, body.hora)) <= now().getTime()) throw badRequest("La fecha y la hora tienen que ser futuras");
+  const t0 = Date.parse(inicioUtc(body.fecha, body.hora));
+  if (body.tipo === "grabacion") {
+    if (t0 + body.duracion * 60_000 > now().getTime()) throw badRequest(GRABACION_PASADA);
+  } else if (exigirFuturo && t0 <= now().getTime()) throw badRequest("La fecha y la hora tienen que ser futuras");
   if (body.umbral > body.duracion) throw badRequest("Los minutos para contar asistencia van de 1 a la duración del webinar");
   if (body.slug === NEXT_SLUG) throw badRequest(`La dirección "${NEXT_SLUG}" está reservada para el próximo webinar; usa otra`);
 };
@@ -341,6 +352,17 @@ export const register = async (u: string, slug: string, o: OpcionesWebinars): Pr
   return statusOf(u, slug, o);
 };
 
+/* Grabaciones de la Academia (solo médicos con sesión): publicados, concluidos y con enlace de grabación. */
+export const grabaciones = async (o: OpcionesWebinars): Promise<WebinarGrabacion[]> => {
+  if (usarBase(o)) return (await repo.grabaciones(marcaDe(o), now())).map((f) => ({ ...filaASummary(f, o), video: f.grabacion_id! }));
+  const ahora = now().getTime();
+  return db()
+    .webinarsNuevos.map((w) => ({ s: toSummary(w), video: youtubeId(w.grabacion) }))
+    .filter(({ s, video }) => !!video && estadoWebinar(s, ahora) === "concluido")
+    .sort((a, b) => Date.parse(b.s.inicio) - Date.parse(a.s.inicio))
+    .map(({ s, video }) => ({ ...s, video: video! }));
+};
+
 /* Asistencia: en la plataforma la reporta el reproductor al cumplir el umbral de minutos en vivo (fase 3).
    Solo en demo (asistencia simulada, sin validar la ventana de tiempo). Con sesión real: 409 sin registrar nada. */
 export const attend = async (u: string, slug: string, o: OpcionesWebinars): Promise<MyWebinarStatus> => {
@@ -406,7 +428,8 @@ export const registrados = async (slug: string, o: OpcionesWebinars): Promise<st
   );
 };
 
-export const createWebinar = async (body: WebinarCreateRequest, o: OpcionesWebinars = { asistenciaSimulada: true }): Promise<AdminWebinar> => {
+export const createWebinar = async (entrada: WebinarCreateRequest, o: OpcionesWebinars = { asistenciaSimulada: true }): Promise<AdminWebinar> => {
+  const body = normalizar(entrada);
   validarHorario(body, true);
   if (usarBase(o)) {
     const marca = marcaDe(o);
@@ -435,7 +458,8 @@ export const createWebinar = async (body: WebinarCreateRequest, o: OpcionesWebin
   return toAdmin(w, o);
 };
 
-export const updateWebinar = async (slug: string, body: WebinarCreateRequest, o: OpcionesWebinars): Promise<AdminWebinar> => {
+export const updateWebinar = async (slug: string, entrada: WebinarCreateRequest, o: OpcionesWebinars): Promise<AdminWebinar> => {
+  const body = normalizar(entrada);
   if (usarBase(o)) {
     const marca = marcaDe(o);
     const f = await repo.porSlug(marca, slug);
