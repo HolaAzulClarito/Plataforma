@@ -10,6 +10,7 @@ import {
   createWebinar,
   deleteWebinar,
   getWebinar,
+  grabaciones,
   listWebinars,
   myWebinar,
   nextWebinar,
@@ -30,6 +31,7 @@ export const webinarsPublic = (o: OpcionesWebinars) =>
 /* o.asistenciaSimulada: true con AUTH_MODE=demo; false con sesión real (POST .../asistencia responde 409). */
 export const webinarsMe = (o: OpcionesWebinars) =>
   new Hono()
+    .get("/grabaciones", async (c) => c.json(await grabaciones(o)))
     .get("/webinars/:slug", v("param", SlugParam), async (c) => c.json(await myWebinar(usuarioActual(c), c.req.valid("param").slug, o)))
     .post("/webinars/:slug/registro", v("param", SlugParam), async (c) => c.json(await register(usuarioActual(c), c.req.valid("param").slug, o)))
     .post("/webinars/:slug/asistencia", v("param", SlugParam), async (c) => c.json(await attend(usuarioActual(c), c.req.valid("param").slug, o)));

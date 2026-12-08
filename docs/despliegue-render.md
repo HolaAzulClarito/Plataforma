@@ -174,6 +174,9 @@ Las tablas quedan con RLS activo. La única política es de lectura del catálog
   migración corrió sin el esquema de Storage: créalo a mano con ese nombre, público, límite de 2 MB y esos tres tipos.
 - La API sube y borra flyers con `SUPABASE_SERVICE_ROLE_KEY`; sin ella el alta con flyer responde 503.
 - Los webinars se guardan en la base solo con `AUTH_MODE=supabase` y `DATABASE_URL`. En modo demo siguen en memoria.
+- Academia, dos secciones: **Próximos** (eventos publicados que no han terminado) y **Anteriores** (webinars concluidos
+  con enlace de grabación; solo médicos con sesión, `GET /api/me/grabaciones`). Las grabaciones viejas se dan de alta en el
+  admin con el tipo "Grabación de un webinar pasado" y el enlace de YouTube.
 - En modo real la transmisión es solo por YouTube en vivo no listado; la opción de Cloudflare Stream responde 400 hasta
   que se conecte.
 

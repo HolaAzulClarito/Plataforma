@@ -49,7 +49,7 @@ Contrato completo (tipos de request/response) en `packages/shared/src/api.ts`. P
 | progreso | | `GET /cursos`, `GET /cursos/:slug/progreso`, `POST /cursos/:slug/lecciones/:i/avance` | |
 | examenes | | `GET /cursos/:slug/examen`, `POST .../examen/iniciar`, `POST .../examen/intentos`, `POST .../examen/solicitudes` | `GET /academia/solicitudes`, `POST /academia/solicitudes/:id`, `GET /academia/intentos`, `GET /academia/intentos/:id` |
 | constancias | `GET /constancias/:folio` (verificación) | `GET /constancias`, `GET /constancias/:folio` | |
-| webinars | `GET /webinars/proximo`, `GET /webinars`, `GET /webinars/:slug` | `GET /webinars/:slug`, `POST /webinars/:slug/registro`, `POST /webinars/:slug/asistencia` | `GET\|POST /webinars`, `PUT\|DELETE /webinars/:slug`, `PATCH /webinars/:slug/publicado`, `GET /webinars/:slug/registrados`, `GET /webinars/:slug/asistentes` |
+| webinars | `GET /webinars/proximo`, `GET /webinars`, `GET /webinars/:slug` | `GET /grabaciones`, `GET /webinars/:slug`, `POST /webinars/:slug/registro`, `POST /webinars/:slug/asistencia` | `GET\|POST /webinars`, `PUT\|DELETE /webinars/:slug`, `PATCH /webinars/:slug/publicado`, `GET /webinars/:slug/registrados`, `GET /webinars/:slug/asistentes` |
 | club | `GET /club/reglas`, `GET /club/premios` | `GET /puntos`, `POST /canjes` | `PUT /club/reglas/:id`, `POST /club/premios`, `DELETE /club/premios/:id` |
 | medicos | | | `GET /medicos/verificaciones`, `POST /medicos/verificaciones/:id/aprobar` |
 | paginas | | | `GET\|POST /paginas`, `PATCH /paginas/:id`, `POST /paginas/:id/publicar` |

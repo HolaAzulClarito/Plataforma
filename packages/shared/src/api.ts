@@ -427,6 +427,8 @@ export interface CertificateVerification {
 /* ---------- Webinars ----------
    GET  /api/webinars                        (público) -> WebinarSummary[]   (publicados; incluye "proximo")
    GET  /api/webinars/:slug                  (público) -> WebinarSummary | 404   (salvo :slug = "proximo", ver Catálogo)
+   GET  /api/me/grabaciones                  (mvz)     -> WebinarGrabacion[]   Webinars anteriores: publicados, ya concluidos y
+        con enlace de grabación, del más reciente al más antiguo. Solo con sesión de médico (decisión del 08/12/2026).
    GET  /api/me/webinars/:slug               (mvz)     -> MyWebinarStatus
    POST /api/me/webinars/:slug/registro      (mvz)     -> MyWebinarStatus   (idempotente)
    POST /api/me/webinars/:slug/asistencia    (mvz)     -> MyWebinarStatus   (+puntos de la regla "webinar" y constancia la primera vez)
@@ -492,8 +494,18 @@ export interface WebinarCreateRequest {
   publicado: boolean;
   /* Data URL JPG, PNG o WebP de hasta 2 MB. */
   flyer?: string | null;
-  /* Enlace de YouTube de la grabación (opcional; sin valor se usa la misma transmisión). */
+  /* Enlace de YouTube de la grabación. Con él, el webinar pasa a Grabaciones de la Academia al concluir. */
   grabacion?: string;
+  /* "grabacion": alta de un webinar que ya pasó, solo con su video (fecha pasada y grabación obligatoria; no lleva
+     transmisión ni registro). Sin valor: "evento". */
+  tipo?: TipoWebinar;
+}
+
+export type TipoWebinar = "evento" | "grabacion";
+
+/* Webinar anterior con su video (Grabaciones de la Academia). video = id de YouTube. */
+export interface WebinarGrabacion extends WebinarSummary {
+  video: string;
 }
 
 export interface AdminWebinar extends WebinarSummary {

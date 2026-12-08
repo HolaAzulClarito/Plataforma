@@ -275,8 +275,6 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Todavía no hay médicos registrados.": "No vets have registered yet.",
   "Registrado desde el sitio": "Registered on the site",
   "Grabación en YouTube (opcional)": "YouTube recording (optional)",
-  "Solo si la grabación quedó en otro video. Sin enlace, al concluir se muestra la misma transmisión.":
-    "Only if the recording is a different video. Without a link, the same stream is shown once it ends.",
   "El ponente transmite a YouTube y aquí pegas el enlace; la landing lo incrusta. El enlace podría compartirse fuera del sitio.":
     "The speaker streams to YouTube and you paste the link here; the landing page embeds it. The link could be shared outside the site.",
   "En YouTube Studio crea la transmisión en vivo con visibilidad No listado.": "In YouTube Studio, create the live stream with Unlisted visibility.",
@@ -305,6 +303,21 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Ya existe un webinar con esa dirección; cámbiala": "A webinar with that address already exists; change it",
   "Enlace de YouTube de la grabación no válido": "Invalid YouTube link for the recording",
   "El subtítulo va en español y en inglés, o en ninguno": "The subtitle goes in Spanish and English, or in neither",
+  // Webinars: evento en vivo o grabación de un webinar pasado (08/12/2026)
+  "Una grabación es de un webinar que ya terminó: usa una fecha y hora pasadas": "A recording is from a webinar that has already ended: use a past date and time",
+  "Pega el enlace de YouTube de la grabación": "Paste the recording's YouTube link",
+  "Grabación agregada": "Recording added",
+  "Evento en vivo": "Live event",
+  "Webinar por transmitirse: aparece en Próximos webinars con registro.": "A webinar yet to be streamed: it appears in Upcoming webinars with registration.",
+  "Grabación de un webinar pasado": "Recording of a past webinar",
+  "Webinar que ya se transmitió: pegas el enlace de YouTube y aparece en Grabaciones, solo para médicos con sesión iniciada.":
+    "A webinar that was already streamed: paste the YouTube link and it appears in Recordings, only for signed-in vets.",
+  "Enlace de la grabación en YouTube": "YouTube link of the recording",
+  "Súbela a YouTube como No listado y pega aquí el enlace.": "Upload it to YouTube as Unlisted and paste the link here.",
+  "Pégala cuando la tengas: al concluir, el webinar pasa a Grabaciones de la Academia. Sin enlace no aparece ahí.":
+    "Paste it once you have it: when it ends, the webinar moves to Recordings in the Academy. Without a link it won't appear there.",
+  "Publicar en Grabaciones de la Academia": "Publish in the Academy's Recordings",
+  "Agregar grabación": "Add recording",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */

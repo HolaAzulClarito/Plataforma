@@ -192,6 +192,17 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
     "There are no webinars scheduled for now. We'll let you know when the next one is published.",
   "Este webinar ya concluyó; el registro está cerrado.": "This webinar has ended; registration is closed.",
   "Webinar no encontrado": "Webinar not found",
+  // Academia: próximos webinars y grabaciones (08/12/2026)
+  "Grabación": "Recording",
+  "Ver y registrarme": "View and register",
+  "Más webinars programados": "More scheduled webinars",
+  "Grabación del webinar": "Webinar recording",
+  "Todavía no hay grabaciones. Aquí aparecerán los webinars anteriores en cuanto se suba su video.":
+    "There are no recordings yet. Past webinars will appear here as soon as their video is uploaded.",
+  "Las grabaciones son para médicos con sesión iniciada. Inicia sesión como médico para verlas.":
+    "Recordings are for signed-in vets. Sign in as a vet to watch them.",
+  "Grabaciones exclusivas para médicos veterinarios": "Recordings exclusive to veterinarians",
+  "Inicia sesión o crea tu cuenta para ver los webinars anteriores.": "Sign in or create your account to watch past webinars.",
 };
 
 /* Reglas nuevas con expresión regular (se prueban antes que las del demo). */

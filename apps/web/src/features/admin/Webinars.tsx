@@ -15,6 +15,7 @@ import {
   type EstadoWebinar,
   type WebinarCreateRequest,
   type WebinarHistoryRow,
+  type TipoWebinar,
   type WebinarMode,
 } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
@@ -134,6 +135,9 @@ function WebinarForm({ taken, inicial, cloudflare, landingBase }: { taken: strin
   const [manual, setManual] = useState(!!inicial);
   const [modo, setModo] = useState<WebinarMode>(inicial?.modo ?? (cloudflare ? "cloudflare" : "youtube"));
   const [publicado, setPublicado] = useState(inicial?.publicado ?? true);
+  /* Evento en vivo o grabación de un webinar que ya pasó (solo con su video). Un webinar concluido se edita como grabación. */
+  const [tipo, setTipo] = useState<TipoWebinar>(inicial?.estado === "concluido" ? "grabacion" : "evento");
+  const grab = tipo === "grabacion";
   /* undefined = sin cambios (solo al editar); null = sin flyer; string = flyer nuevo. */
   const [flyer, setFlyer] = useState<string | null | undefined>(inicial ? undefined : null);
   const [err, setErr] = useState("");
@@ -167,12 +171,15 @@ function WebinarForm({ taken, inicial, cloudflare, landingBase }: { taken: strin
     else if (!w.subtitulo !== !w.subtituloEn) msg = "Escribe el subtítulo en español y en inglés, o deja los dos vacíos.";
     else if (!w.ponente) msg = "Escribe el nombre del ponente.";
     else if (!w.fecha || !/^\d{2}:\d{2}$/.test(w.hora)) msg = "Elige la fecha y la hora.";
-    else if (horarioCambio && new Date(`${w.fecha}T${w.hora}:00-06:00`).getTime() <= Date.now()) msg = "La fecha y la hora tienen que ser futuras.";
-    else if (!(umbral >= 1 && umbral <= duracion)) msg = "Los minutos para contar asistencia van de 1 a la duración del webinar.";
+    else if (grab && new Date(`${w.fecha}T${w.hora}:00-06:00`).getTime() + duracion * 60_000 > Date.now())
+      msg = "Una grabación es de un webinar que ya terminó: usa una fecha y hora pasadas";
+    else if (!grab && horarioCambio && new Date(`${w.fecha}T${w.hora}:00-06:00`).getTime() <= Date.now()) msg = "La fecha y la hora tienen que ser futuras.";
+    else if (!grab && !(umbral >= 1 && umbral <= duracion)) msg = "Los minutos para contar asistencia van de 1 a la duración del webinar.";
     else if (!s) msg = "Escribe la dirección de la landing.";
     else if (s === "proximo") msg = 'La dirección "proximo" está reservada para el próximo webinar; usa otra.';
     else if (s !== inicial?.slug && taken.includes(s)) msg = "Ya existe un webinar con esa dirección; cámbiala.";
-    else if (modo === "youtube" && !youtubeId(w.youtube)) msg = "Pega un enlace válido de YouTube (youtube.com/live/…, youtu.be/… o watch?v=…).";
+    else if (grab && !youtubeId(w.grabacion)) msg = "Pega el enlace de YouTube de la grabación";
+    else if (!grab && modo === "youtube" && !youtubeId(w.youtube)) msg = "Pega un enlace válido de YouTube (youtube.com/live/…, youtu.be/… o watch?v=…).";
     else if (w.grabacion && !youtubeId(w.grabacion)) msg = "Pega un enlace válido de YouTube para la grabación, o déjalo vacío.";
     if (msg) {
       setErr(msg);
@@ -188,12 +195,14 @@ function WebinarForm({ taken, inicial, cloudflare, landingBase }: { taken: strin
       fecha: w.fecha,
       hora: w.hora,
       duracion: duracion as WebinarCreateRequest["duracion"],
-      umbral,
+      /* La grabación no mide asistencia: se conserva un umbral válido. */
+      umbral: grab ? Math.min(Math.max(umbral, 1), duracion) || duracion : umbral,
       slug: s,
-      modo,
-      youtube: modo === "youtube" ? w.youtube : "",
+      modo: grab ? "youtube" : modo,
+      youtube: grab ? w.grabacion : modo === "youtube" ? w.youtube : "",
       grabacion: w.grabacion,
       publicado,
+      tipo,
       ...(flyer === undefined ? {} : { flyer }),
     };
     setErr("");
@@ -204,6 +213,11 @@ function WebinarForm({ taken, inicial, cloudflare, landingBase }: { taken: strin
         bumpAdmin();
         closeModal();
         toast("Webinar actualizado");
+      } else if (grab) {
+        await apiPost<AdminWebinar>("/admin/webinars", body);
+        bumpAdmin();
+        closeModal();
+        toast("Grabación agregada");
       } else {
         const created = await apiPost<AdminWebinar>("/admin/webinars", body);
         bumpAdmin();
@@ -219,6 +233,23 @@ function WebinarForm({ taken, inicial, cloudflare, landingBase }: { taken: strin
 
   return (
     <form className="modal-b" id="fWeb" noValidate onSubmit={submit}>
+      <fieldset className="wf-modo" style={{ marginBottom: 18 }}>
+        <legend className="l">{t("Tipo")}</legend>
+        <label className="wf-op">
+          <input type="radio" name="wTipo" value="evento" checked={!grab} onChange={() => setTipo("evento")} />
+          <span>
+            <b>{t("Evento en vivo")}</b>
+            <small>{t("Webinar por transmitirse: aparece en Próximos webinars con registro.")}</small>
+          </span>
+        </label>
+        <label className="wf-op">
+          <input type="radio" name="wTipo" value="grabacion" checked={grab} onChange={() => setTipo("grabacion")} />
+          <span>
+            <b>{t("Grabación de un webinar pasado")}</b>
+            <small>{t("Webinar que ya se transmitió: pegas el enlace de YouTube y aparece en Grabaciones, solo para médicos con sesión iniciada.")}</small>
+          </span>
+        </label>
+      </fieldset>
       <h4 className="wf-h">{t("1. Datos del webinar")}</h4>
       <div className="grid2">
         <div className="form-row">
@@ -261,7 +292,7 @@ function WebinarForm({ taken, inicial, cloudflare, landingBase }: { taken: strin
       <div className="grid2">
         <div className="form-row">
           <label className="l" htmlFor="wFe">{t("Fecha")}</label>
-          <input className="input" type="date" id="wFe" min={inicial ? undefined : todayIso()} required value={f.fecha} onChange={set("fecha")} />
+          <input className="input" type="date" id="wFe" min={inicial || grab ? undefined : todayIso()} max={grab ? todayIso() : undefined} required value={f.fecha} onChange={set("fecha")} />
         </div>
         <div className="form-row">
           <label className="l" htmlFor="wHo">{t("Hora (centro de México)")}</label>
@@ -279,12 +310,14 @@ function WebinarForm({ taken, inicial, cloudflare, landingBase }: { taken: strin
             ))}
           </select>
         </div>
-        <div className="form-row">
-          <label className="l" htmlFor="wUm">{t("Minutos para contar asistencia")}</label>
-          <input className="input" type="number" id="wUm" min={1} max={120} required value={f.umbral} onChange={set("umbral")} />
-        </div>
+        {grab ? null : (
+          <div className="form-row">
+            <label className="l" htmlFor="wUm">{t("Minutos para contar asistencia")}</label>
+            <input className="input" type="number" id="wUm" min={1} max={120} required value={f.umbral} onChange={set("umbral")} />
+          </div>
+        )}
       </div>
-      <p style={HINT}>{t("Quien vea al menos estos minutos en vivo recibe asistencia, constancia y puntos del Club MVZ.")}</p>
+      {grab ? null : <p style={HINT}>{t("Quien vea al menos estos minutos en vivo recibe asistencia, constancia y puntos del Club MVZ.")}</p>}
       <h4 className="wf-h">{t("3. Flyer y landing")}</h4>
       <div className="wf-flyer">
         <div className="form-row" style={{ margin: 0 }}>
@@ -341,45 +374,51 @@ function WebinarForm({ taken, inicial, cloudflare, landingBase }: { taken: strin
           )}
         </p>
       </div>
-      <h4 className="wf-h">{t("4. Transmisión")}</h4>
-      <fieldset className="wf-modo">
-        <legend className="sr">{t("Cómo llega la transmisión a la landing")}</legend>
-        <label className="wf-op">
-          <input type="radio" name="wMo" value="cloudflare" checked={modo === "cloudflare"} disabled={!cloudflare} onChange={() => setModo("cloudflare")} />
-          <span>
-            <b>{t("Zoom → reproductor del sitio (recomendado)")}</b>
-            <small>
-              {t(
-                cloudflare
-                  ? "No pegas ningún enlace. Al guardar se crea la sala de transmisión y te damos la dirección y la clave que el ponente pone en Zoom (Transmitir en vivo, servicio personalizado). La landing toma la señal sola y mide la asistencia."
-                  : "Todavía no está conectado: se activa al configurar Cloudflare Stream. Mientras tanto, usa YouTube.",
-              )}
-            </small>
-          </span>
-        </label>
-        <label className="wf-op">
-          <input type="radio" name="wMo" value="youtube" checked={modo === "youtube"} onChange={() => setModo("youtube")} />
-          <span>
-            <b>{t("YouTube en vivo no listado (respaldo)")}</b>
-            <small>{t("El ponente transmite a YouTube y aquí pegas el enlace; la landing lo incrusta. El enlace podría compartirse fuera del sitio.")}</small>
-          </span>
-        </label>
-      </fieldset>
-      {modo === "youtube" ? (
+      <h4 className="wf-h">{t(grab ? "4. Video" : "4. Transmisión")}</h4>
+      {grab ? null : (
+        <fieldset className="wf-modo">
+          <legend className="sr">{t("Cómo llega la transmisión a la landing")}</legend>
+          <label className="wf-op">
+            <input type="radio" name="wMo" value="cloudflare" checked={modo === "cloudflare"} disabled={!cloudflare} onChange={() => setModo("cloudflare")} />
+            <span>
+              <b>{t("Zoom → reproductor del sitio (recomendado)")}</b>
+              <small>
+                {t(
+                  cloudflare
+                    ? "No pegas ningún enlace. Al guardar se crea la sala de transmisión y te damos la dirección y la clave que el ponente pone en Zoom (Transmitir en vivo, servicio personalizado). La landing toma la señal sola y mide la asistencia."
+                    : "Todavía no está conectado: se activa al configurar Cloudflare Stream. Mientras tanto, usa YouTube.",
+                )}
+              </small>
+            </span>
+          </label>
+          <label className="wf-op">
+            <input type="radio" name="wMo" value="youtube" checked={modo === "youtube"} onChange={() => setModo("youtube")} />
+            <span>
+              <b>{t("YouTube en vivo no listado (respaldo)")}</b>
+              <small>{t("El ponente transmite a YouTube y aquí pegas el enlace; la landing lo incrusta. El enlace podría compartirse fuera del sitio.")}</small>
+            </span>
+          </label>
+        </fieldset>
+      )}
+      {!grab && modo === "youtube" ? (
         <div className="form-row">
           <label className="l" htmlFor="wYt">{t("Enlace de la transmisión en YouTube")}</label>
           <input className="input" id="wYt" type="url" placeholder="https://www.youtube.com/live/..." value={f.youtube} onChange={set("youtube")} />
         </div>
       ) : null}
       <div className="form-row">
-        <label className="l" htmlFor="wGb">{t("Grabación en YouTube (opcional)")}</label>
+        <label className="l" htmlFor="wGb">{t(grab ? "Enlace de la grabación en YouTube" : "Grabación en YouTube (opcional)")}</label>
         <input className="input" id="wGb" type="url" placeholder="https://youtu.be/..." value={f.grabacion} onChange={set("grabacion")} aria-describedby="wGbAyuda" />
         <small id="wGbAyuda" style={{ color: "var(--muted)", fontSize: 12.5 }}>
-          {t("Solo si la grabación quedó en otro video. Sin enlace, al concluir se muestra la misma transmisión.")}
+          {t(
+            grab
+              ? "Súbela a YouTube como No listado y pega aquí el enlace."
+              : "Pégala cuando la tengas: al concluir, el webinar pasa a Grabaciones de la Academia. Sin enlace no aparece ahí.",
+          )}
         </small>
       </div>
       <label style={{ display: "flex", gap: 10, alignItems: "center", margin: "6px 0 18px", fontSize: 14 }}>
-        <input type="checkbox" id="wPu" checked={publicado} onChange={(e) => setPublicado(e.target.checked)} /> {t("Publicar en el sitio y abrir el registro")}
+        <input type="checkbox" id="wPu" checked={publicado} onChange={(e) => setPublicado(e.target.checked)} /> {t(grab ? "Publicar en Grabaciones de la Academia" : "Publicar en el sitio y abrir el registro")}
       </label>
       {err ? (
         <p className="err" role="alert" style={{ color: "#b42318", fontSize: 13.5, marginBottom: 12 }}>
@@ -387,7 +426,7 @@ function WebinarForm({ taken, inicial, cloudflare, landingBase }: { taken: strin
         </p>
       ) : null}
       <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
-        <Icon name={inicial ? "check" : "plus"} /> {t(inicial ? "Guardar cambios" : "Crear webinar")}
+        <Icon name={inicial ? "check" : "plus"} /> {t(inicial ? "Guardar cambios" : grab ? "Agregar grabación" : "Crear webinar")}
       </button>
     </form>
   );

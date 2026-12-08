@@ -22,8 +22,11 @@ export const WebinarCreateBody = z
     grabacion: text(300).optional(),
     publicado: z.boolean(),
     flyer: imageDataUrl(["jpeg", "png", "webp"], 2 * 1024 * 1024).nullish(),
+    /* "grabacion": webinar que ya pasó, dado de alta solo con su video. */
+    tipo: z.enum(["evento", "grabacion"]).optional(),
   })
-  .refine((w) => w.modo !== "youtube" || !!youtubeId(w.youtube), { path: ["youtube"], message: "Enlace de YouTube no válido" })
+  .refine((w) => w.tipo === "grabacion" || w.modo !== "youtube" || !!youtubeId(w.youtube), { path: ["youtube"], message: "Enlace de YouTube no válido" })
+  .refine((w) => w.tipo !== "grabacion" || !!youtubeId(w.grabacion), { path: ["grabacion"], message: "Pega el enlace de YouTube de la grabación" })
   .refine((w) => !w.grabacion || !!youtubeId(w.grabacion), { path: ["grabacion"], message: "Enlace de YouTube de la grabación no válido" })
   .refine((w) => !w.subtitulo === !w.subtituloEn, { path: ["subtituloEn"], message: "El subtítulo va en español y en inglés, o en ninguno" });
 
