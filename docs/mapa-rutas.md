@@ -15,6 +15,7 @@ Fuente: `legacy/assets/js/app.js` (`route()`, línea 956). Las rutas nuevas no l
 | `/restablecer` | (nueva) | auth | Público. Enlace del correo de recuperación (`?token_hash=…&type=recovery`); solo con sesión real |
 | `/confirmar` | (nueva) | auth | Público. Enlace del correo de alta de cuenta (`?token_hash=…&type=email`): activa la cuenta y abre la sesión; solo con sesión real |
 | `/webinar/:slug` | `#/webinar/:slug` | webinars | Público |
+| `/academia/webinars/proximos`, `/academia/webinars/anteriores` | — | webinars | Público; las grabaciones piden sesión de médico |
 | `/webinar` (sin slug) | `#/webinar` | webinars | Redirige a `/webinar/proximo` |
 | `/videoteca?tab=productos\|tutoriales` | `#/videoteca`, `#/videoteca-pets` | sitio | Videos solo con sesión |
 | `/recetas-cuantificadas` | igual | sitio | Público |

@@ -203,6 +203,31 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
     "Recordings are for signed-in vets. Sign in as a vet to watch them.",
   "Grabaciones exclusivas para médicos veterinarios": "Recordings exclusive to veterinarians",
   "Inicia sesión o crea tu cuenta para ver los webinars anteriores.": "Sign in or create your account to watch past webinars.",
+  // Webinars en Zoom, Ver más y búsqueda (08/12/2026)
+  "Ver más": "See more",
+  "Próximos webinars": "Upcoming webinars",
+  "Ver más webinars próximos": "See more upcoming webinars",
+  "Ver más grabaciones": "See more recordings",
+  "Ningún webinar coincide con tu búsqueda.": "No webinar matches your search.",
+  "Webinars en vivo por Zoom. Regístrate con tu cuenta de médico y la liga te llegará a tu correo.":
+    "Live webinars on Zoom. Register with your vet account and the link will be sent to your email.",
+  "Grabaciones de los webinars de Kirón. Disponibles para médicos registrados.": "Recordings of Kirón's webinars. Available to registered vets.",
+  "Volver a la Academia": "Back to the Academy",
+  "Buscar por título o ponente": "Search by title or speaker",
+  "Registro confirmado. La liga de Zoom te llegará a tu correo.": "Registration confirmed. The Zoom link will be sent to your email.",
+  "Webinar exclusivo para médicos veterinarios": "Webinar exclusive to veterinarians",
+  "Inicia sesión o crea tu cuenta para registrarte. La liga de Zoom te llegará a tu correo.":
+    "Sign in or create your account to register. The Zoom link will be sent to your email.",
+  "Regístrate al webinar": "Register for the webinar",
+  "El webinar es en Zoom. Con tu registro, la liga para entrar te llegará a tu correo.":
+    "The webinar is on Zoom. Once you register, the link to join will be sent to your email.",
+  "El webinar empieza en": "The webinar starts in",
+  "El webinar está en vivo en Zoom": "The webinar is live on Zoom",
+  "Entra con la liga de Zoom que te llegará a tu correo. Si no la encuentras, revisa tu carpeta de correo no deseado.":
+    "Join with the Zoom link sent to your email. If you can't find it, check your spam folder.",
+  "Cuando se suba la grabación, la encontrarás en Grabaciones de la Academia con tu sesión de médico.":
+    "Once the recording is uploaded, you'll find it in the Academy's Recordings when signed in as a vet.",
+  "El reproductor aparece en esta página a la hora del evento.": "The player appears on this page at the time of the event.",
 };
 
 /* Reglas nuevas con expresión regular (se prueban antes que las del demo). */

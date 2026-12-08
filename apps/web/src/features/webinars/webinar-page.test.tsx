@@ -40,7 +40,7 @@ describe("landing del webinar", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^Registrarme$/ }));
     expect(await screen.findByText("Ya estás registrado")).toBeInTheDocument();
     expect(posts(calls, "/api/me/webinars/proximo/registro")).toHaveLength(1);
-    expect(screen.getByText("Registro confirmado. Te recordamos por correo 24 horas y 1 hora antes.")).toBeInTheDocument();
+    expect(screen.getByText("Registro confirmado")).toBeInTheDocument();
   });
 
   it("sala en vivo: la asistencia se registra en la API y suma los puntos que devuelve", async () => {

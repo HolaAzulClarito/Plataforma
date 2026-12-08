@@ -3,7 +3,8 @@
      equipo; el flyer queda como data URL. Se pierde al reiniciar la API.
    - Supabase (sesión real + DATABASE_URL, 20261209000000_webinars.sql): webinars y registros en la base y el flyer en
      Storage. Sin datos de ejemplo. "proximo" es un alias del siguiente webinar publicado que no ha terminado.
-   Transmisión: con Supabase solo YouTube no listado hasta conectar Cloudflare Stream (fase 4; ADR-005, opción C). */
+   Sesión en vivo: en Zoom, con la liga por correo a los registrados (decisión del 08/12/2026). La liga solo la ve el admin.
+   Cloudflare Stream no se conecta; "youtube" queda para grabaciones y para eventos anteriores a Zoom. */
 import { randomBytes } from "node:crypto";
 import {
   ASISTENCIA_NO_DISPONIBLE,
@@ -144,6 +145,7 @@ const toAdmin = (w: StoredWebinar, o: OpcionesWebinars): AdminWebinar => {
     clave: w.modo === "cloudflare" ? w.clave : "",
     youtube: w.youtube,
     grabacion: w.grabacion ?? "",
+    zoom: w.zoom ?? "",
     landing: landingBase(o) + w.slug,
     estado: estadoWebinar(base, now().getTime()),
     registrados: s.registros.filter((r) => r.slug === w.slug).length,
@@ -198,6 +200,7 @@ const memoria = {
       publicado: body.publicado,
       modo: body.modo,
       youtube: body.modo === "youtube" ? (body.youtube ?? "") : "",
+      zoom: body.modo === "zoom" ? (body.zoom?.trim() ?? "") : "",
       grabacion: body.grabacion ?? "",
       flyer: body.flyer === undefined ? (previo?.flyer ?? null) : body.flyer,
       /* En la plataforma la clave la genera Cloudflare Stream. */
@@ -243,6 +246,7 @@ const filaAAdmin = (f: FilaWebinar, o: OpcionesWebinars): AdminWebinar => {
     clave: "",
     youtube: ytUrl(f.youtube_id),
     grabacion: ytUrl(f.grabacion_id),
+    zoom: f.zoom_url ?? "",
     landing: landingBase(o) + f.slug,
     estado: estadoWebinar(base, now().getTime()),
     registrados: f.registrados,
@@ -294,6 +298,7 @@ const filaAEscribir = (body: WebinarCreateRequest, flyerRuta: string | null): Da
   umbral: body.umbral,
   modo: body.modo,
   youtube_id: body.modo === "youtube" ? youtubeId(body.youtube) : null,
+  zoom_url: body.modo === "zoom" ? (body.zoom?.trim() ?? null) : null,
   grabacion_id: youtubeId(body.grabacion) ?? null,
   flyer_ruta: flyerRuta,
   publicado: body.publicado,

@@ -114,6 +114,8 @@ export function WebinarPage() {
   /* La API dice si registra asistencia (demo) o no (sesión real, sin medición todavía). */
   const asistenciaDisponible = st?.asistenciaDisponible ?? demo;
   const logged = hasRole(role, "mvz");
+  /* Evento en Zoom (decisión del 08/12/2026): sin reproductor en el sitio; la liga llega por correo a los registrados. */
+  const zoom = d.modo === "zoom";
 
   const setView = (v: WebinarView) => webinarViewStore.set((s) => ({ ...s, [slug]: v }));
   const register = () => {
@@ -123,7 +125,7 @@ export function WebinarPage() {
       const ok = await registerWebinar(slug);
       setBusy(false);
       if (ok) {
-        toast("Registro confirmado. Te recordamos por correo 24 horas y 1 hora antes.");
+        toast(zoom ? "Registro confirmado. La liga de Zoom te llegará a tu correo." : "Registro confirmado");
         me.refetch();
       }
     });
@@ -184,8 +186,14 @@ export function WebinarPage() {
         <div className="panel wl-box">
           <Icon name="lock" />
           <div>
-            <h3>{t("Transmisión exclusiva para médicos veterinarios")}</h3>
-            <p className="sub">{t("Inicia sesión o crea tu cuenta y regístrate al webinar para ver la transmisión aquí, sin instalar Zoom.")}</p>
+            <h3>{t(zoom ? "Webinar exclusivo para médicos veterinarios" : "Transmisión exclusiva para médicos veterinarios")}</h3>
+            <p className="sub">
+              {t(
+                zoom
+                  ? "Inicia sesión o crea tu cuenta para registrarte. La liga de Zoom te llegará a tu correo."
+                  : "Inicia sesión o crea tu cuenta y regístrate al webinar para ver la transmisión aquí, sin instalar Zoom.",
+              )}
+            </p>
             <button className="btn btn-primary" type="button" onClick={register}>
               <Icon name="calendar" /> {t("Registrarme al webinar")}
             </button>
@@ -194,6 +202,56 @@ export function WebinarPage() {
       );
   else if (!st && me.loading)
     body = <ApiStatus loading error={null} />;
+  else if (zoom && !reg && vista !== "concluido")
+    body = (
+      <div className="panel wl-box">
+        <Icon name="calendar" />
+        <div>
+          <h3>{t("Regístrate al webinar")}</h3>
+          <p className="sub">{t("El webinar es en Zoom. Con tu registro, la liga para entrar te llegará a tu correo.")}</p>
+          <button className="btn btn-primary" type="button" onClick={register} disabled={busy}>
+            <Icon name="calendar" /> {t("Registrarme")}
+          </button>
+        </div>
+      </div>
+    );
+  else if (zoom && reg && vista !== "concluido")
+    body = (
+      <div className="wl-wait">
+        <div>
+          <span className="eyebrow light">{t("Ya estás registrado")}</span>
+          {vista === "antes" ? (
+            <>
+              <h3>{t("El webinar empieza en")}</h3>
+              <Countdown target={t0} />
+            </>
+          ) : (
+            <h3>{t("El webinar está en vivo en Zoom")}</h3>
+          )}
+          <p>{t("Entra con la liga de Zoom que te llegará a tu correo. Si no la encuentras, revisa tu carpeta de correo no deseado.")}</p>
+          {vista === "antes" ? (
+            <div className="hc-ctas">
+              <button className="btn btn-accent" type="button" onClick={ics}>
+                <Icon name="calendar" /> {t("Agregar a mi calendario")}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    );
+  else if (zoom)
+    body = (
+      <div className="panel wl-box">
+        <Icon name="info" />
+        <div>
+          <h3>{t("Este webinar ya concluyó")}</h3>
+          <p className="sub">{t("Cuando se suba la grabación, la encontrarás en Grabaciones de la Academia con tu sesión de médico.")}</p>
+          <Link className="btn btn-ghost" to="/academia/webinars/anteriores">
+            {t("Ver grabaciones")}
+          </Link>
+        </div>
+      </div>
+    );
   else if (!reg && vista !== "concluido")
     body = (
       <div className="panel wl-box">
@@ -227,7 +285,7 @@ export function WebinarPage() {
           <span className="eyebrow light">{t("Ya estás registrado")}</span>
           <h3>{t("La transmisión empieza en")}</h3>
           <Countdown target={t0} />
-          <p>{t("El reproductor aparece en esta página a la hora del evento. Te avisamos por correo 24 horas y 1 hora antes.")}</p>
+          <p>{t("El reproductor aparece en esta página a la hora del evento.")}</p>
           <div className="hc-ctas">
             <button className="btn btn-accent" type="button" onClick={ics}>
               <Icon name="calendar" /> {t("Agregar a mi calendario")}

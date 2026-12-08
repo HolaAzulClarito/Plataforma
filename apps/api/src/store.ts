@@ -112,8 +112,10 @@ export interface StoredWebinar {
   publicado: boolean;
   modo: WebinarMode;
   youtube: string;
-  /* Enlace de YouTube de la grabación; vacío = la misma transmisión. */
+  /* Enlace de YouTube de la grabación; vacío = sin grabación. */
   grabacion: string;
+  /* Liga de Zoom (modo zoom); solo la ve el admin. */
+  zoom: string;
   flyer: string | null;
   clave: string;
 }

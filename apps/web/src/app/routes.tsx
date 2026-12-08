@@ -21,6 +21,7 @@ const Farmacovigilancia = lazy(() => import("../features/sitio/Paginas").then((m
 const Legal = lazy(() => import("../features/sitio/Paginas").then((m) => ({ default: m.Legal })));
 /* Academia, panel y webinars se cargan bajo demanda (cada una en su chunk). */
 const AcademiaPage = lazy(() => import("../features/academia/Academia").then((m) => ({ default: m.AcademiaPage })));
+const ListaWebinarsPage = lazy(() => import("../features/webinars/ListaWebinars").then((m) => ({ default: m.ListaWebinarsPage })));
 const CursoPage = lazy(() => import("../features/academia/Curso").then((m) => ({ default: m.CursoPage })));
 const VerificarPage = lazy(() => import("../features/academia/Verificar").then((m) => ({ default: m.VerificarPage })));
 const PanelPage = lazy(() => import("../features/panel/PanelPage").then((m) => ({ default: m.PanelPage })));
@@ -43,6 +44,7 @@ export function AppRoutes() {
           <Route path="producto/:slug" element={lz(<Producto />)} />
           <Route path="academia" element={lz(<AcademiaPage />)} />
           <Route path="academia/curso/:slug" element={lz(<CursoPage />)} />
+          <Route path="academia/webinars/:tipo" element={lz(<ListaWebinarsPage />)} />
           <Route path="verificar" element={lz(<VerificarPage />)} />
           <Route path="restablecer" element={lz(<RestablecerPage />)} />
           <Route path="confirmar" element={lz(<ConfirmarPage />)} />

@@ -65,6 +65,11 @@ export const youtubeId = (u: string | undefined): string | null => {
   return m?.[1] ?? null;
 };
 
+/* Liga de una reunión de Zoom (https://zoom.us/j/…, https://us02web.zoom.us/j/…?pwd=…, /w/ o /my/). La misma regla que
+   la columna webinars.zoom_url (20261210000000_webinars_zoom.sql). */
+export const esLigaZoom = (u: string | undefined): boolean =>
+  !!u && u.length <= 500 && /^https:\/\/([a-z0-9-]+\.)*zoom\.us\/(j|w|my)\/[A-Za-z0-9._-]+(\?[A-Za-z0-9=&._%-]*)?$/.test(u);
+
 export const mmss = (s: number): string => `${Math.floor(s / 60)}:${pad2(s % 60)}`;
 
 /* Normaliza para búsqueda: sin acentos y en minúsculas. */

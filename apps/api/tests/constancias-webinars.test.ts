@@ -154,6 +154,17 @@ describe("Webinars", () => {
     expect((await admin.del("/webinars/no-existe")).status).toBe(404);
     expect((await admin.put("/webinars/no-existe", nuevo)).status).toBe(404);
   });
+  it("modo zoom: la liga es obligatoria y válida, y no sale en las rutas públicas", async () => {
+    const zoom = { ...nuevo, modo: "zoom", youtube: "" };
+    expect((await admin.post("/webinars", zoom)).status).toBe(400);
+    expect((await admin.post("/webinars", { ...zoom, zoom: "https://meet.example.com/j/1" })).status).toBe(400);
+    const r = await admin.post("/webinars", { ...zoom, zoom: "https://zoom.us/j/81234567890" });
+    expect(r.status).toBe(201);
+    expect(r.body.zoom).toBe("https://zoom.us/j/81234567890");
+    for (const ruta of ["/api/webinars", "/api/webinars/dermatitis-atopica"]) expect((await get(ruta)).text).not.toContain("zoom.us");
+    expect((await mvz.post("/webinars/dermatitis-atopica/registro")).text).not.toContain("zoom.us");
+  });
+
   it("grabaciones: solo médicos con sesión; alta de un webinar pasado con su video", async () => {
     expect((await get("/api/me/grabaciones")).status).toBe(401);
     expect((await mvz.get("/grabaciones")).body).toEqual([]);
