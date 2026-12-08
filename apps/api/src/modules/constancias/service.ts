@@ -1,10 +1,45 @@
-/* Constancias: registros propios con folio. No cambian aunque cambie la plantilla o el curso deje de publicarse. */
+/* Constancias: registros propios con folio. No cambian aunque cambie la plantilla o el curso deje de publicarse.
+   Dos fuentes con el mismo contrato:
+   - Memoria (AUTH_MODE=demo, ADR-003): las del demo y las que emite la academia simulada.
+   - Supabase (sesión real + DATABASE_URL): public.constancias. Por ahora solo se emiten las de webinar: toda cuenta
+     registrada a un webinar concluido recibe la suya, haya entrado a Zoom o no (decisión del 08/12/2026). Se emiten al
+     consultarlas (panel, landing), con public.emitir_constancias_webinar. Las de cursos con sesión real llegan cuando la
+     academia guarde su avance en la base. */
 import type { Certificate, CertificateDocument, CertificateKind, CertificateSummary, CertificateVerification } from "@kiron/shared";
+import { env, type Env } from "../../env";
 import { db } from "../../store";
 import { hoyMx, now } from "../../lib/clock";
 import { conflict, notFound } from "../../lib/http";
 import { perfilDeCuenta } from "../../lib/session";
 import { esCuentaId } from "../../lib/usuario";
+import * as repo from "./repository";
+import type { FilaConstancia } from "./repository";
+
+type Marca = Env["MARCA"];
+
+/* persistente: usar Supabase (sesión real con base de datos). Se evalúa en cada petición. */
+export interface OpcionesConstancias {
+  persistente?: () => boolean;
+  marca?: Marca;
+}
+const usarBase = (o: OpcionesConstancias): boolean => o.persistente?.() ?? false;
+const marcaDe = (o: OpcionesConstancias): Marca => o.marca ?? env.MARCA;
+const filaASummary = (f: FilaConstancia): CertificateSummary => ({ folio: f.folio, tipo: f.tipo, ref: f.ref, titulo: f.titulo, fecha: f.fecha, origen: f.origen });
+/* Nombre del perfil del titular en la marca de la constancia; null si no tiene o la cuenta se borró (H-024). */
+const nombreDeFila = async (f: FilaConstancia, o: OpcionesConstancias): Promise<string | null> =>
+  f.cuenta_id ? ((await perfilDeCuenta(f.cuenta_id, (f.marca as Marca | null) ?? marcaDe(o)))?.nombre ?? null) : null;
+
+/* Emite las de webinar pendientes y devuelve las de la cuenta (sesión real). */
+const deCuentaBase = async (u: string, o: OpcionesConstancias): Promise<FilaConstancia[]> => {
+  await repo.emitirWebinars(marcaDe(o), u, now());
+  return repo.deCuenta(marcaDe(o), u);
+};
+
+/* Constancia de la cuenta para un webinar (landing). Emite la pendiente si el webinar ya concluyó. */
+export const constanciaWebinar = async (u: string, slug: string, o: OpcionesConstancias): Promise<CertificateSummary | null> => {
+  const f = (await deCuentaBase(u, o)).find((c) => c.tipo === "webinar" && c.ref === slug && c.origen !== "migrada");
+  return f ? filaASummary(f) : null;
+};
 
 /* Sin nombre en el perfil no se descarga la constancia (decisión del 04/12/2026); se emite igual y queda lista. */
 export const NOMBRE_PENDIENTE = "Completa tu perfil para descargar tu constancia";
@@ -37,8 +72,10 @@ export const issueCertificate = (u: string, tipo: CertificateKind, ref: string, 
   return { cert, nueva: true };
 };
 
-export const myCertificates = async (u: string): Promise<CertificateSummary[]> =>
-  db()
+export const myCertificates = async (u: string, o: OpcionesConstancias = {}): Promise<CertificateSummary[]> =>
+  usarBase(o)
+    ? (await deCuentaBase(u, o)).map(filaASummary)
+    : db()
     .constancias.filter((c) => c.u === u)
     .map(summary);
 
@@ -51,13 +88,31 @@ export const shortName = (u: string | null | undefined): string | null => {
   return `${parts[0]![0]}. ${parts[parts.length - 1]}`;
 };
 
-export const verifyFolio = async (folio: string): Promise<CertificateVerification> => {
+export const verifyFolio = async (folio: string, o: OpcionesConstancias = {}): Promise<CertificateVerification> => {
+  if (usarBase(o)) {
+    const f = await repo.porFolio(folio);
+    if (!f) throw notFound("No encontramos ese folio");
+    return { folio: f.folio, titulo: f.titulo, tipo: f.tipo, fecha: f.fecha, titular: shortName(await nombreDeFila(f, o)) };
+  }
   const c = db().constancias.find((x) => x.folio === folio);
   if (!c) throw notFound("No encontramos ese folio");
   return { folio: c.folio, titulo: c.titulo, tipo: c.tipo, fecha: c.fecha, titular: shortName(await nombreTitular(c.u)) };
 };
 
-export const myCertificateDocument = async (u: string, folio: string): Promise<CertificateDocument> => {
+export const myCertificateDocument = async (u: string, folio: string, o: OpcionesConstancias = {}): Promise<CertificateDocument> => {
+  if (usarBase(o)) {
+    const f = await repo.porFolio(folio);
+    if (!f || f.cuenta_id !== u) throw notFound("Constancia no encontrada");
+    const nombre = await nombreDeFila(f, o);
+    if (!nombre) throw conflict(NOMBRE_PENDIENTE);
+    /* Diseño por defecto: las plantillas todavía viven en memoria (editor de constancias). */
+    return {
+      constancia: filaASummary(f),
+      plantilla: null,
+      imagen: null,
+      datos: { nombre: nombre.replace(/^(MVZ|Dra?\.)\s+/, ""), curso: f.titulo, fecha: f.fecha, folio: f.folio },
+    };
+  }
   const c = db().constancias.find((x) => x.folio === folio && x.u === u);
   if (!c) throw notFound("Constancia no encontrada");
   const nombre = await nombreTitular(u);

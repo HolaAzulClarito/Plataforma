@@ -69,3 +69,25 @@ describe("landing del webinar", () => {
     expect(screen.getByRole("dialog", { name: "Tu cuenta de médico" })).toBeInTheDocument();
   });
 });
+
+describe("landing del webinar en Zoom", () => {
+  const Z: WebinarSummary = { ...W, slug: "dermatitis", modo: "zoom", inicio: "2020-12-15T20:00:00-06:00", fecha: "15/12/2020" };
+  const CONST = { folio: "KI-2026-000001", tipo: "webinar", ref: "dermatitis", titulo: Z.titulo, fecha: "15/12/2020", origen: "webinar" } as const;
+
+  it("concluido: el registrado ve su constancia para descargar, sin sala en vivo", async () => {
+    act(() => session.login("mvz"));
+    mockApi({ "/api/webinars": [Z], "/api/me/webinars/dermatitis": () => ({ ...st({ registrado: true, constancia: CONST }), slug: "dermatitis" }) });
+    renderApp("/webinar/dermatitis");
+    expect(await screen.findByRole("button", { name: "Descargar constancia" })).toBeInTheDocument();
+    expect(screen.getByText(/Tu constancia ya está en tu panel/)).toBeInTheDocument();
+    expect(screen.queryByText("EN VIVO")).not.toBeInTheDocument();
+  });
+
+  it("antes del evento: registrado, la liga de Zoom llega por correo", async () => {
+    act(() => session.login("mvz"));
+    const futuro = { ...Z, inicio: "2099-12-15T20:00:00-06:00", fecha: "15/12/2099" };
+    mockApi({ "/api/webinars": [futuro], "/api/me/webinars/dermatitis": () => ({ ...st({ registrado: true }), slug: "dermatitis" }) });
+    renderApp("/webinar/dermatitis");
+    expect(await screen.findByText(/Entra con la liga de Zoom que te llegará a tu correo/)).toBeInTheDocument();
+  });
+});

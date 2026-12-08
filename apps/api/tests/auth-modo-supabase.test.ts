@@ -8,7 +8,7 @@ import { demoResetHabilitado, parseEnv } from "../src/env";
 import { setDbForTests } from "../src/lib/db";
 import type { ProveedorAuth, Tokens } from "../src/lib/session";
 import type { AuthSupabase } from "../src/modules/auth/service";
-import { issueCertificate, NOMBRE_PENDIENTE } from "../src/modules/constancias/service";
+import { NOMBRE_PENDIENTE } from "../src/modules/constancias/service";
 import { attendees, SIN_NOMBRE } from "../src/modules/webinars/service";
 import { db as store } from "../src/store";
 import { createTestDb, fakeAccount, type TestDb } from "./db/pglite";
@@ -96,6 +96,19 @@ const comoSuper = async <T>(fn: () => Promise<T>) => {
   } finally {
     await t.pg.exec("set role kiron_api");
   }
+};
+
+/* Con sesión real las constancias viven en public.constancias (20261211000000): se siembra una como migrada. */
+let folioN = 0;
+const constanciaEnBase = async (cuentaId: string) => {
+  const folio = `KI-2026-${900000 + ++folioN}`;
+  await comoSuper(() =>
+    t.pg.query(
+      "insert into public.constancias (folio, cuenta_id, marca, tipo, ref, titulo, fecha, origen) values ($1, $2, 'kiron', 'curso', 'kiroftal-2', 'Curso ficticio', '2026-12-01', 'migrada')",
+      [folio, cuentaId],
+    ),
+  );
+  return { cert: { folio } };
 };
 
 beforeAll(async () => {
@@ -259,7 +272,7 @@ describe("/api/me/* con sesión real", () => {
 
   it("constancia: sin nombre en el perfil, 409; la verificación pública no muestra el id", async () => {
     const beto = await entrar(BETO);
-    const { cert } = issueCertificate(ids[BETO]!, "curso", "kiroftal-2", "Curso ficticio");
+    const { cert } = await constanciaEnBase(ids[BETO]!);
     const doc = await pedir(app, "GET", `/api/me/constancias/${cert.folio}`, { headers: beto });
     expect(doc.status).toBe(409);
     expect(await doc.json()).toEqual({ error: NOMBRE_PENDIENTE });
@@ -272,7 +285,7 @@ describe("/api/me/* con sesión real", () => {
 
   it("constancia: con nombre en el perfil se descarga con ese nombre y la verificación lo abrevia", async () => {
     const ana = await entrar(ANA);
-    const { cert } = issueCertificate(ids[ANA]!, "curso", "kiroftal-2", "Curso ficticio");
+    const { cert } = await constanciaEnBase(ids[ANA]!);
     const doc = await pedir(app, "GET", `/api/me/constancias/${cert.folio}`, { headers: ana });
     expect(doc.status).toBe(200);
     const cuerpo = await doc.text();
@@ -355,7 +368,7 @@ describe("PATCH /api/me/perfil", () => {
 
   it("completa el perfil y responde SesionInfo; /yo y la constancia lo reflejan", async () => {
     const beto = await entrar(BETO);
-    const { cert } = issueCertificate(ids[BETO]!, "curso", "kiroftal-2", "Curso ficticio");
+    const { cert } = await constanciaEnBase(ids[BETO]!);
     const r = await patch(beto, { nombre: "  Beto Ficticio Ruiz ", cedula: "12-345-67", nivel: "medico_veterinario" });
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ rol: "mvz", perfilCompleto: true, nombre: "Beto Ficticio Ruiz" });

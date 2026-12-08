@@ -50,11 +50,16 @@ describe("public.constancias", () => {
     expect(await q("select folio, cuenta_id from public.constancias where folio = 'KI-2026-000907'")).toEqual([{ folio: "KI-2026-000907", cuenta_id: null }]);
   });
 
-  it("RLS activo; anon, authenticated y kiron_api sin permisos (todavía la escribe solo el servidor de migración)", async () => {
+  it("RLS activo; anon y authenticated sin permisos; kiron_api solo lee (emite con la función, 20261211000000)", async () => {
     const [r] = await q<{ rls: boolean }>("select relrowsecurity as rls from pg_class where oid = 'public.constancias'::regclass");
     expect(r!.rls).toBe(true);
-    for (const rol of ["anon", "authenticated", "kiron_api"]) {
+    for (const rol of ["anon", "authenticated"]) {
       expect(await priv("has_table_privilege($1, 'public.constancias', 'select,insert,update,delete,truncate')", [rol]), rol).toBe(false);
+    }
+    expect(await priv("has_table_privilege('kiron_api', 'public.constancias', 'select')", [])).toBe(true);
+    expect(await priv("has_table_privilege('kiron_api', 'public.constancias', 'insert,update,delete,truncate')", [])).toBe(false);
+    for (const rol of ["anon", "authenticated"]) {
+      expect(await priv("has_function_privilege($1, 'public.emitir_constancias_webinar(text, uuid, timestamptz)', 'execute')", [rol]), rol).toBe(false);
     }
   });
 });

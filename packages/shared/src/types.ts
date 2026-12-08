@@ -166,6 +166,8 @@ export interface NextWebinar {
   img: string;
   /* Dirección de la landing. Sin valor (datos de ejemplo) la landing es /webinar/proximo. */
   slug?: string;
+  /* "zoom": la liga llega por correo; no hay sala en el sitio. Sin valor (datos de ejemplo): sala del sitio. */
+  modo?: WebinarMode;
 }
 
 export interface Webinars {

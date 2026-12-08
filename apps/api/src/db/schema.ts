@@ -132,6 +132,8 @@ export const intentosLogin = pgTable("intentos_login", {
 export const constancias = pgTable("constancias", {
   folio: text("folio").primaryKey(),
   cuentaId: uuid("cuenta_id").references(() => authUsers.id, { onDelete: "set null" }),
+  /* 20261211000000: null = migrada sin marca asignada. */
+  marca: text("marca"),
   tipo: text("tipo", { enum: ["curso", "diplomado", "webinar"] }).notNull(),
   ref: text("ref").notNull(),
   titulo: text("titulo").notNull(),

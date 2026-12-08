@@ -181,6 +181,12 @@ Las tablas quedan con RLS activo. La única política es de lectura del catálog
   su reunión de Zoom, que solo ve el admin y nunca sale en rutas públicas. Los médicos se registran con su cuenta y la liga
   se les manda por correo ([FALTA DATO]: quién la manda, se define en la reunión con Kirón). Cloudflare Stream no se
   conecta; YouTube queda para las grabaciones.
+- Constancias de webinar (migración `20261211000000_constancias_webinars.sql`, decisión del 08/12/2026): todo médico
+  registrado a un webinar recibe su constancia cuando el webinar concluye, haya entrado a Zoom o no. Se emite la primera
+  vez que la persona abre su panel o la página del webinar (folio `KI-AAAA-NNNNNN` de una secuencia) y queda fija.
+  `kiron_api` solo lee `public.constancias`; la emisión va por la función `public.emitir_constancias_webinar`.
+  Pendiente: constancias de cursos con sesión real (cuando la academia guarde su avance en la base) y plantilla propia
+  para las de webinar (hoy usan el diseño por defecto).
 
 ### Supabase Auth: registro, recuperación de contraseña e inicios de sesión
 
