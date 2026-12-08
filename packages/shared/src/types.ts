@@ -164,6 +164,8 @@ export interface NextWebinar {
   deg: string;
   speaker: string;
   img: string;
+  /* Dirección de la landing. Sin valor (datos de ejemplo) la landing es /webinar/proximo. */
+  slug?: string;
 }
 
 export interface Webinars {

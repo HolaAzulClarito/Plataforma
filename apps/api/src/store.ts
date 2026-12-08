@@ -112,6 +112,8 @@ export interface StoredWebinar {
   publicado: boolean;
   modo: WebinarMode;
   youtube: string;
+  /* Enlace de YouTube de la grabación; vacío = la misma transmisión. */
+  grabacion: string;
   flyer: string | null;
   clave: string;
 }

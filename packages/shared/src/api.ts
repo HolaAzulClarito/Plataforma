@@ -437,7 +437,26 @@ export interface CertificateVerification {
         400 si slug = "proximo" (reservado); 409 si el slug ya existe (nuevos o historial).
    GET  /api/admin/webinars/:slug/asistentes (admin)   -> string[]   (webinars nuevos y filas del historial, por slug). Con sesión
         real, el nombre del perfil; nunca el id de la cuenta.
+   PUT  /api/admin/webinars/:slug            (admin)   WebinarUpdateRequest -> AdminWebinar
+        Mismas reglas que el alta. La fecha solo tiene que ser futura si cambió. La dirección no cambia si ya hay registrados
+        (409): los enlaces que ya se compartieron dejarían de servir. flyer: omitido = se conserva; null = se quita.
+   PATCH /api/admin/webinars/:slug/publicado (admin)   { publicado } -> AdminWebinar
+   DELETE /api/admin/webinars/:slug          (admin)   -> 204 | 409 si ya hay médicos registrados (despublícalo en su lugar)
+   GET  /api/admin/webinars/:slug/registrados (admin)  -> string[]   nombre del perfil de cada registrado; nunca el id
+
+   Con sesión real y base de datos (AUTH_MODE=supabase + DATABASE_URL) los webinars y registros viven en Supabase
+   (20261209000000_webinars.sql) y el flyer en Storage; no hay webinar ni historial de ejemplo. "proximo" es un alias del
+   siguiente webinar publicado que no ha terminado. Con AUTH_MODE=demo todo sigue en memoria (ADR-003).
 */
+
+/* Estado de un webinar a partir de su horario. "borrador" = no publicado, sin importar la fecha. */
+export type EstadoWebinar = "borrador" | "programado" | "en_vivo" | "concluido";
+export const estadoWebinar = (w: { inicio: string; duracion: number; publicado: boolean }, ahora: number = Date.now()): EstadoWebinar => {
+  if (!w.publicado) return "borrador";
+  const t0 = Date.parse(w.inicio);
+  if (ahora < t0) return "programado";
+  return ahora < t0 + w.duracion * 60_000 ? "en_vivo" : "concluido";
+};
 export interface MyWebinarStatus {
   slug: string;
   registrado: boolean;
@@ -473,6 +492,8 @@ export interface WebinarCreateRequest {
   publicado: boolean;
   /* Data URL JPG, PNG o WebP de hasta 2 MB. */
   flyer?: string | null;
+  /* Enlace de YouTube de la grabación (opcional; sin valor se usa la misma transmisión). */
+  grabacion?: string;
 }
 
 export interface AdminWebinar extends WebinarSummary {
@@ -480,8 +501,18 @@ export interface AdminWebinar extends WebinarSummary {
   servidor: string;
   clave: string;
   youtube: string;
+  /* Enlace de YouTube de la grabación; vacío = la misma transmisión. */
+  grabacion: string;
+  /* URL completa de la landing. */
   landing: string;
+  estado: EstadoWebinar;
+  registrados: number;
+  /* null mientras no se mida la asistencia (sesión real). */
+  asistentes: number | null;
 }
+
+/* PUT /api/admin/webinars/:slug. flyer: undefined = se conserva; null = se quita; data URL = se reemplaza. */
+export type WebinarUpdateRequest = WebinarCreateRequest;
 
 export interface WebinarHistoryRow {
   /* Slug estable (el del próximo webinar es "proximo"; los de ejemplo vienen en los datos semilla). */
@@ -496,6 +527,10 @@ export interface WebinarHistoryRow {
 export interface AdminWebinarList {
   nuevos: AdminWebinar[];
   historial: WebinarHistoryRow[];
+  /* false si la transmisión por Cloudflare Stream no está conectada: el alta solo acepta YouTube. */
+  cloudflare: boolean;
+  /* Inicio de la dirección de las landings, p. ej. "https://kiron-plataforma.vercel.app/webinar/". */
+  landingBase: string;
 }
 
 /* ---------- Club MVZ ----------

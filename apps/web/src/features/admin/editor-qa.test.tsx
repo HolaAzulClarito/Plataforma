@@ -92,6 +92,8 @@ describe("webinars: asistentes del historial de ejemplo (hallazgos 6 y 9)", () =
           { slug: "proximo", titulo: "Webinar", fecha: "15/12/2026", estado: "Próximo", registrados: 418, asistentes: null },
           { slug: "ejemplo-2026-11-12", titulo: "Webinar anterior · ejemplo 1", fecha: "12/11/2026", estado: "Concluido", registrados: 512, asistentes: 342 },
         ],
+        cloudflare: true,
+        landingBase: "http://localhost:5173/webinar/",
       },
       "/api/admin/webinars/ejemplo-2026-11-12/asistentes": ["=HYPERLINK(\"http://x\")", "MVZ Paola Ruiz"],
     });

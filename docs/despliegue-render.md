@@ -167,6 +167,16 @@ Mientras no se configuren, el enlace del correo apunta a la Site URL por defecto
 
 Las tablas quedan con RLS activo. La única política es de lectura del catálogo para `kiron_api`: la llave `anon` no expone nada aunque se filtre.
 
+### Webinars (migración `20261209000000_webinars.sql`)
+
+- Crea `public.webinars` y `public.webinar_registros` (RLS activo; solo `kiron_api` lee y escribe) y el bucket público
+  **webinars** de Storage para los flyers (JPG, PNG o WebP, hasta 2 MB). Si el bucket no aparece en **Storage**, la
+  migración corrió sin el esquema de Storage: créalo a mano con ese nombre, público, límite de 2 MB y esos tres tipos.
+- La API sube y borra flyers con `SUPABASE_SERVICE_ROLE_KEY`; sin ella el alta con flyer responde 503.
+- Los webinars se guardan en la base solo con `AUTH_MODE=supabase` y `DATABASE_URL`. En modo demo siguen en memoria.
+- En modo real la transmisión es solo por YouTube en vivo no listado; la opción de Cloudflare Stream responde 400 hasta
+  que se conecte.
+
 ### Supabase Auth: registro, recuperación de contraseña e inicios de sesión
 
 Sin estos ajustes los correos de alta y de recuperación no llevan a la página de Kirón. Se hacen en cada proyecto (pruebas

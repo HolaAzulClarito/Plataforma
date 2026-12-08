@@ -38,6 +38,8 @@ const API = {
       { slug: "proximo", titulo: "Webinar", fecha: "15/12/2026", estado: "Próximo", registrados: 418, asistentes: null },
       { slug: "ejemplo-2026-11-12", titulo: "Webinar anterior · ejemplo 1", fecha: "12/11/2026", estado: "Concluido", registrados: 512, asistentes: 342 },
     ],
+    cloudflare: true,
+    landingBase: "http://localhost:5173/webinar/",
   } satisfies AdminWebinarList,
   "/api/club/reglas": RULES,
   "/api/club/premios": rewards(),

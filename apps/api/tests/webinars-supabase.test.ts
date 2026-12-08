@@ -1,0 +1,253 @@
+/* Webinars con sesión real (20261209000000_webinars.sql): webinars y registros en Postgres (PGlite, como kiron_api) y el
+   flyer en un Storage en memoria. Solo datos ficticios. */
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { WebinarCreateRequest } from "@kiron/shared";
+import { setClock } from "../src/lib/clock";
+import { setDbForTests } from "../src/lib/db";
+import { HttpError } from "../src/lib/http";
+import { firmaImagen, type AlmacenFlyers } from "../src/modules/webinars/flyers";
+import {
+  adminWebinars,
+  attend,
+  BORRAR_CON_REGISTROS,
+  CLOUDFLARE_NO_DISPONIBLE,
+  createWebinar,
+  CUENTA_ELIMINADA,
+  deleteWebinar,
+  getWebinar,
+  horarioMx,
+  inicioUtc,
+  listWebinars,
+  myWebinar,
+  nextWebinar,
+  register,
+  registrados,
+  setPublicado,
+  SIN_NOMBRE,
+  SLUG_CON_REGISTROS,
+  updateWebinar,
+  WEBINAR_CONCLUIDO,
+  type OpcionesWebinars,
+} from "../src/modules/webinars/service";
+import { createTestDb, fakeAccount, type TestDb } from "./db/pglite";
+
+/* 26/11/2026 12:00 en el centro de México. */
+const AHORA = new Date("2026-11-26T18:00:00Z");
+const PNG = "data:image/png;base64," + Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]).toString("base64");
+const GIF_DISFRAZADO = "data:image/png;base64," + Buffer.from("GIF89a-no-es-png").toString("base64");
+
+let t: TestDb;
+let ana: string;
+let beto: string;
+const comoSuper = async <T>(fn: () => Promise<T>) => {
+  await t.pg.exec("reset role");
+  try {
+    return await fn();
+  } finally {
+    await t.pg.exec("set role kiron_api");
+  }
+};
+
+/* Storage en memoria: ruta -> tipo. */
+let archivos: Map<string, string>;
+const almacen: AlmacenFlyers = {
+  subir: async (ruta, f) => {
+    archivos.set(ruta, f.mime);
+  },
+  borrar: async (ruta) => {
+    archivos.delete(ruta);
+  },
+  url: (ruta) => `https://storage.ficticio.test/webinars/${ruta}`,
+};
+const o: OpcionesWebinars = { asistenciaSimulada: false, persistente: () => true, marca: "kiron", flyers: almacen, webBase: "https://web.ficticio.test" };
+
+const base = (extra: Partial<WebinarCreateRequest> = {}): WebinarCreateRequest => ({
+  titulo: "Dermatitis atópica",
+  tituloEn: "Atopic dermatitis",
+  subtitulo: "Casos clínicos",
+  subtituloEn: "Clinical cases",
+  grado: "Dra.",
+  ponente: "Ponente Ficticia",
+  fecha: "2026-12-10",
+  hora: "20:00",
+  duracion: 90,
+  umbral: 45,
+  slug: "dermatitis-atopica",
+  modo: "youtube",
+  youtube: "https://www.youtube.com/live/abcdefghijk",
+  publicado: true,
+  ...extra,
+});
+const falla = async (p: Promise<unknown>) => {
+  const e = await p.catch((x: unknown) => x);
+  expect(e).toBeInstanceOf(HttpError);
+  return e as HttpError;
+};
+
+beforeAll(async () => {
+  t = await createTestDb();
+  ana = await fakeAccount(t.pg, 1);
+  beto = await fakeAccount(t.pg, 2);
+  await t.pg.query("insert into public.perfiles (cuenta_id, marca, nombre) values ($1, 'kiron', 'Ana Ficticia López')", [ana]);
+  await t.pg.query("insert into public.perfiles (cuenta_id, marca) values ($1, 'kiron')", [beto]);
+  await t.pg.exec("set role kiron_api");
+  setDbForTests(t.db);
+}, 60_000);
+afterAll(async () => {
+  setClock(null);
+  setDbForTests(undefined);
+  await t.close();
+});
+beforeEach(async () => {
+  archivos = new Map();
+  setClock(() => AHORA);
+  await comoSuper(() => t.pg.exec("delete from public.webinar_registros; delete from public.webinars;"));
+});
+
+describe("horario", () => {
+  it("se captura en hora del centro de México (UTC-6) y se guarda en UTC", () => {
+    expect(inicioUtc("2026-12-10", "20:00")).toBe("2026-12-11T02:00:00.000Z");
+    expect(horarioMx("2026-12-11T02:00:00Z")).toEqual({ fecha: "2026-12-10", hora: "20:00" });
+  });
+
+  it("firma de imagen: JPG, PNG y WebP; nada más", () => {
+    expect(firmaImagen(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe("jpg");
+    expect(firmaImagen(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe("png");
+    expect(firmaImagen(new Uint8Array(Buffer.from("RIFF0000WEBPVP8 ")))).toBe("webp");
+    expect(firmaImagen(new Uint8Array(Buffer.from("GIF89a")))).toBeNull();
+    expect(firmaImagen(new Uint8Array(Buffer.from("<svg")))).toBeNull();
+  });
+});
+
+describe("alta", () => {
+  it("guarda en la base, sube el flyer a Storage y responde los datos del admin", async () => {
+    const w = await createWebinar(base({ flyer: PNG }), o);
+    expect(w).toMatchObject({
+      slug: "dermatitis-atopica",
+      fecha: "10/12/2026",
+      hora: "20:00",
+      inicio: "2026-12-10T20:00:00-06:00",
+      estado: "programado",
+      registrados: 0,
+      asistentes: null,
+      youtube: "https://youtu.be/abcdefghijk",
+      landing: "https://web.ficticio.test/webinar/dermatitis-atopica",
+      clave: "",
+    });
+    expect([...archivos.keys()]).toEqual([expect.stringMatching(/^kiron\/dermatitis-atopica-[0-9a-f]{8}\.png$/)]);
+    expect(w.flyer).toBe(`https://storage.ficticio.test/webinars/${[...archivos.keys()][0]}`);
+    const fila = await comoSuper(async () => (await t.pg.query<{ inicio: Date; youtube_id: string }>("select inicio, youtube_id from public.webinars")).rows[0]);
+    expect(fila?.inicio.toISOString()).toBe("2026-12-11T02:00:00.000Z");
+    expect(fila?.youtube_id).toBe("abcdefghijk");
+    const lista = await adminWebinars(o);
+    expect(lista).toMatchObject({ historial: [], cloudflare: false, landingBase: "https://web.ficticio.test/webinar/" });
+    expect(lista.nuevos.map((x) => x.slug)).toEqual(["dermatitis-atopica"]);
+  });
+
+  it("rechaza Cloudflare (no conectado), fechas pasadas, dirección repetida y flyers que no son imagen", async () => {
+    expect((await falla(createWebinar(base({ modo: "cloudflare", youtube: "" }), o))).message).toBe(CLOUDFLARE_NO_DISPONIBLE);
+    expect((await falla(createWebinar(base({ fecha: "2026-11-26", hora: "11:00" }), o))).status).toBe(400);
+    expect((await falla(createWebinar(base({ umbral: 100 }), o))).status).toBe(400);
+    expect((await falla(createWebinar(base({ flyer: GIF_DISFRAZADO }), o))).status).toBe(400);
+    await createWebinar(base(), o);
+    expect((await falla(createWebinar(base(), o))).status).toBe(409);
+    expect(archivos.size).toBe(0);
+  });
+
+  it("si la base rechaza el alta, el flyer no queda huérfano en Storage", async () => {
+    /* Subtítulo solo en español: la API lo valida antes (esquema), la base lo vuelve a rechazar. */
+    await expect(createWebinar(base({ flyer: PNG, subtituloEn: "" }), o)).rejects.toThrow();
+    expect(archivos.size).toBe(0);
+  });
+});
+
+describe("sitio público y médico", () => {
+  it("borrador no es público; el alias proximo es el siguiente publicado que no ha terminado", async () => {
+    await createWebinar(base({ slug: "borrador", publicado: false, fecha: "2026-12-01" }), o);
+    await createWebinar(base({ slug: "despues", fecha: "2026-12-20" }), o);
+    await createWebinar(base({ flyer: PNG }), o);
+    expect((await falla(getWebinar(o, "borrador"))).status).toBe(404);
+    expect((await listWebinars(o)).map((w) => w.slug).sort()).toEqual(["dermatitis-atopica", "despues"]);
+    const n = await nextWebinar(o);
+    expect(n).toMatchObject({ slug: "dermatitis-atopica", date: "2026-12-10", startsAt: "2026-12-10T20:00:00-06:00", dow: "Jueves", day: "10", month: "DICIEMBRE", time: "20:00 Hrs", deg: "Dra." });
+    expect(n.img).toMatch(/^https:\/\/storage\.ficticio\.test\//);
+    expect((await getWebinar(o, "proximo")).slug).toBe("dermatitis-atopica");
+    /* En vivo sigue siendo el próximo; al terminar pasa al siguiente. */
+    setClock(() => new Date("2026-12-11T02:30:00Z"));
+    expect((await nextWebinar(o)).slug).toBe("dermatitis-atopica");
+    setClock(() => new Date("2026-12-11T04:00:00Z"));
+    expect((await nextWebinar(o)).slug).toBe("despues");
+    setClock(() => new Date("2027-01-01T00:00:00Z"));
+    expect((await falla(nextWebinar(o))).status).toBe(404);
+  });
+
+  it("registro idempotente con la cuenta real; asistencia aún no se mide; concluido cierra el registro", async () => {
+    await createWebinar(base(), o);
+    expect(await myWebinar(ana, "dermatitis-atopica", o)).toMatchObject({ registrado: false, youtube: "https://youtu.be/abcdefghijk", asistenciaDisponible: false });
+    expect((await register(ana, "proximo", o)).registrado).toBe(true);
+    expect((await register(ana, "dermatitis-atopica", o)).registrado).toBe(true);
+    expect((await adminWebinars(o)).nuevos[0]!.registrados).toBe(1);
+    expect((await falla(attend(ana, "dermatitis-atopica", o))).status).toBe(409);
+    setClock(() => new Date("2026-12-11T04:00:00Z"));
+    expect((await falla(register(beto, "dermatitis-atopica", o))).message).toBe(WEBINAR_CONCLUIDO);
+    expect((await adminWebinars(o)).nuevos[0]!.estado).toBe("concluido");
+  });
+});
+
+describe("edición, publicación y borrado", () => {
+  it("edita datos y reemplaza el flyer (el anterior se borra de Storage)", async () => {
+    await createWebinar(base({ flyer: PNG }), o);
+    const antes = [...archivos.keys()][0]!;
+    const w = await updateWebinar("dermatitis-atopica", base({ titulo: "Dermatitis atópica canina", flyer: PNG, grabacion: "https://youtu.be/zyxwvutsrqp" }), o);
+    expect(w.titulo).toBe("Dermatitis atópica canina");
+    expect(w.grabacion).toBe("https://youtu.be/zyxwvutsrqp");
+    expect(archivos.has(antes)).toBe(false);
+    expect(archivos.size).toBe(1);
+    /* Omitido = se conserva; null = se quita. */
+    expect((await updateWebinar("dermatitis-atopica", base(), o)).flyer).toBe(w.flyer);
+    expect((await updateWebinar("dermatitis-atopica", base({ flyer: null }), o)).flyer).toBeNull();
+    expect(archivos.size).toBe(0);
+  });
+
+  it("un webinar concluido se puede editar (p. ej. la grabación) sin exigir fecha futura", async () => {
+    await createWebinar(base(), o);
+    setClock(() => new Date("2026-12-20T00:00:00Z"));
+    expect((await updateWebinar("dermatitis-atopica", base({ grabacion: "https://youtu.be/zyxwvutsrqp" }), o)).grabacion).toBe("https://youtu.be/zyxwvutsrqp");
+    expect((await falla(updateWebinar("dermatitis-atopica", base({ fecha: "2026-12-12" }), o))).status).toBe(400);
+  });
+
+  it("la dirección cambia solo si nadie se ha registrado", async () => {
+    await createWebinar(base(), o);
+    expect((await updateWebinar("dermatitis-atopica", base({ slug: "dermatitis" }), o)).landing).toBe("https://web.ficticio.test/webinar/dermatitis");
+    await register(ana, "dermatitis", o);
+    expect((await falla(updateWebinar("dermatitis", base({ slug: "otra" }), o))).message).toBe(SLUG_CON_REGISTROS);
+    expect((await falla(updateWebinar("no-existe", base(), o))).status).toBe(404);
+  });
+
+  it("publicar y despublicar; borrar solo sin registrados (y se lleva su flyer)", async () => {
+    await createWebinar(base({ flyer: PNG }), o);
+    expect((await setPublicado("dermatitis-atopica", false, o)).estado).toBe("borrador");
+    expect((await falla(getWebinar(o, "dermatitis-atopica"))).status).toBe(404);
+    await setPublicado("dermatitis-atopica", true, o);
+    await register(ana, "dermatitis-atopica", o);
+    expect((await falla(deleteWebinar("dermatitis-atopica", o))).message).toBe(BORRAR_CON_REGISTROS);
+    await createWebinar(base({ slug: "sin-registros", flyer: PNG }), o);
+    await deleteWebinar("sin-registros", o);
+    expect((await adminWebinars(o)).nuevos.map((w) => w.slug)).toEqual(["dermatitis-atopica"]);
+    expect(archivos.size).toBe(1);
+  });
+});
+
+describe("registrados", () => {
+  it("nombre del perfil, nunca el id; sin nombre y cuenta eliminada (H-024: el registro se conserva)", async () => {
+    await createWebinar(base(), o);
+    await register(ana, "dermatitis-atopica", o);
+    await register(beto, "dermatitis-atopica", o);
+    const lista = await registrados("dermatitis-atopica", o);
+    expect(lista).toEqual(["Ana Ficticia López", SIN_NOMBRE]);
+    expect(lista.join(" ")).not.toContain(ana);
+    await comoSuper(() => t.pg.query("delete from auth.users where id = $1", [beto]));
+    expect(await registrados("dermatitis-atopica", o)).toEqual(["Ana Ficticia López", CUENTA_ELIMINADA]);
+    expect((await adminWebinars(o)).nuevos[0]!.registrados).toBe(2);
+  });
+});

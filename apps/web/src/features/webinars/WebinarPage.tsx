@@ -4,8 +4,8 @@
    sin conectados ni preguntas de ejemplo y sin grabación de ejemplo. La asistencia no se registra mientras el reproductor
    no mida los minutos (la API responde 409; decisión del 07/12/2026), y la página lo dice. */
 import { useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router";
-import { youtubeId, type MyWebinarStatus, type WebinarSummary } from "@kiron/shared";
+import { Link, Navigate, useParams } from "react-router";
+import { youtubeId, type MyWebinarStatus, type NextWebinar, type WebinarSummary } from "@kiron/shared";
 import { ApiStatus, Countdown, Icon } from "../../components";
 import { useI18n, useT } from "../../i18n";
 import { ApiError, apiPost, useApi } from "../../lib/api";
@@ -80,6 +80,9 @@ export function WebinarPage() {
   /* GET /api/webinars/proximo es una excepción explícita del contrato (packages/shared/src/api.ts): responde NextWebinar,
      no WebinarSummary. Por eso el resumen se toma siempre del listado público, que incluye "proximo" y los publicados. */
   const list = useApi<WebinarSummary[]>("/api/webinars");
+  /* Con webinars en Supabase, "proximo" es un alias: el listado trae la dirección real y aquí se redirige a ella. */
+  const aliasSinFila = slug === "proximo" && !!list.data && !list.data.some((x) => x.slug === "proximo");
+  const next = useApi<NextWebinar>(aliasSinFila ? "/api/webinars/proximo" : null);
   const me = useWebinarStatus(slug);
   const localReg = !!useStore(webinarRegStore)[slug];
   const forced = useStore(webinarViewStore)[slug];
@@ -87,7 +90,10 @@ export function WebinarPage() {
   const [busy, setBusy] = useState(false);
 
   const found = list.data?.find((x) => x.slug === slug);
-  if (list.data && !found) return <NotFound />;
+  if (aliasSinFila) {
+    if (next.data?.slug) return <Navigate to={`/webinar/${next.data.slug}`} replace />;
+    if (next.error) return <NotFound />;
+  } else if (list.data && !found) return <NotFound />;
   if (!found)
     return (
       <div className="wrap" style={{ padding: "60px 32px" }}>

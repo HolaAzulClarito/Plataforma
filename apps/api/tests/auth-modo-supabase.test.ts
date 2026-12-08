@@ -113,7 +113,10 @@ useDemo(); // store en memoria y reloj fijos en cada prueba
 
 beforeEach(async () => {
   await comoSuper(async () => {
-    await t.pg.exec("delete from public.intentos_login; delete from public.perfiles;");
+    await t.pg.exec("delete from public.intentos_login; delete from public.webinar_registros; delete from public.webinars; delete from public.perfiles;");
+    /* Webinar publicado el 15/12/2026 20:00 (centro de México): es el "proximo" con el reloj fijo de useDemo. */
+    await t.pg.exec(`insert into public.webinars (marca, slug, titulo, titulo_en, grado, ponente, inicio, duracion, umbral, modo, youtube_id, publicado)
+      values ('kiron', 'webinar-ficticio', 'Webinar ficticio', 'Sample webinar', 'MVZ', 'Ponente Ficticio', '2026-12-16T02:00:00Z', 90, 45, 'youtube', 'abcdefghijk', true)`);
     await t.pg.query("insert into public.perfiles (cuenta_id, marca, nombre) values ($1, 'kiron', 'Ana Ficticia López')", [ids[ANA]]);
     await t.pg.query("insert into public.perfiles (cuenta_id, marca) values ($1, 'kiron')", [ids[BETO]]);
     await t.pg.query("insert into public.perfiles (cuenta_id, marca, rol) values ($1, 'kiron', 'admin')", [ids[ADMIN]]);
@@ -313,7 +316,10 @@ describe("modo de sesión, administrador y webinars con sesión real", () => {
     const r = await pedir(app, "POST", "/api/me/webinars/proximo/registro", { headers: ana });
     expect(r.status).toBe(200);
     expect(await r.json()).toMatchObject({ registrado: true, asistio: false, asistenciaDisponible: false, constancia: null });
-    expect(store().registros.some((x) => x.u === ids[ANA] && x.slug === "proximo")).toBe(true);
+    /* En Supabase, con la cuenta real; el alias "proximo" apunta al siguiente webinar publicado. */
+    const filas = await comoSuper(async () => (await t.pg.query<{ cuenta_id: string }>("select r.cuenta_id from public.webinar_registros r join public.webinars w on w.id = r.webinar_id where w.slug = 'webinar-ficticio'")).rows);
+    expect(filas).toEqual([{ cuenta_id: ids[ANA] }]);
+    expect(store().registros.some((x) => x.u === ids[ANA])).toBe(false);
   });
 
   it("webinar: POST /asistencia responde 409 y no emite constancia ni puntos", async () => {
