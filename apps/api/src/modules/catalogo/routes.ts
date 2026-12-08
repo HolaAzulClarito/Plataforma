@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { z } from "zod";
 import { v } from "../../lib/http";
 import { SlugParam } from "../../lib/schemas";
 import { ProductListQuery, ProductPatchBody, ProductSaveBody } from "./schemas";
@@ -17,6 +18,14 @@ import {
   productDetail,
   updateProduct,
 } from "./service";
+import { listMedia, MEDIA_FOLDERS, uploadMedia } from "./storage";
+
+const MediaQuery = z.object({ carpeta: z.enum(MEDIA_FOLDERS).optional() });
+const MediaUploadBody = z.object({
+  filename: z.string().trim().min(1).max(160),
+  dataUrl: z.string().min(32).max(2_000_000),
+  folder: z.enum(MEDIA_FOLDERS).optional(),
+});
 
 /* Público. El filtrado y orden de productos se hacen en el cliente, como en el demo. Solo productos publicados (ADR-009). */
 export const catalogoPublic = new Hono()
@@ -38,4 +47,6 @@ export const catalogoAdmin = new Hono()
   .delete("/productos/:slug", v("param", SlugParam), async (c) => {
     await deleteProduct(c.req.valid("param").slug);
     return c.body(null, 204);
-  });
+  })
+  .get("/medios", v("query", MediaQuery), async (c) => c.json(await listMedia(c.req.valid("query").carpeta)))
+  .post("/medios", v("json", MediaUploadBody), async (c) => c.json(await uploadMedia(c.req.valid("json")), 201));
