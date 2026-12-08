@@ -1,0 +1,150 @@
+/* Carrusel de próximos webinars en el panel del médico (decisión del 09/12/2026): solo los más próximos (hasta
+   CARRUSEL_MAX), de uno en uno. El flyer va completo (1920 × 1080, 16:9) porque ya trae su diseño; los datos y el botón
+   van en una barra debajo. Avanza solo cada CARRUSEL_INTERVALO; se pausa con el cursor encima, con el foco dentro o con
+   un modal abierto, y no avanza solo con prefers-reduced-motion. En celular se desliza con el dedo. */
+import { useCallback, useEffect, useRef, useState, type TouchEvent } from "react";
+import { Link } from "react-router";
+import { estadoWebinar, type WebinarSummary } from "@kiron/shared";
+import { ApiStatus, Icon } from "../../components";
+import { useI18n, useT } from "../../i18n";
+import { useApi } from "../../lib/api";
+import { prefersReducedMotion } from "../../lib/motion";
+import { isModalOpen } from "../../state/modal";
+import { useWebinarStatus } from "./actions";
+
+export const CARRUSEL_MAX = 5;
+export const CARRUSEL_INTERVALO = 6000;
+export const SIN_WEBINARS = "No hay webinars programados";
+
+/* Publicados que no han terminado, del más cercano al más lejano. */
+export const proximosDe = (list: WebinarSummary[], ahora = Date.now()) =>
+  list
+    .filter((w) => ["programado", "en_vivo"].includes(estadoWebinar(w, ahora)))
+    .sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio))
+    .slice(0, CARRUSEL_MAX);
+
+function Diapositiva({ w, i, n, activa }: { w: WebinarSummary; i: number; n: number; activa: boolean }) {
+  const t = useT();
+  const { lang } = useI18n();
+  const st = useWebinarStatus(w.slug).data;
+  const titulo = lang === "en" && w.tituloEn ? w.tituloEn : w.titulo;
+  const vivo = estadoWebinar(w) === "en_vivo";
+  return (
+    <div className="wcar-slide" role="group" aria-roledescription={t("diapositiva")} aria-label={t(`${i + 1} de ${n}`)} aria-hidden={!activa} inert={!activa}>
+      <div className={w.flyer ? "wcar-img" : "wcar-img vacio"}>
+        {w.flyer ? (
+          <img src={w.flyer} alt={`${t("Flyer del webinar")}: ${titulo}`} loading={i === 0 ? "eager" : "lazy"} />
+        ) : (
+          <>
+            <Icon name="video" />
+            <b aria-hidden="true">{titulo}</b>
+          </>
+        )}
+      </div>
+      <div className="wcar-bar">
+        <div>
+          <span className="badge badge-dark">
+            <Icon name="video" /> {t(vivo ? "En vivo ahora" : "Próximo webinar")}
+          </span>
+          <h3>{titulo}</h3>
+          <p>
+            {w.grado} {w.ponente} · {w.fecha} · {w.hora} {t("Hrs (México)")}
+          </p>
+        </div>
+        <Link className="btn btn-accent" to={`/webinar/${w.slug}`}>
+          {st?.registrado ? (
+            <>
+              <Icon name="check" /> {t("Ya estás registrado")}
+            </>
+          ) : (
+            <>
+              <Icon name="calendar" /> {t("Ver y registrarme")}
+            </>
+          )}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+export function WebinarCarousel() {
+  const t = useT();
+  const list = useApi<WebinarSummary[]>("/api/webinars");
+  const proximos = proximosDe(list.data ?? []);
+  const n = proximos.length;
+  const [cur, setCur] = useState(0);
+  const [restart, setRestart] = useState(0);
+  const ref = useRef<HTMLElement>(null);
+  const toque = useRef<number | null>(null);
+  const actual = n ? Math.min(cur, n - 1) : 0;
+
+  const go = useCallback(
+    (i: number) => {
+      if (!n) return;
+      setCur(((i % n) + n) % n);
+      setRestart((r) => r + 1);
+    },
+    [n],
+  );
+
+  useEffect(() => {
+    if (n < 2 || prefersReducedMotion()) return;
+    const id = setInterval(() => {
+      const el = ref.current;
+      if (!el || el.matches(":hover") || el.contains(document.activeElement) || isModalOpen()) return;
+      setCur((c) => (c + 1) % n);
+    }, CARRUSEL_INTERVALO);
+    return () => clearInterval(id);
+  }, [n, restart]);
+
+  if (!list.data) return <ApiStatus loading={list.loading} error={list.error} onRetry={list.refetch} />;
+  if (!n)
+    return (
+      <div className="panel rv live-card">
+        <div className="lc-body">
+          <span className="badge badge-dark">
+            <Icon name="video" /> {t("Webinar")}
+          </span>
+          <p>{t("Por ahora no hay webinars programados. Te avisaremos cuando se publique el siguiente.")}</p>
+        </div>
+      </div>
+    );
+
+  const onTouchStart = (e: TouchEvent) => {
+    toque.current = e.touches[0]?.clientX ?? null;
+  };
+  const onTouchEnd = (e: TouchEvent) => {
+    const x0 = toque.current;
+    const x1 = e.changedTouches[0]?.clientX;
+    toque.current = null;
+    if (x0 === null || x1 === undefined || Math.abs(x1 - x0) < 40) return;
+    go(actual + (x1 < x0 ? 1 : -1));
+  };
+
+  return (
+    <section className="wcar rv" ref={ref} aria-roledescription={t("carrusel")} aria-label={t("Próximos webinars")} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div className="wcar-track" style={{ transform: `translateX(-${actual * 100}%)` }}>
+        {proximos.map((w, i) => (
+          <Diapositiva key={w.slug} w={w} i={i} n={n} activa={i === actual} />
+        ))}
+      </div>
+      {n > 1 ? (
+        <>
+          <div className="wcar-capa">
+            <button type="button" className="wcar-nav prev" aria-label={t("Ver el webinar anterior")} onClick={() => go(actual - 1)}>
+              <Icon name="chevron-left" />
+            </button>
+            <button type="button" className="wcar-nav next" aria-label={t("Ver el webinar siguiente")} onClick={() => go(actual + 1)}>
+              <Icon name="chevron-right" />
+            </button>
+          </div>
+          <div className="wcar-dots">
+            {proximos.map((w, i) => (
+              <button key={w.slug} type="button" aria-label={t(`Ir al webinar ${i + 1}`)} aria-current={i === actual} onClick={() => go(i)} />
+            ))}
+          </div>
+        </>
+      ) : null}
+    </section>
+  );
+}

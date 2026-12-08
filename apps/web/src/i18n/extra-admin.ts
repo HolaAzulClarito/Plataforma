@@ -328,6 +328,8 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "4. Reunión de Zoom y grabación": "4. Zoom meeting and recording",
   "Los webinars son en Zoom: los médicos se registran con su cuenta en la landing y reciben la liga por correo. Al concluir, pega el enlace de YouTube de la grabación para que aparezca en Grabaciones de la Academia.":
     "Webinars are held on Zoom: vets register with their account on the landing page and receive the link by email. When it ends, paste the recording's YouTube link so it appears in the Academy's Recordings.",
+  "Horizontal, 1920 × 1080 px (16:9). Se muestra completo en la landing, en Academia y en el carrusel del panel del médico.":
+    "Landscape, 1920 × 1080 px (16:9). It's shown in full on the landing page, in the Academy and in the vet dashboard carousel.",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */
