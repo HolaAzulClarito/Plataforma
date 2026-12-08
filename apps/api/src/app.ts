@@ -55,7 +55,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
   const adminSin2fa = e.ADMIN_SIN_2FA === "si";
   const sesion: OpcionesSesion = { marca: e.MARCA, ...deps.sesion };
   const allowHeaders = real ? ["Content-Type"] : ["Content-Type", DEMO_ROLE_HEADER];
-  /* Webinars en Supabase solo con sesión real y base de datos; en demo, en memoria (ADR-003). */
+  /* Webinars y constancias en Supabase solo con sesión real y base de datos; en demo, en memoria (ADR-003). */
   const webinars: OpcionesWebinars = { asistenciaSimulada: !real, persistente: () => real && hasDatabase(), marca: e.MARCA, ...deps.webinars };
 
   const base = new Hono<SesionVars>()
@@ -94,13 +94,13 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .route("/api", catalogoPublic)
     .route("/api", cursosPublic)
     .route("/api", webinarsPublic(webinars))
-    .route("/api", constanciasPublic)
+    .route("/api", constanciasPublic(webinars))
     .route("/api", clubPublic)
     /* Rol mvz */
     .route("/api/me", inscripcionesMe)
     .route("/api/me", progresoMe)
     .route("/api/me", examenesMe)
-    .route("/api/me", constanciasMe)
+    .route("/api/me", constanciasMe(webinars))
     .route("/api/me", webinarsMe(webinars))
     .route("/api/me", clubMe)
     /* Administración */

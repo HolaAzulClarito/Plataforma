@@ -134,6 +134,8 @@ function LiveCard() {
   const d = w.data;
   const reg = !!st?.registrado;
   const past = webinarIsPast(d);
+  /* Zoom (decisión del 08/12/2026): sin sala en el sitio; la liga llega por correo. */
+  const zoom = d.modo === "zoom";
   return (
     <div className="panel rv live-card">
       <div className="lc-body">
@@ -145,7 +147,18 @@ function LiveCard() {
           {d.deg} {d.speaker} · {d.date.split("-").reverse().join("/")} · {d.time} {t("(México)")}
         </p>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 18 }}>
-          {reg ? (
+          {reg && zoom ? (
+            <>
+              <Link className="btn btn-accent" to={`/webinar/${d.slug ?? "proximo"}`}>
+                <Icon name="circle-play" /> {t("Ver la página del webinar")}
+              </Link>
+              {past ? null : (
+                <button className="btn btn-outline-light btn-sm" type="button" onClick={() => downloadWebinarIcs(d)}>
+                  <Icon name="calendar" /> {t("Agregar a mi calendario")}
+                </button>
+              )}
+            </>
+          ) : reg ? (
             <>
               <button className="btn btn-accent" type="button" onClick={() => enterLive()}>
                 <Icon name="play" /> {t("Entrar")}
@@ -168,7 +181,11 @@ function LiveCard() {
         </div>
         <p className="lc-note">
           {t(
-            reg
+            reg && zoom
+              ? "Ya estás registrado. La liga de Zoom te llegará a tu correo."
+              : zoom
+                ? "Regístrate y la liga de Zoom te llegará a tu correo."
+                : reg
               ? st?.asistio
                 ? "Tu asistencia ya quedó registrada · +50 puntos."
                 : "Ya estás registrado. El día del webinar entras desde aquí."
@@ -419,7 +436,8 @@ function MisCursos() {
 /* ---------------- Constancias ---------------- */
 
 const KIND = { curso: "Curso", diplomado: "Diplomado", webinar: "Webinar" } as const;
-const ORIGIN = { migrada: "Migrada de Tutor LMS", academia: "Emitida en la nueva academia", webinar: "Asistencia registrada" } as const;
+/* Constancia de webinar: la recibe todo registrado al concluir, haya entrado o no (decisión del 08/12/2026). */
+const ORIGIN = { migrada: "Migrada de Tutor LMS", academia: "Emitida en la nueva academia", webinar: "Registro a webinar" } as const;
 
 function MisConstancias() {
   const t = useT();
@@ -430,7 +448,7 @@ function MisConstancias() {
       <div className="main-head">
         <div>
           <h1>{t("Mis constancias")}</h1>
-          <p>{t("De cursos, diplomados y webinars · datos de ejemplo")}</p>
+          <p>{t(esAuthReal() ? "De cursos, diplomados y webinars" : "De cursos, diplomados y webinars · datos de ejemplo")}</p>
         </div>
         <Link className="btn btn-ghost" to={`/verificar/${SAMPLE_FOLIO}`}>
           <Icon name="qr-code" /> {t("Verificar una constancia")}

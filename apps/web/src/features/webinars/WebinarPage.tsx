@@ -245,10 +245,23 @@ export function WebinarPage() {
         <Icon name="info" />
         <div>
           <h3>{t("Este webinar ya concluyó")}</h3>
-          <p className="sub">{t("Cuando se suba la grabación, la encontrarás en Grabaciones de la Academia con tu sesión de médico.")}</p>
-          <Link className="btn btn-ghost" to="/academia/webinars/anteriores">
-            {t("Ver grabaciones")}
-          </Link>
+          <p className="sub">
+            {t(
+              st?.constancia
+                ? "Gracias por registrarte. Tu constancia ya está en tu panel. Cuando se suba la grabación, la encontrarás en Grabaciones de la Academia."
+                : "Cuando se suba la grabación, la encontrarás en Grabaciones de la Academia con tu sesión de médico.",
+            )}
+          </p>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            {st?.constancia ? (
+              <button className="btn btn-primary" type="button" onClick={() => void downloadCertificate(st.constancia!.folio, t, lang)}>
+                <Icon name="award" /> {t("Descargar constancia")}
+              </button>
+            ) : null}
+            <Link className="btn btn-ghost" to="/academia/webinars/anteriores">
+              {t("Ver grabaciones")}
+            </Link>
+          </div>
         </div>
       </div>
     );

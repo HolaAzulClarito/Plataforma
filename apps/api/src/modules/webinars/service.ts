@@ -24,7 +24,7 @@ import { db, type StoredWebinar } from "../../store";
 import { now } from "../../lib/clock";
 import { badRequest, conflict, HttpError, notFound } from "../../lib/http";
 import { awardRule } from "../club/service";
-import { certificateFor, issueCertificate, nombreTitular, summary } from "../constancias/service";
+import { certificateFor, constanciaWebinar, issueCertificate, nombreTitular, summary } from "../constancias/service";
 import { almacenSupabase, leerFlyer, rutaFlyer, type AlmacenFlyers } from "./flyers";
 import * as repo from "./repository";
 import type { DatosWebinar, FilaWebinar } from "./repository";
@@ -272,6 +272,7 @@ const filaANext = (f: FilaWebinar, o: OpcionesWebinars): NextWebinar => {
     speaker: f.ponente,
     img: (f.flyer_ruta && almacenUrl(o, f.flyer_ruta)) || "",
     slug: f.slug,
+    modo: f.modo,
   };
 };
 
@@ -304,15 +305,19 @@ const filaAEscribir = (body: WebinarCreateRequest, flyerRuta: string | null): Da
   publicado: body.publicado,
 });
 
-const statusBase = async (o: OpcionesWebinars, u: string, f: FilaWebinar): Promise<MyWebinarStatus> => ({
-  slug: f.slug,
-  registrado: await repo.estaRegistrado(f.id, u),
-  asistio: false,
-  youtube: f.modo === "youtube" ? ytUrl(f.youtube_id) || null : null,
-  puntos: 0,
-  constancia: null,
-  asistenciaDisponible: o.asistenciaSimulada,
-});
+/* Constancia: la de todo registrado a un webinar concluido, haya entrado o no (decisión del 08/12/2026). */
+const statusBase = async (o: OpcionesWebinars, u: string, f: FilaWebinar): Promise<MyWebinarStatus> => {
+  const registrado = await repo.estaRegistrado(f.id, u);
+  return {
+    slug: f.slug,
+    registrado,
+    asistio: false,
+    youtube: f.modo === "youtube" ? ytUrl(f.youtube_id) || null : null,
+    puntos: 0,
+    constancia: registrado ? await constanciaWebinar(u, f.slug, o) : null,
+    asistenciaDisponible: o.asistenciaSimulada,
+  };
+};
 
 /* ========================= Casos de uso ========================= */
 
