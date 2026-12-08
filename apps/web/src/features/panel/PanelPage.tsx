@@ -1,5 +1,5 @@
 /* /panel/* del médico (panelShell(), panel(), misCursos(), misConstancias() y clubView() del demo).
-   Todo sale de la API: /api/me/cursos, /api/me/constancias, /api/me/puntos, /api/club/* y /api/me/webinars/proximo.
+   Todo sale de la API: /api/me/cursos, /api/me/constancias, /api/me/puntos, /api/club/* y /api/webinars (carrusel de próximos).
    Con VITE_AUTH_MODE=supabase el nombre sale de la sesión real y existe /panel/perfil (MiPerfil.tsx); en demo, el
    médico de ejemplo y /panel/perfil cae en Inicio, como cualquier subruta desconocida. */
 import { useState, type ReactNode } from "react";
@@ -11,7 +11,6 @@ import {
   type ClubRule,
   type ExamState,
   type MyCoursesResponse,
-  type NextWebinar,
   type PointsBalance,
   type RedeemResult,
 } from "@kiron/shared";
@@ -25,9 +24,7 @@ import { closeModal, openModal } from "../../state/modal";
 import { toast } from "../../state/toasts";
 import { SAMPLE_FOLIO } from "../../app/links";
 import { downloadCertificate } from "../academia/print";
-import { downloadWebinarIcs, enterLive, useWebinarStatus, webinarReg } from "../webinars/actions";
-import { WebinarDate } from "../webinars/NextWebinar";
-import { webinarIsPast } from "../webinars/status";
+import { WebinarCarousel } from "../webinars/Carrusel";
 import { cerrarSesion } from "../auth/sesionReal";
 import { MiPerfil } from "./MiPerfil";
 import { refreshMe } from "./useMe";
@@ -112,94 +109,6 @@ export function PanelPage() {
 
 /* ---------------- Inicio ---------------- */
 
-const SIN_WEBINARS = "No hay webinars programados";
-
-function LiveCard() {
-  const t = useT();
-  const w = useApi<NextWebinar>("/api/webinars/proximo");
-  const st = useWebinarStatus("proximo").data;
-  /* Con webinars en Supabase puede no haber ninguno programado: la API responde 404 con este mensaje. */
-  if (!w.data && w.error === SIN_WEBINARS)
-    return (
-      <div className="panel rv live-card">
-        <div className="lc-body">
-          <span className="badge badge-dark">
-            <Icon name="video" /> {t("Webinar")}
-          </span>
-          <p>{t("Por ahora no hay webinars programados. Te avisaremos cuando se publique el siguiente.")}</p>
-        </div>
-      </div>
-    );
-  if (!w.data) return <ApiStatus loading={w.loading} error={w.error} onRetry={w.refetch} />;
-  const d = w.data;
-  const reg = !!st?.registrado;
-  const past = webinarIsPast(d);
-  /* Zoom (decisión del 08/12/2026): sin sala en el sitio; la liga llega por correo. */
-  const zoom = d.modo === "zoom";
-  return (
-    <div className="panel rv live-card">
-      <div className="lc-body">
-        <span className="badge badge-dark">
-          <Icon name="video" /> {t("Webinar")}
-        </span>
-        <h2>{d.title}</h2>
-        <p>
-          {d.deg} {d.speaker} · {d.date.split("-").reverse().join("/")} · {d.time} {t("(México)")}
-        </p>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 18 }}>
-          {reg && zoom ? (
-            <>
-              <Link className="btn btn-accent" to={`/webinar/${d.slug ?? "proximo"}`}>
-                <Icon name="circle-play" /> {t("Ver la página del webinar")}
-              </Link>
-              {past ? null : (
-                <button className="btn btn-outline-light btn-sm" type="button" onClick={() => downloadWebinarIcs(d)}>
-                  <Icon name="calendar" /> {t("Agregar a mi calendario")}
-                </button>
-              )}
-            </>
-          ) : reg ? (
-            <>
-              <button className="btn btn-accent" type="button" onClick={() => enterLive()}>
-                <Icon name="play" /> {t("Entrar")}
-              </button>
-              {past ? null : (
-                <button className="btn btn-outline-light btn-sm" type="button" onClick={() => downloadWebinarIcs(d)}>
-                  <Icon name="calendar" /> {t("Agregar a mi calendario")}
-                </button>
-              )}
-            </>
-          ) : past ? (
-            <Link className="btn btn-accent" to="/webinar/proximo">
-              <Icon name="circle-play" /> {t("Ver la página del webinar")}
-            </Link>
-          ) : (
-            <button className="btn btn-accent" type="button" onClick={() => webinarReg(d)}>
-              <Icon name="calendar" /> {t("Registrarme")}
-            </button>
-          )}
-        </div>
-        <p className="lc-note">
-          {t(
-            reg && zoom
-              ? "Ya estás registrado. La liga de Zoom te llegará a tu correo."
-              : zoom
-                ? "Regístrate y la liga de Zoom te llegará a tu correo."
-                : reg
-              ? st?.asistio
-                ? "Tu asistencia ya quedó registrada · +50 puntos."
-                : "Ya estás registrado. El día del webinar entras desde aquí."
-              : "Regístrate para que el botón Entrar aparezca aquí el día del webinar.",
-          )}
-        </p>
-      </div>
-      <div className="lc-side">
-        <WebinarDate w={d} />
-      </div>
-    </div>
-  );
-}
-
 function Inicio() {
   const t = useT();
   const { saludo } = useQuien();
@@ -226,13 +135,13 @@ function Inicio() {
             {t("Buenas tardes")}
             {saludo ? `, ${saludo}` : ""}
           </h1>
-          <p>{t("Tus cursos, el webinar en vivo y tus puntos · datos de ejemplo")}</p>
+          <p>{t(esAuthReal() ? "Tus cursos, los próximos webinars y tus puntos" : "Tus cursos, los próximos webinars y tus puntos · datos de ejemplo")}</p>
         </div>
         <Link className="btn btn-ghost" to="/academia">
           <Icon name="book-open" /> {t("Explorar academia")}
         </Link>
       </div>
-      <LiveCard />
+      <WebinarCarousel />
       {err ? <ApiStatus loading={false} error={err} onRetry={() => (cursos.refetch(), certs.refetch(), pts.refetch())} /> : null}
       <div className="dash" style={{ marginTop: 18 }}>
         <Link className="qa prime rv" to="/panel/cursos">

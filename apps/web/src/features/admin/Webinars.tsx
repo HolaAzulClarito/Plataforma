@@ -346,7 +346,7 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
             }}
           />
           <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "8px 0 0" }}>
-            {t("Se muestra en la landing, en Academia y en los correos de recordatorio. Recomendado: 1080 × 1350 px.")}
+            {t("Horizontal, 1920 × 1080 px (16:9). Se muestra completo en la landing, en Academia y en el carrusel del panel del médico.")}
           </p>
           {vista ? (
             <button type="button" className="mini" style={{ marginTop: 8 }} onClick={() => setFlyer(null)}>

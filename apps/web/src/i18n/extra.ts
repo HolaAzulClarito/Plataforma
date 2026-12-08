@@ -234,10 +234,19 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Registro a webinar": "Webinar registration",
   "Gracias por registrarte. Tu constancia ya está en tu panel. Cuando se suba la grabación, la encontrarás en Grabaciones de la Academia.":
     "Thanks for registering. Your certificate is now in your dashboard. Once the recording is uploaded, you'll find it in the Academy's Recordings.",
+  // Carrusel de próximos webinars en el panel (09/12/2026)
+  "En vivo ahora": "Live now",
+  "Ver el webinar siguiente": "Next webinar",
+  "Ver el webinar anterior": "Previous webinar",
+  "carrusel": "carousel",
+  "diapositiva": "slide",
+  "Tus cursos, los próximos webinars y tus puntos": "Your courses, upcoming webinars and points",
+  "Tus cursos, los próximos webinars y tus puntos · datos de ejemplo": "Your courses, upcoming webinars and points · sample data",
 };
 
 /* Reglas nuevas con expresión regular (se prueban antes que las del demo). */
 export const I18N_EXTRA_RX: ReadonlyArray<readonly [string, string]> = [
   ["^Presencia en (\\d+) países$", "Presence in $1 countries"],
   ["^(\\d+) de (\\d+)$", "$1 of $2"],
+  ["^Ir al webinar (\\d+)$", "Go to webinar $1"],
 ];
