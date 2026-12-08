@@ -204,6 +204,7 @@ describe("H-024: estructura", () => {
       { tabla: "constancias", accion: "n" }, // set null: la constancia sobrevive a la cuenta (20261207000000)
       { tabla: "legado.usuarios", accion: "n" }, // set null
       { tabla: "perfiles", accion: "c" }, // cascade: datos personales del perfil
+      { tabla: "webinar_registros", accion: "n" }, // set null: se conserva el conteo de registrados (20261209000000)
     ]);
     /* Las constancias no tienen llaves que puedan borrarlas en cascada. */
     for (const tabla of ["legado.constancias_cursos", "public.constancias"]) {

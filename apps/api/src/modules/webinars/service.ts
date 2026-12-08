@@ -1,25 +1,89 @@
-/* Webinars: el próximo webinar real ("proximo") y los que crea el equipo desde el administrador. */
+/* Webinars. Dos fuentes con el mismo contrato (packages/shared/src/api.ts):
+   - Memoria (AUTH_MODE=demo, ADR-003): el próximo webinar real ("proximo"), el historial de ejemplo y los que crea el
+     equipo; el flyer queda como data URL. Se pierde al reiniciar la API.
+   - Supabase (sesión real + DATABASE_URL, 20261209000000_webinars.sql): webinars y registros en la base y el flyer en
+     Storage. Sin datos de ejemplo. "proximo" es un alias del siguiente webinar publicado que no ha terminado.
+   Transmisión: con Supabase solo YouTube no listado hasta conectar Cloudflare Stream (fase 4; ADR-005, opción C). */
 import { randomBytes } from "node:crypto";
-import { ASISTENCIA_NO_DISPONIBLE, isoToMx, type AdminWebinar, type AdminWebinarList, type MyWebinarStatus, type WebinarCreateRequest, type WebinarSummary } from "@kiron/shared";
+import {
+  ASISTENCIA_NO_DISPONIBLE,
+  estadoWebinar,
+  isoToMx,
+  youtubeId,
+  type AdminWebinar,
+  type AdminWebinarList,
+  type MyWebinarStatus,
+  type NextWebinar,
+  type WebinarCreateRequest,
+  type WebinarSummary,
+} from "@kiron/shared";
+import { env, urlWeb, type Env } from "../../env";
 import { db, type StoredWebinar } from "../../store";
 import { now } from "../../lib/clock";
-import { badRequest, conflict, notFound } from "../../lib/http";
+import { badRequest, conflict, HttpError, notFound } from "../../lib/http";
 import { awardRule } from "../club/service";
 import { certificateFor, issueCertificate, nombreTitular, summary } from "../constancias/service";
+import { almacenSupabase, leerFlyer, rutaFlyer, type AlmacenFlyers } from "./flyers";
+import * as repo from "./repository";
+import type { DatosWebinar, FilaWebinar } from "./repository";
 
-/* Asistencia simulada (AUTH_MODE=demo): el botón del demo la registra en cualquier momento. Con sesión real no existe
-   todavía la medición de minutos del reproductor, así que la API no registra asistencia, constancia ni puntos de webinar
-   (decisión del 07/12/2026). */
+type Marca = Env["MARCA"];
+
+/* asistenciaSimulada: el botón del demo registra la asistencia en cualquier momento (AUTH_MODE=demo). Con sesión real no
+   existe todavía la medición de minutos del reproductor (decisión del 07/12/2026).
+   persistente: usar Supabase (sesión real con base de datos). Se evalúa en cada petición.
+   flyers / webBase: Storage y URL pública de la web; por defecto los reales (las pruebas los sustituyen). */
 export interface OpcionesWebinars {
   asistenciaSimulada: boolean;
+  persistente?: () => boolean;
+  marca?: Marca;
+  flyers?: AlmacenFlyers | null;
+  webBase?: string | null;
 }
 
-/* Slug reservado del próximo webinar real. GET /api/webinars/proximo es una excepción explícita del contrato: devuelve
+/* Slug reservado del próximo webinar. GET /api/webinars/proximo es una excepción explícita del contrato: devuelve
    NextWebinar (contador del inicio), no WebinarSummary. Por eso ningún webinar nuevo puede usar este slug. */
 export const NEXT_SLUG = "proximo";
-/* [SUPUESTO] dominio público de la landing; se confirma con el dominio definitivo. */
-const landingUrl = (slug: string) => `kironmexico.com/es/webinar/${slug}`;
 const STREAM_SERVER = "rtmps://live.cloudflare.com:443/live/";
+export const CLOUDFLARE_NO_DISPONIBLE = "La transmisión por Zoom con el reproductor del sitio todavía no está conectada. Usa YouTube en vivo no listado.";
+export const SLUG_CON_REGISTROS = "No se puede cambiar la dirección: ya hay médicos registrados y el enlace que recibieron dejaría de servir.";
+export const BORRAR_CON_REGISTROS = "No se puede borrar: ya hay médicos registrados. Despublícalo para quitarlo del sitio.";
+export const WEBINAR_CONCLUIDO = "Este webinar ya concluyó; el registro está cerrado.";
+/* Con sesión real la asistencia se guarda con el id de la cuenta: se muestra el nombre del perfil, nunca el id. */
+export const SIN_NOMBRE = "Médico sin nombre en su perfil";
+export const CUENTA_ELIMINADA = "Cuenta eliminada";
+
+const usarBase = (o: OpcionesWebinars): boolean => o.persistente?.() ?? false;
+const marcaDe = (o: OpcionesWebinars): Marca => o.marca ?? env.MARCA;
+const webDe = (o: OpcionesWebinars): string => (o.webBase !== undefined ? o.webBase : urlWeb(env)) ?? "";
+export const landingBase = (o: OpcionesWebinars): string => `${webDe(o)}/webinar/`;
+const almacen = (o: OpcionesWebinars): AlmacenFlyers => {
+  const a = o.flyers !== undefined ? o.flyers : almacenSupabase();
+  if (!a) throw new HttpError(503, "No se pudo guardar el flyer. Intenta de nuevo en unos minutos.");
+  return a;
+};
+const ytUrl = (id: string | null): string => (id ? `https://youtu.be/${id}` : "");
+
+/* ---------- Horario: captura en hora del centro de México (UTC-6 fijo), guardado en UTC ---------- */
+
+const MX = "-06:00";
+export const inicioUtc = (fecha: string, hora: string): string => new Date(`${fecha}T${hora}:00${MX}`).toISOString();
+/* UTC -> fecha AAAA-MM-DD y hora HH:MM en UTC-6. */
+export const horarioMx = (inicio: string): { fecha: string; hora: string } => {
+  const s = new Date(Date.parse(inicio) - 6 * 3_600_000).toISOString();
+  return { fecha: s.slice(0, 10), hora: s.slice(11, 16) };
+};
+const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+const MESES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
+
+/* Validaciones comunes del alta y la edición. exigirFuturo: solo si el horario es nuevo o cambió. */
+const validarHorario = (body: WebinarCreateRequest, exigirFuturo: boolean) => {
+  if (exigirFuturo && Date.parse(inicioUtc(body.fecha, body.hora)) <= now().getTime()) throw badRequest("La fecha y la hora tienen que ser futuras");
+  if (body.umbral > body.duracion) throw badRequest("Los minutos para contar asistencia van de 1 a la duración del webinar");
+  if (body.slug === NEXT_SLUG) throw badRequest(`La dirección "${NEXT_SLUG}" está reservada para el próximo webinar; usa otra`);
+};
+
+/* ========================= Memoria (AUTH_MODE=demo) ========================= */
 
 const nextSummary = (): WebinarSummary => {
   const w = db().webinar;
@@ -50,7 +114,7 @@ const toSummary = (w: StoredWebinar): WebinarSummary => ({
   subtituloEn: w.subtituloEn,
   grado: w.grado,
   ponente: w.ponente,
-  inicio: `${w.fecha}T${w.hora}:00-06:00`,
+  inicio: `${w.fecha}T${w.hora}:00${MX}`,
   fecha: isoToMx(w.fecha),
   hora: w.hora,
   duracion: w.duracion,
@@ -60,13 +124,21 @@ const toSummary = (w: StoredWebinar): WebinarSummary => ({
   publicado: w.publicado,
 });
 
-const toAdmin = (w: StoredWebinar): AdminWebinar => ({
-  ...toSummary(w),
-  servidor: w.modo === "cloudflare" ? STREAM_SERVER : "",
-  clave: w.modo === "cloudflare" ? w.clave : "",
-  youtube: w.youtube,
-  landing: landingUrl(w.slug),
-});
+const toAdmin = (w: StoredWebinar, o: OpcionesWebinars): AdminWebinar => {
+  const s = db();
+  const base = toSummary(w);
+  return {
+    ...base,
+    servidor: w.modo === "cloudflare" ? STREAM_SERVER : "",
+    clave: w.modo === "cloudflare" ? w.clave : "",
+    youtube: w.youtube,
+    grabacion: w.grabacion ?? "",
+    landing: landingBase(o) + w.slug,
+    estado: estadoWebinar(base, now().getTime()),
+    registrados: s.registros.filter((r) => r.slug === w.slug).length,
+    asistentes: s.asistencias.filter((r) => r.slug === w.slug).length,
+  };
+};
 
 const stored = (slug: string) => db().webinarsNuevos.find((w) => w.slug === slug);
 
@@ -77,17 +149,6 @@ const publicWebinar = (slug: string): WebinarSummary => {
   if (!w || !w.publicado) throw notFound("Webinar no encontrado");
   return toSummary(w);
 };
-
-export const nextWebinar = async () => db().webinar;
-
-export const listWebinars = async (): Promise<WebinarSummary[]> => [
-  nextSummary(),
-  ...db()
-    .webinarsNuevos.filter((w) => w.publicado)
-    .map(toSummary),
-];
-
-export const getWebinar = async (slug: string): Promise<WebinarSummary> => publicWebinar(slug);
 
 const statusOf = (u: string, slug: string, o: OpcionesWebinars, puntos = 0): MyWebinarStatus => {
   const s = db();
@@ -104,20 +165,189 @@ const statusOf = (u: string, slug: string, o: OpcionesWebinars, puntos = 0): MyW
   };
 };
 
+const memoria = {
+  storedOrThrow(slug: string): StoredWebinar {
+    const w = stored(slug);
+    if (!w) throw notFound("Webinar no encontrado");
+    return w;
+  },
+  guardar(body: WebinarCreateRequest, previo: StoredWebinar | null): StoredWebinar {
+    return {
+      slug: body.slug,
+      titulo: body.titulo,
+      subtitulo: body.subtitulo ?? "",
+      tituloEn: body.tituloEn,
+      subtituloEn: body.subtituloEn ?? "",
+      grado: body.grado,
+      ponente: body.ponente,
+      fecha: body.fecha,
+      hora: body.hora,
+      duracion: body.duracion,
+      umbral: body.umbral,
+      publicado: body.publicado,
+      modo: body.modo,
+      youtube: body.modo === "youtube" ? (body.youtube ?? "") : "",
+      grabacion: body.grabacion ?? "",
+      flyer: body.flyer === undefined ? (previo?.flyer ?? null) : body.flyer,
+      /* En la plataforma la clave la genera Cloudflare Stream. */
+      clave: previo?.clave ?? "ejemplo-" + randomBytes(6).toString("hex"),
+    };
+  },
+};
+
+/* ========================= Supabase (sesión real) ========================= */
+
+const filaASummary = (f: FilaWebinar, o: OpcionesWebinars): WebinarSummary => {
+  const { fecha, hora } = horarioMx(f.inicio);
+  return {
+    slug: f.slug,
+    titulo: f.titulo,
+    subtitulo: f.subtitulo ?? "",
+    tituloEn: f.titulo_en,
+    subtituloEn: f.subtitulo_en ?? "",
+    grado: f.grado,
+    ponente: f.ponente,
+    inicio: `${fecha}T${hora}:00${MX}`,
+    fecha: isoToMx(fecha),
+    hora,
+    duracion: f.duracion,
+    umbral: f.umbral,
+    flyer: f.flyer_ruta ? almacenUrl(o, f.flyer_ruta) : null,
+    modo: f.modo,
+    publicado: f.publicado,
+  };
+};
+
+/* La URL del flyer no necesita credenciales; sin Storage configurado no hay flyer que mostrar. */
+const almacenUrl = (o: OpcionesWebinars, ruta: string): string | null => {
+  const a = o.flyers !== undefined ? o.flyers : almacenSupabase();
+  return a ? a.url(ruta) : null;
+};
+
+const filaAAdmin = (f: FilaWebinar, o: OpcionesWebinars): AdminWebinar => {
+  const base = filaASummary(f, o);
+  return {
+    ...base,
+    servidor: "",
+    clave: "",
+    youtube: ytUrl(f.youtube_id),
+    grabacion: ytUrl(f.grabacion_id),
+    landing: landingBase(o) + f.slug,
+    estado: estadoWebinar(base, now().getTime()),
+    registrados: f.registrados,
+    /* La asistencia se mide en la fase 3 (reproductor). */
+    asistentes: null,
+  };
+};
+
+const filaANext = (f: FilaWebinar, o: OpcionesWebinars): NextWebinar => {
+  const { fecha, hora } = horarioMx(f.inicio);
+  const [y, m, d] = fecha.split("-").map(Number) as [number, number, number];
+  return {
+    date: fecha,
+    startsAt: `${fecha}T${hora}:00${MX}`,
+    dow: DIAS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]!,
+    day: String(d),
+    month: MESES[m - 1]!,
+    year: String(y),
+    time: `${hora} Hrs`,
+    title: f.titulo,
+    sub: f.subtitulo ?? "",
+    deg: f.grado,
+    speaker: f.ponente,
+    img: (f.flyer_ruta && almacenUrl(o, f.flyer_ruta)) || "",
+    slug: f.slug,
+  };
+};
+
+/* Webinar por slug o alias "proximo"; null si no existe. */
+const resolver = async (o: OpcionesWebinars, slug: string): Promise<FilaWebinar | null> =>
+  slug === NEXT_SLUG ? repo.proximo(marcaDe(o), now()) : repo.porSlug(marcaDe(o), slug);
+
+const publicoBase = async (o: OpcionesWebinars, slug: string): Promise<FilaWebinar> => {
+  const f = await resolver(o, slug);
+  if (!f || !f.publicado) throw notFound("Webinar no encontrado");
+  return f;
+};
+
+const filaAEscribir = (body: WebinarCreateRequest, flyerRuta: string | null): DatosWebinar => ({
+  slug: body.slug,
+  titulo: body.titulo,
+  titulo_en: body.tituloEn,
+  subtitulo: body.subtitulo || null,
+  subtitulo_en: body.subtituloEn || null,
+  grado: body.grado,
+  ponente: body.ponente,
+  inicio: inicioUtc(body.fecha, body.hora),
+  duracion: body.duracion,
+  umbral: body.umbral,
+  modo: body.modo,
+  youtube_id: body.modo === "youtube" ? youtubeId(body.youtube) : null,
+  grabacion_id: youtubeId(body.grabacion) ?? null,
+  flyer_ruta: flyerRuta,
+  publicado: body.publicado,
+});
+
+const statusBase = async (o: OpcionesWebinars, u: string, f: FilaWebinar): Promise<MyWebinarStatus> => ({
+  slug: f.slug,
+  registrado: await repo.estaRegistrado(f.id, u),
+  asistio: false,
+  youtube: f.modo === "youtube" ? ytUrl(f.youtube_id) || null : null,
+  puntos: 0,
+  constancia: null,
+  asistenciaDisponible: o.asistenciaSimulada,
+});
+
+/* ========================= Casos de uso ========================= */
+
+export const nextWebinar = async (o: OpcionesWebinars): Promise<NextWebinar> => {
+  if (!usarBase(o)) return db().webinar;
+  const f = await repo.proximo(marcaDe(o), now());
+  if (!f) throw notFound("No hay webinars programados");
+  return filaANext(f, o);
+};
+
+export const listWebinars = async (o: OpcionesWebinars): Promise<WebinarSummary[]> => {
+  if (usarBase(o)) {
+    const fs = await repo.listar(marcaDe(o));
+    return fs.filter((f) => f.publicado).map((f) => filaASummary(f, o));
+  }
+  return [
+    nextSummary(),
+    ...db()
+      .webinarsNuevos.filter((w) => w.publicado)
+      .map(toSummary),
+  ];
+};
+
+export const getWebinar = async (o: OpcionesWebinars, slug: string): Promise<WebinarSummary> =>
+  usarBase(o) ? filaASummary(await publicoBase(o, slug), o) : publicWebinar(slug);
+
 export const myWebinar = async (u: string, slug: string, o: OpcionesWebinars): Promise<MyWebinarStatus> => {
+  if (usarBase(o)) return statusBase(o, u, await publicoBase(o, slug));
   publicWebinar(slug);
   return statusOf(u, slug, o);
 };
 
 export const register = async (u: string, slug: string, o: OpcionesWebinars): Promise<MyWebinarStatus> => {
+  if (usarBase(o)) {
+    const f = await publicoBase(o, slug);
+    if (estadoWebinar(filaASummary(f, o), now().getTime()) === "concluido") throw conflict(WEBINAR_CONCLUIDO);
+    await repo.registrar(f.id, u);
+    return statusBase(o, u, f);
+  }
   publicWebinar(slug);
   if (!db().registros.some((r) => r.u === u && r.slug === slug)) db().registros.push({ u, slug });
   return statusOf(u, slug, o);
 };
 
-/* Asistencia: en la plataforma la reporta el reproductor al cumplir el umbral de minutos en vivo.
+/* Asistencia: en la plataforma la reporta el reproductor al cumplir el umbral de minutos en vivo (fase 3).
    Solo en demo (asistencia simulada, sin validar la ventana de tiempo). Con sesión real: 409 sin registrar nada. */
 export const attend = async (u: string, slug: string, o: OpcionesWebinars): Promise<MyWebinarStatus> => {
+  if (usarBase(o)) {
+    await publicoBase(o, slug);
+    throw conflict(ASISTENCIA_NO_DISPONIBLE);
+  }
   const w = publicWebinar(slug);
   if (!o.asistenciaSimulada) throw conflict(ASISTENCIA_NO_DISPONIBLE);
   const s = db();
@@ -131,21 +361,28 @@ export const attend = async (u: string, slug: string, o: OpcionesWebinars): Prom
 
 /* ---------- Administración ---------- */
 
-export const adminWebinars = async (): Promise<AdminWebinarList> => {
+export const adminWebinars = async (o: OpcionesWebinars): Promise<AdminWebinarList> => {
+  if (usarBase(o)) {
+    const fs = await repo.listar(marcaDe(o));
+    return { nuevos: fs.map((f) => filaAAdmin(f, o)), historial: [], cloudflare: false, landingBase: landingBase(o) };
+  }
   const s = db();
   const count = (slug: string) => s.asistencias.filter((a) => a.slug === slug).length;
   return {
-    nuevos: s.webinarsNuevos.map(toAdmin),
+    nuevos: s.webinarsNuevos.map((w) => toAdmin(w, o)),
     historial: s.historial.map(({ nombres: _n, ...h }) =>
       h.slug === NEXT_SLUG ? { ...h, asistentes: count(NEXT_SLUG) || null, registrados: h.registrados + s.registros.filter((r) => r.slug === NEXT_SLUG).length } : h,
     ),
+    cloudflare: true,
+    landingBase: landingBase(o),
   };
 };
 
-/* Con sesión real la asistencia se guarda con el id de la cuenta: se muestra el nombre del perfil, nunca el id. */
-export const SIN_NOMBRE = "Médico sin nombre en su perfil";
-
-export const attendees = async (slug: string): Promise<string[]> => {
+export const attendees = async (slug: string, o: OpcionesWebinars = { asistenciaSimulada: false }): Promise<string[]> => {
+  if (usarBase(o)) {
+    if (!(await repo.porSlug(marcaDe(o), slug))) throw notFound("Webinar no encontrado");
+    return [];
+  }
   const s = db();
   /* Cada fila del historial de ejemplo tiene slug estable en los datos semilla; nunca se busca por título. */
   const h = s.historial.find((x) => x.slug === slug);
@@ -154,31 +391,117 @@ export const attendees = async (slug: string): Promise<string[]> => {
   return [...propios, ...(h?.nombres ?? [])];
 };
 
-export const createWebinar = async (body: WebinarCreateRequest): Promise<AdminWebinar> => {
+/* Nombre del perfil de cada médico registrado (nunca el id de la cuenta). */
+export const registrados = async (slug: string, o: OpcionesWebinars): Promise<string[]> => {
+  if (usarBase(o)) {
+    const f = await repo.porSlug(marcaDe(o), slug);
+    if (!f) throw notFound("Webinar no encontrado");
+    return (await repo.nombresRegistrados(marcaDe(o), f.id)).map((r) => (r.eliminada ? CUENTA_ELIMINADA : (r.nombre ?? SIN_NOMBRE)));
+  }
+  if (!stored(slug) && slug !== NEXT_SLUG) throw notFound("Webinar no encontrado");
+  return Promise.all(
+    db()
+      .registros.filter((r) => r.slug === slug)
+      .map(async (r) => (await nombreTitular(r.u)) ?? SIN_NOMBRE),
+  );
+};
+
+export const createWebinar = async (body: WebinarCreateRequest, o: OpcionesWebinars = { asistenciaSimulada: true }): Promise<AdminWebinar> => {
+  validarHorario(body, true);
+  if (usarBase(o)) {
+    const marca = marcaDe(o);
+    if (body.modo === "cloudflare") throw badRequest(CLOUDFLARE_NO_DISPONIBLE);
+    if (await repo.porSlug(marca, body.slug)) throw conflict("Ya existe un webinar con esa dirección; cámbiala");
+    let ruta: string | null = null;
+    if (body.flyer) {
+      const f = leerFlyer(body.flyer);
+      ruta = rutaFlyer(marca, body.slug, f.tipo);
+      await almacen(o).subir(ruta, f);
+    }
+    try {
+      await repo.crear(marca, filaAEscribir(body, ruta));
+    } catch (e) {
+      /* No dejar el flyer huérfano en Storage si la base rechazó el alta. */
+      if (ruta) await almacen(o).borrar(ruta);
+      throw e;
+    }
+    return filaAAdmin((await repo.porSlug(marca, body.slug))!, o);
+  }
   const s = db();
-  if (new Date(`${body.fecha}T${body.hora}:00-06:00`).getTime() <= now().getTime()) throw badRequest("La fecha y la hora tienen que ser futuras");
-  if (body.umbral > body.duracion) throw badRequest("Los minutos para contar asistencia van de 1 a la duración del webinar");
-  if (body.slug === NEXT_SLUG) throw badRequest(`La dirección "${NEXT_SLUG}" está reservada para el próximo webinar; usa otra`);
+  if (body.flyer) leerFlyer(body.flyer);
   if (stored(body.slug) || s.historial.some((h) => h.slug === body.slug)) throw conflict("Ya existe un webinar con esa dirección; cámbiala");
-  const w: StoredWebinar = {
-    slug: body.slug,
-    titulo: body.titulo,
-    subtitulo: body.subtitulo ?? "",
-    tituloEn: body.tituloEn,
-    subtituloEn: body.subtituloEn ?? "",
-    grado: body.grado,
-    ponente: body.ponente,
-    fecha: body.fecha,
-    hora: body.hora,
-    duracion: body.duracion,
-    umbral: body.umbral,
-    publicado: body.publicado,
-    modo: body.modo,
-    youtube: body.modo === "youtube" ? (body.youtube ?? "") : "",
-    flyer: body.flyer ?? null,
-    /* En la plataforma la clave la genera Cloudflare Stream. */
-    clave: "ejemplo-" + randomBytes(6).toString("hex"),
-  };
+  const w = memoria.guardar(body, null);
   s.webinarsNuevos.unshift(w);
-  return toAdmin(w);
+  return toAdmin(w, o);
+};
+
+export const updateWebinar = async (slug: string, body: WebinarCreateRequest, o: OpcionesWebinars): Promise<AdminWebinar> => {
+  if (usarBase(o)) {
+    const marca = marcaDe(o);
+    const f = await repo.porSlug(marca, slug);
+    if (!f) throw notFound("Webinar no encontrado");
+    const inicio = inicioUtc(body.fecha, body.hora);
+    validarHorario(body, Date.parse(inicio) !== Date.parse(f.inicio));
+    if (body.modo === "cloudflare") throw badRequest(CLOUDFLARE_NO_DISPONIBLE);
+    if (body.slug !== slug) {
+      if (f.registrados > 0) throw conflict(SLUG_CON_REGISTROS);
+      if (await repo.porSlug(marca, body.slug)) throw conflict("Ya existe un webinar con esa dirección; cámbiala");
+    }
+    let ruta = f.flyer_ruta;
+    let nueva: string | null = null;
+    if (body.flyer === null) ruta = null;
+    else if (body.flyer) {
+      const fl = leerFlyer(body.flyer);
+      nueva = rutaFlyer(marca, body.slug, fl.tipo);
+      await almacen(o).subir(nueva, fl);
+      ruta = nueva;
+    }
+    try {
+      await repo.actualizar(marca, slug, filaAEscribir(body, ruta));
+    } catch (e) {
+      if (nueva) await almacen(o).borrar(nueva);
+      throw e;
+    }
+    /* El flyer anterior se borra solo cuando la base ya apunta al nuevo (o a ninguno). */
+    if (f.flyer_ruta && f.flyer_ruta !== ruta) await almacen(o).borrar(f.flyer_ruta);
+    return filaAAdmin((await repo.porSlug(marca, body.slug))!, o);
+  }
+  const s = db();
+  const prev = memoria.storedOrThrow(slug);
+  validarHorario(body, `${body.fecha}T${body.hora}` !== `${prev.fecha}T${prev.hora}`);
+  if (body.flyer) leerFlyer(body.flyer);
+  if (body.slug !== slug) {
+    if (s.registros.some((r) => r.slug === slug)) throw conflict(SLUG_CON_REGISTROS);
+    if (stored(body.slug) || s.historial.some((h) => h.slug === body.slug)) throw conflict("Ya existe un webinar con esa dirección; cámbiala");
+  }
+  const w = memoria.guardar(body, prev);
+  s.webinarsNuevos[s.webinarsNuevos.indexOf(prev)] = w;
+  return toAdmin(w, o);
+};
+
+export const setPublicado = async (slug: string, publicado: boolean, o: OpcionesWebinars): Promise<AdminWebinar> => {
+  if (usarBase(o)) {
+    const marca = marcaDe(o);
+    if (!(await repo.porSlug(marca, slug))) throw notFound("Webinar no encontrado");
+    await repo.publicar(marca, slug, publicado);
+    return filaAAdmin((await repo.porSlug(marca, slug))!, o);
+  }
+  const w = memoria.storedOrThrow(slug);
+  w.publicado = publicado;
+  return toAdmin(w, o);
+};
+
+export const deleteWebinar = async (slug: string, o: OpcionesWebinars): Promise<void> => {
+  if (usarBase(o)) {
+    const marca = marcaDe(o);
+    const f = await repo.porSlug(marca, slug);
+    if (!f) throw notFound("Webinar no encontrado");
+    if (!(await repo.borrar(marca, slug))) throw conflict(BORRAR_CON_REGISTROS);
+    if (f.flyer_ruta) await almacen(o).borrar(f.flyer_ruta);
+    return;
+  }
+  const s = db();
+  const w = memoria.storedOrThrow(slug);
+  if (s.registros.some((r) => r.slug === slug)) throw conflict(BORRAR_CON_REGISTROS);
+  s.webinarsNuevos.splice(s.webinarsNuevos.indexOf(w), 1);
 };

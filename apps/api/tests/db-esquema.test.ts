@@ -29,6 +29,7 @@ describe("Migraciones", () => {
       "20261204000200_auth_kiron_api.sql",
       "20261207000000_constancias_alta_perfil.sql",
       "20261208000000_registro_medicos.sql",
+      "20261209000000_webinars.sql",
     ]);
   });
 
@@ -56,7 +57,7 @@ describe("Seguridad", () => {
     expect(sinRls).toEqual([]);
   });
 
-  it("las políticas son de kiron_api: lectura de catálogo, marcas, perfiles e intentos; escritura en productos (ADR-009), perfiles e intentos", async () => {
+  it("las políticas son de kiron_api: lectura de catálogo, marcas, perfiles e intentos; escritura en productos (ADR-009), perfiles, intentos y webinars", async () => {
     const pol = await q<{ tablename: string; cmd: string; roles: string }>(
       "select tablename, cmd, roles::text as roles from pg_policies where schemaname in ('public', 'legado') order by tablename, cmd",
     );
@@ -71,6 +72,8 @@ describe("Seguridad", () => {
       "productos",
       "representantes",
       "videos",
+      "webinar_registros",
+      "webinars",
       "zonas_representacion",
     ]);
     expect(pol.filter((p) => p.cmd !== "SELECT").map((p) => `${p.tablename}:${p.cmd}`)).toEqual([
@@ -79,6 +82,10 @@ describe("Seguridad", () => {
       "productos:DELETE",
       "productos:INSERT",
       "productos:UPDATE",
+      "webinar_registros:INSERT",
+      "webinars:DELETE",
+      "webinars:INSERT",
+      "webinars:UPDATE",
     ]);
     for (const p of pol) expect(p.roles, p.tablename).toBe("{kiron_api}");
   });

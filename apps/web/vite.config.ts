@@ -20,6 +20,8 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: "jsdom",
       setupFiles: ["./src/test/setup.ts"],
+      /* Las pruebas no dependen de apps/web/.env.local: cada una fija su modo si lo necesita. */
+      env: { VITE_AUTH_MODE: "demo", VITE_ADMIN_SIN_2FA: "" },
     },
   };
 });

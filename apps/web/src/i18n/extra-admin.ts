@@ -258,6 +258,53 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Duplicar esto": "Duplicate this",
   "Contraer": "Collapse",
   "Expandir": "Expand",
+  // Webinars en Supabase (fases 1 y 2): editar, publicar, borrar, registrados y grabación
+  "Editar webinar": "Edit webinar",
+  "Guardar cambios": "Save changes",
+  "Quitar flyer": "Remove flyer",
+  "Webinar actualizado": "Webinar updated",
+  "Webinar publicado": "Webinar published",
+  "Webinar despublicado": "Webinar unpublished",
+  "Webinar borrado": "Webinar deleted",
+  "Borrar webinar": "Delete webinar",
+  "Despublicar": "Unpublish",
+  "No se pudo guardar el webinar.": "The webinar couldn't be saved.",
+  "Se borra el webinar y su flyer. Esta acción no se puede deshacer.": "The webinar and its flyer will be deleted. This can't be undone.",
+  "Registro y asistencia de cada transmisión": "Registrations and attendance for each stream",
+  "Todavía no hay webinars. Crea el primero con Nuevo webinar.": "There are no webinars yet. Create the first one with New webinar.",
+  "Todavía no hay médicos registrados.": "No vets have registered yet.",
+  "Registrado desde el sitio": "Registered on the site",
+  "Grabación en YouTube (opcional)": "YouTube recording (optional)",
+  "Solo si la grabación quedó en otro video. Sin enlace, al concluir se muestra la misma transmisión.":
+    "Only if the recording is a different video. Without a link, the same stream is shown once it ends.",
+  "El ponente transmite a YouTube y aquí pegas el enlace; la landing lo incrusta. El enlace podría compartirse fuera del sitio.":
+    "The speaker streams to YouTube and you paste the link here; the landing page embeds it. The link could be shared outside the site.",
+  "En YouTube Studio crea la transmisión en vivo con visibilidad No listado.": "In YouTube Studio, create the live stream with Unlisted visibility.",
+  "Desde Zoom: Más, Transmitir en vivo, YouTube; o con la clave de transmisión de YouTube Studio.":
+    "From Zoom: More, Live on YouTube; or use the stream key from YouTube Studio.",
+  "Escribe el subtítulo en español y en inglés, o deja los dos vacíos.": "Write the subtitle in Spanish and English, or leave both empty.",
+  "Pega un enlace válido de YouTube para la grabación, o déjalo vacío.": "Paste a valid YouTube link for the recording, or leave it empty.",
+  "El sitio se publica en español e inglés: los dos títulos son obligatorios y el subtítulo va en los dos idiomas o en ninguno.":
+    "The site is published in Spanish and English: both titles are required, and the subtitle goes in both languages or in neither.",
+  "La dirección ya no se puede cambiar: hay médicos registrados con este enlace.": "The address can no longer be changed: vets have registered with this link.",
+  "Todavía no está conectado: se activa al configurar Cloudflare Stream. Mientras tanto, usa YouTube.":
+    "Not connected yet: it turns on once Cloudflare Stream is set up. Use YouTube in the meantime.",
+  "Por ahora la transmisión es por YouTube en vivo no listado, incrustada en la landing. La medición de asistencia, constancia y puntos se activa en la siguiente fase.":
+    "For now the stream is an unlisted YouTube live embedded in the landing page. Attendance tracking, certificates and points turn on in the next phase.",
+  "Cuenta eliminada": "Deleted account",
+  "El flyer debe ser una imagen JPG, PNG o WebP": "The flyer must be a JPG, PNG or WebP image",
+  "No se pudo guardar el flyer. Intenta de nuevo en unos minutos.": "The flyer couldn't be saved. Try again in a few minutes.",
+  "La fecha y la hora tienen que ser futuras": "The date and time must be in the future",
+  "Los minutos para contar asistencia van de 1 a la duración del webinar": "Attendance minutes go from 1 to the webinar's length",
+  "La transmisión por Zoom con el reproductor del sitio todavía no está conectada. Usa YouTube en vivo no listado.":
+    "Streaming from Zoom to the site's player isn't connected yet. Use an unlisted YouTube live.",
+  "No se puede borrar: ya hay médicos registrados. Despublícalo para quitarlo del sitio.":
+    "It can't be deleted: vets have already registered. Unpublish it to remove it from the site.",
+  "No se puede cambiar la dirección: ya hay médicos registrados y el enlace que recibieron dejaría de servir.":
+    "The address can't be changed: vets have already registered and the link they received would stop working.",
+  "Ya existe un webinar con esa dirección; cámbiala": "A webinar with that address already exists; change it",
+  "Enlace de YouTube de la grabación no válido": "Invalid YouTube link for the recording",
+  "El subtítulo va en español y en inglés, o en ninguno": "The subtitle goes in Spanish and English, or in neither",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */

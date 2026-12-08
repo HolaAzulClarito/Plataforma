@@ -28,6 +28,8 @@ import { plantillasAdmin } from "./modules/plantillas/routes";
 import { progresoMe } from "./modules/progreso/routes";
 import { tableroAdmin } from "./modules/tablero/routes";
 import { webinarsAdmin, webinarsMe, webinarsPublic } from "./modules/webinars/routes";
+import type { OpcionesWebinars } from "./modules/webinars/service";
+import { hasDatabase } from "./lib/db";
 
 /* Lo que la app toma de la configuración. Las pruebas arman la app con otra configuración sin tocar process.env. */
 export type ConfigApp = Pick<Env, "NODE_ENV" | "AUTH_MODE" | "ALLOWED_ORIGINS" | "MARCA"> & Partial<Pick<Env, "ADMIN_SIN_2FA">>;
@@ -35,6 +37,8 @@ export type ConfigApp = Pick<Env, "NODE_ENV" | "AUTH_MODE" | "ALLOWED_ORIGINS" |
 export interface DepsApp {
   auth?: OpcionesAuth;
   sesion?: OpcionesSesion;
+  /* Storage de flyers y URL de la web para los webinars. */
+  webinars?: Partial<OpcionesWebinars>;
 }
 
 /* Prefijos: /api (público), /api/me (rol mvz) y /api/admin (rol admin). Ver packages/shared/src/api.ts.
@@ -51,6 +55,8 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
   const adminSin2fa = e.ADMIN_SIN_2FA === "si";
   const sesion: OpcionesSesion = { marca: e.MARCA, ...deps.sesion };
   const allowHeaders = real ? ["Content-Type"] : ["Content-Type", DEMO_ROLE_HEADER];
+  /* Webinars en Supabase solo con sesión real y base de datos; en demo, en memoria (ADR-003). */
+  const webinars: OpcionesWebinars = { asistenciaSimulada: !real, persistente: () => real && hasDatabase(), marca: e.MARCA, ...deps.webinars };
 
   const base = new Hono<SesionVars>()
     .use("*", secureHeaders())
@@ -87,7 +93,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     /* Público */
     .route("/api", catalogoPublic)
     .route("/api", cursosPublic)
-    .route("/api", webinarsPublic)
+    .route("/api", webinarsPublic(webinars))
     .route("/api", constanciasPublic)
     .route("/api", clubPublic)
     /* Rol mvz */
@@ -95,7 +101,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .route("/api/me", progresoMe)
     .route("/api/me", examenesMe)
     .route("/api/me", constanciasMe)
-    .route("/api/me", webinarsMe({ asistenciaSimulada: !real }))
+    .route("/api/me", webinarsMe(webinars))
     .route("/api/me", clubMe)
     /* Administración */
     .route("/api/admin", cursosAdmin)
@@ -104,7 +110,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .route("/api/admin", academiaAdmin)
     .route("/api/admin", plantillasAdmin)
     .route("/api/admin", editorAdmin)
-    .route("/api/admin", webinarsAdmin)
+    .route("/api/admin", webinarsAdmin(webinars))
     .route("/api/admin", clubAdmin)
     .route("/api/admin", medicosAdmin)
     .route("/api/admin", paginasAdmin)

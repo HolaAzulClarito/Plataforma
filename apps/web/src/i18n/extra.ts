@@ -186,6 +186,12 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
     "Live attendance isn't measured in this version yet. Your webinar registration is still active.",
   "El reproductor de la transmisión todavía no está conectado en esta versión.": "The stream player isn't connected in this version yet.",
   "Médico sin nombre en su perfil": "Vet without a name in their profile",
+  // Webinars en Supabase: sin webinars programados y registro cerrado
+  "No hay webinars programados": "No webinars scheduled",
+  "Por ahora no hay webinars programados. Te avisaremos cuando se publique el siguiente.":
+    "There are no webinars scheduled for now. We'll let you know when the next one is published.",
+  "Este webinar ya concluyó; el registro está cerrado.": "This webinar has ended; registration is closed.",
+  "Webinar no encontrado": "Webinar not found",
 };
 
 /* Reglas nuevas con expresión regular (se prueban antes que las del demo). */
