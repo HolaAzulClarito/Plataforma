@@ -2,6 +2,7 @@ import { z } from "zod";
 import { youtubeId } from "@kiron/shared";
 import { imageDataUrl, isoDate, required, slug, text } from "../../lib/schemas";
 
+/* Alta y edición (PUT) usan el mismo cuerpo. En la edición, flyer omitido = se conserva; null = se quita. */
 export const WebinarCreateBody = z
   .object({
     titulo: required(120),
@@ -18,7 +19,12 @@ export const WebinarCreateBody = z
     slug: slug.max(60).refine((x) => x !== "proximo", { message: 'La dirección "proximo" está reservada para el próximo webinar' }),
     modo: z.enum(["cloudflare", "youtube"]),
     youtube: text(300).optional(),
+    grabacion: text(300).optional(),
     publicado: z.boolean(),
     flyer: imageDataUrl(["jpeg", "png", "webp"], 2 * 1024 * 1024).nullish(),
   })
-  .refine((w) => w.modo !== "youtube" || !!youtubeId(w.youtube), { path: ["youtube"], message: "Enlace de YouTube no válido" });
+  .refine((w) => w.modo !== "youtube" || !!youtubeId(w.youtube), { path: ["youtube"], message: "Enlace de YouTube no válido" })
+  .refine((w) => !w.grabacion || !!youtubeId(w.grabacion), { path: ["grabacion"], message: "Enlace de YouTube de la grabación no válido" })
+  .refine((w) => !w.subtitulo === !w.subtituloEn, { path: ["subtituloEn"], message: "El subtítulo va en español y en inglés, o en ninguno" });
+
+export const PublicadoBody = z.object({ publicado: z.boolean() });

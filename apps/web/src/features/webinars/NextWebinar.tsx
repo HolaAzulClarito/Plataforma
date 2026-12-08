@@ -101,10 +101,7 @@ export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebina
         </div>
         <p className="nw-note">
           <Icon name="info" />{" "}
-          {t(
-            "Exclusivo para profesionales de la salud animal. Se transmite dentro del sitio: entras con tu cuenta, sin instalar Zoom." +
-              (logged && registered ? " En el demo puedes entrar antes de la hora para ver la sala." : ""),
-          )}
+          {t("Exclusivo para profesionales de la salud animal. Se transmite dentro del sitio: entras con tu cuenta, sin instalar Zoom.")}
         </p>
       </div>
       <div className="nw-side">

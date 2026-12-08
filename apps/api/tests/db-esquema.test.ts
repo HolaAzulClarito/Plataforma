@@ -27,6 +27,9 @@ describe("Migraciones", () => {
       "20261204000000_h024_anonimizacion.sql",
       "20261204000100_productos_admin.sql",
       "20261204000200_auth_kiron_api.sql",
+      "20261207000000_constancias_alta_perfil.sql",
+      "20261208000000_registro_medicos.sql",
+      "20261209000000_webinars.sql",
     ]);
   });
 
@@ -54,12 +57,14 @@ describe("Seguridad", () => {
     expect(sinRls).toEqual([]);
   });
 
-  it("las políticas son de kiron_api: lectura de catálogo, marcas, perfiles e intentos; escritura en productos (ADR-009), perfiles e intentos", async () => {
+  it("las políticas son de kiron_api: lectura de catálogo, marcas, perfiles e intentos; escritura en productos (ADR-009), perfiles, intentos y webinars", async () => {
     const pol = await q<{ tablename: string; cmd: string; roles: string }>(
       "select tablename, cmd, roles::text as roles from pg_policies where schemaname in ('public', 'legado') order by tablename, cmd",
     );
     expect(pol.filter((p) => p.cmd === "SELECT").map((p) => p.tablename)).toEqual([
       "categorias",
+      "constancias_cursos",
+      "cursos",
       "intentos_login",
       "marcas",
       "paises",
@@ -67,6 +72,8 @@ describe("Seguridad", () => {
       "productos",
       "representantes",
       "videos",
+      "webinar_registros",
+      "webinars",
       "zonas_representacion",
     ]);
     expect(pol.filter((p) => p.cmd !== "SELECT").map((p) => `${p.tablename}:${p.cmd}`)).toEqual([
@@ -75,6 +82,10 @@ describe("Seguridad", () => {
       "productos:DELETE",
       "productos:INSERT",
       "productos:UPDATE",
+      "webinar_registros:INSERT",
+      "webinars:DELETE",
+      "webinars:INSERT",
+      "webinars:UPDATE",
     ]);
     for (const p of pol) expect(p.roles, p.tablename).toBe("{kiron_api}");
   });
@@ -147,14 +158,20 @@ describe("Rol de la API (kiron_api)", () => {
     await q("delete from public.categorias where nombre = 'Prueba'");
   });
 
-  it("en legado solo usa el esquema para las funciones: ninguna tabla", async () => {
+  it("en legado solo lee lo necesario para verificar folios (constancias de curso); nada con contraseñas o contactos", async () => {
     const [s] = await q<{ ok: boolean }>("select has_schema_privilege('kiron_api', 'legado', 'usage') as ok");
     expect(s!.ok).toBe(true);
     const tablas = await q<{ t: string }>(
       `select schemaname || '.' || tablename as t from pg_tables where schemaname = 'legado'
          and has_table_privilege('kiron_api', schemaname || '.' || tablename, 'select,insert,update,delete,truncate') order by 1`,
     );
-    expect(tablas).toEqual([]);
+    expect(tablas.map((r) => r.t)).toEqual(["legado.constancias_cursos"]);
+    /* legado.cursos: solo columnas de identificación, nunca contenido (preguntas y respuestas de examen). */
+    const cols = await q<{ c: string }>(
+      `select column_name as c from information_schema.columns where table_schema = 'legado' and table_name = 'cursos'
+         and has_column_privilege('kiron_api', 'legado.cursos', column_name, 'select') order by 1`,
+    );
+    expect(cols.map((r) => r.c)).toEqual(["estado", "marca", "slug", "titulo", "wp_id"]);
   });
 });
 

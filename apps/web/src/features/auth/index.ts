@@ -2,3 +2,4 @@
 export { openLogin, requireSession, GatedLink, type LoginOptions } from "./LoginModal";
 export { cargarSesion, cerrarSesion, completarPerfil, mensajeDeError } from "./sesionReal";
 export { SesionRealBoot } from "./SesionRealBoot";
+export { ModoAuthAviso } from "./ModoAuthAviso";

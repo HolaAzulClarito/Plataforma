@@ -77,7 +77,7 @@ describe("Webinars", () => {
     const r = await admin.post("/webinars", nuevo);
     expect(r.status).toBe(201);
     expect(r.body).toMatchObject({ slug: "dermatitis-atopica", inicio: "2027-01-20T20:00:00-06:00", servidor: expect.stringContaining("rtmps://") });
-    expect(r.body.clave).toMatch(/^demo-/);
+    expect(r.body.clave).toMatch(/^ejemplo-/);
     const pub = await get("/api/webinars/dermatitis-atopica");
     expect(pub.status).toBe(200);
     expect(pub.text).not.toContain(r.body.clave);
@@ -119,5 +119,39 @@ describe("Webinars", () => {
     await admin.post("/webinars", { ...nuevo, slug: "borrador", publicado: false });
     expect((await get("/api/webinars/borrador")).status).toBe(404);
     expect((await admin.get("/webinars")).body.nuevos).toHaveLength(1);
+  });
+  it("la lista del admin trae estado, registrados, la dirección de la landing y si Cloudflare está disponible", async () => {
+    await admin.post("/webinars", nuevo);
+    await mvz.post("/webinars/dermatitis-atopica/registro");
+    const l = (await admin.get("/webinars")).body;
+    expect(l).toMatchObject({ cloudflare: true, landingBase: "http://localhost:5173/webinar/" });
+    expect(l.nuevos[0]).toMatchObject({ estado: "programado", registrados: 1, asistentes: 0, landing: "http://localhost:5173/webinar/dermatitis-atopica" });
+    expect((await admin.get("/webinars/dermatitis-atopica/registrados")).body).toHaveLength(1);
+  });
+
+  it("subtítulo en los dos idiomas o en ninguno; grabación solo con enlace de YouTube; flyer validado por su firma", async () => {
+    expect((await admin.post("/webinars", { ...nuevo, subtitulo: "Solo en español" })).status).toBe(400);
+    expect((await admin.post("/webinars", { ...nuevo, grabacion: "https://example.com/video" })).status).toBe(400);
+    const gifComoPng = "data:image/png;base64," + Buffer.from("GIF89a-no-es-png").toString("base64");
+    expect((await admin.post("/webinars", { ...nuevo, flyer: gifComoPng })).status).toBe(400);
+    expect((await admin.post("/webinars", { ...nuevo, subtitulo: "Casos", subtituloEn: "Cases" })).status).toBe(201);
+  });
+
+  it("editar, publicar o despublicar y borrar (solo sin registrados)", async () => {
+    await admin.post("/webinars", nuevo);
+    const e = await admin.put("/webinars/dermatitis-atopica", { ...nuevo, titulo: "Dermatitis atópica en perros", slug: "dermatitis" });
+    expect(e.status).toBe(200);
+    expect(e.body).toMatchObject({ titulo: "Dermatitis atópica en perros", slug: "dermatitis" });
+    expect((await get("/api/webinars/dermatitis-atopica")).status).toBe(404);
+    expect((await admin.patch("/webinars/dermatitis/publicado", { publicado: false })).body.estado).toBe("borrador");
+    expect((await get("/api/webinars/dermatitis")).status).toBe(404);
+    await admin.patch("/webinars/dermatitis/publicado", { publicado: true });
+    await mvz.post("/webinars/dermatitis/registro");
+    expect((await admin.put("/webinars/dermatitis", { ...nuevo, slug: "otra" })).status).toBe(409);
+    expect((await admin.del("/webinars/dermatitis")).status).toBe(409);
+    await admin.post("/webinars", { ...nuevo, slug: "sin-registros" });
+    expect((await admin.del("/webinars/sin-registros")).status).toBe(204);
+    expect((await admin.del("/webinars/no-existe")).status).toBe(404);
+    expect((await admin.put("/webinars/no-existe", nuevo)).status).toBe(404);
   });
 });

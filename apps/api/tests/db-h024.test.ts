@@ -201,12 +201,16 @@ describe("H-024: estructura", () => {
         where contype = 'f' and confrelid = 'auth.users'::regclass order by 1`,
     );
     expect(fks).toEqual([
+      { tabla: "constancias", accion: "n" }, // set null: la constancia sobrevive a la cuenta (20261207000000)
       { tabla: "legado.usuarios", accion: "n" }, // set null
       { tabla: "perfiles", accion: "c" }, // cascade: datos personales del perfil
+      { tabla: "webinar_registros", accion: "n" }, // set null: se conserva el conteo de registrados (20261209000000)
     ]);
     /* Las constancias no tienen llaves que puedan borrarlas en cascada. */
-    const enCascada = await q("select conname from pg_constraint where contype = 'f' and confdeltype = 'c' and conrelid = 'legado.constancias_cursos'::regclass");
-    expect(enCascada).toEqual([]);
+    for (const tabla of ["legado.constancias_cursos", "public.constancias"]) {
+      const enCascada = await q("select conname from pg_constraint where contype = 'f' and confdeltype = 'c' and conrelid = $1::regclass", [tabla]);
+      expect(enCascada, tabla).toEqual([]);
+    }
   }, 60_000);
 
   it("solo service_role ejecuta la anonimización", async () => {

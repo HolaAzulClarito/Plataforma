@@ -37,10 +37,15 @@ services:
         value: supabase
       - key: MARCA
         value: kiron
+      # Solo pruebas: el administrador entra sin doble factor. La API no arranca con "si" y NODE_ENV=production.
+      - key: ADMIN_SIN_2FA
+        value: si
       # Origen de la web de pruebas (https://<kiron-web>.onrender.com), sin barra final. No es secreto, pero aún no se
       # conoce la URL ([FALTA DATO]). Es obligatorio aunque la web llegue por el rewrite: la API ve su propio dominio y
       # verificarOrigen (CSRF) solo acepta peticiones que escriben desde este origen o uno de esta lista.
       - key: ALLOWED_ORIGINS
+        sync: false
+      - key: WEB_URL
         sync: false
       # Supabase (ADR-007): cadena del pooler en modo transacción (6543) con el rol kiron_api. Secreta.
       - key: DATABASE_URL
@@ -74,6 +79,9 @@ services:
       # Debe coincidir con AUTH_MODE de kiron-api. Se lee al compilar (Vite): cambiarlo exige un nuevo deploy de la web.
       - key: VITE_AUTH_MODE
         value: supabase
+      # Solo pruebas: muestra el acceso del equipo sin doble factor. Debe ir con ADMIN_SIN_2FA=si en kiron-api.
+      - key: VITE_ADMIN_SIN_2FA
+        value: si
       # VITE_API_URL no se define: vacío = la web llama a /api de su mismo origen y el rewrite lo lleva a la API.
     routes:
       # El orden importa: primero /api, después el respaldo de la SPA.

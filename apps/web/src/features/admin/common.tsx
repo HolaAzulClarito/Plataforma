@@ -6,6 +6,7 @@ import { COURSE_STATE_LABEL, DEMO_ROLE_HEADER, GRADE_CALC_LABEL } from "@kiron/s
 import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
 import { API_BASE, ApiError, useApi, type ApiState } from "../../lib/api";
+import { esAuthReal } from "../../lib/authMode";
 import { cx } from "../../lib/cx";
 import { downloadText } from "../../lib/download";
 import { createStore, useStore } from "../../state/createStore";
@@ -221,14 +222,18 @@ export function confirmAction(opts: { title: string; message: ReactNode; confirm
   openModal({ title: opts.title, size: "sm", content: <ConfirmDialog message={opts.message} confirm={opts.confirm} onConfirm={opts.onConfirm} /> });
 }
 
-/* Descarga un CSV que genera la API (tablero, reportes) con el rol de la sesión. */
+/* Descarga un CSV que genera la API (tablero, reportes) con la sesión, igual que lib/api.ts: en demo con el rol simulado;
+   con sesión real solo con la cookie (credentials: "include") y sin X-Demo-Role. */
 export async function downloadApiCsv(path: string, name: string): Promise<boolean> {
   const headers: Record<string, string> = { Accept: "text/csv" };
   const role = getSession().role;
-  if (role) headers[DEMO_ROLE_HEADER] = role;
+  if (role && !esAuthReal()) headers[DEMO_ROLE_HEADER] = role;
   try {
-    const res = await fetch(API_BASE + path, { headers });
-    if (!res.ok) throw new ApiError(`Error ${res.status}`, res.status);
+    const res = await fetch(API_BASE + path, { headers, credentials: "include" });
+    if (!res.ok) {
+      const msg = ((await res.json().catch(() => null)) as { error?: unknown } | null)?.error;
+      throw new ApiError(typeof msg === "string" && msg ? msg : `Error ${res.status}`, res.status);
+    }
     downloadText(name, await res.text(), "text/csv;charset=utf-8");
     return true;
   } catch (e) {

@@ -25,7 +25,7 @@ const W: WebinarSummary = {
   modo: "cloudflare",
   publicado: true,
 };
-const WS: MyWebinarStatus = { slug: "proximo", registrado: true, asistio: true, youtube: null, puntos: 0, constancia: null };
+const WS: MyWebinarStatus = { slug: "proximo", registrado: true, asistio: true, youtube: null, puntos: 0, constancia: null, asistenciaDisponible: true };
 
 const RESULT: ExamResult = {
   intento: { n: 1, nota: 5, ok: false, t: 30, f: "26/11/2026" },

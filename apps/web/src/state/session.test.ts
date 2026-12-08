@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DEFAULT_SESSION, SESSION_KEY, getSession, hasRole, session, setNavigator } from "./session";
+import { DEFAULT_SESSION, SESSION_KEY, avisarRuta, getSession, hasRole, session, setNavigator } from "./session";
 import { toastStore } from "./toasts";
 
 const stored = () => JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? "null") as unknown;
@@ -27,6 +27,36 @@ describe("store de sesión", () => {
     expect(nav).toHaveBeenLastCalledWith("/");
     expect(toastStore.get()?.msg).toBe("Sesión cerrada");
     setNavigator(null);
+  });
+
+  it("signOut desde /panel quita el rol solo cuando la ruta pública ya está pintada, aunque la navegación tarde", () => {
+    vi.useFakeTimers();
+    const nav = vi.fn();
+    setNavigator(nav);
+    session.login("mvz");
+    avisarRuta("/panel/cursos");
+    session.signOut();
+    expect(nav).toHaveBeenLastCalledWith("/");
+    /* La transición del router todavía no termina: /panel sigue en pantalla y el rol se conserva. */
+    vi.advanceTimersByTime(100);
+    expect(getSession().role).toBe("mvz");
+    avisarRuta("/");
+    expect(getSession().role).toBeNull();
+    expect(toastStore.get()?.msg).toBe("Sesión cerrada");
+    setNavigator(null);
+    vi.useRealTimers();
+  });
+
+  it("signOut cierra la sesión aunque la navegación nunca llegue", () => {
+    vi.useFakeTimers();
+    setNavigator(vi.fn());
+    session.login("admin");
+    avisarRuta("/admin");
+    session.signOut();
+    vi.advanceTimersByTime(2000);
+    expect(getSession().role).toBeNull();
+    setNavigator(null);
+    vi.useRealTimers();
   });
 
   it("login sin destino no navega", () => {

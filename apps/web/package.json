@@ -6,6 +6,7 @@
   "description": "Frontend de la plataforma Kirón (Vite + React + TypeScript).",
   "scripts": {
     "dev": "vite",
+    "dev:supabase": "vite --mode supabase",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

@@ -2,22 +2,40 @@
    GET  /api/auth/yo        -> 200 SesionInfo | 401
    POST /api/auth/sesion    LoginBody -> 200 SesionInfo (+ cookies) | 400 | 401 genérico | 429 | 503
    POST /api/auth/recuperar RecuperarBody -> 202 { mensaje } (siempre igual)
+   POST /api/auth/restablecer RestablecerBody -> 200 { mensaje } | 400 enlace o contraseña | 429 | 503
+   POST /api/auth/registro  RegistroBody -> 202 { mensaje } (siempre igual) | 400 | 429 | 503
+   POST /api/auth/confirmar ConfirmarBody -> 200 SesionInfo (+ cookies) | 400 enlace inválido | 429 | 503
    POST /api/auth/salir     -> 204
    PATCH /api/me/perfil     PerfilBody -> 200 SesionInfo | 400 { campos }
    La web nunca ve tokens: viajan en cookies httpOnly. Nada aquí guarda el correo ni la contraseña. */
-import { AUTH_MENSAJES, type LoginBody, type PerfilBody, type RecuperarResponse, type SesionInfo } from "@kiron/shared";
+import {
+  AUTH_MENSAJES,
+  type LoginBody,
+  type PerfilBody,
+  type RecuperarResponse,
+  type RegistroBody,
+  type RegistroResponse,
+  type RestablecerBody,
+  type RestablecerResponse,
+  type SesionInfo,
+} from "@kiron/shared";
 import { ApiError, apiGet, apiPatch, apiPost, clearApiCache } from "../../lib/api";
 import { esAuthReal } from "../../lib/authMode";
-import { aplicarSesion, limpiarCuenta } from "../../state/cuenta";
+import { aplicarSesion, fallaVerificacion, limpiarCuenta } from "../../state/cuenta";
 import { session } from "../../state/session";
 
-/* Al cargar la app: ¿hay sesión? Un 401 es "sin sesión". Cualquier otra falla también deja la app sin sesión (se puede
-   volver a entrar); no se reintenta para no esconder una API caída detrás de un "Cargando" eterno. */
+/* /api/auth/yo no existe: la API corre con AUTH_MODE=demo (o /api no llega a la API). */
+export const SESION_REAL_NO_DISPONIBLE = "El servidor no tiene activado el inicio de sesión real. Avisa al equipo de soporte.";
+
+/* Al cargar la app: ¿hay sesión? Un 401 es "sin sesión". Cualquier otra falla (404, 503, sin conexión, formato inesperado)
+   deja la app sin sesión pero con el motivo visible (cuenta.error): no se disfraza de "inicia sesión" ni de "Cargando". */
 export async function cargarSesion(): Promise<void> {
   try {
     aplicarSesion(await apiGet<SesionInfo>("/api/auth/yo"));
-  } catch {
-    aplicarSesion(null);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) aplicarSesion(null);
+    else if (e instanceof ApiError && e.status === 404) fallaVerificacion(SESION_REAL_NO_DISPONIBLE);
+    else fallaVerificacion(mensajeDeError(e));
   }
 }
 
@@ -32,6 +50,27 @@ export async function iniciarSesion(body: LoginBody): Promise<SesionInfo> {
 export async function recuperarPassword(email: string): Promise<string> {
   const r = await apiPost<RecuperarResponse>("/api/auth/recuperar", { email });
   return r?.mensaje ?? AUTH_MENSAJES.recuperacionEnviada;
+}
+
+/* La API cierra todas las sesiones de la cuenta y borra las cookies: aquí también se olvida la sesión local. */
+export async function restablecerPassword(body: RestablecerBody): Promise<string> {
+  const r = await apiPost<RestablecerResponse>("/api/auth/restablecer", body);
+  clearApiCache();
+  aplicarSesion(null);
+  return r?.mensaje ?? AUTH_MENSAJES.passwordRestablecida;
+}
+
+export async function registrarCuenta(body: RegistroBody): Promise<string> {
+  const r = await apiPost<RegistroResponse>("/api/auth/registro", body);
+  return r?.mensaje ?? AUTH_MENSAJES.registroEnviado;
+}
+
+/* Activa la cuenta con el token del correo de alta: la API abre la sesión. */
+export async function confirmarCuenta(token: string): Promise<SesionInfo> {
+  const info = await apiPost<SesionInfo>("/api/auth/confirmar", { token });
+  clearApiCache();
+  aplicarSesion(info);
+  return info;
 }
 
 export async function completarPerfil(body: PerfilBody): Promise<SesionInfo> {

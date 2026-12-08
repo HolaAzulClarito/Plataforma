@@ -1,15 +1,30 @@
-/* Webinars (adminWebinars, APP.webinarNew/webinarSave, APP.webinarStream, APP.attendees). */
+/* Webinars (adminWebinars, APP.webinarNew/webinarSave, APP.webinarStream, APP.attendees).
+   Alta y edición con el mismo formulario; por fila: landing, editar, publicar o despublicar, registrados, datos para el
+   ponente y borrar (solo sin registrados). Con sesión real los webinars viven en Supabase y la transmisión es YouTube no
+   listado hasta conectar Cloudflare Stream (la API lo indica con cloudflare: false). */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { csvDocument, slugify, todayIso, youtubeId, type AdminWebinar, type AdminWebinarList, type WebinarCreateRequest, type WebinarHistoryRow, type WebinarMode } from "@kiron/shared";
+import {
+  csvDocument,
+  mxToIso,
+  slugify,
+  todayIso,
+  youtubeId,
+  type AdminWebinar,
+  type AdminWebinarList,
+  type EstadoWebinar,
+  type WebinarCreateRequest,
+  type WebinarHistoryRow,
+  type WebinarMode,
+} from "@kiron/shared";
 import { Icon } from "../../components/Icon";
 import { ApiStatus, Notice } from "../../components/ui";
 import { useT } from "../../i18n";
-import { apiGet, apiPost } from "../../lib/api";
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "../../lib/api";
 import { downloadText } from "../../lib/download";
 import { closeModal, openModal } from "../../state/modal";
 import { toast } from "../../state/toasts";
-import { bumpAdmin, copyText, EmptyRow, failToast, readImage, StateTag, useAdminApi } from "./common";
+import { bumpAdmin, confirmAction, copyText, EmptyRow, failToast, readImage, StateTag, useAction, useAdminApi } from "./common";
 import { MainHead } from "./Shell";
 
 const HINT = { fontSize: 12.5, color: "var(--muted)", margin: "-12px 0 16px" } as const;
@@ -57,6 +72,11 @@ function StreamInfo({ w }: { w: AdminWebinar }) {
         <>
           <Notice style={{ marginBottom: 16 }}>{t("Respaldo con YouTube: el ponente transmite a YouTube en vivo como no listado y la landing incrusta ese enlace.")}</Notice>
           <CopyRow id="wRy" label="Enlace de YouTube" value={w.youtube} />
+          <ol style={{ fontSize: 14, lineHeight: 1.6, paddingLeft: 20, margin: "6px 0 16px" }}>
+            <li>{t("En YouTube Studio crea la transmisión en vivo con visibilidad No listado.")}</li>
+            <li>{t("Desde Zoom: Más, Transmitir en vivo, YouTube; o con la clave de transmisión de YouTube Studio.")}</li>
+            <li>{t("Inicia la transmisión 15 minutos antes para probar audio y video.")}</li>
+          </ol>
         </>
       ) : (
         <>
@@ -71,9 +91,11 @@ function StreamInfo({ w }: { w: AdminWebinar }) {
           </ol>
         </>
       )}
-      <p style={{ fontSize: 12.5, color: "var(--muted)", margin: 0 }}>
-        {t("Datos de ejemplo. En la plataforma, la clave la genera Cloudflare Stream, solo la ve el equipo con doble factor y no se envía por correo.")}
-      </p>
+      {w.modo === "cloudflare" ? (
+        <p style={{ fontSize: 12.5, color: "var(--muted)", margin: 0 }}>
+          {t("Datos de ejemplo. En la plataforma, la clave la genera Cloudflare Stream, solo la ve el equipo con doble factor y no se envía por correo.")}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -81,17 +103,43 @@ function StreamInfo({ w }: { w: AdminWebinar }) {
 export const openStream = (w: AdminWebinar, recien = false) =>
   openModal({ title: recien ? "Webinar creado" : "Transmisión y landing", content: <StreamInfo w={w} /> });
 
-/* Formulario por pasos del demo: 1. datos, 2. ponente y horario, 3. flyer y landing, 4. transmisión. */
-function WebinarForm({ taken }: { taken: string[] }) {
+const ESTADO: Record<EstadoWebinar, [string, string]> = {
+  borrador: ["Borrador", "st-draft"],
+  programado: ["Programado", "st-rev"],
+  en_vivo: ["En vivo", "st-ok"],
+  concluido: ["Concluido", "st-draft"],
+};
+
+/* Formulario por pasos del demo: 1. datos, 2. ponente y horario, 3. flyer y landing, 4. transmisión.
+   inicial: editar ese webinar (PUT). La fecha solo tiene que ser futura si cambió; la dirección queda fija si ya hay
+   registrados. Flyer: sin cambios se conserva; "Quitar flyer" lo borra. */
+function WebinarForm({ taken, inicial, cloudflare, landingBase }: { taken: string[]; inicial?: AdminWebinar; cloudflare: boolean; landingBase: string }) {
   const t = useT();
-  const [f, setF] = useState({ titulo: "", tituloEn: "", subtitulo: "", subtituloEn: "", grado: "MVZ", ponente: "", fecha: "", hora: "20:00", duracion: "90", umbral: "45", youtube: "" });
-  const [slug, setSlug] = useState("");
-  const [manual, setManual] = useState(false);
-  const [modo, setModo] = useState<WebinarMode>("cloudflare");
-  const [publicado, setPublicado] = useState(true);
-  const [flyer, setFlyer] = useState<string | null>(null);
+  const fechaIni = inicial ? mxToIso(inicial.fecha) : "";
+  const [f, setF] = useState({
+    titulo: inicial?.titulo ?? "",
+    tituloEn: inicial?.tituloEn ?? "",
+    subtitulo: inicial?.subtitulo ?? "",
+    subtituloEn: inicial?.subtituloEn ?? "",
+    grado: inicial?.grado ?? "MVZ",
+    ponente: inicial?.ponente ?? "",
+    fecha: fechaIni,
+    hora: inicial?.hora ?? "20:00",
+    duracion: String(inicial?.duracion ?? 90),
+    umbral: String(inicial?.umbral ?? 45),
+    youtube: inicial?.youtube ?? "",
+    grabacion: inicial?.grabacion ?? "",
+  });
+  const [slug, setSlug] = useState(inicial?.slug ?? "");
+  const [manual, setManual] = useState(!!inicial);
+  const [modo, setModo] = useState<WebinarMode>(inicial?.modo ?? (cloudflare ? "cloudflare" : "youtube"));
+  const [publicado, setPublicado] = useState(inicial?.publicado ?? true);
+  /* undefined = sin cambios (solo al editar); null = sin flyer; string = flyer nuevo. */
+  const [flyer, setFlyer] = useState<string | null | undefined>(inicial ? undefined : null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const slugFijo = !!inicial && inicial.registrados > 0;
+  const vista = flyer === undefined ? (inicial?.flyer ?? null) : flyer;
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
     const v = e.target.value;
     setF((p) => ({ ...p, [k]: v }));
@@ -100,20 +148,32 @@ function WebinarForm({ taken }: { taken: string[] }) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const w = { ...f, titulo: f.titulo.trim(), tituloEn: f.tituloEn.trim(), ponente: f.ponente.trim(), youtube: f.youtube.trim() };
+    const w = {
+      ...f,
+      titulo: f.titulo.trim(),
+      tituloEn: f.tituloEn.trim(),
+      subtitulo: f.subtitulo.trim(),
+      subtituloEn: f.subtituloEn.trim(),
+      ponente: f.ponente.trim(),
+      youtube: f.youtube.trim(),
+      grabacion: f.grabacion.trim(),
+    };
     const duracion = Number(w.duracion);
     const umbral = Number(w.umbral);
     const s = slugify(slug);
+    const horarioCambio = !inicial || w.fecha !== fechaIni || w.hora !== inicial.hora;
     let msg = "";
     if (!w.titulo || !w.tituloEn) msg = "Escribe el título en español y en inglés.";
+    else if (!w.subtitulo !== !w.subtituloEn) msg = "Escribe el subtítulo en español y en inglés, o deja los dos vacíos.";
     else if (!w.ponente) msg = "Escribe el nombre del ponente.";
     else if (!w.fecha || !/^\d{2}:\d{2}$/.test(w.hora)) msg = "Elige la fecha y la hora.";
-    else if (new Date(`${w.fecha}T${w.hora}:00-06:00`).getTime() <= Date.now()) msg = "La fecha y la hora tienen que ser futuras.";
+    else if (horarioCambio && new Date(`${w.fecha}T${w.hora}:00-06:00`).getTime() <= Date.now()) msg = "La fecha y la hora tienen que ser futuras.";
     else if (!(umbral >= 1 && umbral <= duracion)) msg = "Los minutos para contar asistencia van de 1 a la duración del webinar.";
     else if (!s) msg = "Escribe la dirección de la landing.";
     else if (s === "proximo") msg = 'La dirección "proximo" está reservada para el próximo webinar; usa otra.';
-    else if (taken.includes(s)) msg = "Ya existe un webinar con esa dirección; cámbiala.";
+    else if (s !== inicial?.slug && taken.includes(s)) msg = "Ya existe un webinar con esa dirección; cámbiala.";
     else if (modo === "youtube" && !youtubeId(w.youtube)) msg = "Pega un enlace válido de YouTube (youtube.com/live/…, youtu.be/… o watch?v=…).";
+    else if (w.grabacion && !youtubeId(w.grabacion)) msg = "Pega un enlace válido de YouTube para la grabación, o déjalo vacío.";
     if (msg) {
       setErr(msg);
       return;
@@ -121,8 +181,8 @@ function WebinarForm({ taken }: { taken: string[] }) {
     const body: WebinarCreateRequest = {
       titulo: w.titulo,
       tituloEn: w.tituloEn,
-      subtitulo: w.subtitulo.trim(),
-      subtituloEn: w.subtituloEn.trim(),
+      subtitulo: w.subtitulo,
+      subtituloEn: w.subtituloEn,
       grado: w.grado,
       ponente: w.ponente,
       fecha: w.fecha,
@@ -132,17 +192,26 @@ function WebinarForm({ taken }: { taken: string[] }) {
       slug: s,
       modo,
       youtube: modo === "youtube" ? w.youtube : "",
+      grabacion: w.grabacion,
       publicado,
-      flyer,
+      ...(flyer === undefined ? {} : { flyer }),
     };
+    setErr("");
     setBusy(true);
     try {
-      const created = await apiPost<AdminWebinar>("/admin/webinars", body);
-      bumpAdmin();
-      openStream(created, true);
+      if (inicial) {
+        await apiPut<AdminWebinar>(`/admin/webinars/${inicial.slug}`, body);
+        bumpAdmin();
+        closeModal();
+        toast("Webinar actualizado");
+      } else {
+        const created = await apiPost<AdminWebinar>("/admin/webinars", body);
+        bumpAdmin();
+        openStream(created, true);
+      }
     } catch (ex) {
-      setErr(ex instanceof Error ? ex.message : "No se pudo crear el webinar.");
-      failToast(ex, "No se pudo crear el webinar.");
+      setErr(ex instanceof Error ? ex.message : "No se pudo guardar el webinar.");
+      failToast(ex, "No se pudo guardar el webinar.");
     } finally {
       setBusy(false);
     }
@@ -171,7 +240,7 @@ function WebinarForm({ taken }: { taken: string[] }) {
           <input className="input" id="wSe" maxLength={160} value={f.subtituloEn} onChange={set("subtituloEn")} />
         </div>
       </div>
-      <p style={HINT}>{t("El sitio se publica en español e inglés: los dos títulos son obligatorios.")}</p>
+      <p style={HINT}>{t("El sitio se publica en español e inglés: los dos títulos son obligatorios y el subtítulo va en los dos idiomas o en ninguno.")}</p>
       <h4 className="wf-h">{t("2. Ponente y horario")}</h4>
       <div className="grid2">
         <div className="form-row">
@@ -192,7 +261,7 @@ function WebinarForm({ taken }: { taken: string[] }) {
       <div className="grid2">
         <div className="form-row">
           <label className="l" htmlFor="wFe">{t("Fecha")}</label>
-          <input className="input" type="date" id="wFe" min={todayIso()} required value={f.fecha} onChange={set("fecha")} />
+          <input className="input" type="date" id="wFe" min={inicial ? undefined : todayIso()} required value={f.fecha} onChange={set("fecha")} />
         </div>
         <div className="form-row">
           <label className="l" htmlFor="wHo">{t("Hora (centro de México)")}</label>
@@ -229,27 +298,34 @@ function WebinarForm({ taken }: { taken: string[] }) {
               const input = e.currentTarget;
               const url = await readImage(input.files?.[0], /^image\/(jpeg|png|webp)$/, 2 * 1024 * 1024, { type: "El flyer debe ser JPG, PNG o WebP", size: "El flyer pesa más de 2 MB" });
               if (!url) input.value = "";
-              setFlyer(url);
+              setFlyer(url ?? (inicial ? undefined : null));
             }}
           />
           <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "8px 0 0" }}>
             {t("Se muestra en la landing, en Academia y en los correos de recordatorio. Recomendado: 1080 × 1350 px.")}
           </p>
+          {vista ? (
+            <button type="button" className="mini" style={{ marginTop: 8 }} onClick={() => setFlyer(null)}>
+              <Icon name="x" /> {t("Quitar flyer")}
+            </button>
+          ) : null}
         </div>
-        <div className={flyer ? "wf-prev has" : "wf-prev"} aria-hidden="true">
+        <div className={vista ? "wf-prev has" : "wf-prev"} aria-hidden="true">
           <Icon name="video" />
-          {flyer ? <img src={flyer} alt="" /> : null}
+          {vista ? <img src={vista} alt="" /> : null}
         </div>
       </div>
       <div className="form-row" style={{ marginTop: 18 }}>
         <label className="l" htmlFor="wSl">{t("Dirección de la landing")}</label>
         <div className="wf-url">
-          <span>kironmexico.com/es/webinar/</span>
+          <span>{landingBase.replace(/^https?:\/\//, "")}</span>
           <input
             className="input"
             id="wSl"
             maxLength={60}
             required
+            readOnly={slugFijo}
+            aria-describedby={slugFijo ? "wSlFijo" : undefined}
             value={slug}
             onChange={(e) => {
               setManual(true);
@@ -257,20 +333,26 @@ function WebinarForm({ taken }: { taken: string[] }) {
             }}
           />
         </div>
-        <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "8px 0 0" }}>
-          {t("Página propia del webinar: registro antes del evento y la transmisión dentro del sitio el día del evento. Se arma sola con el título; puedes ajustarla.")}
+        <p id="wSlFijo" style={{ fontSize: 12.5, color: "var(--muted)", margin: "8px 0 0" }}>
+          {t(
+            slugFijo
+              ? "La dirección ya no se puede cambiar: hay médicos registrados con este enlace."
+              : "Página propia del webinar: registro antes del evento y la transmisión dentro del sitio el día del evento. Se arma sola con el título; puedes ajustarla.",
+          )}
         </p>
       </div>
       <h4 className="wf-h">{t("4. Transmisión")}</h4>
       <fieldset className="wf-modo">
         <legend className="sr">{t("Cómo llega la transmisión a la landing")}</legend>
         <label className="wf-op">
-          <input type="radio" name="wMo" value="cloudflare" checked={modo === "cloudflare"} onChange={() => setModo("cloudflare")} />
+          <input type="radio" name="wMo" value="cloudflare" checked={modo === "cloudflare"} disabled={!cloudflare} onChange={() => setModo("cloudflare")} />
           <span>
             <b>{t("Zoom → reproductor del sitio (recomendado)")}</b>
             <small>
               {t(
-                "No pegas ningún enlace. Al guardar se crea la sala de transmisión y te damos la dirección y la clave que el ponente pone en Zoom (Transmitir en vivo, servicio personalizado). La landing toma la señal sola y mide la asistencia.",
+                cloudflare
+                  ? "No pegas ningún enlace. Al guardar se crea la sala de transmisión y te damos la dirección y la clave que el ponente pone en Zoom (Transmitir en vivo, servicio personalizado). La landing toma la señal sola y mide la asistencia."
+                  : "Todavía no está conectado: se activa al configurar Cloudflare Stream. Mientras tanto, usa YouTube.",
               )}
             </small>
           </span>
@@ -279,7 +361,7 @@ function WebinarForm({ taken }: { taken: string[] }) {
           <input type="radio" name="wMo" value="youtube" checked={modo === "youtube"} onChange={() => setModo("youtube")} />
           <span>
             <b>{t("YouTube en vivo no listado (respaldo)")}</b>
-            <small>{t("Solo si la prueba con Zoom falla. El ponente transmite a YouTube y aquí pegas el enlace; la landing lo incrusta. El enlace podría compartirse fuera del sitio.")}</small>
+            <small>{t("El ponente transmite a YouTube y aquí pegas el enlace; la landing lo incrusta. El enlace podría compartirse fuera del sitio.")}</small>
           </span>
         </label>
       </fieldset>
@@ -289,6 +371,13 @@ function WebinarForm({ taken }: { taken: string[] }) {
           <input className="input" id="wYt" type="url" placeholder="https://www.youtube.com/live/..." value={f.youtube} onChange={set("youtube")} />
         </div>
       ) : null}
+      <div className="form-row">
+        <label className="l" htmlFor="wGb">{t("Grabación en YouTube (opcional)")}</label>
+        <input className="input" id="wGb" type="url" placeholder="https://youtu.be/..." value={f.grabacion} onChange={set("grabacion")} aria-describedby="wGbAyuda" />
+        <small id="wGbAyuda" style={{ color: "var(--muted)", fontSize: 12.5 }}>
+          {t("Solo si la grabación quedó en otro video. Sin enlace, al concluir se muestra la misma transmisión.")}
+        </small>
+      </div>
       <label style={{ display: "flex", gap: 10, alignItems: "center", margin: "6px 0 18px", fontSize: 14 }}>
         <input type="checkbox" id="wPu" checked={publicado} onChange={(e) => setPublicado(e.target.checked)} /> {t("Publicar en el sitio y abrir el registro")}
       </label>
@@ -298,43 +387,41 @@ function WebinarForm({ taken }: { taken: string[] }) {
         </p>
       ) : null}
       <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
-        <Icon name="plus" /> {t("Crear webinar")}
+        <Icon name={inicial ? "check" : "plus"} /> {t(inicial ? "Guardar cambios" : "Crear webinar")}
       </button>
     </form>
   );
 }
 
-function Attendees({ row }: { row: WebinarHistoryRow }) {
+/* Lista de nombres (asistentes del historial de ejemplo o registrados) con exportación a CSV. */
+function NameList({ path, file, empty, note }: { path: string; file: string; empty: string; note: string }) {
   const t = useT();
   const [list, setList] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => {
     setError(null);
-    apiGet<string[]>(`/admin/webinars/${row.slug}/asistentes`).then(setList, (e: Error) => setError(e.message));
-  }, [row.slug]);
+    apiGet<string[]>(path).then(setList, (e: Error) => setError(e.message));
+  }, [path]);
   useEffect(load, [load]);
   const exportList = () => {
     if (!list) return;
-    /* csvDocument escapa comillas y neutraliza f\u00F3rmulas (=, +, -, @) para Excel. */
-    downloadText(`asistentes-${row.slug}.csv`, csvDocument([["Nombre"], ...list.map((n) => [n])]), "text/csv;charset=utf-8");
+    /* csvDocument escapa comillas y neutraliza fórmulas (=, +, -, @) para Excel. */
+    downloadText(file, csvDocument([["Nombre"], ...list.map((n) => [n])]), "text/csv;charset=utf-8");
     toast("Lista descargada");
   };
   return (
     <div className="modal-b">
       <ApiStatus loading={list === null && !error} error={error} onRetry={load} />
-      {list?.length === 0 ? <p className="sub">{t("Todavía no hay asistentes registrados.")}</p> : null}
-      {list?.map((n) => (
-        <div className="list-row" key={n}>
+      {list?.length === 0 ? <p className="sub">{t(empty)}</p> : null}
+      {list?.map((n, i) => (
+        <div className="list-row" key={`${i}-${n}`}>
           <span className="lr-ico">
             <Icon name="user" />
           </span>
           <div>
             <b>{n}</b>
-            <small>{t("Entró desde el sitio · nombres de ejemplo")}</small>
+            <small>{t(note)}</small>
           </div>
-          <span className="end">
-            <span className="badge badge-ok">+50</span>
-          </span>
         </div>
       ))}
       {list?.length ? (
@@ -346,17 +433,75 @@ function Attendees({ row }: { row: WebinarHistoryRow }) {
   );
 }
 
+function Attendees({ row }: { row: WebinarHistoryRow }) {
+  return <NameList path={`/admin/webinars/${row.slug}/asistentes`} file={`asistentes-${row.slug}.csv`} empty="Todavía no hay asistentes registrados." note="Entró desde el sitio · nombres de ejemplo" />;
+}
+
+function Registrados({ w }: { w: AdminWebinar }) {
+  return <NameList path={`/admin/webinars/${w.slug}/registrados`} file={`registrados-${w.slug}.csv`} empty="Todavía no hay médicos registrados." note="Registrado desde el sitio" />;
+}
+
+/* Acciones de un webinar creado por el equipo. */
+function Acciones({ w, data }: { w: AdminWebinar; data: AdminWebinarList }) {
+  const t = useT();
+  const { busy, run } = useAction();
+  const taken = [...data.nuevos, ...data.historial].map((x) => x.slug);
+  const editar = () =>
+    openModal({ title: "Editar webinar", content: <WebinarForm taken={taken} inicial={w} cloudflare={data.cloudflare} landingBase={data.landingBase} /> });
+  const publicar = () =>
+    run(() => apiPatch<AdminWebinar>(`/admin/webinars/${w.slug}/publicado`, { publicado: !w.publicado }), w.publicado ? "Webinar despublicado" : "Webinar publicado");
+  const borrar = () =>
+    confirmAction({
+      title: "Borrar webinar",
+      message: t("Se borra el webinar y su flyer. Esta acción no se puede deshacer."),
+      confirm: "Borrar",
+      onConfirm: () => run(() => apiDelete(`/admin/webinars/${w.slug}`), "Webinar borrado"),
+    });
+  return (
+    <>
+      <Link className="mini" to={`/webinar/${w.slug}`}>
+        <Icon name="eye" /> {t("Ver landing")}
+      </Link>{" "}
+      <button type="button" className="mini" onClick={editar}>
+        <Icon name="pencil" /> {t("Editar")}
+      </button>{" "}
+      <button type="button" className="mini" onClick={publicar} disabled={busy}>
+        <Icon name={w.publicado ? "x" : "send"} /> {t(w.publicado ? "Despublicar" : "Publicar")}
+      </button>{" "}
+      <button type="button" className="mini" onClick={() => openModal({ title: `Registrados · ${w.titulo}`, content: <Registrados w={w} />, size: "sm" })}>
+        <Icon name="users" /> {t("Registrados")}
+      </button>{" "}
+      <button type="button" className="mini" onClick={() => openStream(w)}>
+        <Icon name="video" /> {t("Datos para el ponente")}
+      </button>{" "}
+      {w.registrados === 0 ? (
+        <button type="button" className="mini" onClick={borrar} disabled={busy}>
+          <Icon name="trash-2" /> {t("Borrar")}
+        </button>
+      ) : null}
+    </>
+  );
+}
+
 export function WebinarsPage() {
   const t = useT();
   const { data, loading, error, refetch } = useAdminApi<AdminWebinarList>("/admin/webinars");
   const taken = [...(data?.nuevos ?? []), ...(data?.historial ?? [])].map((w) => w.slug);
+  const ejemplo = !!data?.historial.length;
   return (
     <>
       <MainHead
         title="Webinars"
-        sub="Registro y asistencia de cada transmisión · cifras de ejemplo"
+        sub={ejemplo ? "Registro y asistencia de cada transmisión · cifras de ejemplo" : "Registro y asistencia de cada transmisión"}
         actions={
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => openModal({ title: "Nuevo webinar", content: <WebinarForm taken={taken} /> })}>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            disabled={!data}
+            onClick={() =>
+              data && openModal({ title: "Nuevo webinar", content: <WebinarForm taken={taken} cloudflare={data.cloudflare} landingBase={data.landingBase} /> })
+            }
+          >
             <Icon name="plus" /> {t("Nuevo webinar")}
           </button>
         }
@@ -392,17 +537,12 @@ export function WebinarsPage() {
                     </small>
                   </td>
                   <td>
-                    <StateTag cls={w.publicado ? "st-rev" : ""}>{t(w.publicado ? "Programado" : "Borrador")}</StateTag>
+                    <StateTag cls={ESTADO[w.estado][1]}>{t(ESTADO[w.estado][0])}</StateTag>
                   </td>
-                  <td>0</td>
-                  <td>—</td>
+                  <td>{w.registrados}</td>
+                  <td>{w.asistentes === null ? "—" : w.asistentes}</td>
                   <td className="nowrap">
-                    <Link className="mini" to={`/webinar/${w.slug}`}>
-                      <Icon name="eye" /> {t("Ver landing")}
-                    </Link>{" "}
-                    <button type="button" className="mini" onClick={() => openStream(w)}>
-                      <Icon name="video" /> {t("Datos para el ponente")}
-                    </button>
+                    <Acciones w={w} data={data} />
                   </td>
                 </tr>
               ))}
@@ -434,14 +574,16 @@ export function WebinarsPage() {
                   </td>
                 </tr>
               ))}
-              {!data.nuevos.length && !data.historial.length ? <EmptyRow cols={6}>{t("Sin webinars.")}</EmptyRow> : null}
+              {!data.nuevos.length && !data.historial.length ? <EmptyRow cols={6}>{t("Todavía no hay webinars. Crea el primero con Nuevo webinar.")}</EmptyRow> : null}
             </tbody>
           </table>
         </div>
       ) : null}
       <Notice style={{ marginTop: 16 }}>
         {t(
-          "El ponente transmite desde Zoom con transmisión personalizada hacia el reproductor del sitio, y el público entra con su cuenta. Así se sabe quién asistió y se le suman sus puntos automáticamente.",
+          data && !data.cloudflare
+            ? "Por ahora la transmisión es por YouTube en vivo no listado, incrustada en la landing. La medición de asistencia, constancia y puntos se activa en la siguiente fase."
+            : "El ponente transmite desde Zoom con transmisión personalizada hacia el reproductor del sitio, y el público entra con su cuenta. Así se sabe quién asistió y se le suman sus puntos automáticamente.",
         )}
       </Notice>
     </>

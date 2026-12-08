@@ -13,6 +13,7 @@
   },
   "scripts": {
     "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @kiron/api\" \"npm run dev -w @kiron/web\"",
+    "dev:supabase": "concurrently -n api,web -c blue,green \"npm run dev:supabase -w @kiron/api\" \"npm run dev:supabase -w @kiron/web\"",
     "dev:web": "npm run dev --workspace @kiron/web",
     "dev:api": "npm run dev --workspace @kiron/api",
     "build": "npm run build --workspaces --if-present",
@@ -20,7 +21,10 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint .",
-    "supabase:seed": "node scripts/supabase-seed.mjs"
+    "supabase:seed": "node scripts/supabase-seed.mjs",
+    "migracion:importar": "tsx scripts/migracion/importar-legado.mjs",
+    "migracion:cuentas": "tsx scripts/migracion/crear-cuentas.mjs",
+    "migracion:muestra": "tsx scripts/migracion/generar-muestra-ficticia.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -12,6 +12,8 @@ Fuente: `legacy/assets/js/app.js` (`route()`, línea 956). Las rutas nuevas no l
 | `/academia?tab=cursos\|diplomados\|webinars&sec=` | `#/academia` | academia | Público |
 | `/academia/curso/:slug` | `#/academia/curso/:slug` | academia | Público; lecciones con inscripción aprobada |
 | `/verificar/:folio` | `#/verificar/:folio` | academia | Público |
+| `/restablecer` | (nueva) | auth | Público. Enlace del correo de recuperación (`?token_hash=…&type=recovery`); solo con sesión real |
+| `/confirmar` | (nueva) | auth | Público. Enlace del correo de alta de cuenta (`?token_hash=…&type=email`): activa la cuenta y abre la sesión; solo con sesión real |
 | `/webinar/:slug` | `#/webinar/:slug` | webinars | Público |
 | `/webinar` (sin slug) | `#/webinar` | webinars | Redirige a `/webinar/proximo` |
 | `/videoteca?tab=productos\|tutoriales` | `#/videoteca`, `#/videoteca-pets` | sitio | Videos solo con sesión |
@@ -47,7 +49,7 @@ Contrato completo (tipos de request/response) en `packages/shared/src/api.ts`. P
 | progreso | | `GET /cursos`, `GET /cursos/:slug/progreso`, `POST /cursos/:slug/lecciones/:i/avance` | |
 | examenes | | `GET /cursos/:slug/examen`, `POST .../examen/iniciar`, `POST .../examen/intentos`, `POST .../examen/solicitudes` | `GET /academia/solicitudes`, `POST /academia/solicitudes/:id`, `GET /academia/intentos`, `GET /academia/intentos/:id` |
 | constancias | `GET /constancias/:folio` (verificación) | `GET /constancias`, `GET /constancias/:folio` | |
-| webinars | `GET /webinars/proximo`, `GET /webinars`, `GET /webinars/:slug` | `GET /webinars/:slug`, `POST /webinars/:slug/registro`, `POST /webinars/:slug/asistencia` | `GET\|POST /webinars`, `GET /webinars/:slug/asistentes` |
+| webinars | `GET /webinars/proximo`, `GET /webinars`, `GET /webinars/:slug` | `GET /webinars/:slug`, `POST /webinars/:slug/registro`, `POST /webinars/:slug/asistencia` | `GET\|POST /webinars`, `PUT\|DELETE /webinars/:slug`, `PATCH /webinars/:slug/publicado`, `GET /webinars/:slug/registrados`, `GET /webinars/:slug/asistentes` |
 | club | `GET /club/reglas`, `GET /club/premios` | `GET /puntos`, `POST /canjes` | `PUT /club/reglas/:id`, `POST /club/premios`, `DELETE /club/premios/:id` |
 | medicos | | | `GET /medicos/verificaciones`, `POST /medicos/verificaciones/:id/aprobar` |
 | paginas | | | `GET\|POST /paginas`, `PATCH /paginas/:id`, `POST /paginas/:id/publicar` |
@@ -56,7 +58,7 @@ Contrato completo (tipos de request/response) en `packages/shared/src/api.ts`. P
 | editor | | | `GET\|POST /editor/cursos`, `GET\|PATCH /editor/cursos/:id`, `POST .../publicar`, módulos (`DELETE .../modulos/:mi`), lecciones (`mover`, `adjuntos`), `PATCH .../examen`, preguntas, `banco`, `importar`, `exportar` |
 | tablero | | | `GET /tablero` (`?formato=csv`) |
 
-**Excepción explícita: `GET /api/webinars/proximo`.** Comparte forma con `GET /api/webinars/:slug` pero devuelve `NextWebinar` (el contador del inicio), no `WebinarSummary`. Se declara antes de `/webinars/:slug` y se conserva por compatibilidad con el inicio. Consecuencias: `proximo` es un slug reservado (crear un webinar con él responde 400) y el `WebinarSummary` del próximo webinar se toma de `GET /api/webinars`, que lo incluye (así lo hace `WebinarPage`). Las rutas `/api/me/webinars/proximo/*` y `/api/admin/webinars/proximo/asistentes` sí usan `proximo` como slug normal.
+**Excepción explícita: `GET /api/webinars/proximo`.** Comparte forma con `GET /api/webinars/:slug` pero devuelve `NextWebinar` (el contador del inicio), no `WebinarSummary`. Se declara antes de `/webinars/:slug` y se conserva por compatibilidad con el inicio. Consecuencias: `proximo` es un slug reservado (crear un webinar con él responde 400) y el `WebinarSummary` del próximo webinar se toma de `GET /api/webinars`, que lo incluye (así lo hace `WebinarPage`). Con webinars en la base, `proximo` es un alias: `GET /api/webinars/proximo` devuelve también el `slug` real y `/webinar/proximo` redirige a `/webinar/<slug>`. Las rutas `/api/me/webinars/proximo/*` y `/api/admin/webinars/proximo/asistentes` sí usan `proximo` como slug normal.
 
 **Índices posicionales (editor).** El avance guarda índices de lección y los intentos, índices de pregunta. Con alumnos con avance, el editor responde 409 al borrar o mover lecciones existentes, al borrar un módulo con lecciones o al agregar lecciones en un módulo que no es el último con lecciones; con intentos del examen, 409 al borrar preguntas o al cambiarlas entre tipo calificable y no calificable. Agregar al final siempre se permite.
 

@@ -8,7 +8,7 @@ import { HttpError } from "../src/lib/http";
 import { COOKIE_RENOVACION, COOKIE_SESION, type ProveedorAuth, type Tokens } from "../src/lib/session";
 import { INTENTOS_MAX } from "../src/modules/auth/intentos";
 import { authRoutes } from "../src/modules/auth/routes";
-import { crearAuthSupabase, type AuthSupabase } from "../src/modules/auth/service";
+import { BloqueoError, crearAuthSupabase, ESPERA_LIMITE_SUPABASE, type AuthSupabase } from "../src/modules/auth/service";
 import { migrarPasswordLegado, type AdminAuth } from "../src/modules/migracion/service";
 import { createTestDb, fakeAccount, type TestDb } from "./db/pglite";
 
@@ -85,6 +85,48 @@ const supabaseFalso = () => {
       vivos.delete(at);
     }),
     recuperar: vi.fn(async () => {}),
+    revocarTodas: vi.fn(async (at: string) => {
+      const cuenta = vivos.get(at);
+      for (const [k, v] of vivos) if (v === cuenta) vivos.delete(k);
+    }),
+    verificarRecuperacion: vi.fn(async (token: string) => {
+      const correo = enlaces.get(token);
+      if (!correo) return null;
+      enlaces.delete(token); // un solo uso
+      return { cuentaId: ids[correo]!, email: correo, accessToken: emitir(correo).accessToken };
+    }),
+    fijarPassword: vi.fn(async (id: string, password: string) => {
+      if (password.length < 6) return "fuera_de_politica" as const;
+      claves.set(Object.keys(ids).find((k) => ids[k] === id)!, password);
+      return "ok" as const;
+    }),
+    /* Alta: la cuenta existe en auth.users desde el registro, pero no entra hasta confirmar el correo. */
+    registrar: vi.fn(async (email: string, password: string) => {
+      if (ids[email]) return { estado: "existente" as const };
+      const r = await comoSuper(() => t.pg.query<{ id: string }>("insert into auth.users (email) values ($1) returning id", [email]));
+      ids[email] = r.rows[0]!.id;
+      porConfirmar.set(email, password);
+      altas.set(`al${String(altas.size + 1).padStart(30, "0")}`, email);
+      return { estado: "nueva" as const, cuentaId: ids[email]! };
+    }),
+    confirmar: vi.fn(async (token: string) => {
+      const correo = altas.get(token);
+      if (!correo) return null;
+      altas.delete(token); // un solo uso
+      claves.set(correo, porConfirmar.get(correo)!);
+      return { cuentaId: ids[correo]!, email: correo, tokens: emitir(correo) };
+    }),
+  };
+  /* Altas pendientes de confirmar: correo -> contraseña, y token del correo de alta -> correo. */
+  const porConfirmar = new Map<string, string>();
+  const altas = new Map<string, string>();
+  const enlaceAlta = (correo: string) => [...altas].find(([, c]) => c === correo)?.[0] ?? null;
+  /* Enlaces de recuperación emitidos (token -> correo), como los que manda Supabase. */
+  const enlaces = new Map<string, string>();
+  const enlace = (correo: string) => {
+    const token = `tk${String(enlaces.size + 1).padStart(30, "0")}`;
+    enlaces.set(token, correo);
+    return token;
   };
   const proveedor: ProveedorAuth = {
     usuario: async (at) => (vivos.has(at) ? { id: vivos.get(at)! } : null),
@@ -98,7 +140,7 @@ const supabaseFalso = () => {
       return { error: null };
     },
   };
-  return { supabase, proveedor, admin, vivos };
+  return { supabase, proveedor, admin, vivos, enlace, enlaceAlta };
 };
 
 let sb: ReturnType<typeof supabaseFalso>;
@@ -315,8 +357,8 @@ describe("POST /api/auth/recuperar", () => {
   it("si Supabase falla responde igual 202", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const auth = crearAuthSupabase(
-      () => ({ signInWithPassword: async () => ({ data: { user: null, session: null }, error: null }), resetPasswordForEmail: async () => ({ error: { status: 500, code: "unexpected_failure" } }) }),
-      () => ({ signOut: async () => ({ error: null }) }),
+      () => ({ signInWithPassword: async () => ({ data: { user: null, session: null }, error: null }), resetPasswordForEmail: async () => ({ error: { status: 500, code: "unexpected_failure" } }), verifyOtp: async () => ({ data: { user: null, session: null }, error: null }), signUp: async () => ({ data: { user: null, session: null }, error: null }) }),
+      () => ({ signOut: async () => ({ error: null }), updateUserById: async () => ({ error: null }) }),
     );
     const a = new Hono().route("/api", authRoutes({ auth: { supabase: auth, marca: "kiron" }, sesion: { seguro: true }, origenes: [] }));
     const r = await a.request(`${BASE}/api/auth/recuperar`, { method: "POST", headers: { Origin: BASE, "Content-Type": "application/json" }, body: JSON.stringify({ email: MVZ }) });
@@ -345,13 +387,12 @@ describe("Adaptador de Supabase (crearAuthSupabase)", () => {
     }
   });
 
-  it("iniciar: red caída, 5xx o límite de Supabase -> 503 sin detalles", async () => {
+  it("iniciar: red caída o 5xx -> 503 sin detalles", async () => {
     const casos = [
       login(async () => {
         throw new Error("fetch failed ficticio.supabase.co");
       }),
       login(async () => ({ data: { user: null, session: null }, error: { status: 500, code: "unexpected_failure" } })),
-      login(async () => ({ data: { user: null, session: null }, error: { status: 429, code: "over_request_rate_limit" } })),
     ];
     for (const l of casos) {
       const e = await crearAuthSupabase(l, admin()).iniciar(MVZ, CLAVE).catch((x: unknown) => x);
@@ -389,5 +430,341 @@ describe("Adaptador de Supabase (crearAuthSupabase)", () => {
       admin(),
     ).recuperar(MVZ);
     expect(log.mock.calls.flat().join(" ")).not.toContain("persona1");
+  });
+});
+
+describe("Adaptador de Supabase: límite y restablecer", () => {
+  type Err = { status?: number; code?: string } | null;
+  const cliente = (p: { signIn?: () => Promise<{ data: unknown; error: Err }>; reset?: (...a: unknown[]) => Promise<{ error: Err }>; verify?: () => Promise<{ data: unknown; error: Err }> }) =>
+    () =>
+      ({
+        signInWithPassword: p.signIn ?? (async () => ({ data: { user: null, session: null }, error: null })),
+        resetPasswordForEmail: p.reset ?? (async () => ({ error: null })),
+        verifyOtp: p.verify ?? (async () => ({ data: { user: null, session: null }, error: null })),
+      }) as never;
+  const admin = (p: { signOut?: (...a: unknown[]) => Promise<{ error: Err }>; update?: () => Promise<{ error: Err }> } = {}) =>
+    () => ({ signOut: p.signOut ?? (async () => ({ error: null })), updateUserById: p.update ?? (async () => ({ error: null })) }) as never;
+
+  it("iniciar: límite de peticiones de Supabase -> 429 (BloqueoError) con espera, no 503", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const error of [{ status: 429, code: "over_request_rate_limit" }, { status: 429 }]) {
+      const e = await crearAuthSupabase(cliente({ signIn: async () => ({ data: { user: null, session: null }, error }) }), admin())
+        .iniciar(MVZ, CLAVE)
+        .catch((x: unknown) => x);
+      expect(e).toBeInstanceOf(BloqueoError);
+      expect((e as BloqueoError).reintentarEn).toBe(ESPERA_LIMITE_SUPABASE);
+    }
+  });
+
+  it("recuperar: manda redirectTo a la página de restablecer", async () => {
+    const reset = vi.fn(async () => ({ error: null }));
+    await crearAuthSupabase(cliente({ reset }), admin(), { redirectTo: "https://kiron.ficticio.test/restablecer" }).recuperar(MVZ);
+    expect(reset).toHaveBeenCalledWith(MVZ, { redirectTo: "https://kiron.ficticio.test/restablecer" });
+  });
+
+  it("verificarRecuperacion: válido -> cuenta, correo y token; vencido o usado -> null; límite -> 429; falla -> 503", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const ok = crearAuthSupabase(cliente({ verify: async () => ({ data: { user: { id: "u1", email: MVZ }, session: { access_token: "at-r" } }, error: null }) }), admin());
+    expect(await ok.verificarRecuperacion("t".repeat(56))).toEqual({ cuentaId: "u1", email: MVZ, accessToken: "at-r" });
+    for (const error of [{ status: 403, code: "otp_expired" }, { status: 400 }, { status: 404 }]) {
+      expect(await crearAuthSupabase(cliente({ verify: async () => ({ data: { user: null, session: null }, error }) }), admin()).verificarRecuperacion("t".repeat(56))).toBeNull();
+    }
+    const lim = await crearAuthSupabase(cliente({ verify: async () => ({ data: { user: null, session: null }, error: { status: 429, code: "over_request_rate_limit" } }) }), admin())
+      .verificarRecuperacion("t".repeat(56))
+      .catch((x: unknown) => x);
+    expect(lim).toBeInstanceOf(BloqueoError);
+    const caida = await crearAuthSupabase(cliente({ verify: async () => ({ data: { user: null, session: null }, error: { status: 500, code: "unexpected_failure" } }) }), admin())
+      .verificarRecuperacion("t".repeat(56))
+      .catch((x: unknown) => x);
+    expect((caida as HttpError).status).toBe(503);
+  });
+
+  it("fijarPassword: política -> fuera_de_politica; otra falla -> 503; revocarTodas usa scope global", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await crearAuthSupabase(cliente({}), admin()).fijarPassword("u1", "Nueva-Clave-1")).toBe("ok");
+    expect(await crearAuthSupabase(cliente({}), admin({ update: async () => ({ error: { status: 422, code: "weak_password" } }) })).fijarPassword("u1", "x")).toBe("fuera_de_politica");
+    const e = await crearAuthSupabase(cliente({}), admin({ update: async () => ({ error: { status: 500 } }) }))
+      .fijarPassword("u1", "Nueva-Clave-1")
+      .catch((x: unknown) => x);
+    expect((e as HttpError).status).toBe(503);
+    const signOut = vi.fn(async () => ({ error: null }));
+    await crearAuthSupabase(cliente({}), admin({ signOut })).revocarTodas("at-x");
+    expect(signOut).toHaveBeenCalledWith("at-x", "global");
+  });
+});
+
+describe("POST /api/auth/sesion: límite de Supabase", () => {
+  it("429 con Retry-After y no cuenta como intento fallido", async () => {
+    vi.mocked(sb.supabase.iniciar).mockRejectedValueOnce(new BloqueoError(ESPERA_LIMITE_SUPABASE));
+    const r = await entrar(MVZ, CLAVE);
+    expect(r.status).toBe(429);
+    expect(r.headers.get("retry-after")).toBe(String(ESPERA_LIMITE_SUPABASE));
+    expect(await r.json()).toEqual({ error: AUTH_MENSAJES.demasiadosIntentos });
+    expect(await intentos()).toEqual([]);
+  });
+});
+
+describe("POST /api/auth/restablecer", () => {
+  const NUEVA = "Nueva-Clave-Ficticia-1";
+  const restablecer = (token: string, password = NUEVA, headers: Record<string, string> = {}) => post("/api/auth/restablecer", { token, password }, headers);
+  const pendiente = () =>
+    comoSuper(async () => (await t.pg.query<{ hash: string | null; migrado_en: Date | null }>("select hash, migrado_en from legado.password_legado where wp_id = 1")).rows[0]);
+
+  it("enlace válido: 200, la nueva contraseña entra y se cierran todas las sesiones y las cookies", async () => {
+    const antes = cookiesDe(await entrar(MVZ, CLAVE));
+    const r = await restablecer(sb.enlace(MVZ), NUEVA, conCookies(antes));
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ mensaje: AUTH_MENSAJES.passwordRestablecida });
+    expect(r.headers.get("cache-control")).toBe("no-store");
+    for (const c of r.headers.getSetCookie()) expect(c).toMatch(/Max-Age=0/);
+    /* La sesión abierta antes ya no sirve. */
+    const yo = await app.request(`${BASE}/api/auth/yo`, { headers: conCookies(antes) });
+    expect(yo.status).toBe(401);
+    expect((await entrar(MVZ, CLAVE)).status).toBe(401);
+    expect((await entrar(MVZ, NUEVA)).status).toBe(200);
+  });
+
+  it("la contraseña vieja de WordPress ya no entra ni pisa la nueva (hash descartado)", async () => {
+    expect((await pendiente())?.hash).toBe(PHPASS);
+    expect((await restablecer(sb.enlace(MIGRADO))).status).toBe(200);
+    const fila = await pendiente();
+    expect(fila?.hash).toBeNull();
+    expect(fila?.migrado_en).not.toBeNull();
+    expect((await entrar(MIGRADO, CLAVE_WP)).status).toBe(401);
+    expect((await entrar(MIGRADO, NUEVA)).status).toBe(200);
+  });
+
+  it("enlace usado, desconocido o mal formado: 400 sin cambiar nada", async () => {
+    const token = sb.enlace(MVZ);
+    expect((await restablecer(token)).status).toBe(200);
+    const usado = await restablecer(token, "Otra-Clave-Ficticia-2");
+    expect(usado.status).toBe(400);
+    expect(await usado.json()).toEqual({ error: AUTH_MENSAJES.enlaceInvalido });
+    expect((await restablecer("x".repeat(40))).status).toBe(400);
+    expect((await restablecer("no válido")).status).toBe(400);
+    expect((await entrar(MVZ, NUEVA)).status).toBe(200);
+  });
+
+  it("contraseña fuera de política: 400 antes de canjear el enlace (el enlace sigue sirviendo)", async () => {
+    const token = sb.enlace(MVZ);
+    const r = await restablecer(token, "corta");
+    expect(r.status).toBe(400);
+    expect(sb.supabase.verificarRecuperacion).not.toHaveBeenCalled();
+    expect((await restablecer(token)).status).toBe(200);
+  });
+
+  it("Supabase rechaza la contraseña: 400 pide otro enlace y no deja sesión abierta", async () => {
+    vi.mocked(sb.supabase.fijarPassword).mockResolvedValueOnce("fuera_de_politica");
+    const r = await restablecer(sb.enlace(MVZ));
+    expect(r.status).toBe(400);
+    expect(await r.json()).toEqual({ error: AUTH_MENSAJES.passwordRechazada });
+    expect(sb.supabase.revocarTodas).toHaveBeenCalledTimes(1);
+    expect((await entrar(MVZ, CLAVE)).status).toBe(200);
+  });
+
+  it("si la base falla al descartar WordPress: 503 y la contraseña no cambia", async () => {
+    const a = new Hono()
+      .route(
+        "/api",
+        authRoutes({
+          auth: { supabase: sb.supabase, marca: "kiron", intentos: { secreto: SECRETO }, descartarLegado: async () => { throw new HttpError(503, "Servicio no disponible. Intenta de nuevo en unos minutos."); } },
+          sesion: { proveedor: sb.proveedor, seguro: true },
+          origenes: [],
+        }),
+      )
+      .onError((err, c) => (err instanceof HttpError ? c.json({ error: err.message }, err.status) : c.json({ error: "Error interno" }, 500)));
+    const r = await a.request(`${BASE}/api/auth/restablecer`, {
+      method: "POST",
+      headers: { Origin: BASE, "Content-Type": "application/json" },
+      body: JSON.stringify({ token: sb.enlace(MVZ), password: NUEVA }),
+    });
+    expect(r.status).toBe(503);
+    expect(sb.supabase.fijarPassword).not.toHaveBeenCalled();
+    expect(sb.supabase.revocarTodas).toHaveBeenCalledTimes(1);
+    expect((await entrar(MVZ, CLAVE)).status).toBe(200);
+  });
+
+  it("origen ajeno: 403", async () => {
+    expect((await restablecer(sb.enlace(MVZ), NUEVA, { Origin: "https://malicioso.ficticio.test" })).status).toBe(403);
+  });
+});
+
+describe("POST /api/auth/registro y /api/auth/confirmar", () => {
+  const NUEVA = "Nueva-Clave-Ficticia-1";
+  let n = 0;
+  /* Correo nuevo por prueba: las cuentas creadas quedan en la base de este archivo. */
+  const correoNuevo = () => `registro${++n}@ficticio.test`;
+  const datos = (email: string, extra: Record<string, unknown> = {}) => ({
+    nombre: "  Persona   Ficticia Nueva ",
+    email,
+    password: NUEVA,
+    cedula: "1234-567",
+    nivel: "medico_veterinario",
+    aceptaPrivacidad: true,
+    ...extra,
+  });
+  const registrar = (body: unknown, headers: Record<string, string> = {}) => post("/api/auth/registro", body, headers);
+  const confirmar = (token: string) => post("/api/auth/confirmar", { token });
+  const perfil = (email: string) =>
+    comoSuper(async () =>
+      (
+        await t.pg.query<{ nombre: string | null; cedula: string | null; nivel: string; rol: string; perfil_completo: boolean; privacidad_aceptada_en: Date | null }>(
+          "select nombre, cedula, nivel, rol, perfil_completo, privacidad_aceptada_en from public.perfiles where cuenta_id = $1 and marca = 'kiron'",
+          [ids[email]],
+        )
+      ).rows[0],
+    );
+
+  it("cuenta nueva: 202, perfil completo de médico con la fecha del aviso; no entra hasta confirmar", async () => {
+    const correo = correoNuevo();
+    const r = await registrar(datos(correo));
+    expect(r.status).toBe(202);
+    expect(await r.json()).toEqual({ mensaje: AUTH_MENSAJES.registroEnviado });
+    expect(r.headers.get("cache-control")).toBe("no-store");
+    expect(r.headers.getSetCookie()).toEqual([]);
+    const p = await perfil(correo);
+    expect(p).toMatchObject({ nombre: "Persona Ficticia Nueva", cedula: "1234567", nivel: "medico_veterinario", rol: "mvz", perfil_completo: true });
+    expect(p?.privacidad_aceptada_en).not.toBeNull();
+    expect((await entrar(correo, NUEVA)).status).toBe(401);
+  });
+
+  it("confirmar: abre la sesión con cookies, el token es de un solo uso y después entra con su contraseña", async () => {
+    const correo = correoNuevo();
+    await registrar(datos(correo, { cedula: null, nivel: "estudiante" }));
+    const token = sb.enlaceAlta(correo)!;
+    const r = await confirmar(token);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ rol: "mvz", perfilCompleto: true, nombre: "Persona Ficticia Nueva" });
+    const cookies = cookiesDe(r);
+    expect(cookies[SES]).toBeTruthy();
+    expect((await app.request(`${BASE}/api/auth/yo`, { headers: conCookies(cookies) })).status).toBe(200);
+    const otra = await confirmar(token);
+    expect(otra.status).toBe(400);
+    expect(await otra.json()).toEqual({ error: AUTH_MENSAJES.confirmacionInvalida });
+    expect((await entrar(correo, NUEVA)).status).toBe(200);
+  });
+
+  it("correo que ya tenía cuenta: misma respuesta, manda instrucciones para entrar y no cambia nada", async () => {
+    const antes = await perfil(MVZ);
+    const r = await registrar(datos(MVZ, { nombre: "Otro Nombre" }));
+    expect(r.status).toBe(202);
+    expect(await r.json()).toEqual({ mensaje: AUTH_MENSAJES.registroEnviado });
+    expect(sb.supabase.recuperar).toHaveBeenCalledWith(MVZ);
+    expect(await perfil(MVZ)).toEqual(antes);
+    expect((await entrar(MVZ, CLAVE)).status).toBe(200);
+  });
+
+  it("datos inválidos: 400 sin llamar a Supabase (sin aviso de privacidad, contraseña corta, cédula, nivel, nombre vacío)", async () => {
+    const correo = correoNuevo();
+    for (const extra of [
+      { aceptaPrivacidad: false },
+      { aceptaPrivacidad: undefined },
+      { password: "corta" },
+      { password: "ñ".repeat(37) },
+      { cedula: "12345678901" },
+      { nivel: "sin_dato" },
+      { nivel: "admin" },
+      { nombre: "   " },
+      { email: "no-es-correo" },
+    ]) {
+      expect((await registrar(datos(correo, extra))).status).toBe(400);
+    }
+    expect(sb.supabase.registrar).not.toHaveBeenCalled();
+  });
+
+  it("no se puede elegir el rol: un campo rol extra se ignora y la cuenta es de médico", async () => {
+    const correo = correoNuevo();
+    expect((await registrar({ ...datos(correo), rol: "admin" })).status).toBe(202);
+    expect((await perfil(correo))?.rol).toBe("mvz");
+  });
+
+  it("si el perfil no se creó al registrar, confirmar lo crea incompleto (se completa en Mi perfil)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const a = new Hono()
+      .route(
+        "/api",
+        authRoutes({
+          auth: { supabase: sb.supabase, marca: "kiron", intentos: { secreto: SECRETO }, altaPerfil: async () => { throw new Error("base caída"); } },
+          sesion: { proveedor: sb.proveedor, seguro: true },
+          origenes: [],
+        }),
+      )
+      .onError((err, c) => (err instanceof HttpError ? c.json({ error: err.message }, err.status) : c.json({ error: "Error interno" }, 500)));
+    const correo = correoNuevo();
+    const r = await a.request(`${BASE}/api/auth/registro`, { method: "POST", headers: { Origin: BASE, "Content-Type": "application/json" }, body: JSON.stringify(datos(correo)) });
+    expect(r.status).toBe(202);
+    expect(await perfil(correo)).toBeUndefined();
+    const c = await confirmar(sb.enlaceAlta(correo)!);
+    expect(c.status).toBe(200);
+    expect(await c.json()).toEqual({ rol: "mvz", perfilCompleto: false, nombre: null });
+    expect((await perfil(correo))?.privacidad_aceptada_en).not.toBeNull();
+  });
+
+  it("confirmar descarta la contraseña de WordPress pendiente de ese correo", async () => {
+    const correo = correoNuevo();
+    await comoSuper(async () => {
+      await t.pg.query("insert into legado.usuarios (marca, wp_id, email) values ('kiron', 2, $1)", [correo]);
+      await t.pg.query("insert into legado.password_legado (marca, wp_id, email, formato, hash) values ('kiron', 2, $1, 'phpass', $2)", [correo, PHPASS]);
+    });
+    await registrar(datos(correo));
+    expect((await confirmar(sb.enlaceAlta(correo)!)).status).toBe(200);
+    const fila = await comoSuper(async () => (await t.pg.query<{ hash: string | null }>("select hash from legado.password_legado where wp_id = 2")).rows[0]);
+    expect(fila?.hash).toBeNull();
+    expect((await entrar(correo, CLAVE_WP)).status).toBe(401);
+  });
+
+  it("confirmar con un token desconocido o mal formado: 400", async () => {
+    expect((await confirmar("x".repeat(40))).status).toBe(400);
+    expect((await confirmar("no válido")).status).toBe(400);
+  });
+
+  it("origen ajeno: 403", async () => {
+    expect((await registrar(datos(correoNuevo()), { Origin: "https://malicioso.ficticio.test" })).status).toBe(403);
+  });
+});
+
+describe("Adaptador de Supabase: registro y confirmación", () => {
+  type Err = { status?: number; code?: string } | null;
+  const cliente = (signUp: (...a: unknown[]) => Promise<{ data: unknown; error: Err }>, verify: (...a: unknown[]) => Promise<{ data: unknown; error: Err }> = async () => ({ data: { user: null, session: null }, error: null })) =>
+    () => ({ signUp, verifyOtp: verify }) as never;
+  const signOut = vi.fn(async () => ({ error: null }));
+  const admin = () => ({ signOut }) as never;
+
+  it("registrar: cuenta nueva manda emailRedirectTo a /confirmar", async () => {
+    const signUp = vi.fn(async () => ({ data: { user: { id: "u9", identities: [{}] }, session: null }, error: null }));
+    const a = crearAuthSupabase(cliente(signUp), admin, { confirmarTo: "https://kiron.ficticio.test/confirmar" });
+    expect(await a.registrar(MVZ, CLAVE)).toEqual({ estado: "nueva", cuentaId: "u9" });
+    expect(signUp).toHaveBeenCalledWith({ email: MVZ, password: CLAVE, options: { emailRedirectTo: "https://kiron.ficticio.test/confirmar" } });
+  });
+
+  it("registrar: cuenta sin identidades o user_already_exists -> existente", async () => {
+    expect(await crearAuthSupabase(cliente(async () => ({ data: { user: { id: "falso", identities: [] }, session: null }, error: null })), admin).registrar(MVZ, CLAVE)).toEqual({ estado: "existente" });
+    expect(await crearAuthSupabase(cliente(async () => ({ data: { user: null, session: null }, error: { status: 422, code: "user_already_exists" } })), admin).registrar(MVZ, CLAVE)).toEqual({ estado: "existente" });
+  });
+
+  it("registrar: contraseña débil -> fuera_de_politica; límite -> 429; 5xx -> 503", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await crearAuthSupabase(cliente(async () => ({ data: { user: null, session: null }, error: { status: 422, code: "weak_password" } })), admin).registrar(MVZ, CLAVE)).toEqual({ estado: "fuera_de_politica" });
+    const limite = await crearAuthSupabase(cliente(async () => ({ data: { user: null, session: null }, error: { status: 429, code: "over_email_send_rate_limit" } })), admin).registrar(MVZ, CLAVE).catch((x: unknown) => x);
+    expect(limite).toBeInstanceOf(BloqueoError);
+    const falla = await crearAuthSupabase(cliente(async () => ({ data: { user: null, session: null }, error: { status: 500 } })), admin).registrar(MVZ, CLAVE).catch((x: unknown) => x);
+    expect((falla as HttpError).status).toBe(503);
+  });
+
+  it("registrar: si el proyecto no pide confirmar correo, revoca la sesión que abrió signUp", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    signOut.mockClear();
+    const a = crearAuthSupabase(cliente(async () => ({ data: { user: { id: "u9", identities: [{}] }, session: { access_token: "at-alta" } }, error: null })), admin);
+    expect(await a.registrar(MVZ, CLAVE)).toEqual({ estado: "nueva", cuentaId: "u9" });
+    expect(signOut).toHaveBeenCalledWith("at-alta", "local");
+  });
+
+  it("confirmar: verifyOtp tipo email y devuelve los tokens; enlace vencido -> null", async () => {
+    const verify = vi.fn(async () => ({ data: { user: { id: "u9", email: MVZ }, session: { access_token: "a", refresh_token: "r", expires_in: 900 } }, error: null }));
+    const a = crearAuthSupabase(cliente(async () => ({ data: {}, error: null }), verify), admin);
+    expect(await a.confirmar("t".repeat(40))).toEqual({ cuentaId: "u9", email: MVZ, tokens: { accessToken: "a", refreshToken: "r", expiraEn: 900 } });
+    expect(verify).toHaveBeenCalledWith({ token_hash: "t".repeat(40), type: "email" });
+    const vencido = crearAuthSupabase(cliente(async () => ({ data: {}, error: null }), async () => ({ data: { user: null, session: null }, error: { status: 403, code: "otp_expired" } })), admin);
+    expect(await vencido.confirmar("t".repeat(40))).toBeNull();
   });
 });

@@ -1,0 +1,141 @@
+/* Webinars y registros en Postgres (20261209000000_webinars.sql). Solo con sesión real y base de datos; el modo demo
+   usa el store en memoria (service.ts). SQL directo como kiron_api: todo filtra por marca. */
+import { sql } from "drizzle-orm";
+import { withDb } from "../../lib/db";
+import { conflict } from "../../lib/http";
+
+/* db.execute devuelve un arreglo con postgres-js y { rows } con PGlite. */
+const filas = <T>(r: unknown): T[] => (Array.isArray(r) ? (r as T[]) : ((r as { rows?: T[] }).rows ?? []));
+
+export interface FilaWebinar {
+  id: string;
+  slug: string;
+  titulo: string;
+  titulo_en: string;
+  subtitulo: string | null;
+  subtitulo_en: string | null;
+  grado: string;
+  ponente: string;
+  /* ISO 8601 en UTC. */
+  inicio: string;
+  duracion: number;
+  umbral: number;
+  modo: "cloudflare" | "youtube";
+  youtube_id: string | null;
+  grabacion_id: string | null;
+  flyer_ruta: string | null;
+  publicado: boolean;
+  registrados: number;
+}
+
+/* Lo que se escribe al crear o editar (todo salvo id y conteos). */
+export type DatosWebinar = Omit<FilaWebinar, "id" | "registrados">;
+
+const COLUMNAS = sql`w.id, w.slug, w.titulo, w.titulo_en, w.subtitulo, w.subtitulo_en, w.grado, w.ponente,
+  to_char(w.inicio at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as inicio, w.duracion, w.umbral, w.modo,
+  w.youtube_id, w.grabacion_id, w.flyer_ruta, w.publicado,
+  (select count(*)::int from public.webinar_registros r where r.webinar_id = w.id) as registrados`;
+
+/* Unicidad de (marca, slug): la API ya revisa antes, pero dos altas simultáneas pueden chocar. */
+const esDuplicado = (e: unknown): boolean => {
+  const c = e as { code?: string; cause?: { code?: string } };
+  return c?.code === "23505" || c?.cause?.code === "23505";
+};
+const YA_EXISTE = "Ya existe un webinar con esa dirección; cámbiala";
+
+export async function listar(marca: string): Promise<FilaWebinar[]> {
+  return withDb(async (db) => filas<FilaWebinar>(await db.execute(sql`select ${COLUMNAS} from public.webinars w where w.marca = ${marca} order by w.inicio desc`)));
+}
+
+export async function porSlug(marca: string, slug: string): Promise<FilaWebinar | null> {
+  const [w] = await withDb(async (db) => filas<FilaWebinar>(await db.execute(sql`select ${COLUMNAS} from public.webinars w where w.marca = ${marca} and w.slug = ${slug}`)));
+  return w ?? null;
+}
+
+/* Siguiente webinar publicado que no ha terminado (el que está en vivo cuenta). */
+export async function proximo(marca: string, ahora: Date): Promise<FilaWebinar | null> {
+  const [w] = await withDb(async (db) =>
+    filas<FilaWebinar>(
+      await db.execute(sql`select ${COLUMNAS} from public.webinars w
+        where w.marca = ${marca} and w.publicado and w.inicio + make_interval(mins => w.duracion) > ${ahora.toISOString()}::timestamptz
+        order by w.inicio limit 1`),
+    ),
+  );
+  return w ?? null;
+}
+
+export async function crear(marca: string, d: DatosWebinar): Promise<void> {
+  try {
+    await withDb(async (db) => {
+      await db.execute(sql`insert into public.webinars
+        (marca, slug, titulo, titulo_en, subtitulo, subtitulo_en, grado, ponente, inicio, duracion, umbral, modo, youtube_id, grabacion_id, flyer_ruta, publicado)
+        values (${marca}, ${d.slug}, ${d.titulo}, ${d.titulo_en}, ${d.subtitulo}, ${d.subtitulo_en}, ${d.grado}, ${d.ponente}, ${d.inicio}::timestamptz,
+          ${d.duracion}, ${d.umbral}, ${d.modo}, ${d.youtube_id}, ${d.grabacion_id}, ${d.flyer_ruta}, ${d.publicado})`);
+    });
+  } catch (e) {
+    if (esDuplicado(e)) throw conflict(YA_EXISTE);
+    throw e;
+  }
+}
+
+/* Reemplaza los datos del webinar `slug` (que puede cambiar a d.slug). */
+export async function actualizar(marca: string, slug: string, d: DatosWebinar): Promise<void> {
+  try {
+    await withDb(async (db) => {
+      await db.execute(sql`update public.webinars set
+        slug = ${d.slug}, titulo = ${d.titulo}, titulo_en = ${d.titulo_en}, subtitulo = ${d.subtitulo}, subtitulo_en = ${d.subtitulo_en},
+        grado = ${d.grado}, ponente = ${d.ponente}, inicio = ${d.inicio}::timestamptz, duracion = ${d.duracion}, umbral = ${d.umbral},
+        modo = ${d.modo}, youtube_id = ${d.youtube_id}, grabacion_id = ${d.grabacion_id}, flyer_ruta = ${d.flyer_ruta}, publicado = ${d.publicado}
+        where marca = ${marca} and slug = ${slug}`);
+    });
+  } catch (e) {
+    if (esDuplicado(e)) throw conflict(YA_EXISTE);
+    throw e;
+  }
+}
+
+export async function publicar(marca: string, slug: string, publicado: boolean): Promise<void> {
+  await withDb(async (db) => {
+    await db.execute(sql`update public.webinars set publicado = ${publicado} where marca = ${marca} and slug = ${slug}`);
+  });
+}
+
+/* Borra solo si nadie se ha registrado. Devuelve false si tenía registros (no borra nada). */
+export async function borrar(marca: string, slug: string): Promise<boolean> {
+  const [r] = await withDb(async (db) =>
+    filas<{ n: number }>(
+      await db.execute(sql`with borrado as (
+          delete from public.webinars w where w.marca = ${marca} and w.slug = ${slug}
+            and not exists (select 1 from public.webinar_registros r where r.webinar_id = w.id)
+          returning 1)
+        select count(*)::int as n from borrado`),
+    ),
+  );
+  return (r?.n ?? 0) > 0;
+}
+
+/* Idempotente. */
+export async function registrar(webinarId: string, cuentaId: string): Promise<void> {
+  await withDb(async (db) => {
+    await db.execute(sql`insert into public.webinar_registros (webinar_id, cuenta_id) values (${webinarId}::uuid, ${cuentaId}::uuid) on conflict do nothing`);
+  });
+}
+
+export async function estaRegistrado(webinarId: string, cuentaId: string): Promise<boolean> {
+  const [r] = await withDb(async (db) =>
+    filas<{ n: number }>(await db.execute(sql`select count(*)::int as n from public.webinar_registros where webinar_id = ${webinarId}::uuid and cuenta_id = ${cuentaId}::uuid`)),
+  );
+  return (r?.n ?? 0) > 0;
+}
+
+/* Nombre del perfil de cada registrado en esta marca, por orden de registro. nombre null = sin nombre en su perfil;
+   eliminada = la cuenta se borró (H-024). */
+export async function nombresRegistrados(marca: string, webinarId: string): Promise<{ nombre: string | null; eliminada: boolean }[]> {
+  return withDb(async (db) =>
+    filas<{ nombre: string | null; eliminada: boolean }>(
+      await db.execute(sql`select p.nombre, r.cuenta_id is null as eliminada from public.webinar_registros r
+        left join public.perfiles p on p.cuenta_id = r.cuenta_id and p.marca = ${marca}
+        where r.webinar_id = ${webinarId}::uuid order by r.registrado_en, r.id`),
+    ),
+  );
+}

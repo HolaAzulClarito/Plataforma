@@ -62,8 +62,10 @@ describe("registros", () => {
       () => ({
         signInWithPassword: async () => ({ data: { user: null, session: null }, error: { status: 401 } }),
         resetPasswordForEmail: async () => ({ error: null }),
+        verifyOtp: async () => ({ data: { user: null, session: null }, error: null }),
+        signUp: async () => ({ data: { user: null, session: null }, error: null }),
       }),
-      () => ({ signOut: async () => ({ error: null }) }),
+      () => ({ signOut: async () => ({ error: null }), updateUserById: async () => ({ error: null }) }),
     );
     const err = await auth.iniciar("mvz1@ficticio.test", "Clave-Ficticia-1").catch((e: unknown) => e);
     expect((err as HttpError).status).toBe(503);
@@ -80,8 +82,10 @@ describe("registros", () => {
           throw Object.assign(new Error("fetch failed a ficticio.supabase.co"), { cause: { code: "ENOTFOUND" } });
         },
         resetPasswordForEmail: async () => ({ error: null }),
+        verifyOtp: async () => ({ data: { user: null, session: null }, error: null }),
+        signUp: async () => ({ data: { user: null, session: null }, error: null }),
       }),
-      () => ({ signOut: async () => ({ error: null }) }),
+      () => ({ signOut: async () => ({ error: null }), updateUserById: async () => ({ error: null }) }),
     );
     expect(((await auth.iniciar("mvz1@ficticio.test", "x").catch((e: unknown) => e)) as HttpError).status).toBe(503);
     expect(lineas(log)).toEqual(["[auth] inicio de sesión no disponible (código ENOTFOUND)"]);

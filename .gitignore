@@ -13,3 +13,6 @@ Thumbs.db
 YDRAY-png/
 YDRAY-Mockups/
 webp-productos/
+# Muestras ficticias de migración: el generador se niega a escribir dentro del repo; esto es solo un respaldo.
+contrasenas-de-prueba*.csv
+muestra-ficticia*/

@@ -43,6 +43,8 @@ Para ver el demo original, abre `legacy/index.html` en el navegador.
 Copia `apps/api/.env.example` a `apps/api/.env`; la API lo carga sola al arrancar en local. No se sube ningún `.env` al repositorio.
 En el frontend, `VITE_API_URL` apunta a la API cuando vive en otro dominio (vacío en local y cuando comparten origen) y `VITE_AUTH_MODE` elige el inicio de sesión: `demo` (por defecto, rol simulado) o `supabase` (sesión real en cookies; exige `AUTH_MODE=supabase` en la API y mismo origen, como el proxy de `npm run dev`). Detalle en `docs/despliegue-render.md`.
 
+Sesión real en local: `npm run dev:supabase` levanta la API con `apps/api/.env.supabase-local` (puerto 8788, sin leer `apps/api/.env`) y la web con `VITE_AUTH_MODE=supabase`, con el proxy de `/api` hacia ese puerto (`KIRON_API_PROXY` lo cambia). `npm run dev` sigue siendo el demo completo. Si la web y la API no están en el mismo modo, la web lo avisa en pantalla (compara con `GET /api/health`, que devuelve `auth`). Con sesión real, el acceso del administrador sigue bloqueado hasta que exista el doble factor y la asistencia a webinars no se registra hasta que el reproductor mida los minutos (la API responde 409).
+
 ## Despliegue
 - Vercel quedó retirado (web y API). `vercel.json` es obsoleto: sigue en el repo, sin uso.
 - Pruebas (provisional): Render. API con `render.yaml` (`npm run build -w @kiron/api` empaqueta `apps/api/dist/server.mjs`) y web estática.

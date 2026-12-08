@@ -17,6 +17,7 @@ Las migraciones SQL de `migrations/` son la **fuente de verdad**. Se aplican con
 | `20261204000000_h024_anonimizacion.sql` | H-024: al borrar una cuenta o perfil se anonimizan los datos personales de `legado`; las constancias se conservan |
 | `20261204000100_productos_admin.sql` | ADR-009: productos administrables; `kiron_api` escribe solo en `public.productos` |
 | `20261204000200_auth_kiron_api.sql` | Etapa 2: permisos de `kiron_api` para autenticación, hash borrado al migrar, `actualizado_en` automático y `public.limpiar_intentos_login` |
+| `20261207000000_constancias_alta_perfil.sql` | Base de la migración: `public.constancias` (`cuenta_id` con `on delete set null`, H-024), lectura de `kiron_api` sobre `legado.constancias_cursos`, columnas de identificación de `legado.cursos` y `legado.constancias_unificadas` (para verificar folios de Tutor), y `legado.alta_perfil` (solo `service_role`) |
 
 Todas las tablas tienen RLS activo. `anon` y `authenticated` no tienen ninguna política ni permiso: no leen ni escriben
 nada. Todas las políticas son de `kiron_api` (ver "Rol de la API").
@@ -52,7 +53,7 @@ La API se conecta con `kiron_api`, no con `postgres`. Cada etapa agrega sus perm
 | `public.productos` | Lectura y escritura (ADR-009) |
 | `public.perfiles` | Lectura; edición solo de `nombre`, `cedula`, `nivel`, `perfil_completo` y `actualizado_en`. Nunca `rol` ni `marca`, ni alta o baja |
 | `public.intentos_login` | Lectura y alta. Sin borrado: los intentos viejos se depuran con `public.limpiar_intentos_login(p_dias)` (30 días por defecto) |
-| Esquema `legado` | Solo `legado_hashes_por_email` y `legado_marcar_migrado`. Ninguna tabla. `legado_marcar_migrado` borra el hash (`hash = null`) |
+| Esquema `legado` | `legado_hashes_por_email` y `legado_marcar_migrado` (borra el hash). Lectura de `constancias_cursos`, de `cursos` solo `marca, wp_id, slug, titulo, estado` (nunca `contenido`) y de la vista `constancias_unificadas`. Nada con contraseñas, correos de usuarios ni exámenes. `alta_perfil`: no |
 | `legado.anonimizar_cuenta` (H-024) | Ninguno: solo `service_role` y los triggers |
 
 La migración crea el rol sin contraseña ni login. Para activarlo, una vez por proyecto
@@ -95,3 +96,22 @@ cuentas con correo `.test`. Conserva marcas y catálogo. Si encuentra una sola c
 - Scripts de migración: conexión **directa** (puerto 5432).
 - Con `DATABASE_URL` configurada, el catálogo se lee de la base y una falla responde 503 (no cae a los JSON).
   Sin `DATABASE_URL`, la API usa el store en memoria.
+
+## Scripts de migración (`scripts/migracion/`)
+
+Port del paquete `Kiron_Migracion_WordPress_v1_24-11-2026` (plan de migración, sección 2). Se corren desde la raíz con la
+conexión **directa** (5432, usuario `postgres`), nunca con el pooler:
+
+```bash
+npm run migracion:importar -- <carpeta_exportacion> [marca] [--produccion=<ref>]
+npm run migracion:cuentas -- [marca] [--limite=N] [--simular] [--clave-ocupacion=<clave>] [--produccion=<ref>]
+```
+
+- **Guarda (`guarda.mjs`):** solo corren contra el proyecto de pruebas (`ltosuaoejbmkqpcerjli`) y solo con correos `.test`.
+  El importador revisa los correos de `usuarios.csv`, `privado/password_legado.csv` y `registros_webinar.csv` antes de
+  escribir nada. Otro proyecto exige `--produccion=<ref>` igual al ref de la conexión.
+- **`crear-cuentas.mjs`:** cuentas confirmadas y sin contraseña (se trae de WordPress en el primer inicio de sesión),
+  correo comparado con `lower()`, perfil por `legado.alta_perfil` (nunca `user_metadata`), idempotente (retoma cuentas
+  enlazadas sin perfil y enlaza correos que ya tienen cuenta) y omite personas anonimizadas. El nivel sale de
+  `normalizarNivel` sobre `campos_registro[--clave-ocupacion]`; sin clave, `sin_dato` ([FALTA DATO] columna de la exportación).
+- Ninguno imprime correos, hashes ni cadenas de conexión: solo conteos, `wp_id` y códigos de error.

@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from "react-router";
 import { useT } from "../i18n";
 import { scrollToTop } from "../lib/motion";
 import { closeModal } from "../state/modal";
-import { setNavigator } from "../state/session";
+import { avisarRuta, setNavigator } from "../state/session";
 
 const TITLES: Record<string, string> = {
   productos: "Productos",
@@ -18,13 +18,16 @@ const TITLES: Record<string, string> = {
   farmacovigilancia: "Farmacovigilancia",
   verificar: "Verificar constancia",
   legal: "Legal",
+  restablecer: "Restablecer contraseña",
+  confirmar: "Activar cuenta",
 };
 
-/* Título como el demo: "<Sección> · Kirón · Demo" (o "Kirón · Demo" en el inicio). Sección en español. */
+/* Título: "<Sección> · Laboratorios Kirón", o "Laboratorios Kirón" en el inicio y en rutas sin sección. Sección en español. */
+export const TITULO_SITIO = "Laboratorios Kirón";
 export function titleFor(pathname: string): string {
   const seg = pathname.split("/").filter(Boolean)[0];
-  if (!seg) return "Kirón · Demo";
-  return `${TITLES[seg] ?? "Kirón"} · Kirón · Demo`;
+  const seccion = seg ? TITLES[seg] : undefined;
+  return seccion ? `${seccion} · ${TITULO_SITIO}` : TITULO_SITIO;
 }
 
 export function RouteEffects() {
@@ -36,6 +39,11 @@ export function RouteEffects() {
     setNavigator((to) => navigate(to));
     return () => setNavigator(null);
   }, [navigate]);
+
+  /* Ruta ya pintada: completa una salida en curso (session.signOut) en cuanto se deja /panel o /admin. */
+  useLayoutEffect(() => {
+    avisarRuta(pathname);
+  }, [pathname]);
 
   useEffect(() => {
     const [section, ...rest] = titleFor(pathname).split(" · ");

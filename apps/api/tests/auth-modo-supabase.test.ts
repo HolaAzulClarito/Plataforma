@@ -2,13 +2,14 @@
    Supabase Auth se sustituye por uno ficticio en memoria; perfiles e intentos van contra las migraciones reales en PGlite
    como kiron_api. Solo datos ficticios. */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { AUTH_MENSAJES, DEMO_ROLE_HEADER } from "@kiron/shared";
-import { app as appDemo, crearApp, type ConfigApp } from "../src/app";
+import { ASISTENCIA_NO_DISPONIBLE, AUTH_MENSAJES, DEMO_ROLE_HEADER } from "@kiron/shared";
+import { ADMIN_REQUIERE_2FA, app as appDemo, crearApp, type ConfigApp } from "../src/app";
 import { demoResetHabilitado, parseEnv } from "../src/env";
 import { setDbForTests } from "../src/lib/db";
 import type { ProveedorAuth, Tokens } from "../src/lib/session";
 import type { AuthSupabase } from "../src/modules/auth/service";
 import { issueCertificate, NOMBRE_PENDIENTE } from "../src/modules/constancias/service";
+import { attendees, SIN_NOMBRE } from "../src/modules/webinars/service";
 import { db as store } from "../src/store";
 import { createTestDb, fakeAccount, type TestDb } from "./db/pglite";
 import { useDemo } from "./helpers";
@@ -71,6 +72,14 @@ describe("env.ts con AUTH_MODE=supabase", () => {
     expect(fallaEnv({ NODE_ENV: "production", AUTH_MODE: "demo" })).toMatch(/AUTH_MODE=demo no se permite con NODE_ENV=production/);
   });
 
+  it("ADMIN_SIN_2FA: por defecto no; si en pruebas o desarrollo; nunca en producción", () => {
+    expect(parseEnv(SUPABASE_COMPLETO).ADMIN_SIN_2FA).toBe("no");
+    expect(parseEnv({ ...SUPABASE_COMPLETO, ADMIN_SIN_2FA: "" }).ADMIN_SIN_2FA).toBe("no");
+    for (const NODE_ENV of ["development", "test"]) expect(parseEnv({ ...SUPABASE_COMPLETO, NODE_ENV, ADMIN_SIN_2FA: "si" }).ADMIN_SIN_2FA).toBe("si");
+    expect(fallaEnv({ ...SUPABASE_COMPLETO, NODE_ENV: "production", ADMIN_SIN_2FA: "si" })).toMatch(/ADMIN_SIN_2FA=si no se permite con NODE_ENV=production/);
+    expect(fallaEnv({ ...SUPABASE_COMPLETO, ADMIN_SIN_2FA: "true" })).toContain("ADMIN_SIN_2FA");
+  });
+
   it("/api/demo/reset nunca se habilita con supabase", () => {
     for (const NODE_ENV of ["development", "test", "production"] as const) expect(demoResetHabilitado({ NODE_ENV, AUTH_MODE: "supabase" })).toBe(false);
   });
@@ -104,7 +113,10 @@ useDemo(); // store en memoria y reloj fijos en cada prueba
 
 beforeEach(async () => {
   await comoSuper(async () => {
-    await t.pg.exec("delete from public.intentos_login; delete from public.perfiles;");
+    await t.pg.exec("delete from public.intentos_login; delete from public.webinar_registros; delete from public.webinars; delete from public.perfiles;");
+    /* Webinar publicado el 15/12/2026 20:00 (centro de México): es el "proximo" con el reloj fijo de useDemo. */
+    await t.pg.exec(`insert into public.webinars (marca, slug, titulo, titulo_en, grado, ponente, inicio, duracion, umbral, modo, youtube_id, publicado)
+      values ('kiron', 'webinar-ficticio', 'Webinar ficticio', 'Sample webinar', 'MVZ', 'Ponente Ficticio', '2026-12-16T02:00:00Z', 90, 45, 'youtube', 'abcdefghijk', true)`);
     await t.pg.query("insert into public.perfiles (cuenta_id, marca, nombre) values ($1, 'kiron', 'Ana Ficticia López')", [ids[ANA]]);
     await t.pg.query("insert into public.perfiles (cuenta_id, marca) values ($1, 'kiron')", [ids[BETO]]);
     await t.pg.query("insert into public.perfiles (cuenta_id, marca, rol) values ($1, 'kiron', 'admin')", [ids[ADMIN]]);
@@ -127,6 +139,11 @@ const supabaseFalso = () => {
       vivos.delete(at);
     }),
     recuperar: vi.fn(async () => {}),
+    revocarTodas: vi.fn(async () => {}),
+    verificarRecuperacion: vi.fn(async () => null),
+    registrar: vi.fn(async () => ({ estado: "existente" }) as const),
+    confirmar: vi.fn(async () => null),
+    fijarPassword: vi.fn(async () => "ok" as const),
   };
   const proveedor: ProveedorAuth = { usuario: async (at) => (vivos.has(at) ? { id: vivos.get(at)! } : null), renovar: async () => null };
   return { supabase, proveedor };
@@ -263,6 +280,73 @@ describe("/api/me/* con sesión real", () => {
     expect(cuerpo).not.toContain(ids[ANA]!);
     expect((await json(pedir(app, "GET", `/api/constancias/${cert.folio}`))).titular).toBe("A. López");
     expect((await pedir(app, "GET", `/api/me/constancias/${cert.folio}`, { headers: await entrar(BETO) })).status).toBe(404); // no es suya
+  });
+});
+
+describe("modo de sesión, administrador y webinars con sesión real", () => {
+  it("GET /api/health informa el modo de sesión (la web lo compara con VITE_AUTH_MODE)", async () => {
+    expect(await json(pedir(app, "GET", "/api/health"))).toMatchObject({ ok: true, auth: "supabase" });
+    expect(await json(appDemo.request(`${BASE}/api/health`))).toMatchObject({ ok: true, auth: "demo" });
+  });
+
+  it("el administrador no puede iniciar sesión hasta que exista el doble factor (401 genérico, sin cookies)", async () => {
+    const r = await pedir(app, "POST", "/api/auth/sesion", { body: { email: ADMIN, password: CLAVE } });
+    expect(r.status).toBe(401);
+    expect(r.headers.getSetCookie()).toEqual([]);
+    expect(await r.json()).toEqual({ error: AUTH_MENSAJES.credencialesInvalidas });
+  });
+
+  it("ADMIN_SIN_2FA=si (solo pruebas): el admin entra y usa /api/admin; sin el interruptor, su sesión ya no pasa", async () => {
+    const pruebas = crearApp({ ...CONFIG, ADMIN_SIN_2FA: "si" }, { auth: { supabase: sb.supabase, intentos: { secreto: SECRETO }, migrar: async () => ({ estado: "sin_legado" }) }, sesion: { proveedor: sb.proveedor, seguro: true } });
+    const r = await pedir(pruebas, "POST", "/api/auth/sesion", { body: { email: ADMIN, password: CLAVE } });
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ rol: "admin" });
+    const c = { Cookie: r.headers.getSetCookie().map((x) => x.split(";")[0]).join("; ") };
+    expect((await pedir(pruebas, "GET", "/api/admin/cursos", { headers: c })).status).toBe(200);
+    /* El médico sigue sin entrar al administrador. */
+    expect((await pedir(pruebas, "GET", "/api/admin/cursos", { headers: await entrar(ANA) })).status).toBe(403);
+    /* La misma sesión contra una API sin el interruptor: 403 con el aviso de doble factor. */
+    const sin = await pedir(app, "GET", "/api/admin/cursos", { headers: c });
+    expect(sin.status).toBe(403);
+    expect(await sin.json()).toEqual({ error: ADMIN_REQUIERE_2FA });
+  });
+
+  it("webinar: el registro se guarda con la cuenta real e informa que no hay asistencia simulada", async () => {
+    const ana = await entrar(ANA);
+    const r = await pedir(app, "POST", "/api/me/webinars/proximo/registro", { headers: ana });
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ registrado: true, asistio: false, asistenciaDisponible: false, constancia: null });
+    /* En Supabase, con la cuenta real; el alias "proximo" apunta al siguiente webinar publicado. */
+    const filas = await comoSuper(async () => (await t.pg.query<{ cuenta_id: string }>("select r.cuenta_id from public.webinar_registros r join public.webinars w on w.id = r.webinar_id where w.slug = 'webinar-ficticio'")).rows);
+    expect(filas).toEqual([{ cuenta_id: ids[ANA] }]);
+    expect(store().registros.some((x) => x.u === ids[ANA])).toBe(false);
+  });
+
+  it("webinar: POST /asistencia responde 409 y no emite constancia ni puntos", async () => {
+    const ana = await entrar(ANA);
+    const constancias = store().constancias.length;
+    const r = await pedir(app, "POST", "/api/me/webinars/proximo/asistencia", { headers: ana });
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({ error: ASISTENCIA_NO_DISPONIBLE });
+    expect(store().asistencias.some((x) => x.u === ids[ANA])).toBe(false);
+    expect(store().constancias.length).toBe(constancias);
+    expect((await json(pedir(app, "GET", "/api/me/puntos", { headers: ana }))).saldo).toBe(0);
+    expect(await json(pedir(app, "GET", "/api/me/webinars/proximo", { headers: ana }))).toMatchObject({ asistio: false, constancia: null });
+  });
+
+  it("webinar: la lista de asistentes muestra el nombre del perfil, nunca el id de la cuenta", async () => {
+    store().asistencias.push({ u: ids[ANA]!, slug: "proximo" }, { u: ids[BETO]!, slug: "proximo" });
+    const lista = await attendees("proximo");
+    expect(lista).toContain("Ana Ficticia López");
+    expect(lista).toContain(SIN_NOMBRE);
+    expect(lista.join(" ")).not.toContain(ids[ANA]!);
+    expect(lista.join(" ")).not.toContain(ids[BETO]!);
+  });
+
+  it("demo sin cambios: la asistencia simulada sigue funcionando", async () => {
+    const r = await appDemo.request(`${BASE}/api/me/webinars/proximo/asistencia`, { method: "POST", headers: { [DEMO_ROLE_HEADER]: "mvz" } });
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ asistio: true, asistenciaDisponible: true });
   });
 });
 

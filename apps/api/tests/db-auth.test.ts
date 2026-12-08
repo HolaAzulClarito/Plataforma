@@ -198,3 +198,41 @@ describe("public.limpiar_intentos_login", () => {
     expect(await q("select count(*)::int as n from public.intentos_login")).toEqual([{ n: 1 }]);
   }, 60_000);
 });
+
+describe("public.registrar_perfil (registro desde la plataforma)", () => {
+  const alta = (id: string, nombre: string | null, nivel: string | null = "estudiante", privacidad = true) =>
+    comoApi(() => q<{ creado: boolean }>("select public.registrar_perfil($1, 'kiron', $2, '1234', $3, $4) as creado", [id, nombre, nivel, privacidad]));
+
+  it("kiron_api la ejecuta; anon y authenticated no. Crea rol mvz completo con la fecha del aviso", async () => {
+    t = await createTestDb();
+    expect(await priv("has_function_privilege('kiron_api', 'public.registrar_perfil(uuid, text, text, text, text, boolean)', 'execute')")).toBe(true);
+    for (const r of ["anon", "authenticated"]) {
+      expect(await priv(`has_function_privilege('${r}', 'public.registrar_perfil(uuid, text, text, text, text, boolean)', 'execute')`), r).toBe(false);
+    }
+    const id = await fakeAccount(t.pg, 1);
+    expect(await alta(id, "  Persona   Ficticia ")).toEqual([{ creado: true }]);
+    const [p] = await q<{ nombre: string; rol: string; perfil_completo: boolean; privacidad_aceptada_en: Date | null }>(
+      "select nombre, rol, perfil_completo, privacidad_aceptada_en from public.perfiles where cuenta_id = $1",
+      [id],
+    );
+    expect(p).toMatchObject({ nombre: "Persona Ficticia", rol: "mvz", perfil_completo: true });
+    expect(p!.privacidad_aceptada_en).not.toBeNull();
+  }, 60_000);
+
+  it("nunca toca un perfil existente (tampoco el de un admin) y rechaza niveles desconocidos", async () => {
+    t = await createTestDb();
+    const id = await fakeAccount(t.pg, 1);
+    await q("insert into public.perfiles (cuenta_id, marca, nombre, rol) values ($1, 'kiron', 'Admin Ficticio', 'admin')", [id]);
+    expect(await alta(id, "Otro Nombre")).toEqual([{ creado: false }]);
+    expect(await q("select nombre, rol from public.perfiles where cuenta_id = $1", [id])).toEqual([{ nombre: "Admin Ficticio", rol: "admin" }]);
+    const otro = await fakeAccount(t.pg, 2);
+    await expect(alta(otro, "Persona", "admin")).rejects.toThrow(/nivel inválido/);
+  }, 60_000);
+
+  it("sin datos crea un perfil incompleto", async () => {
+    t = await createTestDb();
+    const id = await fakeAccount(t.pg, 1);
+    expect(await alta(id, null, null)).toEqual([{ creado: true }]);
+    expect(await q("select nombre, nivel, perfil_completo from public.perfiles where cuenta_id = $1", [id])).toEqual([{ nombre: null, nivel: "sin_dato", perfil_completo: false }]);
+  }, 60_000);
+});

@@ -3,7 +3,7 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
-import { DEMO_ROLE_HEADER } from "@kiron/shared";
+import { AUTH_MENSAJES, DEMO_ROLE_HEADER, type HealthResponse } from "@kiron/shared";
 import { env, type Env } from "./env";
 import { HttpError } from "./lib/http";
 import { readRole, requireRole } from "./lib/demo-role";
@@ -28,13 +28,17 @@ import { plantillasAdmin } from "./modules/plantillas/routes";
 import { progresoMe } from "./modules/progreso/routes";
 import { tableroAdmin } from "./modules/tablero/routes";
 import { webinarsAdmin, webinarsMe, webinarsPublic } from "./modules/webinars/routes";
+import type { OpcionesWebinars } from "./modules/webinars/service";
+import { hasDatabase } from "./lib/db";
 
 /* Lo que la app toma de la configuración. Las pruebas arman la app con otra configuración sin tocar process.env. */
-export type ConfigApp = Pick<Env, "NODE_ENV" | "AUTH_MODE" | "ALLOWED_ORIGINS" | "MARCA">;
+export type ConfigApp = Pick<Env, "NODE_ENV" | "AUTH_MODE" | "ALLOWED_ORIGINS" | "MARCA"> & Partial<Pick<Env, "ADMIN_SIN_2FA">>;
 /* Solo pruebas: sustituyen Supabase Auth y el secreto del HMAC. En producción se usan los reales de env. */
 export interface DepsApp {
   auth?: OpcionesAuth;
   sesion?: OpcionesSesion;
+  /* Storage de flyers y URL de la web para los webinars. */
+  webinars?: Partial<OpcionesWebinars>;
 }
 
 /* Prefijos: /api (público), /api/me (rol mvz) y /api/admin (rol admin). Ver packages/shared/src/api.ts.
@@ -42,11 +46,17 @@ export interface DepsApp {
    AUTH_MODE=supabase (Etapa 2): sesión real en cookies (lib/session.ts), rutas /api/auth/* y PATCH /api/me/perfil.
      X-Demo-Role se ignora y /api/sesion y /api/demo/reset no existen. Todas las peticiones que escriben pasan por
      verificarOrigen. La sesión se valida solo donde se usa (/api/me, /api/admin y /api/cursos), no en todo el sitio público. */
+export const ADMIN_REQUIERE_2FA = AUTH_MENSAJES.adminRequiere2fa;
+
 export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
   const allowOrigin = originMatcher(e.ALLOWED_ORIGINS);
   const real = e.AUTH_MODE === "supabase";
+  /* Solo pruebas: admin sin doble factor (env.ts lo rechaza en producción). */
+  const adminSin2fa = e.ADMIN_SIN_2FA === "si";
   const sesion: OpcionesSesion = { marca: e.MARCA, ...deps.sesion };
   const allowHeaders = real ? ["Content-Type"] : ["Content-Type", DEMO_ROLE_HEADER];
+  /* Webinars en Supabase solo con sesión real y base de datos; en demo, en memoria (ADR-003). */
+  const webinars: OpcionesWebinars = { asistenciaSimulada: !real, persistente: () => real && hasDatabase(), marca: e.MARCA, ...deps.webinars };
 
   const base = new Hono<SesionVars>()
     .use("*", secureHeaders())
@@ -58,10 +68,14 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     base
       .use("/api/*", verificarOrigen(allowOrigin, sesion))
       .use("/api/me/*", readSession(sesion), requireSession("mvz"), usuarioDeSesion)
-      .use("/api/admin/*", readSession(sesion), requireSession("admin"))
+      .use("/api/admin/*", readSession(sesion), requireSession("admin"), async (c, next) => {
+        /* Sin el interruptor, una sesión de admin que haya quedado abierta (cookie de renovación) tampoco pasa. */
+        if (!adminSin2fa) return c.json({ error: ADMIN_REQUIERE_2FA }, 403);
+        await next();
+      })
       /* El detalle público de un curso muestra el temario a quien tiene sesión (ajuste "login" del administrador). */
       .use("/api/cursos/*", readSession(sesion))
-      .route("/api", authRoutes({ auth: { marca: e.MARCA, ...deps.auth }, sesion, origenes: e.ALLOWED_ORIGINS }))
+      .route("/api", authRoutes({ auth: { marca: e.MARCA, adminSin2fa, ...deps.auth }, sesion, origenes: e.ALLOWED_ORIGINS }))
       .route("/api/me", perfilMe(e.MARCA));
   } else {
     base
@@ -73,11 +87,13 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
   }
 
   return base
-    .get("/api/health", (c) => c.json({ ok: true, version: "2.5.0" }))
+    /* auth: modo de sesión de esta API (no es secreto). La web lo compara con su VITE_AUTH_MODE al arrancar y avisa si no
+       coinciden, en vez de caer en silencio en el rol simulado o en un login que responde 404. */
+    .get("/api/health", (c) => c.json({ ok: true, version: "2.5.0", auth: e.AUTH_MODE } satisfies HealthResponse))
     /* Público */
     .route("/api", catalogoPublic)
     .route("/api", cursosPublic)
-    .route("/api", webinarsPublic)
+    .route("/api", webinarsPublic(webinars))
     .route("/api", constanciasPublic)
     .route("/api", clubPublic)
     /* Rol mvz */
@@ -85,7 +101,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .route("/api/me", progresoMe)
     .route("/api/me", examenesMe)
     .route("/api/me", constanciasMe)
-    .route("/api/me", webinarsMe)
+    .route("/api/me", webinarsMe(webinars))
     .route("/api/me", clubMe)
     /* Administración */
     .route("/api/admin", cursosAdmin)
@@ -94,7 +110,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .route("/api/admin", academiaAdmin)
     .route("/api/admin", plantillasAdmin)
     .route("/api/admin", editorAdmin)
-    .route("/api/admin", webinarsAdmin)
+    .route("/api/admin", webinarsAdmin(webinars))
     .route("/api/admin", clubAdmin)
     .route("/api/admin", medicosAdmin)
     .route("/api/admin", paginasAdmin)

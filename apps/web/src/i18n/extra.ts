@@ -4,6 +4,8 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   // Iguales en ambos idiomas (se declaran para que el test de faltantes no los marque)
   "Webinars": "Webinars",
   "Laboratorios Kirón México": "Laboratorios Kirón México",
+  "Laboratorios Kirón": "Laboratorios Kirón",
+  "Laboratorios Kirón México · kironmexico.com · Generado desde la plataforma": "Laboratorios Kirón México · kironmexico.com · Generated from the platform",
   "© 2026 Laboratorios Kirón México": "© 2026 Laboratorios Kirón México",
   "WhatsApp": "WhatsApp",
   "MVZ": "DVM",
@@ -108,10 +110,47 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Enviando…": "Sending…",
   "Enviar instrucciones": "Send instructions",
   "Volver a iniciar sesión": "Back to sign in",
+  // Restablecer contraseña (/restablecer)
+  "Restablecer contraseña": "Reset password",
+  "Contraseña nueva": "New password",
+  "Confirma la contraseña nueva": "Confirm the new password",
+  "Entre 8 y 72 caracteres. Al guardarla se cierran tus sesiones abiertas en otros dispositivos.":
+    "8 to 72 characters. Saving it signs you out on your other devices.",
+  "Guardar contraseña": "Save password",
+  "Pedir un enlace nuevo": "Request a new link",
+  "Las contraseñas no coinciden.": "The passwords don't match.",
+  "Restablecer la contraseña solo está disponible con el inicio de sesión real.": "Password reset is only available with real sign-in.",
+  "El enlace para restablecer tu contraseña no es válido o ya venció. Pide uno nuevo.":
+    "The password reset link is invalid or has expired. Request a new one.",
+  "La contraseña debe tener entre 8 y 72 caracteres.": "The password must be 8 to 72 characters long.",
+  "Listo. Ya puedes iniciar sesión con tu nueva contraseña.": "Done. You can now sign in with your new password.",
+  "No se aceptó esa contraseña. Pide un enlace nuevo y elige otra de al menos 8 caracteres.":
+    "That password wasn't accepted. Request a new link and choose another one with at least 8 characters.",
   "El acceso del equipo requiere doble factor y todavía no está disponible en esta versión.":
     "Team access requires two-factor authentication and isn't available in this version yet.",
   "Volver al acceso de médicos": "Back to vet sign-in",
+  "Acceso del equipo": "Team access",
+  "Acceso de pruebas sin doble factor. En producción el equipo entra con doble factor.":
+    "Test access without two-factor authentication. In production the team signs in with two-factor authentication.",
   "Sesión iniciada": "Signed in",
+  // Registro de médicos (pestaña Crear cuenta) y activación (/confirmar)
+  "Confirma la contraseña": "Confirm the password",
+  "Entre 8 y 72 caracteres.": "8 to 72 characters.",
+  "Creando cuenta…": "Creating account…",
+  "Para crear tu cuenta debes aceptar el aviso de privacidad.": "You must accept the privacy notice to create your account.",
+  "Revisa los datos del formulario.": "Check the form details.",
+  "Si ya tenías cuenta en el sitio actual, no la crees de nuevo: entra con la misma contraseña.":
+    "If you already had an account on the current site, don't create a new one: sign in with the same password.",
+  "Revisa tu correo: te enviamos un enlace para activar tu cuenta. Si ese correo ya estaba registrado, te enviamos instrucciones para entrar.":
+    "Check your email: we sent you a link to activate your account. If that email was already registered, we sent you instructions to sign in.",
+  "El enlace para activar tu cuenta no es válido o ya venció. Si ya la activaste, inicia sesión; si no, regístrate de nuevo.":
+    "The account activation link is invalid or has expired. If you already activated it, sign in; if not, sign up again.",
+  "Activar cuenta": "Activate account",
+  "Activar mi cuenta": "Activate my account",
+  "Activando…": "Activating…",
+  "Cuenta activada": "Account activated",
+  "Confirma tu correo para activar tu cuenta y entrar a tu panel.": "Confirm your email to activate your account and go to your dashboard.",
+  "Activar la cuenta solo está disponible con el inicio de sesión real.": "Account activation is only available with real sign-in.",
   "Completa tu perfil para continuar": "Complete your profile to continue",
   "Tu sesión terminó. Inicia sesión de nuevo.": "Your session ended. Please sign in again.",
   "Verificando tu sesión…": "Checking your session…",
@@ -133,6 +172,26 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Guardando…": "Saving…",
   "Guardar perfil": "Save profile",
   "Perfil actualizado": "Profile updated",
+  // Verificación de la sesión, configuración y webinars con sesión real (fix/login-webinars-datos-falsos)
+  "No pudimos verificar tu sesión.": "We couldn't verify your session.",
+  "El servidor no tiene activado el inicio de sesión real. Avisa al equipo de soporte.":
+    "The server doesn't have real sign-in enabled. Please let the support team know.",
+  "Configuración inconsistente: esta web está compilada en modo demo y la API usa la sesión real. El inicio de sesión de esta página es simulado y no da acceso a ninguna cuenta. Compila la web con VITE_AUTH_MODE=supabase.":
+    "Inconsistent configuration: this site was built in demo mode and the API uses real sessions. Sign-in on this page is simulated and doesn't give access to any account. Build the site with VITE_AUTH_MODE=supabase.",
+  "Configuración inconsistente: esta web usa la sesión real, pero la API está en modo demo. Nadie puede iniciar sesión hasta que la API use AUTH_MODE=supabase.":
+    "Inconsistent configuration: this site uses real sessions, but the API is in demo mode. Nobody can sign in until the API uses AUTH_MODE=supabase.",
+  "La asistencia en vivo todavía no se mide en esta versión: este webinar no genera constancia ni puntos por ahora.":
+    "Live attendance isn't measured in this version yet: this webinar doesn't issue a certificate or points for now.",
+  "La asistencia en vivo todavía no se mide en esta versión. Tu registro al webinar sigue activo.":
+    "Live attendance isn't measured in this version yet. Your webinar registration is still active.",
+  "El reproductor de la transmisión todavía no está conectado en esta versión.": "The stream player isn't connected in this version yet.",
+  "Médico sin nombre en su perfil": "Vet without a name in their profile",
+  // Webinars en Supabase: sin webinars programados y registro cerrado
+  "No hay webinars programados": "No webinars scheduled",
+  "Por ahora no hay webinars programados. Te avisaremos cuando se publique el siguiente.":
+    "There are no webinars scheduled for now. We'll let you know when the next one is published.",
+  "Este webinar ya concluyó; el registro está cerrado.": "This webinar has ended; registration is closed.",
+  "Webinar no encontrado": "Webinar not found",
 };
 
 /* Reglas nuevas con expresión regular (se prueban antes que las del demo). */

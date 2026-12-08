@@ -112,10 +112,24 @@ export function PanelPage() {
 
 /* ---------------- Inicio ---------------- */
 
+const SIN_WEBINARS = "No hay webinars programados";
+
 function LiveCard() {
   const t = useT();
   const w = useApi<NextWebinar>("/api/webinars/proximo");
   const st = useWebinarStatus("proximo").data;
+  /* Con webinars en Supabase puede no haber ninguno programado: la API responde 404 con este mensaje. */
+  if (!w.data && w.error === SIN_WEBINARS)
+    return (
+      <div className="panel rv live-card">
+        <div className="lc-body">
+          <span className="badge badge-dark">
+            <Icon name="video" /> {t("Webinar")}
+          </span>
+          <p>{t("Por ahora no hay webinars programados. Te avisaremos cuando se publique el siguiente.")}</p>
+        </div>
+      </div>
+    );
   if (!w.data) return <ApiStatus loading={w.loading} error={w.error} onRetry={w.refetch} />;
   const d = w.data;
   const reg = !!st?.registrado;
@@ -157,7 +171,7 @@ function LiveCard() {
             reg
               ? st?.asistio
                 ? "Tu asistencia ya quedó registrada · +50 puntos."
-                : "En el demo puedes entrar antes de la hora para ver la sala."
+                : "Ya estás registrado. El día del webinar entras desde aquí."
               : "Regístrate para que el botón Entrar aparezca aquí el día del webinar.",
           )}
         </p>

@@ -6,6 +6,7 @@ import { isoToMx, type MyWebinarStatus, type NextWebinar } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
 import { ApiError, apiPost, useApi } from "../../lib/api";
+import { esAuthReal } from "../../lib/authMode";
 import { downloadText } from "../../lib/download";
 import { createStore, useStore } from "../../state/createStore";
 import { openModal } from "../../state/modal";
@@ -91,7 +92,8 @@ export function webinarReg(w: NextWebinar, slug = "proximo"): void {
 /* Entrar a la transmisión (APP.live): abre la landing del webinar con la sala en vivo. */
 export function enterLive(slug = "proximo"): void {
   requireSession("mvz", () => {
-    webinarViewStore.set((s) => ({ ...s, [slug]: "vivo" }));
+    /* Solo el demo fuerza la sala en vivo; con sesión real manda la hora del evento. */
+    if (!esAuthReal()) webinarViewStore.set((s) => ({ ...s, [slug]: "vivo" }));
     navigate(`/webinar/${slug}`);
   });
 }

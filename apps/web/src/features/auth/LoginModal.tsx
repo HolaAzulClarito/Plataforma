@@ -22,8 +22,10 @@ export interface LoginOptions {
   dest?: string | null;
   /* true = quedarse en la página actual al entrar. */
   stay?: boolean;
-  /* Abrir directo en "Crear cuenta". */
+  /* Abrir directo en "Crear cuenta" (también con la sesión real). */
   signup?: boolean;
+  /* Sesión real: abrir directo en "Recuperar contraseña" (p. ej. desde un enlace de restablecer vencido). */
+  recuperar?: boolean;
   /* Acción pendiente que se ejecuta al iniciar sesión (equivale a window.__next del demo). */
   next?: () => void;
 }
@@ -38,7 +40,8 @@ function doLogin(role: Role, dest: string | null, next?: () => void): void {
 /* Sesión real iniciada: completar el perfil va primero; si no, el destino o la acción pendiente. */
 function alEntrar(info: SesionInfo, dest: string | null, next?: () => void): void {
   closeModal();
-  if (!info.perfilCompleto) {
+  /* Completar el perfil es del médico (/panel/perfil exige rol mvz). */
+  if (info.rol === "mvz" && !info.perfilCompleto) {
     navigate("/panel/perfil");
     toast("Completa tu perfil para continuar");
     return;
@@ -48,17 +51,27 @@ function alEntrar(info: SesionInfo, dest: string | null, next?: () => void): voi
   else toast("Sesión iniciada");
 }
 
-export function openLogin({ role = "mvz", dest = null, stay = false, signup = false, next }: LoginOptions = {}): void {
+export function openLogin({ role = "mvz", dest = null, stay = false, signup = false, recuperar = false, next }: LoginOptions = {}): void {
   if (esAuthReal()) {
     const target = stay ? null : (dest ?? (role === "admin" ? "/admin" : "/panel"));
     if (role === "admin") {
-      openModal({ title: "Administrador · acceso del equipo", size: "sm", content: <AdminLoginReal onVolver={() => openLogin({ role: "mvz", stay: true })} /> });
+      openModal({
+        title: "Administrador · acceso del equipo",
+        size: "sm",
+        content: <AdminLoginReal onEntrar={(info) => alEntrar(info, stay ? null : (dest ?? "/admin"), next)} onVolver={() => openLogin({ role: "mvz", stay: true })} />,
+      });
       return;
     }
     openModal({
       title: "Tu cuenta de médico",
       size: "sm",
-      content: <MvzLoginReal onEntrar={(info) => alEntrar(info, target, next)} onEquipo={() => openLogin({ role: "admin", dest: "/admin" })} />,
+      content: (
+        <MvzLoginReal
+          inicial={recuperar ? "recuperar" : signup ? "registro" : "entrar"}
+          onEntrar={(info) => alEntrar(info, target, next)}
+          onEquipo={() => openLogin({ role: "admin", dest: "/admin" })}
+        />
+      ),
     });
     return;
   }

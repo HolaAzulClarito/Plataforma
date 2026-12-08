@@ -2,15 +2,19 @@
 import { describe, expect, it } from "vitest";
 import {
   AUTH_MENSAJES,
+  bytesUtf8,
   EMAIL_MAX,
   EmailSchema,
   LoginBodySchema,
   NIVELES_ELEGIBLES,
   NOMBRE_MAX,
   PASSWORD_MAX,
+  PASSWORD_NUEVA_MAX_BYTES,
+  PasswordNuevaSchema,
   PasswordSchema,
   PerfilBodySchema,
   RecuperarBodySchema,
+  RestablecerBodySchema,
   SesionInfoSchema,
 } from "./auth";
 
@@ -146,5 +150,42 @@ describe("PATCH /api/me/perfil: PerfilBodySchema", () => {
     expect(PerfilBodySchema.safeParse({ nombre: "   ", cedula: null, nivel: "otro" }).success).toBe(false);
     expect(PerfilBodySchema.safeParse({ nombre: "x".repeat(NOMBRE_MAX + 1), cedula: null, nivel: "otro" }).success).toBe(false);
     expect(PerfilBodySchema.parse({ cedula: null, nivel: "otro", rol: "admin", perfilCompleto: true })).toEqual({ cedula: null, nivel: "otro" });
+  });
+});
+
+describe("Restablecer contraseña", () => {
+  const TOKEN = "a".repeat(56);
+
+  it("contraseña nueva: de 8 caracteres a 72 bytes, sin recortar ni transformar", () => {
+    expect(PasswordNuevaSchema.parse(" Ocho1234 ")).toBe(" Ocho1234 ");
+    expect(PasswordNuevaSchema.safeParse("Siete12").success).toBe(false);
+    expect(PasswordNuevaSchema.safeParse("x".repeat(PASSWORD_NUEVA_MAX_BYTES)).success).toBe(true);
+    expect(PasswordNuevaSchema.safeParse("x".repeat(PASSWORD_NUEVA_MAX_BYTES + 1)).success).toBe(false);
+    /* 40 letras acentuadas son 80 bytes: Supabase las rechazaría. */
+    const r = PasswordNuevaSchema.safeParse("á".repeat(40));
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.message).toBe(AUTH_MENSAJES.passwordPolitica);
+  });
+
+  it("bytesUtf8 cuenta como UTF-8: ASCII 1, acentos 2, BMP 3, emoji 4, sustituto suelto 3", () => {
+    expect(bytesUtf8("")).toBe(0);
+    expect(bytesUtf8("abc")).toBe(3);
+    expect(bytesUtf8("ñandú")).toBe(7);
+    expect(bytesUtf8("€")).toBe(3);
+    expect(bytesUtf8("\u{1F98A}x")).toBe(5);
+    expect(bytesUtf8("\uD800")).toBe(3);
+  });
+
+  it("el token del correo solo admite la forma opaca de Supabase", () => {
+    expect(RestablecerBodySchema.safeParse({ token: TOKEN, password: "Ocho1234" }).success).toBe(true);
+    expect(RestablecerBodySchema.safeParse({ token: "pkce_" + TOKEN, password: "Ocho1234" }).success).toBe(true);
+    for (const malo of ["", "corto", "a".repeat(257), TOKEN + "&type=x", TOKEN + " "]) {
+      expect(RestablecerBodySchema.safeParse({ token: malo, password: "Ocho1234" }).success, malo).toBe(false);
+    }
+  });
+
+  it("los mensajes no revelan datos de la cuenta", () => {
+    expect(AUTH_MENSAJES.enlaceInvalido).toMatch(/Pide uno nuevo/);
+    expect(AUTH_MENSAJES.passwordRestablecida).toMatch(/iniciar sesión/);
   });
 });
