@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { esLigaFacebook, esLigaZoom, youtubeId } from "@kiron/shared";
+import { esGradoPonente, esLigaFacebook, esLigaZoom, youtubeId } from "@kiron/shared";
 import { imageDataUrl, isoDate, required, slug, text } from "../../lib/schemas";
 
 /* Alta y edición (PUT) usan el mismo cuerpo. En la edición, flyer omitido = se conserva; null = se quita. */
@@ -11,7 +11,8 @@ export const WebinarCreateBody = z
     subtituloEn: text(160).optional(),
     descripcion: text(4000).optional(),
     descripcionEn: text(4000).optional(),
-    grado: z.enum(["MVZ", "Dr.", "Dra.", "M. en C.", "Esp."]),
+    /* Libre: mayúsculas, puntos y espacios sencillos (09/12/2026). */
+    grado: z.string().trim().refine(esGradoPonente, { message: "El grado del ponente va en mayúsculas, con puntos (por ejemplo, MVZ o MV. MSC.)" }),
     ponente: required(120),
     fecha: isoDate,
     hora: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),

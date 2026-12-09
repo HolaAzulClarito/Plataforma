@@ -139,6 +139,17 @@ describe("descripción en la landing", () => {
     expect(screen.queryByText(/Constancia de asistencia y \+50 puntos|Constancia para todos los registrados/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Agregar a mi calendario/ })).not.toBeInTheDocument();
   });
+
+  it("las líneas con guion son viñetas y «Etiqueta: valor» resalta la etiqueta", async () => {
+    const texto = "Entrada del webinar.\n\nTemas:\n- Diagnóstico\n- Tratamiento\n\nDirigido a: médicos veterinarios";
+    const F: WebinarSummary = { ...W, slug: "coprofagia", modo: "facebook", descripcion: texto };
+    mockApi({ "/api/webinars": [F] });
+    renderApp("/webinar/coprofagia");
+    const lista = await screen.findByRole("list");
+    expect(Array.from(lista.querySelectorAll("li"), (li) => li.textContent)).toEqual(["Diagnóstico", "Tratamiento"]);
+    expect(screen.getByText("Entrada del webinar.")).toHaveClass("wl-desc-lead");
+    expect(screen.getByText("Dirigido a:").tagName).toBe("STRONG");
+  });
 });
 
 describe("landing rediseñada", () => {

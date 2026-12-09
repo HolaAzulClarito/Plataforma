@@ -72,6 +72,19 @@ export const esLigaZoom = (u: string | undefined): boolean =>
 
 /* Página oficial de Kirón en Facebook. Como en WordPress, todos los webinars se transmiten ahí y es la liga que reciben
    los registrados (aclaración del 09/12/2026): el admin ya no la captura por evento. */
+/* Grado del ponente (09/12/2026): texto libre en mayúsculas, con puntos y espacios sencillos (MVZ, DRA., MV. MSC.).
+   Misma regla que la columna webinars.grado (20261214000000_webinars_grado_libre.sql). */
+export const GRADO_MAX = 30;
+const GRADO_RX = /^[A-ZÁÉÍÓÚÜÑ.]+( [A-ZÁÉÍÓÚÜÑ.]+)*$/;
+export const esGradoPonente = (g: string): boolean => g.length <= GRADO_MAX && GRADO_RX.test(g);
+/* Normaliza lo que se escribe: mayúsculas, solo letras, puntos y espacios, sin espacios dobles. */
+export const limpiarGrado = (g: string): string =>
+  g
+    .toUpperCase()
+    .replace(/[^A-ZÁÉÍÓÚÜÑ. ]/g, "")
+    .replace(/ {2,}/g, " ")
+    .slice(0, GRADO_MAX);
+
 export const FACEBOOK_KIRON = "https://www.facebook.com/kiron.laboratoriosoficial/";
 
 /* Liga de Facebook (página o video en vivo): facebook.com, fb.com o fb.watch. La misma regla que la columna

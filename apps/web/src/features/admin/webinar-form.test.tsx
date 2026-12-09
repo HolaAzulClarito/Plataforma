@@ -50,6 +50,15 @@ describe("editor de webinar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Escribe el título en español y en inglés.");
   }, 20_000);
+
+  it("el grado del ponente es libre: pasa a mayúsculas y solo deja letras, puntos y espacios", async () => {
+    await abrir();
+    const grado = screen.getByLabelText("Grado del ponente");
+    fireEvent.change(grado, { target: { value: "mv. msc-1" } });
+    expect(grado).toHaveValue("MV. MSC");
+    fireEvent.change(grado, { target: { value: "dra." } });
+    expect(grado).toHaveValue("DRA.");
+  }, 20_000);
 });
 
 describe("lista de webinars: pestañas y filtro", () => {
