@@ -162,7 +162,7 @@ function serializeVisualSections(sections: VisualSection[]): string {
 }
 
 /* Caja colapsable estilo metabox de WordPress. */
-function MetaBox({ title, defaultOpen = true, className = "", children }: { title: string; defaultOpen?: boolean; className?: string; children: ReactNode }) {
+export function MetaBox({ title, defaultOpen = true, className = "", children }: { title: string; defaultOpen?: boolean; className?: string; children: ReactNode }) {
   const t = useT();
   const [open, setOpen] = useState(defaultOpen);
   return (

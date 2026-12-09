@@ -76,6 +76,7 @@ const ROUTES = [
   "/admin",
   "/admin/medicos",
   "/admin/webinars",
+  "/admin/webinars/nuevo",
   "/admin/club",
   "/admin/paginas",
   "/admin/productos",
@@ -117,10 +118,7 @@ describe("textos del administrador en inglés", () => {
     renderApp("/admin/academia/cursos");
     fireEvent.click(await screen.findByRole("button", { name: "New course" }));
     await settle();
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    renderApp("/admin/webinars");
-    fireEvent.click((await screen.findAllByRole("button", { name: "New webinar" }))[0]!);
-    await settle();
+    /* El alta de webinars ya no es modal: es la página /admin/webinars/nuevo (en ROUTES). */
     expect(getMissing()).toEqual([]);
   });
 });

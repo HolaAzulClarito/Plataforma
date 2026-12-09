@@ -1,34 +1,26 @@
 /* Webinars (adminWebinars, APP.webinarNew/webinarSave, APP.webinarStream, APP.attendees).
-   Alta y edición con el mismo formulario; por fila: landing, editar, publicar o despublicar, registrados, datos para el
+   Alta y edición en página propia (WebinarEditor.tsx); por fila: landing, editar, publicar o despublicar, registrados, datos para el
    ponente y borrar (solo sin registrados). Con sesión real los webinars viven en Supabase. Los eventos se transmiten en
    Facebook Live: la liga se manda a los inscritos y la ven en la landing al registrarse; las grabaciones van en YouTube
    (aclaración del 09/12/2026). */
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
   csvDocument,
-  mxToIso,
-  slugify,
-  todayIso,
-  youtubeId,
   type AdminWebinar,
   type AdminWebinarList,
   type EstadoWebinar,
-  type WebinarCreateRequest,
   type WebinarHistoryRow,
-  type TipoWebinar,
 } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
 import { ApiStatus, Notice } from "../../components/ui";
 import { useT } from "../../i18n";
-import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "../../lib/api";
+import { apiDelete, apiGet, apiPatch } from "../../lib/api";
 import { downloadText } from "../../lib/download";
 import { closeModal, openModal } from "../../state/modal";
 import { toast } from "../../state/toasts";
-import { bumpAdmin, confirmAction, copyText, EmptyRow, failToast, readImage, StateTag, useAction, useAdminApi } from "./common";
+import { confirmAction, copyText, EmptyRow, StateTag, useAction, useAdminApi } from "./common";
 import { MainHead } from "./Shell";
-
-const HINT = { fontSize: 12.5, color: "var(--muted)", margin: "-12px 0 16px" } as const;
 
 function CopyRow({ id, label, value }: { id: string; label: string; value: string }) {
   const t = useT();
@@ -127,287 +119,6 @@ const ESTADO: Record<EstadoWebinar, [string, string]> = {
   concluido: ["Concluido", "st-draft"],
 };
 
-/* Formulario por pasos del demo: 1. datos, 2. ponente y horario, 3. flyer y landing, 4. transmisión.
-   inicial: editar ese webinar (PUT). La fecha solo tiene que ser futura si cambió; la dirección queda fija si ya hay
-   registrados. Flyer: sin cambios se conserva; "Quitar flyer" lo borra. */
-function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial?: AdminWebinar; landingBase: string }) {
-  const t = useT();
-  const fechaIni = inicial ? mxToIso(inicial.fecha) : "";
-  const [f, setF] = useState({
-    titulo: inicial?.titulo ?? "",
-    tituloEn: inicial?.tituloEn ?? "",
-    subtitulo: inicial?.subtitulo ?? "",
-    subtituloEn: inicial?.subtituloEn ?? "",
-    grado: inicial?.grado ?? "MVZ",
-    ponente: inicial?.ponente ?? "",
-    fecha: fechaIni,
-    hora: inicial?.hora ?? "20:00",
-    duracion: String(inicial?.duracion ?? 90),
-    umbral: String(inicial?.umbral ?? 45),
-    youtube: inicial?.youtube ?? "",
-    grabacion: inicial?.grabacion ?? "",
-  });
-  const [slug, setSlug] = useState(inicial?.slug ?? "");
-  const [manual, setManual] = useState(!!inicial);
-  const [publicado, setPublicado] = useState(inicial?.publicado ?? true);
-  /* Evento en vivo o grabación de un webinar que ya pasó (solo con su video). Un webinar concluido se edita como grabación. */
-  const [tipo, setTipo] = useState<TipoWebinar>(inicial?.estado === "concluido" ? "grabacion" : "evento");
-  const grab = tipo === "grabacion";
-  /* undefined = sin cambios (solo al editar); null = sin flyer; string = flyer nuevo. */
-  const [flyer, setFlyer] = useState<string | null | undefined>(inicial ? undefined : null);
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const slugFijo = !!inicial && inicial.registrados > 0;
-  const vista = flyer === undefined ? (inicial?.flyer ?? null) : flyer;
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
-    const v = e.target.value;
-    setF((p) => ({ ...p, [k]: v }));
-    if (k === "titulo" && !manual) setSlug(slugify(v));
-  };
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const w = {
-      ...f,
-      titulo: f.titulo.trim(),
-      tituloEn: f.tituloEn.trim(),
-      subtitulo: f.subtitulo.trim(),
-      subtituloEn: f.subtituloEn.trim(),
-      ponente: f.ponente.trim(),
-      youtube: f.youtube.trim(),
-      grabacion: f.grabacion.trim(),
-    };
-    const duracion = Number(w.duracion);
-    const umbral = Number(w.umbral);
-    const s = slugify(slug);
-    const horarioCambio = !inicial || w.fecha !== fechaIni || w.hora !== inicial.hora;
-    let msg = "";
-    if (!w.titulo || !w.tituloEn) msg = "Escribe el título en español y en inglés.";
-    else if (!w.subtitulo !== !w.subtituloEn) msg = "Escribe el subtítulo en español y en inglés, o deja los dos vacíos.";
-    else if (!w.ponente) msg = "Escribe el nombre del ponente.";
-    else if (!w.fecha || !/^\d{2}:\d{2}$/.test(w.hora)) msg = "Elige la fecha y la hora.";
-    else if (grab && new Date(`${w.fecha}T${w.hora}:00-06:00`).getTime() + duracion * 60_000 > Date.now())
-      msg = "Una grabación es de un webinar que ya terminó: usa una fecha y hora pasadas";
-    else if (!grab && horarioCambio && new Date(`${w.fecha}T${w.hora}:00-06:00`).getTime() <= Date.now()) msg = "La fecha y la hora tienen que ser futuras.";
-    else if (!s) msg = "Escribe la dirección de la landing.";
-    else if (s === "proximo") msg = 'La dirección "proximo" está reservada para el próximo webinar; usa otra.';
-    else if (s !== inicial?.slug && taken.includes(s)) msg = "Ya existe un webinar con esa dirección; cámbiala.";
-    else if (grab && !youtubeId(w.grabacion)) msg = "Pega el enlace de YouTube de la grabación";
-    if (msg) {
-      setErr(msg);
-      return;
-    }
-    const body: WebinarCreateRequest = {
-      titulo: w.titulo,
-      tituloEn: w.tituloEn,
-      subtitulo: w.subtitulo,
-      subtituloEn: w.subtituloEn,
-      grado: w.grado,
-      ponente: w.ponente,
-      fecha: w.fecha,
-      hora: w.hora,
-      duracion: duracion as WebinarCreateRequest["duracion"],
-      /* La asistencia no se mide (09/12/2026: todo registrado recibe constancia); se manda un umbral válido para la API. */
-      umbral: Math.min(Math.max(umbral, 1), duracion) || duracion,
-      slug: s,
-      /* Los eventos se transmiten en Facebook Live (aclaración del 09/12/2026); las grabaciones, en YouTube. */
-      modo: grab ? "youtube" : "facebook",
-      youtube: grab ? w.grabacion : "",
-      /* Sin liga por evento: la API usa la página oficial de Kirón en Facebook, como en WordPress (09/12/2026). */
-      facebook: "",
-      /* Un evento no pide la grabación: se agrega al editarlo como grabación cuando concluye. */
-      grabacion: grab ? w.grabacion : (inicial?.grabacion ?? ""),
-      publicado,
-      tipo,
-      ...(flyer === undefined ? {} : { flyer }),
-    };
-    setErr("");
-    setBusy(true);
-    try {
-      if (inicial) {
-        await apiPut<AdminWebinar>(`/admin/webinars/${inicial.slug}`, body);
-        bumpAdmin();
-        closeModal();
-        toast("Webinar actualizado");
-      } else if (grab) {
-        await apiPost<AdminWebinar>("/admin/webinars", body);
-        bumpAdmin();
-        closeModal();
-        toast("Grabación agregada");
-      } else {
-        const created = await apiPost<AdminWebinar>("/admin/webinars", body);
-        bumpAdmin();
-        openStream(created, true);
-      }
-    } catch (ex) {
-      setErr(ex instanceof Error ? ex.message : "No se pudo guardar el webinar.");
-      failToast(ex, "No se pudo guardar el webinar.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form className="modal-b" id="fWeb" noValidate onSubmit={submit}>
-      <fieldset className="wf-modo" style={{ marginBottom: 18 }}>
-        <legend className="l">{t("Tipo")}</legend>
-        <label className="wf-op">
-          <input type="radio" name="wTipo" value="evento" checked={!grab} onChange={() => setTipo("evento")} />
-          <span>
-            <b>{t("Evento en vivo")}</b>
-            <small>{t("Webinar por transmitirse: aparece en Próximos webinars con registro.")}</small>
-          </span>
-        </label>
-        <label className="wf-op">
-          <input type="radio" name="wTipo" value="grabacion" checked={grab} onChange={() => setTipo("grabacion")} />
-          <span>
-            <b>{t("Grabación de un webinar pasado")}</b>
-            <small>{t("Webinar que ya se transmitió: pegas el enlace de YouTube y aparece en Grabaciones, solo para médicos con sesión iniciada.")}</small>
-          </span>
-        </label>
-      </fieldset>
-      <h4 className="wf-h">{t("1. Datos del webinar")}</h4>
-      <div className="grid2">
-        <div className="form-row">
-          <label className="l" htmlFor="wTi">{t("Título en español")}</label>
-          <input className="input" id="wTi" maxLength={120} required value={f.titulo} onChange={set("titulo")} />
-        </div>
-        <div className="form-row">
-          <label className="l" htmlFor="wTe">{t("Título en inglés")}</label>
-          <input className="input" id="wTe" maxLength={120} required value={f.tituloEn} onChange={set("tituloEn")} />
-        </div>
-      </div>
-      <div className="grid2">
-        <div className="form-row">
-          <label className="l" htmlFor="wSu">{t("Subtítulo en español (opcional)")}</label>
-          <input className="input" id="wSu" maxLength={160} value={f.subtitulo} onChange={set("subtitulo")} />
-        </div>
-        <div className="form-row">
-          <label className="l" htmlFor="wSe">{t("Subtítulo en inglés (opcional)")}</label>
-          <input className="input" id="wSe" maxLength={160} value={f.subtituloEn} onChange={set("subtituloEn")} />
-        </div>
-      </div>
-      <p style={HINT}>{t("El sitio se publica en español e inglés: los dos títulos son obligatorios y el subtítulo va en los dos idiomas o en ninguno.")}</p>
-      <h4 className="wf-h">{t("2. Ponente y horario")}</h4>
-      <div className="grid2">
-        <div className="form-row">
-          <label className="l" htmlFor="wGr">{t("Grado del ponente")}</label>
-          <select className="input" id="wGr" value={f.grado} onChange={set("grado")}>
-            {["MVZ", "Dr.", "Dra.", "M. en C.", "Esp."].map((x) => (
-              <option key={x} value={x}>
-                {t(x)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="form-row">
-          <label className="l" htmlFor="wPo">{t("Nombre del ponente")}</label>
-          <input className="input" id="wPo" maxLength={120} required autoComplete="off" value={f.ponente} onChange={set("ponente")} />
-        </div>
-      </div>
-      <div className="grid2">
-        <div className="form-row">
-          <label className="l" htmlFor="wFe">{t("Fecha")}</label>
-          <input className="input" type="date" id="wFe" min={inicial || grab ? undefined : todayIso()} max={grab ? todayIso() : undefined} required value={f.fecha} onChange={set("fecha")} />
-        </div>
-        <div className="form-row">
-          <label className="l" htmlFor="wHo">{t("Hora (centro de México)")}</label>
-          <input className="input" type="time" id="wHo" step={900} required value={f.hora} onChange={set("hora")} />
-        </div>
-      </div>
-      <div className="grid2">
-        <div className="form-row">
-          <label className="l" htmlFor="wDu">{t("Duración")}</label>
-          <select className="input" id="wDu" value={f.duracion} onChange={set("duracion")}>
-            {["60", "90", "120"].map((x) => (
-              <option key={x} value={x}>
-                {t(`${x} minutos`)}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-      <h4 className="wf-h">{t("3. Flyer y landing")}</h4>
-      <div className="wf-flyer">
-        <div className="form-row" style={{ margin: 0 }}>
-          <label className="l" htmlFor="wFl">{t("Flyer o portada (JPG, PNG o WebP, máximo 2 MB)")}</label>
-          <input
-            className="input file"
-            type="file"
-            id="wFl"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={async (e) => {
-              const input = e.currentTarget;
-              const url = await readImage(input.files?.[0], /^image\/(jpeg|png|webp)$/, 2 * 1024 * 1024, { type: "El flyer debe ser JPG, PNG o WebP", size: "El flyer pesa más de 2 MB" });
-              if (!url) input.value = "";
-              setFlyer(url ?? (inicial ? undefined : null));
-            }}
-          />
-          <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "8px 0 0" }}>
-            {t("Horizontal, 1920 × 1080 px (16:9). Se muestra completo en la landing, en Academia y en el carrusel del panel del médico.")}
-          </p>
-          {vista ? (
-            <button type="button" className="mini" style={{ marginTop: 8 }} onClick={() => setFlyer(null)}>
-              <Icon name="x" /> {t("Quitar flyer")}
-            </button>
-          ) : null}
-        </div>
-        <div className={vista ? "wf-prev has" : "wf-prev"} aria-hidden="true">
-          <Icon name="video" />
-          {vista ? <img src={vista} alt="" /> : null}
-        </div>
-      </div>
-      <div className="form-row" style={{ marginTop: 18 }}>
-        <label className="l" htmlFor="wSl">{t("Dirección de la landing")}</label>
-        <div className="wf-url">
-          <span>{landingBase.replace(/^https?:\/\//, "")}</span>
-          <input
-            className="input"
-            id="wSl"
-            maxLength={60}
-            required
-            readOnly={slugFijo}
-            aria-describedby={slugFijo ? "wSlFijo" : undefined}
-            value={slug}
-            onChange={(e) => {
-              setManual(true);
-              setSlug(e.target.value);
-            }}
-          />
-        </div>
-        <p id="wSlFijo" style={{ fontSize: 12.5, color: "var(--muted)", margin: "8px 0 0" }}>
-          {t(
-            slugFijo
-              ? "La dirección ya no se puede cambiar: hay médicos registrados con este enlace."
-              : "Página propia del webinar: ahí se registran los médicos y ven la liga de la transmisión. Se arma sola con el título; puedes ajustarla.",
-          )}
-        </p>
-      </div>
-      {grab ? <h4 className="wf-h">{t("4. Video")}</h4> : null}
-      {grab ? (
-        <div className="form-row">
-          <label className="l" htmlFor="wGb">{t("Enlace de la grabación en YouTube")}</label>
-          <input className="input" id="wGb" type="url" placeholder="https://youtu.be/..." value={f.grabacion} onChange={set("grabacion")} aria-describedby="wGbAyuda" />
-          <small id="wGbAyuda" style={{ color: "var(--muted)", fontSize: 12.5 }}>
-            {t("Súbela a YouTube como No listado y pega aquí el enlace.")}
-          </small>
-        </div>
-      ) : null}
-      <label style={{ display: "flex", gap: 10, alignItems: "center", margin: "6px 0 18px", fontSize: 14 }}>
-        <input type="checkbox" id="wPu" checked={publicado} onChange={(e) => setPublicado(e.target.checked)} /> {t(grab ? "Publicar en Grabaciones de la Academia" : "Publicar en el sitio y abrir el registro")}
-      </label>
-      {err ? (
-        <p className="err" role="alert" style={{ color: "#b42318", fontSize: 13.5, marginBottom: 12 }}>
-          {t(err)}
-        </p>
-      ) : null}
-      <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
-        <Icon name={inicial ? "check" : "plus"} /> {t(inicial ? "Guardar cambios" : grab ? "Agregar grabación" : "Crear webinar")}
-      </button>
-    </form>
-  );
-}
-
 /* Lista de nombres (asistentes del historial de ejemplo o registrados) con exportación a CSV. */
 function NameList({ path, file, empty, note }: { path: string; file: string; empty: string; note: string }) {
   const t = useT();
@@ -456,13 +167,17 @@ function Registrados({ w }: { w: AdminWebinar }) {
   return <NameList path={`/admin/webinars/${w.slug}/registrados`} file={`registrados-${w.slug}.csv`} empty="Todavía no hay médicos registrados." note="Registrado desde el sitio" />;
 }
 
+export const openRegistrados = (w: AdminWebinar) => openModal({ title: `Registrados · ${w.titulo}`, content: <Registrados w={w} />, size: "sm" });
+
+/* Alta y edición en página propia, con el diseño del editor de productos (WebinarEditor.tsx, 09/12/2026). */
+export const webinarsHref = "/admin/webinars";
+export const webinarNewHref = "/admin/webinars/nuevo";
+export const webinarEditHref = (slug: string) => `/admin/webinars/editar/${encodeURIComponent(slug)}`;
+
 /* Acciones de un webinar creado por el equipo. */
-function Acciones({ w, data }: { w: AdminWebinar; data: AdminWebinarList }) {
+function Acciones({ w }: { w: AdminWebinar }) {
   const t = useT();
   const { busy, run } = useAction();
-  const taken = [...data.nuevos, ...data.historial].map((x) => x.slug);
-  const editar = () =>
-    openModal({ title: "Editar webinar", content: <WebinarForm taken={taken} inicial={w} landingBase={data.landingBase} /> });
   const publicar = () =>
     run(() => apiPatch<AdminWebinar>(`/admin/webinars/${w.slug}/publicado`, { publicado: !w.publicado }), w.publicado ? "Webinar despublicado" : "Webinar publicado");
   const borrar = () =>
@@ -477,13 +192,13 @@ function Acciones({ w, data }: { w: AdminWebinar; data: AdminWebinarList }) {
       <Link className="mini" to={`/webinar/${w.slug}`}>
         <Icon name="eye" /> {t("Ver landing")}
       </Link>{" "}
-      <button type="button" className="mini" onClick={editar}>
+      <Link className="mini" to={webinarEditHref(w.slug)}>
         <Icon name="pencil" /> {t("Editar")}
-      </button>{" "}
+      </Link>{" "}
       <button type="button" className="mini" onClick={publicar} disabled={busy}>
         <Icon name={w.publicado ? "x" : "send"} /> {t(w.publicado ? "Despublicar" : "Publicar")}
       </button>{" "}
-      <button type="button" className="mini" onClick={() => openModal({ title: `Registrados · ${w.titulo}`, content: <Registrados w={w} />, size: "sm" })}>
+      <button type="button" className="mini" onClick={() => openRegistrados(w)}>
         <Icon name="users" /> {t("Registrados")}
       </button>{" "}
       <button type="button" className="mini" onClick={() => openStream(w)}>
@@ -516,7 +231,6 @@ const yaPaso = (w: AdminWebinar, ahora: number) => Date.parse(w.inicio) + w.dura
 export function WebinarsPage() {
   const t = useT();
   const { data, loading, error, refetch } = useAdminApi<AdminWebinarList>("/admin/webinars");
-  const taken = [...(data?.nuevos ?? []), ...(data?.historial ?? [])].map((w) => w.slug);
   const ejemplo = !!data?.historial.length;
   /* Pestañas Próximos / Pasados y filtro por publicación (09/12/2026). Las filas de ejemplo del historial cuentan como
      publicadas. Los pasados van del más reciente al más antiguo. */
@@ -542,16 +256,9 @@ export function WebinarsPage() {
         title="Webinars"
         sub={ejemplo ? "Registro y asistencia de cada transmisión · cifras de ejemplo" : "Registro y asistencia de cada transmisión"}
         actions={
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            disabled={!data}
-            onClick={() =>
-              data && openModal({ title: "Nuevo webinar", content: <WebinarForm taken={taken} landingBase={data.landingBase} /> })
-            }
-          >
+          <Link className="btn btn-primary btn-sm" to={webinarNewHref}>
             <Icon name="plus" /> {t("Nuevo webinar")}
-          </button>
+          </Link>
         }
       />
       <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
@@ -599,7 +306,9 @@ export function WebinarsPage() {
               {nuevos.map((w) => (
                 <tr key={w.slug}>
                   <td>
-                    <b style={{ color: "var(--web-navy)" }}>{w.titulo}</b>
+                    <Link to={webinarEditHref(w.slug)} style={{ color: "var(--web-navy)" }}>
+                      <b>{w.titulo}</b>
+                    </Link>
                     {w.subtitulo ? <small style={{ display: "block", color: "var(--muted)" }}>{w.subtitulo}</small> : null}
                     <small style={{ display: "block", color: "var(--muted)" }}>{`${w.grado} ${w.ponente}`}</small>
                   </td>
@@ -615,7 +324,7 @@ export function WebinarsPage() {
                   <td>{w.registrados}</td>
                   <td>{w.asistentes === null ? "—" : w.asistentes}</td>
                   <td className="nowrap">
-                    <Acciones w={w} data={data} />
+                    <Acciones w={w} />
                   </td>
                 </tr>
               ))}

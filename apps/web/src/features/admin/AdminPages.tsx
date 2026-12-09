@@ -10,6 +10,7 @@ import { ProductoEditorPage } from "./productos/ProductoEditor";
 import { ProductosPage } from "./productos/Productos";
 import { AdminShell, type AdminSection } from "./Shell";
 import { MedicosPage, TableroPage } from "./Tablero";
+import { WebinarEditorPage } from "./WebinarEditor";
 import { WebinarsPage } from "./Webinars";
 
 export function AdminPage() {
@@ -21,6 +22,15 @@ export function AdminPage() {
     return (
       <AdminShell section="productos">
         {parts[1] === "nuevo" || editing ? <ProductoEditorPage key={editing ?? "nuevo"} slug={editing} /> : <ProductosPage />}
+      </AdminShell>
+    );
+  }
+  /* /admin/webinars/nuevo y /admin/webinars/editar/:slug (editor en página propia, 09/12/2026) */
+  if (sub === "webinars" && (parts[1] === "nuevo" || (parts[1] === "editar" && parts[2]))) {
+    const editing = parts[1] === "editar" ? decodeURIComponent(parts[2]!) : null;
+    return (
+      <AdminShell section="webinars">
+        <WebinarEditorPage key={editing ?? "nuevo"} slug={editing} />
       </AdminShell>
     );
   }

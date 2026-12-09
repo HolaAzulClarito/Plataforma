@@ -176,3 +176,12 @@
 .wb-filtros{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-bottom:14px}
 .wb-filtros-g{display:flex;flex-wrap:wrap;gap:8px}
 .wb-filtros .chip-t b{font-weight:700;opacity:.7}
+/* Editor de webinar en página propia (09/12/2026). */
+.we-nota{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.we-nota .ico{width:14px;height:14px;flex:none}
+.we-flyer .wf-prev{max-width:560px}
+.we-flyer-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.we-err{color:#b42318;font-size:13px;margin:10px 16px 0}
+.we-reglas{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:13.5px}
+.we-reglas li{display:flex;align-items:flex-start;gap:8px}
+.we-reglas .ico{width:16px;height:16px;flex:none;margin-top:2px;color:var(--web-blue)}
