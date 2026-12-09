@@ -34,8 +34,8 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   // Webinar concluido (corrección 3)
   "Webinar concluido": "Webinar ended",
   "Webinar concluido · ver grabaciones": "Webinar ended · see recordings",
-  "Este webinar ya se transmitió. Las grabaciones están disponibles para médicos registrados.":
-    "This webinar has already aired. Recordings are available to registered vets.",
+  "Este webinar ya se transmitió. Las grabaciones están disponibles con sesión iniciada.":
+    "This webinar has already aired. Recordings are available when signed in.",
   "Ver grabaciones": "See recordings",
   "En vivo": "Live",
 
@@ -198,9 +198,7 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Grabación del webinar": "Webinar recording",
   "Todavía no hay grabaciones. Aquí aparecerán los webinars anteriores en cuanto se suba su video.":
     "There are no recordings yet. Past webinars will appear here as soon as their video is uploaded.",
-  "Las grabaciones son para médicos con sesión iniciada. Inicia sesión como médico para verlas.":
-    "Recordings are for signed-in vets. Sign in as a vet to watch them.",
-  "Grabaciones exclusivas para médicos veterinarios": "Recordings exclusive to veterinarians",
+  "Grabaciones disponibles con sesión iniciada": "Recordings available when signed in",
   "Inicia sesión o crea tu cuenta para ver los webinars anteriores.": "Sign in or create your account to watch past webinars.",
   // Webinars en Zoom, Ver más y búsqueda (08/12/2026)
   "Ver más": "See more",
@@ -210,7 +208,7 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Ningún webinar coincide con tu búsqueda.": "No webinar matches your search.",
   "Webinars en vivo por Zoom. Regístrate con tu cuenta de médico y la liga te llegará a tu correo.":
     "Live webinars on Zoom. Register with your vet account and the link will be sent to your email.",
-  "Grabaciones de los webinars de Kirón. Disponibles para médicos registrados.": "Recordings of Kirón's webinars. Available to registered vets.",
+  "Grabaciones de los webinars de Kirón. Disponibles con sesión iniciada.": "Recordings of Kirón's webinars. Available when signed in.",
   "Volver a la Academia": "Back to the Academy",
   "Buscar por título o ponente": "Search by title or speaker",
   "Registro confirmado. La liga de Zoom te llegará a tu correo.": "Registration confirmed. The Zoom link will be sent to your email.",

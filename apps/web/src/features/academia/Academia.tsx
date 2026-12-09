@@ -166,7 +166,7 @@ export function AcademiaPage() {
             <h2 className="h-md" style={{ marginTop: 12 }}>
               {t("Webinars anteriores")}
             </h2>
-            <p className="lead">{t("Disponibles para médicos registrados.")}</p>
+            <p className="lead">{t("Disponibles con sesión iniciada.")}</p>
           </div>
         </div>
         <GrabacionesWebinars limite={LIMITE_ACADEMIA} />

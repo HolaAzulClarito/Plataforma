@@ -38,6 +38,8 @@ export const webinarsMe = (o: OpcionesWebinars) =>
 
 export const webinarsAdmin = (o: OpcionesWebinars) =>
   new Hono()
+    /* Las grabaciones las ve cualquiera con sesión iniciada, también el admin (09/12/2026). */
+    .get("/grabaciones", async (c) => c.json(await grabaciones(o)))
     .get("/webinars", async (c) => c.json(await adminWebinars(o)))
     .post("/webinars", v("json", WebinarCreateBody), async (c) => c.json(await createWebinar(c.req.valid("json"), o), 201))
     .put("/webinars/:slug", v("param", SlugParam), v("json", WebinarCreateBody), async (c) =>

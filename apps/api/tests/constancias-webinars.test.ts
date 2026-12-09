@@ -174,12 +174,14 @@ describe("Webinars", () => {
     expect((await mvz.post("/webinars/dermatitis-atopica/registro")).body.transmision).toBe("https://www.facebook.com/kiron.laboratoriosoficial/");
   });
 
-  it("grabaciones: solo médicos con sesión; alta de un webinar pasado con su video", async () => {
+  it("grabaciones: cualquiera con sesión (médico o admin); alta de un webinar pasado con su video", async () => {
     expect((await get("/api/me/grabaciones")).status).toBe(401);
     expect((await mvz.get("/grabaciones")).body).toEqual([]);
     const pasado = { ...nuevo, tipo: "grabacion", slug: "otitis", fecha: "2025-10-15", youtube: "", grabacion: "https://youtu.be/zyxwvutsrqp" };
     expect((await admin.post("/webinars", { ...pasado, grabacion: "" })).status).toBe(400);
     expect((await admin.post("/webinars", pasado)).status).toBe(201);
     expect((await mvz.get("/grabaciones")).body).toMatchObject([{ slug: "otitis", video: "zyxwvutsrqp" }]);
+    expect((await admin.get("/grabaciones")).body).toMatchObject([{ slug: "otitis", video: "zyxwvutsrqp" }]);
+    expect((await get("/api/admin/grabaciones")).status).toBe(401);
   });
 });

@@ -1,7 +1,7 @@
 /* Las dos secciones de webinars de la Academia (decisión del 08/12/2026):
    - Próximos: eventos publicados que no han terminado. En la Academia van en carrusel (ProximosCarrusel); aquí, la lista completa.
    - Anteriores: grabaciones en YouTube de webinars que ya concluyeron. Solo aparecen los que tienen su video y solo los ven
-     médicos con sesión iniciada (GET /api/me/grabaciones). */
+     usuarios con sesión iniciada (GET /api/me/grabaciones; el admin, GET /api/admin/grabaciones). */
 import { Link } from "react-router";
 import { estadoWebinar, normalize, type WebinarGrabacion, type WebinarSummary } from "@kiron/shared";
 import { ApiStatus, Icon } from "../../components";
@@ -115,10 +115,10 @@ function Reproductor({ w }: { w: WebinarGrabacion }) {
   );
 }
 
-function ListaGrabaciones({ limite, busqueda = "" }: { limite?: number; busqueda?: string }) {
+function ListaGrabaciones({ limite, busqueda = "", admin = false }: { limite?: number; busqueda?: string; admin?: boolean }) {
   const t = useT();
   const { lang } = useI18n();
-  const list = useApi<WebinarGrabacion[]>("/api/me/grabaciones");
+  const list = useApi<WebinarGrabacion[]>(admin ? "/api/admin/grabaciones" : "/api/me/grabaciones");
   if (!list.data) return <ApiStatus loading={list.loading} error={list.error} onRetry={list.refetch} />;
   if (!list.data.length) return <Notice>{t("Todavía no hay grabaciones. Aquí aparecerán los webinars anteriores en cuanto se suba su video.")}</Notice>;
   const visibles = limite ? list.data.slice(0, limite) : list.data.filter((w) => coincide(w, busqueda));
@@ -132,23 +132,22 @@ function ListaGrabaciones({ limite, busqueda = "" }: { limite?: number; busqueda
   );
 }
 
-/* Grabaciones: solo médicos con sesión iniciada (decisión del 08/12/2026). */
+/* Grabaciones: cualquiera con sesión iniciada, médico o admin (09/12/2026). */
 export function GrabacionesWebinars({ limite, busqueda }: { limite?: number; busqueda?: string }) {
   const t = useT();
   const { role } = useSession();
-  if (role === "mvz")
+  if (role)
     return (
       <>
-        <ListaGrabaciones limite={limite} busqueda={busqueda} />
+        <ListaGrabaciones limite={limite} busqueda={busqueda} admin={role === "admin"} />
         {limite ? <VerMas to={ANTERIORES_HREF} label="Ver más grabaciones" /> : null}
       </>
     );
-  if (role === "admin") return <Notice icon="shield-check">{t("Las grabaciones son para médicos con sesión iniciada. Inicia sesión como médico para verlas.")}</Notice>;
   return (
     <div className="panel wl-box">
       <Icon name="lock" />
       <div>
-        <h3>{t("Grabaciones exclusivas para médicos veterinarios")}</h3>
+        <h3>{t("Grabaciones disponibles con sesión iniciada")}</h3>
         <p className="sub">{t("Inicia sesión o crea tu cuenta para ver los webinars anteriores.")}</p>
         <button className="btn btn-primary" type="button" onClick={() => requireSession("mvz", () => undefined)}>
           <Icon name="user" /> {t("Iniciar sesión")}

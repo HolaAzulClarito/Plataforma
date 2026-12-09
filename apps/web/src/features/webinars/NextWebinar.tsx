@@ -64,7 +64,7 @@ export function NextWebinar({ webinar: w, now: fixedNow, revelar = true }: { web
             </Link>
           </div>
           <p className="nw-note">
-            <Icon name="info" /> {t("Este webinar ya se transmitió. Las grabaciones están disponibles para médicos registrados.")}
+            <Icon name="info" /> {t("Este webinar ya se transmitió. Las grabaciones están disponibles con sesión iniciada.")}
           </p>
         </div>
         <div className="nw-side">
