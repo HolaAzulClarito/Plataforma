@@ -36,7 +36,7 @@
   .nw-top{grid-template-columns:1fr;padding:24px}
   .nw-top .tz{grid-row:auto}
   .nw-top-accion{align-items:flex-start}
-  .nw-pie{padding:24px}
+  .nw-pie{padding:16px 20px}
   .cta-band{padding:36px 26px}
   .ftr-grid{grid-template-columns:1fr}
   .dash,.kpis{grid-template-columns:1fr 1fr}
