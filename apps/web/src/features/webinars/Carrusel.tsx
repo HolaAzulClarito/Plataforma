@@ -67,11 +67,9 @@ function Diapositiva({ w, i, n, activa }: { w: WebinarSummary; i: number; n: num
   );
 }
 
-export function WebinarCarousel() {
-  const t = useT();
-  const list = useApi<WebinarSummary[]>("/api/webinars");
-  const proximos = proximosDe(list.data ?? []);
-  const n = proximos.length;
+/* Estado compartido de los carruseles de webinars: diapositiva actual, avance automático cada CARRUSEL_INTERVALO (se
+   pausa con el cursor encima, con el foco dentro o con un modal abierto) y deslizamiento con el dedo. */
+export function useCarrusel(n: number) {
   const [cur, setCur] = useState(0);
   const [restart, setRestart] = useState(0);
   const ref = useRef<HTMLElement>(null);
@@ -97,6 +95,26 @@ export function WebinarCarousel() {
     return () => clearInterval(id);
   }, [n, restart]);
 
+  const onTouchStart = (e: TouchEvent) => {
+    toque.current = e.touches[0]?.clientX ?? null;
+  };
+  const onTouchEnd = (e: TouchEvent) => {
+    const x0 = toque.current;
+    const x1 = e.changedTouches[0]?.clientX;
+    toque.current = null;
+    if (x0 === null || x1 === undefined || Math.abs(x1 - x0) < 40) return;
+    go(actual + (x1 < x0 ? 1 : -1));
+  };
+  return { actual, go, ref, onTouchStart, onTouchEnd };
+}
+
+export function WebinarCarousel() {
+  const t = useT();
+  const list = useApi<WebinarSummary[]>("/api/webinars");
+  const proximos = proximosDe(list.data ?? []);
+  const n = proximos.length;
+  const { actual, go, ref, onTouchStart, onTouchEnd } = useCarrusel(n);
+
   if (!list.data) return <ApiStatus loading={list.loading} error={list.error} onRetry={list.refetch} />;
   if (!n)
     return (
@@ -109,17 +127,6 @@ export function WebinarCarousel() {
         </div>
       </div>
     );
-
-  const onTouchStart = (e: TouchEvent) => {
-    toque.current = e.touches[0]?.clientX ?? null;
-  };
-  const onTouchEnd = (e: TouchEvent) => {
-    const x0 = toque.current;
-    const x1 = e.changedTouches[0]?.clientX;
-    toque.current = null;
-    if (x0 === null || x1 === undefined || Math.abs(x1 - x0) < 40) return;
-    go(actual + (x1 < x0 ? 1 : -1));
-  };
 
   return (
     <section className="wcar rv" ref={ref} aria-roledescription={t("carrusel")} aria-label={t("Próximos webinars")} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>

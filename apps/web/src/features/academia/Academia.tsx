@@ -10,8 +10,8 @@ import { cx } from "../../lib/cx";
 import { scrollToId } from "../../lib/motion";
 import { useSession } from "../../state/session";
 import { AC_TABS } from "../../app/links";
-import { NextWebinar } from "../webinars/NextWebinar";
-import { GrabacionesWebinars, LIMITE_ACADEMIA, ProximosWebinars } from "../webinars/Secciones";
+import { ProximosCarrusel } from "../webinars/ProximosCarrusel";
+import { GrabacionesWebinars, LIMITE_ACADEMIA, PROXIMOS_HREF, VerMas } from "../webinars/Secciones";
 
 type AcTab = (typeof AC_TABS)[number][0];
 
@@ -158,8 +158,8 @@ export function AcademiaPage() {
         ) : (
           <ApiStatus loading={webinar.loading && !webinar.data} error={webinar.error} onRetry={webinar.refetch} />
         )}
-        {webinar.data ? <NextWebinar webinar={webinar.data} /> : null}
-        <ProximosWebinars excluir={webinar.data ? (webinar.data.slug ?? "proximo") : undefined} limite={LIMITE_ACADEMIA} />
+        {webinar.data ? <ProximosCarrusel respaldo={webinar.data} /> : null}
+        <VerMas to={PROXIMOS_HREF} label="Ver más webinars próximos" />
         <div className="sec-head" id="grabaciones" style={{ marginTop: 56 }}>
           <div>
             <span className="eyebrow">{t("Grabaciones")}</span>

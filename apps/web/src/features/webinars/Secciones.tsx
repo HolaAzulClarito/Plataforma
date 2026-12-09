@@ -1,5 +1,5 @@
 /* Las dos secciones de webinars de la Academia (decisión del 08/12/2026):
-   - Próximos: eventos publicados que no han terminado. El siguiente va en la tarjeta grande (NextWebinar); aquí, los demás.
+   - Próximos: eventos publicados que no han terminado. En la Academia van en carrusel (ProximosCarrusel); aquí, la lista completa.
    - Anteriores: grabaciones en YouTube de webinars que ya concluyeron. Solo aparecen los que tienen su video y solo los ven
      médicos con sesión iniciada (GET /api/me/grabaciones). */
 import { Link } from "react-router";
@@ -63,7 +63,7 @@ export const LIMITE_ACADEMIA = 3;
 /* Búsqueda sin acentos por título (en los dos idiomas) o ponente. */
 const coincide = (w: WebinarSummary, q: string) => !q || normalize(`${w.titulo} ${w.tituloEn} ${w.grado} ${w.ponente}`).includes(normalize(q));
 
-function VerMas({ to, label }: { to: string; label: string }) {
+export function VerMas({ to, label }: { to: string; label: string }) {
   const t = useT();
   return (
     <div style={{ textAlign: "center", marginTop: 24 }}>
@@ -74,34 +74,15 @@ function VerMas({ to, label }: { to: string; label: string }) {
   );
 }
 
-/* Eventos publicados que no han terminado, del más cercano al más lejano. excluir: el que ya se muestra en grande. */
-export function ProximosWebinars({ excluir, limite, busqueda = "" }: { excluir?: string; limite?: number; busqueda?: string }) {
+/* Eventos publicados que no han terminado, del más cercano al más lejano (página "Ver más"; la Academia usa el carrusel). */
+export function ProximosWebinars({ busqueda = "" }: { busqueda?: string }) {
   const t = useT();
   const list = useApi<WebinarSummary[]>("/api/webinars");
   const ahora = Date.now();
-  if (!list.data) return limite ? null : <ApiStatus loading={list.loading} error={list.error} onRetry={list.refetch} />;
+  if (!list.data) return <ApiStatus loading={list.loading} error={list.error} onRetry={list.refetch} />;
   const todos = list.data
-    .filter((w) => w.slug !== excluir && ["programado", "en_vivo"].includes(estadoWebinar(w, ahora)))
+    .filter((w) => ["programado", "en_vivo"].includes(estadoWebinar(w, ahora)))
     .sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio));
-  if (limite) {
-    return (
-      <>
-        {todos.length ? (
-          <>
-            <h3 className="h-md" style={{ margin: "40px 0 18px" }}>
-              {t("Más webinars programados")}
-            </h3>
-            <div className="grid-p three">
-              {todos.slice(0, limite).map((w) => (
-                <WebinarCard key={w.slug} w={w} />
-              ))}
-            </div>
-          </>
-        ) : null}
-        <VerMas to={PROXIMOS_HREF} label="Ver más webinars próximos" />
-      </>
-    );
-  }
   const visibles = todos.filter((w) => coincide(w, busqueda));
   if (!todos.length) return <Notice>{t("Por ahora no hay webinars programados. Te avisaremos cuando se publique el siguiente.")}</Notice>;
   if (!visibles.length) return <Notice>{t("Ningún webinar coincide con tu búsqueda.")}</Notice>;

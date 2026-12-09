@@ -27,7 +27,8 @@ export function WebinarDate({ w }: { w: NextWebinarData }) {
   );
 }
 
-export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebinarData; now?: number }) {
+/* revelar={false}: dentro de un carrusel la tarjeta no lleva la animación de entrada (.rv); la lleva el carrusel. */
+export function NextWebinar({ webinar: w, now: fixedNow, revelar = true }: { webinar: NextWebinarData; now?: number; revelar?: boolean }) {
   const t = useT();
   const { role } = useSession();
   const slug = w.slug ?? "proximo";
@@ -35,10 +36,11 @@ export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebina
   const liveNow = useNow();
   const now = fixedNow ?? liveNow;
   const past = webinarIsPast(w, now);
+  const rv = revelar ? " rv" : "";
 
   if (past) {
     return (
-      <div className="next-webinar rv">
+      <div className={`next-webinar${rv}`}>
         <div className="nw-body">
           <span className="badge badge-soft">{t("Webinar concluido")}</span>
           <h3>{w.title}</h3>
@@ -94,7 +96,7 @@ export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebina
      flyer, el título y el ponente. La cuenta regresiva corre sola cada segundo (no se le pasa la hora de la tarjeta). */
   if (w.img) {
     return (
-      <div className="next-webinar nw-con-flyer rv">
+      <div className={`next-webinar nw-con-flyer${rv}`}>
         <div className="nw-media">
           <Link className="nw-flyer" to={landing} aria-label={t("Ver la página del webinar")}>
             <img src={w.img} alt="" loading="lazy" />
@@ -140,7 +142,7 @@ export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebina
   }
 
   return (
-    <div className="next-webinar rv">
+    <div className={`next-webinar${rv}`}>
       <div className="nw-body">
         <span className="badge badge-new">{t("Próximo webinar · gratuito")}</span>
         <h3>{w.title}</h3>

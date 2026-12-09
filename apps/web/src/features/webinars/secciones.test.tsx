@@ -1,5 +1,5 @@
 /* Academia: próximos webinars (eventos) y webinars anteriores (grabaciones solo para médicos con sesión). */
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { WebinarGrabacion, WebinarSummary } from "@kiron/shared";
 import { session } from "../../state/session";
@@ -30,11 +30,19 @@ const PASADO = resumen("pasado", "Webinar sin video", "2020-01-10T20:00:00-06:00
 const GRAB: WebinarGrabacion = { ...resumen("dermatitis", "Dermatitis atópica", "2026-10-15T20:00:00-06:00"), fecha: "15/10/2026", video: "zyxwvutsrqp" };
 
 describe("academia: webinars", () => {
-  it("próximos: lista los demás eventos programados, no los concluidos", async () => {
+  it("próximos: carrusel con los eventos programados (no los concluidos), flechas y solo el botón Ver más", async () => {
     mockFetch({ ...CATALOG, "/api/webinars": [resumen("proximo", "Siguiente", "2099-12-15T20:00:00-06:00"), OTRO, PASADO] });
     renderApp("/academia?tab=webinars");
-    expect(await screen.findByRole("link", { name: /Otitis externa/ })).toHaveAttribute("href", "/webinar/otitis");
+    const carrusel = await screen.findByRole("region", { name: "Próximos webinars" });
+    const diapos = within(carrusel).getAllByRole("group", { hidden: true });
+    expect(diapos).toHaveLength(2);
+    expect(diapos[0]).toHaveAttribute("aria-hidden", "false");
+    expect(diapos[1]).toHaveTextContent("Otitis externa");
+    fireEvent.click(within(carrusel).getByRole("button", { name: "Ver el webinar siguiente" }));
+    expect(diapos[1]).toHaveAttribute("aria-hidden", "false");
     expect(screen.queryByText("Webinar sin video")).not.toBeInTheDocument();
+    expect(screen.queryByText("Más webinars programados")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Ver más webinars próximos/ })).toHaveAttribute("href", "/academia/webinars/proximos");
   });
 
   it("anteriores: sin sesión pide iniciar sesión y no pide las grabaciones", async () => {
