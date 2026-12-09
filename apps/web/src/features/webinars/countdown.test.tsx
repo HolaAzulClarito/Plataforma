@@ -59,7 +59,7 @@ describe("cuenta regresiva con fecha pasada", () => {
 describe("flyer del próximo webinar", () => {
   const CON_FLYER = { ...FUTURE_WEBINAR, slug: "oftalmologia", img: "https://cdn.example/flyer.jpg" };
 
-  it("con flyer: arriba fecha, horarios, cuenta regresiva y un botón; flyer; abajo título y ponente", () => {
+  it("con flyer: fecha, horarios, cuenta regresiva y un botón sobrepuestos al flyer; abajo título y ponente", () => {
     const { container } = renderWithProviders(<NextWebinar webinar={CON_FLYER} now={NOW} />);
     const top = container.querySelector(".nw-top") as HTMLElement;
     const pie = container.querySelector(".nw-pie") as HTMLElement;
@@ -76,9 +76,10 @@ describe("flyer del próximo webinar", () => {
     expect(flyer.querySelector("img")).toHaveAttribute("src", "https://cdn.example/flyer.jpg");
     expect(within(pie).getByRole("heading", { name: FUTURE_WEBINAR.title })).toBeInTheDocument();
     expect(within(pie).getByText(FUTURE_WEBINAR.speaker, { exact: false })).toBeInTheDocument();
-    /* Orden: datos arriba, flyer en medio, título y ponente abajo. */
-    expect(top.compareDocumentPosition(flyer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(flyer.compareDocumentPosition(pie) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    /* Los datos van en el mismo contenedor que el flyer (sobrepuestos por CSS); título y ponente, después. */
+    expect(flyer.parentElement).toBe(top.parentElement);
+    expect(flyer.parentElement).toHaveClass("nw-media");
+    expect(top.compareDocumentPosition(pie) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("la cuenta regresiva corre cada segundo", () => {

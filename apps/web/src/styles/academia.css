@@ -4,13 +4,21 @@
 .next-webinar{display:grid;grid-template-columns:1.25fr 1fr;border-radius:28px;overflow:hidden;background:var(--green-900);color:#fff;position:relative}
 .next-webinar .nw-body{padding:56px}
 .next-webinar.nw-con-flyer{display:block}
-.nw-top{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:24px 40px;padding:28px 40px}
-.nw-top-fecha{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
-.nw-top .pp-date{transform-origin:left center}
-.nw-top .tz td{font-size:14px}
-.nw-top-accion{display:flex;flex-direction:column;align-items:flex-end;gap:14px}
-.nw-top .countdown div{min-width:58px;padding:8px 10px}
-.nw-top .countdown b{font-size:22px}
+.nw-media{position:relative}
+.nw-top{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:16px 32px;padding:80px 32px 22px;background:linear-gradient(to top,rgba(24,38,12,.94) 0%,rgba(24,38,12,.82) 55%,rgba(24,38,12,0) 100%);pointer-events:none}
+.nw-top .btn,.nw-top a{pointer-events:auto}
+.nw-top-fecha{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.nw-top .pp-date{padding:8px 22px 8px 16px;column-gap:10px}
+.nw-top .pp-date .wd{font-size:13px}
+.nw-top .pp-date .d{font-size:46px;line-height:40px}
+.nw-top .pp-date .ym{font-size:15px;line-height:18px;padding-bottom:4px}
+.nw-top .tz{width:auto}
+.nw-top .tz th{font-size:13px;line-height:1.5}
+.nw-top .tz td{font-size:12.5px;color:#fff}
+.nw-top-accion{display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.nw-top .countdown{gap:8px}
+.nw-top .countdown div{min-width:52px;padding:7px 8px;background:rgba(0,0,0,.25)}
+.nw-top .countdown b{font-size:20px}
 .nw-pie{padding:30px 40px 36px}
 .nw-pie h3{margin:0 0 8px}
 .nw-pie .speaker-line{margin-top:16px}
