@@ -76,6 +76,8 @@ describe("flyer del próximo webinar", () => {
     expect(flyer.querySelector("img")).toHaveAttribute("src", "https://cdn.example/flyer.jpg");
     expect(within(pie).getByRole("heading", { name: FUTURE_WEBINAR.title })).toBeInTheDocument();
     expect(within(pie).getByText(FUTURE_WEBINAR.speaker, { exact: false })).toBeInTheDocument();
+    /* El pie lleva la fecha con la hora. */
+    expect(within(pie).getByText(new RegExp(`${FUTURE_WEBINAR.day} .*${FUTURE_WEBINAR.year} · ${FUTURE_WEBINAR.time}`))).toBeInTheDocument();
     /* Los datos van en el mismo contenedor que el flyer (sobrepuestos por CSS); título y ponente, después. */
     expect(flyer.parentElement).toBe(top.parentElement);
     expect(flyer.parentElement).toHaveClass("nw-media");

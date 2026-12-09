@@ -19,13 +19,18 @@
 .nw-top .countdown{gap:8px}
 .nw-top .countdown div{min-width:52px;padding:7px 8px;background:rgba(0,0,0,.25)}
 .nw-top .countdown b{font-size:20px}
-.nw-pie{padding:20px 32px 24px}
-.nw-pie h3{margin:0 0 4px;font-size:clamp(20px,1.9vw,26px);line-height:1.15}
-.nw-pie .sub{font-size:15px;margin:0}
-.nw-pie .speaker-line{margin-top:10px;font-size:11.5px}
-.nw-pie .speaker-line b{font-size:17px;margin-top:2px}
-.nw-flyer{display:block;line-height:0}
-.nw-flyer img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#fff}
+.nw-con-flyer{box-shadow:0 0 0 1px var(--border)}
+.nw-pie{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:16px 28px 18px;background:#fff;color:var(--pp-ink)}
+.next-webinar .nw-pie h3{color:var(--pp-ink);font:700 17px/1.3 var(--f-camp);letter-spacing:0;margin:0}
+.nw-pie-ponente{margin:4px 0 0;font-size:13.5px;color:var(--muted)}
+.nw-pie-ponente b{color:var(--pp-ink);font-weight:600}
+.nw-pie-fecha{display:flex;align-items:center;gap:8px;margin:0;font:600 13.5px var(--f-camp);color:var(--pp-ink);white-space:nowrap}
+.nw-pie-fecha .ico{width:16px;height:16px;color:var(--web-blue)}
+.nw-flyer{display:block;line-height:0;overflow:hidden}
+.nw-flyer img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#fff;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+/* Acercamiento suave del flyer al pasar el cursor o al enfocar el enlace (sin movimiento si se pide menos animación). */
+.nw-con-flyer:hover .nw-flyer img,.nw-flyer:focus-visible img{transform:scale(1.05)}
+@media (prefers-reduced-motion:reduce){.nw-flyer img{transition:none}.nw-con-flyer:hover .nw-flyer img,.nw-flyer:focus-visible img{transform:none}}
 .next-webinar h3{color:#fff;font:800 clamp(30px,3.4vw,46px)/1.02 var(--f-camp);letter-spacing:-.02em;margin:22px 0 10px}
 .next-webinar .sub{font-size:19px;color:#dfe2da}
 .speaker-line{margin-top:26px;font:800 15px var(--f-camp);letter-spacing:.06em;color:#c5c9bf}

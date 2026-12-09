@@ -262,6 +262,7 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "México (hora del centro)": "Mexico (Central time)",
   "La liga de la transmisión en Facebook Live la ves en la página del webinar.": "You'll find the Facebook Live stream link on the webinar page.",
   "seg": "sec",
+  "Impartido por": "Presented by",
 };
 
 /* Reglas nuevas con expresión regular (se prueban antes que las del demo). */

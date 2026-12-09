@@ -120,15 +120,20 @@ export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebina
             </div>
           </div>
         </div>
+        {/* Pie claro (09/12/2026): título y ponente chicos, y la fecha del webinar. */}
         <div className="nw-pie">
-          <h3>{w.title}</h3>
-          {w.sub ? <p className="sub">{w.sub}</p> : null}
-          <div className="speaker-line">
-            {t("IMPARTIDO POR")}
-            <b>
-              <span>{w.deg}</span> {w.speaker}
-            </b>
+          <div className="nw-pie-txt">
+            <h3>{w.title}</h3>
+            <p className="nw-pie-ponente">
+              {t("Impartido por")} <b>{`${w.deg} ${w.speaker}`}</b>
+            </p>
           </div>
+          <p className="nw-pie-fecha">
+            <Icon name="calendar" />
+            <span>
+              {t(w.dow)} {w.day} {t(w.month)} {w.year} · {w.time}
+            </span>
+          </p>
         </div>
       </div>
     );
