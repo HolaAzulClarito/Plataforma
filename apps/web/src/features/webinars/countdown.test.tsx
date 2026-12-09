@@ -59,20 +59,26 @@ describe("cuenta regresiva con fecha pasada", () => {
 describe("flyer del próximo webinar", () => {
   const CON_FLYER = { ...FUTURE_WEBINAR, slug: "oftalmologia", img: "https://cdn.example/flyer.jpg" };
 
-  it("con flyer: arriba etiqueta, cuenta regresiva y un solo botón; abajo el flyer que lleva a la landing", () => {
+  it("con flyer: arriba fecha, horarios, cuenta regresiva y un botón; flyer; abajo título y ponente", () => {
     const { container } = renderWithProviders(<NextWebinar webinar={CON_FLYER} now={NOW} />);
-    const card = container.querySelector(".next-webinar")!;
-    const top = card.querySelector(".nw-top")!;
-    expect(within(top as HTMLElement).getByText("Próximo webinar · gratuito")).toBeInTheDocument();
-    expect(within(top as HTMLElement).getByRole("timer")).toBeInTheDocument();
-    expect(within(top as HTMLElement).getByRole("button", { name: /Registrarme/ })).toBeInTheDocument();
-    /* El botón de grabaciones y el aviso de Facebook ya no van en la tarjeta. */
+    const top = container.querySelector(".nw-top") as HTMLElement;
+    const pie = container.querySelector(".nw-pie") as HTMLElement;
+    expect(within(top).getByText("Próximo webinar · gratuito")).toBeInTheDocument();
+    expect(top.querySelector(".pp-date")).not.toBeNull();
+    expect(within(top).getByText("20:00 Hrs")).toBeInTheDocument();
+    expect(within(top).getByRole("timer")).toBeInTheDocument();
+    expect(within(top).getByRole("button", { name: /Registrarme/ })).toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.queryByText("Ver grabaciones")).toBeNull();
     expect(screen.queryByText(/Exclusivo para profesionales/)).toBeNull();
-    const flyer = screen.getByRole("link", { name: new RegExp(FUTURE_WEBINAR.title) });
+    const flyer = screen.getByRole("link", { name: "Ver la página del webinar" });
     expect(flyer).toHaveAttribute("href", "/webinar/oftalmologia");
     expect(flyer.querySelector("img")).toHaveAttribute("src", "https://cdn.example/flyer.jpg");
+    expect(within(pie).getByRole("heading", { name: FUTURE_WEBINAR.title })).toBeInTheDocument();
+    expect(within(pie).getByText(FUTURE_WEBINAR.speaker, { exact: false })).toBeInTheDocument();
+    /* Orden: datos arriba, flyer en medio, título y ponente abajo. */
     expect(top.compareDocumentPosition(flyer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(flyer.compareDocumentPosition(pie) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("la cuenta regresiva corre cada segundo", () => {

@@ -82,25 +82,45 @@ export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebina
       </button>
     );
 
-  /* Con flyer (1920 × 1080): arriba la etiqueta, la fecha, la cuenta regresiva y el botón; abajo el flyer, que ya trae
-     título y ponente. La cuenta regresiva corre sola cada segundo (no se le pasa la hora de la tarjeta). */
+  /* Con flyer (1920 × 1080), 09/12/2026: arriba la etiqueta, la fecha, los horarios por país, la cuenta regresiva y el
+     botón; en medio el flyer, que lleva a la landing; abajo, fuera del flyer, el título y el ponente. La cuenta regresiva
+     corre sola cada segundo (no se le pasa la hora de la tarjeta). */
   if (w.img) {
     return (
       <div className="next-webinar nw-con-flyer rv">
-        <h3 className="sr">{w.title}</h3>
         <div className="nw-top">
-          <div className="nw-top-info">
+          <div className="nw-top-fecha">
             <span className="badge badge-new">{t("Próximo webinar · gratuito")}</span>
-            <span className="nw-when">
-              {t(w.dow)} {w.day} {t(w.month)} {w.year} · {w.time} · {t("México (hora del centro)")}
-            </span>
+            <WebinarDate w={w} />
           </div>
-          <Countdown target={webinarStart(w)} now={fixedNow} />
-          {accion}
+          <table className="tz">
+            <tbody>
+              {webinarTimeZones(w).map(([h, where]) => (
+                <tr key={where}>
+                  <th>{h}</th>
+                  <td>{t(where)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="nw-top-accion">
+            <Countdown target={webinarStart(w)} now={fixedNow} />
+            {accion}
+          </div>
         </div>
-        <Link className="nw-flyer" to={landing}>
-          <img src={w.img} alt={`${w.title}. ${w.deg} ${w.speaker}`} loading="lazy" />
+        <Link className="nw-flyer" to={landing} aria-label={t("Ver la página del webinar")}>
+          <img src={w.img} alt="" loading="lazy" />
         </Link>
+        <div className="nw-pie">
+          <h3>{w.title}</h3>
+          {w.sub ? <p className="sub">{w.sub}</p> : null}
+          <div className="speaker-line">
+            {t("IMPARTIDO POR")}
+            <b>
+              <span>{w.deg}</span> {w.speaker}
+            </b>
+          </div>
+        </div>
       </div>
     );
   }
