@@ -8,7 +8,7 @@ import { NotFound } from "../sitio/NotFound";
 import { GrabacionesWebinars, ProximosWebinars } from "./Secciones";
 
 const PAGINAS = {
-  proximos: { eyebrow: "Webinars", title: "Próximos webinars", lead: "Webinars en vivo por Zoom. Regístrate con tu cuenta de médico y la liga te llegará a tu correo." },
+  proximos: { eyebrow: "Webinars", title: "Próximos webinars", lead: "Webinars en vivo por Facebook Live. Regístrate con tu cuenta de médico para recibir la liga de la transmisión y tu constancia." },
   anteriores: { eyebrow: "Grabaciones", title: "Webinars anteriores", lead: "Grabaciones de los webinars de Kirón. Disponibles para médicos registrados." },
 } as const;
 

@@ -330,6 +330,17 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
     "Webinars are held on Zoom: vets register with their account on the landing page and receive the link by email. When it ends, paste the recording's YouTube link so it appears in the Academy's Recordings.",
   "Horizontal, 1920 × 1080 px (16:9). Se muestra completo en la landing, en Academia y en el carrusel del panel del médico.":
     "Landscape, 1920 × 1080 px (16:9). It's shown in full on the landing page, in the Academy and in the vet dashboard carousel.",
+  // Webinars en Facebook Live (09/12/2026)
+  "Transmisión en Facebook Live": "Facebook Live stream",
+  "Liga de la transmisión en Facebook": "Facebook stream link",
+  "La reciben los médicos inscritos y la ven en la página del webinar al registrarse.":
+    "Registered vets get it and see it on the webinar page once they sign up.",
+  "Pega la liga de la transmisión en Facebook": "Paste the Facebook stream link",
+  "La página de Facebook o la liga del video en vivo. La reciben los médicos inscritos y la ven en la página del webinar al registrarse.":
+    "The Facebook page or the live video link. Registered vets get it and see it on the webinar page once they sign up.",
+  "Los webinars se transmiten en Facebook Live: los médicos se registran con su cuenta en la landing y ahí ven la liga de la transmisión. Al concluir, pega el enlace de YouTube de la grabación para que aparezca en Grabaciones de la Academia.":
+    "Webinars stream on Facebook Live: vets register with their account on the landing page and see the stream link there. When it ends, paste the recording's YouTube link so it appears in the Academy's Recordings.",
+  "4. Transmisión en Facebook Live y grabación": "4. Facebook Live stream and recording",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */

@@ -1,12 +1,13 @@
 /* Webinars (adminWebinars, APP.webinarNew/webinarSave, APP.webinarStream, APP.attendees).
    Alta y edición con el mismo formulario; por fila: landing, editar, publicar o despublicar, registrados, datos para el
-   ponente y borrar (solo sin registrados). Con sesión real los webinars viven en Supabase. Los eventos son en Zoom con la
-   liga por correo a los registrados y las grabaciones en YouTube (decisión del 08/12/2026). */
+   ponente y borrar (solo sin registrados). Con sesión real los webinars viven en Supabase. Los eventos se transmiten en
+   Facebook Live: la liga se manda a los inscritos y la ven en la landing al registrarse; las grabaciones van en YouTube
+   (aclaración del 09/12/2026). */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import {
   csvDocument,
-  esLigaZoom,
+  esLigaFacebook,
   mxToIso,
   slugify,
   todayIso,
@@ -69,7 +70,15 @@ function StreamInfo({ w }: { w: AdminWebinar }) {
       <Link className="btn btn-ghost btn-sm" style={{ margin: "-6px 0 18px" }} to={`/webinar/${w.slug}`} onClick={() => closeModal()}>
         <Icon name="eye" /> {t("Abrir la landing")}
       </Link>
-      {w.modo === "zoom" ? (
+      {w.modo === "facebook" ? (
+        <>
+          <h4 className="wf-h">{t("Transmisión en Facebook Live")}</h4>
+          <CopyRow id="wRf" label="Liga de la transmisión en Facebook" value={w.facebook} />
+          <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 16px" }}>
+            {t("La reciben los médicos inscritos y la ven en la página del webinar al registrarse.")}
+          </p>
+        </>
+      ) : w.modo === "zoom" ? (
         <>
           <h4 className="wf-h">{t("Reunión de Zoom")}</h4>
           <CopyRow id="wRz" label="Liga de la reunión de Zoom" value={w.zoom} />
@@ -137,7 +146,7 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
     duracion: String(inicial?.duracion ?? 90),
     umbral: String(inicial?.umbral ?? 45),
     youtube: inicial?.youtube ?? "",
-    zoom: inicial?.zoom ?? "",
+    facebook: inicial?.facebook ?? "",
     grabacion: inicial?.grabacion ?? "",
   });
   const [slug, setSlug] = useState(inicial?.slug ?? "");
@@ -168,7 +177,7 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
       subtituloEn: f.subtituloEn.trim(),
       ponente: f.ponente.trim(),
       youtube: f.youtube.trim(),
-      zoom: f.zoom.trim(),
+      facebook: f.facebook.trim(),
       grabacion: f.grabacion.trim(),
     };
     const duracion = Number(w.duracion);
@@ -188,7 +197,7 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
     else if (s === "proximo") msg = 'La dirección "proximo" está reservada para el próximo webinar; usa otra.';
     else if (s !== inicial?.slug && taken.includes(s)) msg = "Ya existe un webinar con esa dirección; cámbiala.";
     else if (grab && !youtubeId(w.grabacion)) msg = "Pega el enlace de YouTube de la grabación";
-    else if (!grab && !esLigaZoom(w.zoom)) msg = "Pega la liga de la reunión de Zoom";
+    else if (!grab && !esLigaFacebook(w.facebook)) msg = "Pega la liga de la transmisión en Facebook";
     else if (w.grabacion && !youtubeId(w.grabacion)) msg = "Pega un enlace válido de YouTube para la grabación, o déjalo vacío.";
     if (msg) {
       setErr(msg);
@@ -207,10 +216,10 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
       /* La grabación no mide asistencia: se conserva un umbral válido. */
       umbral: grab ? Math.min(Math.max(umbral, 1), duracion) || duracion : umbral,
       slug: s,
-      /* Los eventos son en Zoom (decisión del 08/12/2026); las grabaciones, en YouTube. */
-      modo: grab ? "youtube" : "zoom",
+      /* Los eventos se transmiten en Facebook Live (aclaración del 09/12/2026); las grabaciones, en YouTube. */
+      modo: grab ? "youtube" : "facebook",
       youtube: grab ? w.grabacion : "",
-      zoom: grab ? "" : w.zoom,
+      facebook: grab ? "" : w.facebook,
       grabacion: w.grabacion,
       publicado,
       tipo,
@@ -385,13 +394,21 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
           )}
         </p>
       </div>
-      <h4 className="wf-h">{t(grab ? "4. Video" : "4. Reunión de Zoom y grabación")}</h4>
+      <h4 className="wf-h">{t(grab ? "4. Video" : "4. Transmisión en Facebook Live y grabación")}</h4>
       {grab ? null : (
         <div className="form-row">
-          <label className="l" htmlFor="wZo">{t("Liga de la reunión de Zoom")}</label>
-          <input className="input" id="wZo" type="url" placeholder="https://us02web.zoom.us/j/..." value={f.zoom} onChange={set("zoom")} aria-describedby="wZoAyuda" />
-          <small id="wZoAyuda" style={{ color: "var(--muted)", fontSize: 12.5 }}>
-            {t("Privada: no se publica en el sitio. Es la liga que reciben por correo los médicos registrados.")}
+          <label className="l" htmlFor="wFb">{t("Liga de la transmisión en Facebook")}</label>
+          <input
+            className="input"
+            id="wFb"
+            type="url"
+            placeholder="https://www.facebook.com/kiron.laboratoriosoficial/"
+            value={f.facebook}
+            onChange={set("facebook")}
+            aria-describedby="wFbAyuda"
+          />
+          <small id="wFbAyuda" style={{ color: "var(--muted)", fontSize: 12.5 }}>
+            {t("La página de Facebook o la liga del video en vivo. La reciben los médicos inscritos y la ven en la página del webinar al registrarse.")}
           </small>
         </div>
       )}
@@ -608,7 +625,7 @@ export function WebinarsPage() {
         </div>
       ) : null}
       <Notice style={{ marginTop: 16 }}>
-        {t("Los webinars son en Zoom: los médicos se registran con su cuenta en la landing y reciben la liga por correo. Al concluir, pega el enlace de YouTube de la grabación para que aparezca en Grabaciones de la Academia.")}
+        {t("Los webinars se transmiten en Facebook Live: los médicos se registran con su cuenta en la landing y ahí ven la liga de la transmisión. Al concluir, pega el enlace de YouTube de la grabación para que aparezca en Grabaciones de la Academia.")}
       </Notice>
     </>
   );

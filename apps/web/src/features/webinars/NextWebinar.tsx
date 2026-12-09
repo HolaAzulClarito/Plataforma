@@ -101,7 +101,7 @@ export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebina
         </div>
         <p className="nw-note">
           <Icon name="info" />{" "}
-          {t("Exclusivo para profesionales de la salud animal. Se transmite dentro del sitio: entras con tu cuenta, sin instalar Zoom.")}
+          {t("Exclusivo para profesionales de la salud animal. Se transmite en vivo por Facebook Live: regístrate con tu cuenta y verás la liga en la página del webinar.")}
         </p>
       </div>
       <div className="nw-side">

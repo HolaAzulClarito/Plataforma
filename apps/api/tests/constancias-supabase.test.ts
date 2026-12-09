@@ -116,6 +116,32 @@ describe("emisión", () => {
   });
 });
 
+describe("disponibilidad: día siguiente a las 8:00 a.m. (aclaración del 09/12/2026)", () => {
+  it("al concluir todavía no hay constancia; el día siguiente a las 7:59 tampoco; a las 8:00 sí", async () => {
+    await createWebinar(webinar(), o);
+    await register(ana, "dermatitis-atopica", o);
+    /* 10/12/2026 22:00 (ya concluyó, 20:00 + 90 min). */
+    setClock(() => new Date("2026-12-11T04:00:00Z"));
+    expect(await myCertificates(ana, o)).toEqual([]);
+    const st = await myWebinar(ana, "dermatitis-atopica", o);
+    expect(st.constancia).toBeNull();
+    expect(st.constanciaDesde).toBe("2026-12-11T14:00:00.000Z");
+    setClock(() => new Date("2026-12-11T13:59:00Z"));
+    expect(await myCertificates(ana, o)).toEqual([]);
+    setClock(() => new Date("2026-12-11T14:00:00Z"));
+    expect(await myCertificates(ana, o)).toHaveLength(1);
+  });
+
+  it("un webinar de las 23:00 da constancia el día siguiente a las 8:00, no a la medianoche", async () => {
+    await createWebinar(webinar({ hora: "23:00", duracion: 60, umbral: 30 }), o);
+    await register(ana, "dermatitis-atopica", o);
+    setClock(() => new Date("2026-12-11T13:00:00Z"));
+    expect(await myCertificates(ana, o)).toEqual([]);
+    setClock(() => new Date("2026-12-11T14:00:00Z"));
+    expect(await myCertificates(ana, o)).toHaveLength(1);
+  });
+});
+
 describe("documento y verificación", () => {
   const emitida = async () => {
     await createWebinar(webinar(), o);

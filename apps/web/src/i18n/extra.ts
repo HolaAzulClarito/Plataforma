@@ -242,6 +242,21 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "diapositiva": "slide",
   "Tus cursos, los próximos webinars y tus puntos": "Your courses, upcoming webinars and points",
   "Tus cursos, los próximos webinars y tus puntos · datos de ejemplo": "Your courses, upcoming webinars and points · sample data",
+  // Webinars en Facebook Live (09/12/2026)
+  "Registro confirmado. Aquí verás la liga de la transmisión en Facebook Live.":
+    "Registration confirmed. You'll see the Facebook Live stream link here.",
+  "Inicia sesión o crea tu cuenta para registrarte. Con tu registro verás aquí la liga de la transmisión en Facebook Live y podrás descargar tu constancia.":
+    "Sign in or create your account to register. Once registered, you'll see the Facebook Live stream link here and be able to download your certificate.",
+  "La transmisión es en vivo por Facebook Live. Con tu registro verás aquí la liga y, desde el día siguiente a las 8:00 a.m., podrás descargar tu constancia.":
+    "It streams live on Facebook Live. Once registered, you'll see the link here and, from 8:00 a.m. the next day, you can download your certificate.",
+  "El webinar está en vivo en Facebook": "The webinar is live on Facebook",
+  "La transmisión es en vivo por Facebook Live. Tu constancia estará en tu panel desde el día siguiente a las 8:00 a.m.":
+    "It streams live on Facebook Live. Your certificate will be in your dashboard from 8:00 a.m. the next day.",
+  "Ver la transmisión en Facebook": "Watch the stream on Facebook",
+  "Webinars en vivo por Facebook Live. Regístrate con tu cuenta de médico para recibir la liga de la transmisión y tu constancia.":
+    "Live webinars on Facebook Live. Register with your vet account to get the stream link and your certificate.",
+  "Exclusivo para profesionales de la salud animal. Se transmite en vivo por Facebook Live: regístrate con tu cuenta y verás la liga en la página del webinar.":
+    "Exclusive to animal health professionals. It streams live on Facebook Live: register with your account and you'll see the link on the webinar page.",
 };
 
 /* Reglas nuevas con expresión regular (se prueban antes que las del demo). */
@@ -249,4 +264,8 @@ export const I18N_EXTRA_RX: ReadonlyArray<readonly [string, string]> = [
   ["^Presencia en (\\d+) países$", "Presence in $1 countries"],
   ["^(\\d+) de (\\d+)$", "$1 of $2"],
   ["^Ir al webinar (\\d+)$", "Go to webinar $1"],
+  [
+    "^Gracias por registrarte\\. Tu constancia estará disponible a partir del (.+) a las 8:00 a\\.m\\., aquí y en tu panel\\.$",
+    "Thanks for registering. Your certificate will be available from $1 at 8:00 a.m., here and in your dashboard.",
+  ],
 ];

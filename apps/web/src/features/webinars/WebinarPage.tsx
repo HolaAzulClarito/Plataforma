@@ -5,7 +5,7 @@
    no mida los minutos (la API responde 409; decisión del 07/12/2026), y la página lo dice. */
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useParams } from "react-router";
-import { youtubeId, type MyWebinarStatus, type NextWebinar, type WebinarSummary } from "@kiron/shared";
+import { isoToMx, youtubeId, type MyWebinarStatus, type NextWebinar, type WebinarSummary } from "@kiron/shared";
 import { ApiStatus, Countdown, Icon } from "../../components";
 import { useI18n, useT } from "../../i18n";
 import { ApiError, apiPost, useApi } from "../../lib/api";
@@ -114,8 +114,14 @@ export function WebinarPage() {
   /* La API dice si registra asistencia (demo) o no (sesión real, sin medición todavía). */
   const asistenciaDisponible = st?.asistenciaDisponible ?? demo;
   const logged = hasRole(role, "mvz");
-  /* Evento en Zoom (decisión del 08/12/2026): sin reproductor en el sitio; la liga llega por correo a los registrados. */
+  /* Transmisión fuera del sitio, sin reproductor aquí: Facebook Live (aclaración del 09/12/2026; el registrado ve la liga
+     en esta página) o Zoom (08/12/2026; la liga llega por correo). */
+  const facebook = d.modo === "facebook";
   const zoom = d.modo === "zoom";
+  const externo = facebook || zoom;
+  /* Constancia: día siguiente al webinar, 8:00 a.m. del centro de México. */
+  const desde = st?.constanciaDesde ? isoToMx(new Date(Date.parse(st.constanciaDesde) - 6 * 3_600_000).toISOString().slice(0, 10)) : null;
+  const constanciaPendiente = reg && !st?.constancia && !!st?.constanciaDesde && Date.parse(st.constanciaDesde) > Date.now();
 
   const setView = (v: WebinarView) => webinarViewStore.set((s) => ({ ...s, [slug]: v }));
   const register = () => {
@@ -125,7 +131,7 @@ export function WebinarPage() {
       const ok = await registerWebinar(slug);
       setBusy(false);
       if (ok) {
-        toast(zoom ? "Registro confirmado. La liga de Zoom te llegará a tu correo." : "Registro confirmado");
+        toast(facebook ? "Registro confirmado. Aquí verás la liga de la transmisión en Facebook Live." : zoom ? "Registro confirmado. La liga de Zoom te llegará a tu correo." : "Registro confirmado");
         me.refetch();
       }
     });
@@ -186,12 +192,14 @@ export function WebinarPage() {
         <div className="panel wl-box">
           <Icon name="lock" />
           <div>
-            <h3>{t(zoom ? "Webinar exclusivo para médicos veterinarios" : "Transmisión exclusiva para médicos veterinarios")}</h3>
+            <h3>{t(externo ? "Webinar exclusivo para médicos veterinarios" : "Transmisión exclusiva para médicos veterinarios")}</h3>
             <p className="sub">
               {t(
-                zoom
-                  ? "Inicia sesión o crea tu cuenta para registrarte. La liga de Zoom te llegará a tu correo."
-                  : "Inicia sesión o crea tu cuenta y regístrate al webinar para ver la transmisión aquí, sin instalar Zoom.",
+                facebook
+                  ? "Inicia sesión o crea tu cuenta para registrarte. Con tu registro verás aquí la liga de la transmisión en Facebook Live y podrás descargar tu constancia."
+                  : zoom
+                    ? "Inicia sesión o crea tu cuenta para registrarte. La liga de Zoom te llegará a tu correo."
+                    : "Inicia sesión o crea tu cuenta y regístrate al webinar para ver la transmisión aquí, sin instalar Zoom.",
               )}
             </p>
             <button className="btn btn-primary" type="button" onClick={register}>
@@ -202,20 +210,26 @@ export function WebinarPage() {
       );
   else if (!st && me.loading)
     body = <ApiStatus loading error={null} />;
-  else if (zoom && !reg && vista !== "concluido")
+  else if (externo && !reg && vista !== "concluido")
     body = (
       <div className="panel wl-box">
         <Icon name="calendar" />
         <div>
           <h3>{t("Regístrate al webinar")}</h3>
-          <p className="sub">{t("El webinar es en Zoom. Con tu registro, la liga para entrar te llegará a tu correo.")}</p>
+          <p className="sub">
+            {t(
+              facebook
+                ? "La transmisión es en vivo por Facebook Live. Con tu registro verás aquí la liga y, desde el día siguiente a las 8:00 a.m., podrás descargar tu constancia."
+                : "El webinar es en Zoom. Con tu registro, la liga para entrar te llegará a tu correo.",
+            )}
+          </p>
           <button className="btn btn-primary" type="button" onClick={register} disabled={busy}>
             <Icon name="calendar" /> {t("Registrarme")}
           </button>
         </div>
       </div>
     );
-  else if (zoom && reg && vista !== "concluido")
+  else if (externo && reg && vista !== "concluido")
     body = (
       <div className="wl-wait">
         <div>
@@ -226,31 +240,42 @@ export function WebinarPage() {
               <Countdown target={t0} />
             </>
           ) : (
-            <h3>{t("El webinar está en vivo en Zoom")}</h3>
+            <h3>{t(facebook ? "El webinar está en vivo en Facebook" : "El webinar está en vivo en Zoom")}</h3>
           )}
-          <p>{t("Entra con la liga de Zoom que te llegará a tu correo. Si no la encuentras, revisa tu carpeta de correo no deseado.")}</p>
-          {vista === "antes" ? (
-            <div className="hc-ctas">
-              <button className="btn btn-accent" type="button" onClick={ics}>
+          <p>
+            {t(
+              facebook
+                ? "La transmisión es en vivo por Facebook Live. Tu constancia estará en tu panel desde el día siguiente a las 8:00 a.m."
+                : "Entra con la liga de Zoom que te llegará a tu correo. Si no la encuentras, revisa tu carpeta de correo no deseado.",
+            )}
+          </p>
+          <div className="hc-ctas">
+            {facebook && st?.transmision ? (
+              <a className="btn btn-accent" href={st.transmision} target="_blank" rel="noopener noreferrer">
+                <Icon name="circle-play" /> {t("Ver la transmisión en Facebook")}
+              </a>
+            ) : null}
+            {vista === "antes" ? (
+              <button className={facebook ? "btn btn-outline-light" : "btn btn-accent"} type="button" onClick={ics}>
                 <Icon name="calendar" /> {t("Agregar a mi calendario")}
               </button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </div>
       </div>
     );
-  else if (zoom)
+  else if (externo)
     body = (
       <div className="panel wl-box">
         <Icon name="info" />
         <div>
           <h3>{t("Este webinar ya concluyó")}</h3>
           <p className="sub">
-            {t(
-              st?.constancia
-                ? "Gracias por registrarte. Tu constancia ya está en tu panel. Cuando se suba la grabación, la encontrarás en Grabaciones de la Academia."
-                : "Cuando se suba la grabación, la encontrarás en Grabaciones de la Academia con tu sesión de médico.",
-            )}
+            {st?.constancia
+              ? t("Gracias por registrarte. Tu constancia ya está en tu panel. Cuando se suba la grabación, la encontrarás en Grabaciones de la Academia.")
+              : constanciaPendiente && desde
+                ? t(`Gracias por registrarte. Tu constancia estará disponible a partir del ${desde} a las 8:00 a.m., aquí y en tu panel.`)
+                : t("Cuando se suba la grabación, la encontrarás en Grabaciones de la Academia con tu sesión de médico.")}
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             {st?.constancia ? (

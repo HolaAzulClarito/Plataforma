@@ -25,9 +25,9 @@ export const FAQ: readonly FaqEntry[] = [
     en: "Yes. When you pass the final exam you get a certificate with a number and a QR code. Anyone can check it on the Verify certificate page.",
   },
   {
-    keys: ["webinar", "zoom", "en vivo", "live", "entrar"],
-    es: "Regístrate al webinar con tu cuenta. El día de la transmisión aparece el botón Entrar en tu panel y lo ves dentro del sitio, sin instalar Zoom. Tu asistencia se registra sola.",
-    en: "Register for the webinar with your account. On the day, a Join button shows up in your dashboard and you watch it right on the site, no Zoom install needed. Your attendance is logged automatically.",
+    keys: ["webinar", "zoom", "facebook", "en vivo", "live", "entrar"],
+    es: "Regístrate al webinar con tu cuenta de médico. Los webinars se transmiten en vivo por Facebook Live: con tu registro verás la liga en la página del webinar. Tu constancia sale en tu panel desde el día siguiente a las 8:00 a.m., la veas o no en vivo.",
+    en: "Register for the webinar with your vet account. Webinars stream live on Facebook Live: once registered, you'll see the link on the webinar page. Your certificate shows up in your dashboard from 8:00 a.m. the next day, whether or not you watched live.",
   },
   {
     keys: ["punto", "club", "canje", "point", "reward", "redeem"],

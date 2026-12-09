@@ -91,3 +91,37 @@ describe("landing del webinar en Zoom", () => {
     expect(await screen.findByText(/Entra con la liga de Zoom que te llegará a tu correo/)).toBeInTheDocument();
   });
 });
+
+describe("landing del webinar en Facebook Live", () => {
+  const F: WebinarSummary = { ...W, slug: "coprofagia", modo: "facebook", inicio: "2099-12-15T20:00:00-06:00", fecha: "15/12/2099" };
+  const LIGA = "https://www.facebook.com/kiron.laboratoriosoficial/";
+
+  it("sin registro: avisa que es por Facebook Live y que la constancia sale al día siguiente", async () => {
+    act(() => session.login("mvz"));
+    mockApi({ "/api/webinars": [F], "/api/me/webinars/coprofagia": () => ({ ...st(), slug: "coprofagia" }) });
+    renderApp("/webinar/coprofagia");
+    expect(await screen.findByText(/Con tu registro verás aquí la liga/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Ver la transmisión en Facebook/ })).not.toBeInTheDocument();
+  });
+
+  it("registrado: ve el botón con la liga de la transmisión", async () => {
+    act(() => session.login("mvz"));
+    mockApi({ "/api/webinars": [F], "/api/me/webinars/coprofagia": () => ({ ...st({ registrado: true, transmision: LIGA }), slug: "coprofagia" }) });
+    renderApp("/webinar/coprofagia");
+    const liga = await screen.findByRole("link", { name: /Ver la transmisión en Facebook/ });
+    expect(liga).toHaveAttribute("href", LIGA);
+    expect(liga).toHaveAttribute("target", "_blank");
+  });
+
+  it("concluido antes de las 8:00 a.m. del día siguiente: la constancia aparece como pendiente", async () => {
+    act(() => session.login("mvz"));
+    const pasado = { ...F, inicio: "2020-12-15T20:00:00-06:00", fecha: "15/12/2020" };
+    mockApi({
+      "/api/webinars": [pasado],
+      "/api/me/webinars/coprofagia": () => ({ ...st({ registrado: true, constanciaDesde: "2099-12-16T14:00:00.000Z" }), slug: "coprofagia" }),
+    });
+    renderApp("/webinar/coprofagia");
+    expect(await screen.findByText(/Tu constancia estará disponible a partir del 16\/12\/2099 a las 8:00 a\.m\./)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Descargar constancia" })).not.toBeInTheDocument();
+  });
+});

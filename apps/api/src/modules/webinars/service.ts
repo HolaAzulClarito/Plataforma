@@ -3,11 +3,13 @@
      equipo; el flyer queda como data URL. Se pierde al reiniciar la API.
    - Supabase (sesión real + DATABASE_URL, 20261209000000_webinars.sql): webinars y registros en la base y el flyer en
      Storage. Sin datos de ejemplo. "proximo" es un alias del siguiente webinar publicado que no ha terminado.
-   Sesión en vivo: en Zoom, con la liga por correo a los registrados (decisión del 08/12/2026). La liga solo la ve el admin.
+   Sesión en vivo: en Facebook Live (aclaración del 09/12/2026). La liga se manda a los inscritos y la ve en la landing
+   quien está registrado. Los eventos en Zoom (08/12/2026) siguen funcionando: su liga solo la ve el admin.
    Cloudflare Stream no se conecta; "youtube" queda para grabaciones y para eventos anteriores a Zoom. */
 import { randomBytes } from "node:crypto";
 import {
   ASISTENCIA_NO_DISPONIBLE,
+  constanciaWebinarDesde,
   estadoWebinar,
   isoToMx,
   youtubeId,
@@ -146,6 +148,7 @@ const toAdmin = (w: StoredWebinar, o: OpcionesWebinars): AdminWebinar => {
     youtube: w.youtube,
     grabacion: w.grabacion ?? "",
     zoom: w.zoom ?? "",
+    facebook: w.facebook ?? "",
     landing: landingBase(o) + w.slug,
     estado: estadoWebinar(base, now().getTime()),
     registrados: s.registros.filter((r) => r.slug === w.slug).length,
@@ -167,14 +170,17 @@ const statusOf = (u: string, slug: string, o: OpcionesWebinars, puntos = 0): MyW
   const s = db();
   const cert = certificateFor(u, slug);
   const w = stored(slug);
+  const registrado = s.registros.some((r) => r.u === u && r.slug === slug);
   return {
     slug,
-    registrado: s.registros.some((r) => r.u === u && r.slug === slug),
+    registrado,
     asistio: s.asistencias.some((r) => r.u === u && r.slug === slug),
     youtube: w?.modo === "youtube" ? w.youtube : null,
     puntos,
     constancia: cert ? summary(cert) : null,
     asistenciaDisponible: o.asistenciaSimulada,
+    transmision: registrado && w?.modo === "facebook" ? w.facebook : null,
+    constanciaDesde: w ? constanciaWebinarDesde(toSummary(w).inicio).toISOString() : null,
   };
 };
 
@@ -201,6 +207,7 @@ const memoria = {
       modo: body.modo,
       youtube: body.modo === "youtube" ? (body.youtube ?? "") : "",
       zoom: body.modo === "zoom" ? (body.zoom?.trim() ?? "") : "",
+      facebook: body.modo === "facebook" ? (body.facebook?.trim() ?? "") : "",
       grabacion: body.grabacion ?? "",
       flyer: body.flyer === undefined ? (previo?.flyer ?? null) : body.flyer,
       /* En la plataforma la clave la genera Cloudflare Stream. */
@@ -247,6 +254,7 @@ const filaAAdmin = (f: FilaWebinar, o: OpcionesWebinars): AdminWebinar => {
     youtube: ytUrl(f.youtube_id),
     grabacion: ytUrl(f.grabacion_id),
     zoom: f.zoom_url ?? "",
+    facebook: f.facebook_url ?? "",
     landing: landingBase(o) + f.slug,
     estado: estadoWebinar(base, now().getTime()),
     registrados: f.registrados,
@@ -300,12 +308,14 @@ const filaAEscribir = (body: WebinarCreateRequest, flyerRuta: string | null): Da
   modo: body.modo,
   youtube_id: body.modo === "youtube" ? youtubeId(body.youtube) : null,
   zoom_url: body.modo === "zoom" ? (body.zoom?.trim() ?? null) : null,
+  facebook_url: body.modo === "facebook" ? (body.facebook?.trim() ?? null) : null,
   grabacion_id: youtubeId(body.grabacion) ?? null,
   flyer_ruta: flyerRuta,
   publicado: body.publicado,
 });
 
-/* Constancia: la de todo registrado a un webinar concluido, haya entrado o no (decisión del 08/12/2026). */
+/* Constancia: la de todo registrado, haya entrado o no (decisión del 08/12/2026), desde el día siguiente al webinar a las
+   8:00 a.m. del centro de México (aclaración del 09/12/2026). */
 const statusBase = async (o: OpcionesWebinars, u: string, f: FilaWebinar): Promise<MyWebinarStatus> => {
   const registrado = await repo.estaRegistrado(f.id, u);
   return {
@@ -316,6 +326,9 @@ const statusBase = async (o: OpcionesWebinars, u: string, f: FilaWebinar): Promi
     puntos: 0,
     constancia: registrado ? await constanciaWebinar(u, f.slug, o) : null,
     asistenciaDisponible: o.asistenciaSimulada,
+    /* La página de Facebook es pública; aun así la liga se entrega a quien se registró, como en el correo. */
+    transmision: registrado && f.modo === "facebook" ? f.facebook_url : null,
+    constanciaDesde: constanciaWebinarDesde(f.inicio).toISOString(),
   };
 };
 
