@@ -11,6 +11,7 @@ import {
   inRange,
   lessonCount,
   lessonDuration,
+  lessonIsPending,
   normalize,
   type AdminCourseList,
   type AdminCourseRow,
@@ -46,11 +47,11 @@ export const editorToCourse = (e: EditorCourse): Course => ({
   title: e.titulo,
   cat: e.categoria,
   lessons: editorLessons(e).length + 1,
-  rating: 0,
-  reviews: 0,
+  rating: e.rating ?? 0,
+  reviews: e.reviews ?? 0,
   price: e.precio,
   ...(e.precioRegular > e.precio ? { was: e.precioRegular } : {}),
-  tone: "b",
+  tone: e.tone ?? "b",
   ...(e.portada ? { img: e.portada } : {}),
 });
 
@@ -101,6 +102,14 @@ export const modulesOf = (r: CourseRef): CourseModule[] => {
   return out;
 };
 
+/* Lección sin video en un curso del editor: pendiente de grabación (ADR-010). Los cursos del catálogo que no se han
+   pasado al editor usan el reproductor simulado del demo, así que nunca tienen pendientes. */
+export const lessonPending = (r: CourseRef, i: number): boolean => {
+  if (!r.editor) return false;
+  const l = editorLessons(r.editor)[i];
+  return !!l && lessonIsPending(l);
+};
+
 /* Fecha ISO hasta la que la lección sigue bloqueada, o "". */
 export const lessonLockedUntil = (r: CourseRef, i: number): string => {
   if (r.editor) {
@@ -117,8 +126,9 @@ export const lessonInfo = (r: CourseRef): LessonInfo[] => {
     i,
     modulo: mods.find((m) => i >= m.from && i <= m.to)?.k ?? 1,
     titulo: ed?.[i]?.titulo ?? `Lección ${String(i + 1).padStart(2, "0")}`,
-    duracion: ed?.[i]?.dur || lessonDuration(r.course.slug, i),
+    duracion: ed ? (ed[i]?.dur ?? "") : lessonDuration(r.course.slug, i),
     bloqueadaHasta: lessonLockedUntil(r, i),
+    pendiente: lessonPending(r, i),
   }));
 };
 
@@ -172,7 +182,7 @@ export const courseDetail = async (slug: string, opts: { admin: boolean; withSes
 
 /* ---------- Administración ---------- */
 
-const catalogDate = (c: Course): string => {
+export const catalogDate = (c: Course): string => {
   const m = /uploads\/(\d{4})\/(\d{2})\//.exec(c.img ?? "");
   return m ? `01/${m[2]}/${m[1]}` : "";
 };

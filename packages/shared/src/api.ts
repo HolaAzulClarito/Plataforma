@@ -181,6 +181,8 @@ export interface LessonInfo {
   duracion: string;
   /* Fecha ISO si la lección sigue bloqueada (desbloqueo por fecha); "" si está abierta. */
   bloqueadaHasta: string;
+  /* true = todavía no tiene video: "Grabación disponible próximamente" (ADR-010). No se puede completar. */
+  pendiente: boolean;
 }
 
 export interface CourseDetail {
@@ -247,8 +249,10 @@ export interface EnrollmentBulkRequest {
    GET  /api/me/cursos                           (mvz) -> MyCoursesResponse
    GET  /api/me/cursos/:slug/progreso            (mvz) -> CourseProgress   (403 sin inscripción aprobada)
    POST /api/me/cursos/:slug/lecciones/:i/avance (mvz) LessonProgressRequest -> LessonProgressResult
-        El reproductor reporta el porcentaje visto; la lección se completa sola al llegar a 100 (+puntos de la regla "leccion").
-        No existe ninguna forma de marcarla a mano. 409 si la lección sigue bloqueada por fecha.
+        El reproductor reporta el porcentaje visto; la lección se completa al llegar a 100 (+puntos de la regla "leccion").
+   POST /api/me/cursos/:slug/lecciones/:i/visto (mvz) -> LessonProgressResult
+        Casilla "Visto": el alumno marca la lección como completada (ADR-010, medida temporal). Solo marca; no desmarca.
+   Ambas responden 409 si la lección sigue bloqueada por fecha o está pendiente de grabación (sin video).
 */
 export interface LessonProgressRequest {
   /* Porcentaje visto del video, 0-100. */

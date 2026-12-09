@@ -55,6 +55,7 @@ Antes de dar algo por terminado: `npm run typecheck`, `npm run lint` y `npm test
 - Un solo examen final por curso; la aprobación es por nota final.
 - El precio es informativo; el acceso lo da la inscripción aprobada.
 - La constancia exige todas las lecciones completas y el examen aprobado.
+- Lección sin video = pendiente de grabación ("Grabación disponible próximamente"); el curso se publica igual. El alumno puede marcar "Visto" (temporal). Los cursos del catálogo se pasan al editor al editarlos (ADR-010).
 - Las reglas viven en `packages/shared/src/lms.ts`; front y API las reutilizan, no se duplican.
 - Login simulado (ADR-003): no apto para producción.
 

@@ -61,9 +61,9 @@ export function AcademiaAdmin({ tab }: { tab: AcademiaTab }) {
           <button type="button" className="btn btn-primary btn-sm" onClick={openCourseNew}>
             <Icon name="plus" /> {t("Nuevo curso")}
           </button>
-        ) : tab === "inscripciones" ? (
+        ) : tab === "inscripciones" || tab === "alumnos" ? (
           <button type="button" className="btn btn-primary btn-sm" onClick={() => openEnroll()}>
-            <Icon name="plus" /> {t("Inscribir alumnos")}
+            <Icon name="plus" /> {t("Inscripción manual")}
           </button>
         ) : null}
       </div>

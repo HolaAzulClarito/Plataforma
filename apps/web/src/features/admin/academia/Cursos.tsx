@@ -1,12 +1,21 @@
 /* Pestaña Cursos: estados, filtros, acciones en lote (APP.crsF, crsSel, crsAll, crsBulk) y examen de cada curso. */
 import { useState } from "react";
 import { Link } from "react-router";
-import { type AdminCourseList, type AdminCourseRow, type CourseBulkRequest, type CourseState, type CourseStateFilter, type DateRange } from "@kiron/shared";
+import {
+  type AdminCourseList,
+  type AdminCourseRow,
+  type CourseBulkRequest,
+  type CourseState,
+  type CourseStateFilter,
+  type DateRange,
+  type EditorCourseDetail,
+} from "@kiron/shared";
 import { Icon } from "../../../components/Icon";
 import { Price } from "../../../components/ProductCard";
 import { ApiStatus } from "../../../components/ui";
 import { useT } from "../../../i18n";
 import { apiPost } from "../../../lib/api";
+import { navigate } from "../../../state/session";
 import { toast } from "../../../state/toasts";
 import { CST_CLS, CSTATES, EmptyRow, FECHAS, FilterSelect, qs, SearchBox, StateTag, useAction, useAdminApi } from "../common";
 import { openExamConfig } from "./Examenes";
@@ -69,6 +78,11 @@ export function CursosTab() {
       (x) => (x.actualizados === 1 ? "1 curso actualizado" : `${x.actualizados} cursos actualizados`) + (x.omitidos ? ` · ${x.omitidos} sin publicar porque tienen pendientes` : ""),
     );
     if (r) setSel(new Set());
+  };
+  /* Un curso del catálogo se pasa al editor la primera vez que se edita; conserva slug, alumnos, avance y constancias. */
+  const editCatalog = async (r: AdminCourseRow) => {
+    const d = await run(() => apiPost<EditorCourseDetail>(`/admin/editor/desde-catalogo/${encodeURIComponent(r.slug)}`));
+    if (d) navigate(editorHref({ key: "n:" + d.curso.id }));
   };
 
   return (
@@ -166,6 +180,9 @@ export function CursosTab() {
                     </Link>
                   ) : (
                     <>
+                      <button type="button" className="mini" onClick={() => void editCatalog(r)} disabled={busy} aria-label={`${t("Editar")} · ${r.titulo}`}>
+                        <Icon name="pencil" /> {t("Editar")}
+                      </button>{" "}
                       <Link className="mini" to={rowHref(r)}>
                         <Icon name="eye" /> {t("Ver")}
                       </Link>{" "}

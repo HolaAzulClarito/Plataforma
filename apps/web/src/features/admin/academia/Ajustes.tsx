@@ -50,7 +50,7 @@ export function AjustesTab() {
           <div className="set-row">
             <div>
               <b>{t("Avance de lección")}</b>
-              <small>{t("La lección se completa sola al reproducir el 100 % del video. El alumno no puede marcarla a mano y no existe ninguna función que lo permita.")}</small>
+              <small>{t("La lección se completa al reproducir el 100 % del video o cuando el alumno marca la casilla «Visto». Las lecciones sin video aparecen como «Grabación disponible próximamente».")}</small>
               {/* El porcentaje configurable (ajuste "pct") se guarda pero el servidor siempre exige 100 %. */}
               <small>{t("Porcentaje configurable: Próximamente. Hoy siempre es 100 %.")}</small>
             </div>

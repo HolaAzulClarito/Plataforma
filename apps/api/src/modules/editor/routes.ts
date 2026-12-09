@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { v } from "../../lib/http";
-import { QuestionTypeSchema, required, text } from "../../lib/schemas";
+import { QuestionTypeSchema, required, SlugParam, text } from "../../lib/schemas";
 import {
   AttachmentBody,
   AttachmentParam,
@@ -22,6 +22,7 @@ import {
   addLesson,
   addModule,
   addQuestion,
+  convertCatalogCourse,
   createEditorCourse,
   deleteAttachment,
   deleteLesson,
@@ -46,6 +47,8 @@ const les = `${base}/modulos/:mi/lecciones/:li`;
 export const editorAdmin = new Hono()
   .get("/editor/cursos", async (c) => c.json(await listEditorCourses()))
   .post("/editor/cursos", v("json", CreateBody), async (c) => c.json(await createEditorCourse(c.req.valid("json")), 201))
+  /* Pasa un curso del catálogo al editor para poder editarlo (una sola vez; después responde el del editor). */
+  .post("/editor/desde-catalogo/:slug", v("param", SlugParam), async (c) => c.json(await convertCatalogCourse(c.req.valid("param").slug)))
   .get(base, v("param", CourseParam), async (c) => c.json(await getEditorCourse(c.req.valid("param").id)))
   .patch(base, v("param", CourseParam), v("json", UpdateBody), async (c) => c.json(await updateEditorCourse(c.req.valid("param").id, c.req.valid("json"))))
   .post(`${base}/publicar`, v("param", CourseParam), async (c) => c.json(await publishEditorCourse(c.req.valid("param").id)))

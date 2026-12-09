@@ -47,7 +47,7 @@ export const detailOf = (c = FREE, lessons = 2): CourseDetail => ({
   tipo: c.price ? "Diplomado" : "Curso",
   origen: "catalogo",
   modulos: [{ k: 1, from: 0, to: lessons - 1 }],
-  temario: Array.from({ length: lessons }, (_, i) => ({ i, modulo: 1, titulo: `Lección ${String(i + 1).padStart(2, "0")}`, duracion: "8:00", bloqueadaHasta: "" })),
+  temario: Array.from({ length: lessons }, (_, i) => ({ i, modulo: 1, titulo: `Lección ${String(i + 1).padStart(2, "0")}`, duracion: "8:00", bloqueadaHasta: "", pendiente: false })),
   instructor: "",
   descripcion: "",
   examen: { preguntas: 2, aprobatoria: 80, intentos: 3, tiempo: 0, desbloqueo: "" },
@@ -81,6 +81,7 @@ export const progressOf = (slug: string, done: number[], total = 2, examen: Exam
     titulo: `Lección ${String(i + 1).padStart(2, "0")}`,
     duracion: "8:00",
     bloqueadaHasta: "",
+    pendiente: false,
     hecha: done.includes(i),
     visto: done.includes(i) ? 100 : 0,
   }));

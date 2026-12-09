@@ -387,6 +387,21 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Descripción en inglés (opcional)": "English description (optional)",
   "El título en inglés es obligatorio y el subtítulo va en los dos idiomas o en ninguno. Si no hay descripción en inglés, se muestra la de español.":
     "The English title is required and the subtitle goes in both languages or neither. If there's no English description, the Spanish one is shown.",
+  // Clases pendientes de grabación y casilla "Visto" (ADR-010)
+  "Grabación pendiente": "Recording pending",
+  "sin duración": "no duration",
+  "Se marca completada cuando el alumno reproduce el 100 % del video o marca la casilla «Visto». Sin video, el alumno la ve como «Grabación disponible próximamente».":
+    "It's marked completed when the student plays 100% of the video or ticks the “Watched” box. Without a video, the student sees it as “Recording available soon”.",
+  "Se completa al terminar el video o con la casilla «Visto»": "Completed when the video ends or with the “Watched” box",
+  "La lección se marca al terminar el video o con la casilla «Visto»": "The lesson is marked when the video ends or with the “Watched” box",
+  "La lección se completa al reproducir el 100 % del video o cuando el alumno marca la casilla «Visto». Las lecciones sin video aparecen como «Grabación disponible próximamente».":
+    "The lesson is completed when 100% of the video is played or when the student ticks the “Watched” box. Lessons without a video show as “Recording available soon”.",
+  // Alumnos: inscripción rápida (09/12/2026)
+  "Inscripción rápida": "Quick enrollment",
+  "Pega los correos de los alumnos y asígnalos a un curso de una vez": "Paste the students' emails and assign them to a course in one go",
+  "Correos": "Emails",
+  "Uno por línea, o separados por comas. Puedes pegar una columna de Excel.": "One per line, or separated by commas. You can paste a column from Excel.",
+  "Inscribir seleccionados": "Enroll selected",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */
@@ -421,4 +436,6 @@ export const I18N_EXTRA_ADMIN_RX: ReadonlyArray<readonly [string, string]> = [
   ["^(.+): la pregunta (\\d+) tiene parejas incompletas$", "$1: question $2 has incomplete pairs"],
   ["^El curso no tiene lecciones$", "The course has no lessons"],
   ["^El examen final no tiene preguntas que se califiquen solas$", "The final exam has no auto-graded questions"],
+  ["^(\\d+) registrados$", "$1 registered"],
+  ["^(\\d+) sin registro \\(no se inscriben\\)$", "$1 not registered (won't be enrolled)"],
 ];

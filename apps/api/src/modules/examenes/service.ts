@@ -31,7 +31,7 @@ import {
 import { db, nextId, type AttemptRecord } from "../../store";
 import { hoyIso, hoyMx, now } from "../../lib/clock";
 import { badRequest, conflict, forbidden, notFound } from "../../lib/http";
-import { courseTitle, examOf, getCourse, isVisible, type CourseRef } from "../cursos/service";
+import { courseTitle, examOf, getCourse, isVisible, lessonPending, lessonsOf, type CourseRef } from "../cursos/service";
 import { hasApprovedEnrollment } from "../inscripciones/service";
 import { awardRule } from "../club/service";
 import { certificateFor, issueCertificate, summary } from "../constancias/service";
@@ -134,7 +134,14 @@ export const examStatus = (r: CourseRef, u: string): ExamStatus => {
   };
   if (passed) return { ...base, estado: "aprobado", motivo: "Ya aprobaste el examen final" };
   if (open) return { ...base, estado: "en_curso", motivo: "Tienes un intento en curso", sesion: publicSession(r, open, max) };
-  if (!lessonsDone(doneOf(u, s), r.course)) return { ...base, estado: "bloqueado", motivo: "Termina todas las lecciones para presentar el examen final" };
+  if (!lessonsDone(doneOf(u, s), r.course)) {
+    /* Con clases pendientes de grabación el examen espera a que estén todas y el alumno las termine (ADR-010). */
+    const faltanGrabaciones = Array.from({ length: lessonsOf(r) }, (_, i) => i).some((i) => lessonPending(r, i) && !doneOf(u, s).includes(i));
+    const motivo = faltanGrabaciones
+      ? "El examen final se abre cuando estén todas las grabaciones y termines todas las lecciones"
+      : "Termina todas las lecciones para presentar el examen final";
+    return { ...base, estado: "bloqueado", motivo };
+  }
   if (config.desbloqueo && hoyIso() < config.desbloqueo)
     return { ...base, estado: "programado", abreEl: config.desbloqueo, motivo: `El examen final se abre el ${isoToMx(config.desbloqueo)}` };
   /* Un examen sin preguntas calificables nunca está "disponible" (el editor no deja publicarlo así; esto cubre datos viejos). */

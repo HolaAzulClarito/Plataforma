@@ -82,6 +82,17 @@ export const I18N_EXTRA_ACADEMIA: Readonly<Record<string, string>> = {
   "Hrs (centro de México)": "Hrs (central Mexico time)",
   "No pudimos registrar tu asistencia": "We couldn't log your attendance",
   "No pudimos registrarte al webinar": "We couldn't register you for the webinar",
+
+  // Clases pendientes de grabación y casilla "Visto" (ADR-010)
+  "Grabación disponible próximamente": "Recording available soon",
+  "Visto": "Watched",
+  "Lección marcada como vista": "Lesson marked as watched",
+  "Terminaste el curso. Tu constancia ya está en tu panel.": "You finished the course. Your certificate is in your dashboard.",
+  "Terminaste todas las lecciones. Ya puedes presentar el examen final.": "You finished all the lessons. You can now take the final exam.",
+  "Puedes ver las lecciones en el orden que quieras. Cada una se marca como completada cuando el video llega al 100 % o cuando marcas la casilla «Visto». Las clases que todavía no tienen grabación aparecen como «Grabación disponible próximamente». Al terminar todas las lecciones se abre el examen final, y la constancia se emite solo si lo apruebas.":
+    "You can watch the lessons in any order. Each one is marked as completed when the video reaches 100% or when you tick the “Watched” box. Classes that don't have a recording yet show as “Recording available soon”. When you finish all the lessons the final exam opens, and the certificate is issued only if you pass it.",
+  "El examen final se abre cuando estén todas las grabaciones y termines todas las lecciones":
+    "The final exam opens once all recordings are available and you finish every lesson",
 };
 
 export const I18N_EXTRA_ACADEMIA_RX: ReadonlyArray<readonly [string, string]> = [

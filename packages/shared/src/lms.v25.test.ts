@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attemptsLeft, bunnyIds, canIssueCertificate, editorIssues, EXAM_DEFAULTS, gradableQuestions, maxAttempts } from "./lms";
+import { attemptsLeft, bunnyIds, canIssueCertificate, editorIssues, EXAM_DEFAULTS, gradableQuestions, lessonIsPending, maxAttempts } from "./lms";
 import type { EditorCourse, EditorQuestion } from "./types";
 
 const q = (over: Partial<EditorQuestion>): EditorQuestion => ({
@@ -57,16 +57,21 @@ describe("editorIssues", () => {
   it("un curso completo no tiene pendientes", () => {
     expect(editorIssues(course())).toEqual([]);
   });
-  it("detecta video, duración y examen sin preguntas", () => {
+  it("una lección sin video queda pendiente de grabación y no impide publicar (ADR-010); el examen sin preguntas sí", () => {
     const p = editorIssues(
       course({
         modulos: [{ nombre: "M1", lecciones: [{ titulo: "L1", video: { lib: "", vid: "" }, dur: "", adjuntos: [], desbloqueo: "" }] }],
         examen: { ...EXAM_DEFAULTS, titulo: "Examen final", preguntas: [] },
       }),
     );
-    expect(p).toHaveLength(3);
-    expect(p.join(" ")).toMatch(/video de Bunny/);
-    expect(p.join(" ")).toMatch(/sin preguntas/);
+    expect(p).toEqual(["Cierre · Examen final: sin preguntas"]);
+  });
+  it("una lección con video necesita su duración", () => {
+    const p = editorIssues(course({ modulos: [{ nombre: "M1", lecciones: [{ titulo: "L1", video: { lib: "1", vid: "v" }, dur: "", adjuntos: [], desbloqueo: "" }] }] }));
+    expect(p).toEqual(["Módulo 1 · L1: falta la duración del video"]);
+  });
+  it("un curso sin lecciones es válido: solo examen final (ADR-005)", () => {
+    expect(editorIssues(course({ modulos: [{ nombre: "M1", lecciones: [] }] }))).toEqual([]);
   });
   it("pide dos opciones y una correcta en opción múltiple", () => {
     const p = editorIssues(course({ examen: { ...EXAM_DEFAULTS, titulo: "Examen final", preguntas: [q({ opciones: ["A", ""], correctas: [] })] } }));
@@ -79,5 +84,12 @@ describe("gradableQuestions", () => {
     const r = gradableQuestions([q({}), q({ tipo: "vf", opciones: [], correctas: [1] }), q({ tipo: "rel" }), q({ tipo: "ab" }), q({ tipo: "rm", correctas: [0, 1] })]);
     expect(r.map((x) => x.t)).toEqual(["om", "vf", "rm"]);
     expect(r[1]!.o).toEqual(["Verdadero", "Falso"]);
+  });
+});
+
+describe("lessonIsPending", () => {
+  it("pendiente = sin librería de Bunny", () => {
+    expect(lessonIsPending({ video: { lib: "", vid: "" } })).toBe(true);
+    expect(lessonIsPending({ video: { lib: "12345", vid: "abc" } })).toBe(false);
   });
 });

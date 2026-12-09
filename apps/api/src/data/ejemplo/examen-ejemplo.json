@@ -49,13 +49,13 @@
   },
   {
     "t": "vf",
-    "q": "Puedes marcar una lección como vista sin reproducir el video.",
+    "q": "Puedes marcar una lección como vista con la casilla «Visto».",
     "o": [
       "Verdadero",
       "Falso"
     ],
     "c": [
-      1
+      0
     ]
   }
 ]

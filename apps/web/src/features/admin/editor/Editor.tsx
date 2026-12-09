@@ -156,7 +156,7 @@ function Outline({ api, mi, li, datos }: { api: EditorApi; mi: number | "examen"
             <Link key={b} className={cx("ce-les", !datos && a === mi && b === li && "on")} to={ceHref(id, a, b)} aria-current={!datos && a === mi && b === li ? "page" : undefined}>
               <Icon name="video" />
               <span>{l.titulo}</span>
-              <em>{l.dur || t("sin video")}</em>
+              <em>{l.video.lib ? l.dur || t("sin duración") : t("Grabación pendiente")}</em>
             </Link>
           ))}
           <div className="ce-madd">

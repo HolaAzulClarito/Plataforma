@@ -425,4 +425,8 @@ export interface EditorCourse {
   portada: string | null;
   modulos: EditorModule[];
   examen: EditorExam;
+  /* Solo en cursos que vienen del catálogo: se conservan su calificación pública y su color de tarjeta. */
+  rating?: number;
+  reviews?: number;
+  tone?: CourseTone;
 }

@@ -159,7 +159,7 @@
 .pdp-thumbs button img{width:100%;height:100%;object-fit:contain}
 .pdp-thumbs button.on{border-color:var(--web-blue);box-shadow:0 0 0 2px var(--web-blue)}
 .pdp-thumbs button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.pdp-short{font-size:17px;line-height:1.55;color:var(--muted);margin:0 0 14px}
+.pdp-short{font-size:17px;line-height:1.55;color:var(--muted);margin:0 0 14px;white-space:pre-line}
 
 /* Modal de foto ampliada centrada con zoom interactivo al pasar el cursor */
 .zoom-modal{display:flex;flex-direction:column;gap:12px}
