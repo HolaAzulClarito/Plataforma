@@ -1,14 +1,13 @@
 /* Carrusel de próximos webinars en el panel del médico (decisión del 09/12/2026): solo los más próximos (hasta
    CARRUSEL_MAX), de uno en uno. El flyer va completo (1920 × 1080, 16:9) porque ya trae su diseño; los datos y el botón
    van en una barra debajo. Avanza solo cada CARRUSEL_INTERVALO; se pausa con el cursor encima, con el foco dentro o con
-   un modal abierto, y no avanza solo con prefers-reduced-motion. En celular se desliza con el dedo. */
+   un modal abierto. En celular se desliza con el dedo. */
 import { useCallback, useEffect, useRef, useState, type TouchEvent } from "react";
 import { Link } from "react-router";
 import { estadoWebinar, type WebinarSummary } from "@kiron/shared";
 import { ApiStatus, Icon } from "../../components";
 import { useI18n, useT } from "../../i18n";
 import { useApi } from "../../lib/api";
-import { prefersReducedMotion } from "../../lib/motion";
 import { isModalOpen } from "../../state/modal";
 import { useWebinarStatus } from "./actions";
 
@@ -68,7 +67,7 @@ function Diapositiva({ w, i, n, activa }: { w: WebinarSummary; i: number; n: num
 }
 
 /* Estado compartido de los carruseles de webinars: diapositiva actual, avance automático cada CARRUSEL_INTERVALO (se
-   pausa con el cursor encima, con el foco dentro o con un modal abierto) y deslizamiento con el dedo. */
+   pausa con el cursor encima, con el foco del teclado dentro o con un modal abierto) y deslizamiento con el dedo. */
 export function useCarrusel(n: number) {
   const [cur, setCur] = useState(0);
   const [restart, setRestart] = useState(0);
@@ -86,10 +85,13 @@ export function useCarrusel(n: number) {
   );
 
   useEffect(() => {
-    if (n < 2 || prefersReducedMotion()) return;
+    /* Avanza solo también con movimiento reducido (Windows lo activa al apagar los efectos de animación): ahí el cambio
+       es directo, sin deslizamiento (CSS). Se pausa con el cursor encima o con el foco del teclado dentro; un clic en
+       las flechas no lo detiene. */
+    if (n < 2) return;
     const id = setInterval(() => {
       const el = ref.current;
-      if (!el || el.matches(":hover") || el.contains(document.activeElement) || isModalOpen()) return;
+      if (!el || document.hidden || el.matches(":hover") || el.querySelector(":focus-visible") || isModalOpen()) return;
       setCur((c) => (c + 1) % n);
     }, CARRUSEL_INTERVALO);
     return () => clearInterval(id);
