@@ -59,6 +59,8 @@ describe("lista de webinars: pestañas y filtro", () => {
     subtitulo: "",
     tituloEn: titulo,
     subtituloEn: "",
+    descripcion: "",
+    descripcionEn: "",
     grado: "MVZ",
     ponente: "Ponente de ejemplo",
     inicio,
@@ -129,5 +131,50 @@ describe("lista de webinars: pestañas y filtro", () => {
     expect(titulos()).toEqual(["Pasado reciente", "Pasado viejo"]);
     fireEvent.click(screen.getByRole("button", { name: "Borradores" }));
     expect(screen.getByText("No hay webinars con este filtro.")).toBeInTheDocument();
+  }, 20_000);
+});
+
+describe("editor de webinar: idiomas y descripción", () => {
+  const VACIA = { nuevos: [], historial: [], cloudflare: false, landingBase: "https://kiron-plataforma.vercel.app/webinar/" };
+
+  it("las pastillas Español / Inglés cambian los campos y la descripción se manda en los dos idiomas", async () => {
+    const calls = mockAdmin({ "/api/admin/webinars": () => VACIA });
+    session.login("admin");
+    renderApp("/admin/webinars/nuevo");
+    await screen.findByRole("heading", { level: 1, name: "Añadir nuevo webinar" }, { timeout: 8000 });
+    expect(screen.getByRole("tab", { name: "Español" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByLabelText("Título en inglés")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Título en español"), { target: { value: "Dermatitis atópica" } });
+    fireEvent.change(screen.getByLabelText("Descripción (opcional)"), { target: { value: "Casos clínicos en perros." } });
+    fireEvent.click(screen.getByRole("tab", { name: /Inglés/ }));
+    fireEvent.change(screen.getByLabelText("Título en inglés"), { target: { value: "Atopic dermatitis" } });
+    fireEvent.change(screen.getByLabelText("Descripción en inglés (opcional)"), { target: { value: "Clinical cases in dogs." } });
+    fireEvent.change(screen.getByLabelText("Nombre del ponente"), { target: { value: "Ponente Ficticia" } });
+    fireEvent.change(screen.getByLabelText("Fecha"), { target: { value: "2099-12-15" } });
+    fireEvent.click(screen.getByRole("button", { name: "Publicar" }));
+    await waitFor(() => expect(sent(calls, "POST", "/api/admin/webinars")).toHaveLength(1));
+    expect(sent(calls, "POST", "/api/admin/webinars")[0]).toMatchObject({ descripcion: "Casos clínicos en perros.", descripcionEn: "Clinical cases in dogs." });
+  }, 20_000);
+
+  it("si falta el título en inglés, avisa y abre la pestaña Inglés", async () => {
+    mockAdmin({ "/api/admin/webinars": VACIA });
+    session.login("admin");
+    renderApp("/admin/webinars/nuevo");
+    await screen.findByRole("heading", { level: 1, name: "Añadir nuevo webinar" }, { timeout: 8000 });
+    fireEvent.change(screen.getByLabelText("Título en español"), { target: { value: "Dermatitis atópica" } });
+    fireEvent.click(screen.getByRole("button", { name: "Publicar" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Escribe el título en español y en inglés.");
+    expect(screen.getByRole("tab", { name: /Inglés/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByLabelText("Título en inglés")).toBeInTheDocument();
+  }, 20_000);
+
+  it("Registro ya no muestra las líneas de Facebook ni de constancia", async () => {
+    mockAdmin({ "/api/admin/webinars": VACIA });
+    session.login("admin");
+    renderApp("/admin/webinars/nuevo");
+    await screen.findByRole("heading", { level: 1, name: "Añadir nuevo webinar" }, { timeout: 8000 });
+    expect(screen.getByText("Solo médicos con sesión iniciada")).toBeInTheDocument();
+    expect(screen.queryByText(/Transmisión en la página de Kirón/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Todo registrado recibe constancia/)).not.toBeInTheDocument();
   }, 20_000);
 });

@@ -197,6 +197,10 @@ Las tablas quedan con RLS activo. La única política es de lectura del catálog
   funcionando. Correo de confirmación con la liga: [FALTA DATO] datos del servicio de correo de Garvo (SMTP o API,
   remitente); las credenciales van en variables de entorno de Render, nunca en el repositorio.
 
+- Descripción de los webinars (migración `20261213000000_webinars_descripcion.sql`, 09/12/2026): columnas opcionales
+  `descripcion` y `descripcion_en` (hasta 4000 caracteres). Se capturan en el editor del admin (pestañas Español e
+  Inglés) y se muestran en la landing; si falta la versión en inglés, se muestra la de español.
+
 ### Supabase Auth: registro, recuperación de contraseña e inicios de sesión
 
 Sin estos ajustes los correos de alta y de recuperación no llevan a la página de Kirón. Se hacen en cada proyecto (pruebas

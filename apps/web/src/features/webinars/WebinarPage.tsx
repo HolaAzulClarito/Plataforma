@@ -103,6 +103,8 @@ export function WebinarPage() {
   const d = found;
   const titulo = lang === "en" && d.tituloEn ? d.tituloEn : d.titulo;
   const subtitulo = lang === "en" && d.subtituloEn ? d.subtituloEn : d.subtitulo;
+  /* Descripción (09/12/2026); en inglés, si falta, la de español. Párrafos separados por línea en blanco. */
+  const descripcion = ((lang === "en" && d.descripcionEn ? d.descripcionEn : d.descripcion) ?? "").trim();
   const t0 = Date.parse(d.inicio);
   const real: WebinarView = now < t0 ? "antes" : now < t0 + d.duracion * 60_000 ? "vivo" : "concluido";
   const demo = !esAuthReal();
@@ -445,13 +447,28 @@ export function WebinarPage() {
               </span>
             </p>
             <p className="wl-meta">
-              <Icon name="award" /> <span>{t(`Constancia de asistencia y +50 puntos Club MVZ al ver al menos ${d.umbral} minutos en vivo`)}</span>
+              <Icon name="award" />{" "}
+              <span>
+                {externo
+                  ? t("Constancia para todos los registrados, desde el día siguiente a las 8:00 a.m.")
+                  : t(`Constancia de asistencia y +50 puntos Club MVZ al ver al menos ${d.umbral} minutos en vivo`)}
+              </span>
             </p>
           </div>
         </div>
       </section>
       <section className="sec">
-        <div className="wrap">{body}</div>
+        <div className="wrap">
+          {descripcion ? (
+            <div className="wl-desc">
+              <h2>{t("Acerca del webinar")}</h2>
+              {descripcion.split(/\n\s*\n/).map((p, i) => (
+                <p key={i}>{p}</p>
+              ))}
+            </div>
+          ) : null}
+          {body}
+        </div>
       </section>
     </>
   );

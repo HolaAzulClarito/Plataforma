@@ -12,6 +12,8 @@ const resumen = (slug: string, titulo: string, inicio: string): WebinarSummary =
   subtitulo: "",
   tituloEn: `${titulo} EN`,
   subtituloEn: "",
+  descripcion: "",
+  descripcionEn: "",
   grado: "Dra.",
   ponente: "Ponente Ficticia",
   inicio,

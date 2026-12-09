@@ -68,3 +68,7 @@
 .wcar-dots button[aria-current="true"]{background:var(--green-500);width:26px;border-radius:6px}
 @media (prefers-reduced-motion:reduce){.wcar-track{transition:none}}
 @media (max-width:640px){.wcar-nav{width:36px;height:36px}.wcar-bar{padding:16px}}
+/* Descripción del webinar en la landing (09/12/2026). */
+.wl-desc{max-width:760px;margin:0 0 36px}
+.wl-desc h2{font:700 22px/1.2 var(--f-camp);color:var(--web-navy);margin:0 0 12px}
+.wl-desc p{font-size:16.5px;line-height:1.65;color:var(--text,#3a3d36);margin:0 0 12px;white-space:pre-line}

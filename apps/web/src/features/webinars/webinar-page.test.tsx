@@ -11,6 +11,8 @@ const W: WebinarSummary = {
   subtitulo: "El misterio detrás de la coprofagia",
   tituloEn: "",
   subtituloEn: "",
+  descripcion: "",
+  descripcionEn: "",
   grado: "MVZ",
   ponente: "Ponente de ejemplo",
   inicio: "2099-12-15T20:00:00-06:00",
@@ -123,5 +125,17 @@ describe("landing del webinar en Facebook Live", () => {
     renderApp("/webinar/coprofagia");
     expect(await screen.findByText(/Tu constancia estará disponible a partir del 16\/12\/2099 a las 8:00 a\.m\./)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Descargar constancia" })).not.toBeInTheDocument();
+  });
+});
+
+describe("descripción en la landing", () => {
+  it("muestra la descripción en párrafos y la constancia para todos los registrados en Facebook Live", async () => {
+    const F: WebinarSummary = { ...W, slug: "coprofagia", modo: "facebook", descripcion: "Primer párrafo.\n\nSegundo párrafo." };
+    mockApi({ "/api/webinars": [F] });
+    renderApp("/webinar/coprofagia");
+    expect(await screen.findByRole("heading", { name: "Acerca del webinar" })).toBeInTheDocument();
+    expect(screen.getByText("Primer párrafo.")).toBeInTheDocument();
+    expect(screen.getByText("Segundo párrafo.")).toBeInTheDocument();
+    expect(screen.getByText("Constancia para todos los registrados, desde el día siguiente a las 8:00 a.m.")).toBeInTheDocument();
   });
 });

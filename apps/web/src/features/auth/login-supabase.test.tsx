@@ -355,6 +355,8 @@ const enVivo = (): WebinarSummary => {
     subtitulo: "",
     tituloEn: "",
     subtituloEn: "",
+    descripcion: "",
+    descripcionEn: "",
     grado: "MVZ",
     ponente: "Ponente ficticio",
     inicio: inicio.toISOString(),

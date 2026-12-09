@@ -374,6 +374,17 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Se abre al publicar y no tiene fecha de cierre": "Opens when published, with no closing date",
   "Transmisión en la página de Kirón en Facebook Live": "Streamed on Kirón's Facebook Live page",
   "Todo registrado recibe constancia, vea o no el evento": "Every registrant gets a certificate, whether or not they watch",
+  // Descripción y pestañas de idioma en el editor de webinar (09/12/2026)
+  "Español": "Spanish",
+  "Inglés": "English",
+  "Falta el título en inglés": "English title missing",
+  "Subtítulo (opcional)": "Subtitle (optional)",
+  "Descripción (opcional)": "Description (optional)",
+  "De qué trata el webinar, a quién va dirigido y qué aprenderán. Se muestra en la landing.":
+    "What the webinar is about, who it's for and what they'll learn. Shown on the landing page.",
+  "Descripción en inglés (opcional)": "English description (optional)",
+  "El título en inglés es obligatorio y el subtítulo va en los dos idiomas o en ninguno. Si no hay descripción en inglés, se muestra la de español.":
+    "The English title is required and the subtitle goes in both languages or neither. If there's no English description, the Spanish one is shown.",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */

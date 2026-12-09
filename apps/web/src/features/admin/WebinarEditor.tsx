@@ -37,6 +37,8 @@ interface Form {
   tituloEn: string;
   subtitulo: string;
   subtituloEn: string;
+  descripcion: string;
+  descripcionEn: string;
   grado: string;
   ponente: string;
   fecha: string;
@@ -54,6 +56,8 @@ const toForm = (w: AdminWebinar | null): Form => ({
   tituloEn: w?.tituloEn ?? "",
   subtitulo: w?.subtitulo ?? "",
   subtituloEn: w?.subtituloEn ?? "",
+  descripcion: w?.descripcion ?? "",
+  descripcionEn: w?.descripcionEn ?? "",
   grado: w?.grado ?? "MVZ",
   ponente: w?.ponente ?? "",
   fecha: w ? mxToIso(w.fecha) : "",
@@ -115,6 +119,8 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
   /* undefined = sin cambios (solo al editar); null = sin flyer; string = flyer nuevo. */
   const [flyer, setFlyer] = useState<string | null | undefined>(inicial ? undefined : null);
   const [err, setErr] = useState("");
+  /* Pestaña de idioma en Datos del webinar: el título en español va arriba; lo demás se captura por idioma. */
+  const [idioma, setIdioma] = useState<"es" | "en">("es");
   const [busy, setBusy] = useState(false);
   const borrar = useAction();
   const slugRef = useRef<HTMLInputElement>(null);
@@ -139,6 +145,8 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
       tituloEn: f.tituloEn.trim(),
       subtitulo: f.subtitulo.trim(),
       subtituloEn: f.subtituloEn.trim(),
+      descripcion: f.descripcion.trim(),
+      descripcionEn: f.descripcionEn.trim(),
       ponente: f.ponente.trim(),
       grabacion: f.grabacion.trim(),
     };
@@ -159,6 +167,8 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
     else if (grab && !youtubeId(w.grabacion)) msg = "Pega el enlace de YouTube de la grabación";
     if (msg) {
       setErr(msg);
+      /* Si lo que falta está en inglés, se abre esa pestaña. */
+      if ((w.titulo && !w.tituloEn) || (w.subtitulo && !w.subtituloEn)) setIdioma("en");
       return;
     }
     const body: WebinarCreateRequest = {
@@ -166,6 +176,8 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
       tituloEn: w.tituloEn,
       subtitulo: w.subtitulo,
       subtituloEn: w.subtituloEn,
+      descripcion: w.descripcion,
+      descripcionEn: w.descripcionEn,
       grado: w.grado,
       ponente: w.ponente,
       fecha: w.fecha,
@@ -303,27 +315,78 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
           </div>
 
           <MetaBox title={t("Datos del webinar")}>
-            <div className="form-row">
-              <label className="l" htmlFor="weSub">
-                {t("Subtítulo en español (opcional)")}
-              </label>
-              <input className="input" id="weSub" maxLength={160} value={f.subtitulo} onChange={field("subtitulo")} />
+            <div className="we-idiomas" role="tablist" aria-label={t("Idioma")}>
+              {(
+                [
+                  ["es", "Español"],
+                  ["en", "Inglés"],
+                ] as const
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  id={`weIdioma-${k}`}
+                  aria-selected={idioma === k}
+                  aria-controls="weIdiomaPanel"
+                  className={idioma === k ? "wp-tool-pill on" : "wp-tool-pill"}
+                  onClick={() => setIdioma(k)}
+                >
+                  {t(label)}
+                  {k === "en" && f.titulo && !f.tituloEn ? <span className="we-falta" aria-label={t("Falta el título en inglés")} /> : null}
+                </button>
+              ))}
             </div>
-            <div className="grid2">
-              <div className="form-row">
-                <label className="l" htmlFor="weTituloEn">
-                  {t("Título en inglés")}
-                </label>
-                <input className="input" id="weTituloEn" maxLength={120} required value={f.tituloEn} onChange={field("tituloEn")} />
-              </div>
-              <div className="form-row">
-                <label className="l" htmlFor="weSubEn">
-                  {t("Subtítulo en inglés (opcional)")}
-                </label>
-                <input className="input" id="weSubEn" maxLength={160} value={f.subtituloEn} onChange={field("subtituloEn")} />
-              </div>
+            <div id="weIdiomaPanel" role="tabpanel" aria-labelledby={`weIdioma-${idioma}`}>
+              {idioma === "es" ? (
+                <>
+                  <div className="form-row">
+                    <label className="l" htmlFor="weSub">
+                      {t("Subtítulo (opcional)")}
+                    </label>
+                    <input className="input" id="weSub" maxLength={160} value={f.subtitulo} onChange={field("subtitulo")} />
+                  </div>
+                  <div className="form-row">
+                    <label className="l" htmlFor="weDesc">
+                      {t("Descripción (opcional)")}
+                    </label>
+                    <textarea
+                      className="input"
+                      id="weDesc"
+                      rows={6}
+                      maxLength={4000}
+                      placeholder={t("De qué trata el webinar, a quién va dirigido y qué aprenderán. Se muestra en la landing.")}
+                      value={f.descripcion}
+                      onChange={field("descripcion")}
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="form-row">
+                    <label className="l" htmlFor="weTituloEn">
+                      {t("Título en inglés")}
+                    </label>
+                    <input className="input" id="weTituloEn" maxLength={120} required value={f.tituloEn} onChange={field("tituloEn")} />
+                  </div>
+                  <div className="form-row">
+                    <label className="l" htmlFor="weSubEn">
+                      {t("Subtítulo en inglés (opcional)")}
+                    </label>
+                    <input className="input" id="weSubEn" maxLength={160} value={f.subtituloEn} onChange={field("subtituloEn")} />
+                  </div>
+                  <div className="form-row">
+                    <label className="l" htmlFor="weDescEn">
+                      {t("Descripción en inglés (opcional)")}
+                    </label>
+                    <textarea className="input" id="weDescEn" rows={6} maxLength={4000} value={f.descripcionEn} onChange={field("descripcionEn")} />
+                  </div>
+                </>
+              )}
             </div>
-            <p className="we-nota">{t("El sitio se publica en español e inglés: los dos títulos son obligatorios y el subtítulo va en los dos idiomas o en ninguno.")}</p>
+            <p className="we-nota">
+              {t("El título en inglés es obligatorio y el subtítulo va en los dos idiomas o en ninguno. Si no hay descripción en inglés, se muestra la de español.")}
+            </p>
           </MetaBox>
 
           <MetaBox title={t("Ponente")}>
@@ -528,12 +591,6 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
                 </li>
                 <li>
                   <Icon name="calendar" /> {t("Se abre al publicar y no tiene fecha de cierre")}
-                </li>
-                <li>
-                  <Icon name="facebook" /> {t("Transmisión en la página de Kirón en Facebook Live")}
-                </li>
-                <li>
-                  <Icon name="award" /> {t("Todo registrado recibe constancia, vea o no el evento")}
                 </li>
               </ul>
             </MetaBox>

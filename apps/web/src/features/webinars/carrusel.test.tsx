@@ -13,6 +13,8 @@ const w = (slug: string, titulo: string, inicio: string, flyer: string | null = 
   subtitulo: "",
   tituloEn: "",
   subtituloEn: "",
+  descripcion: "",
+  descripcionEn: "",
   grado: "Dra.",
   ponente: "Ponente Ficticia",
   inicio,

@@ -298,6 +298,19 @@ describe("Zoom (decisión del 08/12/2026)", () => {
   });
 });
 
+describe("descripción del webinar (09/12/2026)", () => {
+  it("se guarda en español e inglés, sale en las rutas públicas y se puede vaciar", async () => {
+    const DESC = "Casos de dermatitis en perros.\n\nPara MVZ de pequeñas especies.";
+    await createWebinar(base({ descripcion: DESC, descripcionEn: "Dermatitis cases in dogs." }), o);
+    expect(await getWebinar(o, "dermatitis-atopica")).toMatchObject({
+      descripcion: DESC,
+      descripcionEn: "Dermatitis cases in dogs.",
+    });
+    await updateWebinar("dermatitis-atopica", base({ descripcion: "", descripcionEn: "" }), o);
+    expect(await getWebinar(o, "dermatitis-atopica")).toMatchObject({ descripcion: "", descripcionEn: "" });
+  });
+});
+
 describe("Facebook Live (aclaración del 09/12/2026)", () => {
   const FB = "https://www.facebook.com/kiron.laboratoriosoficial/";
   it("la liga la reciben el admin y quien está registrado; no sale en rutas públicas ni a quien no se registró", async () => {
