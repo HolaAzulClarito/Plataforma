@@ -1,11 +1,15 @@
-/* Editor de cursos nuevos: datos básicos, temario (módulos y lecciones con video de Bunny, duración, archivos y fecha de
-   desbloqueo) y el examen final del curso. Sin examen por módulo (ADR-005). */
+/* Editor de cursos: datos básicos, temario (módulos y lecciones con video de Bunny, duración, archivos y fecha de
+   desbloqueo) y el examen final del curso. Sin examen por módulo (ADR-005).
+   Los cursos del catálogo se pasan al editor la primera vez que se editan (convertCatalogCourse). */
 import { randomBytes } from "node:crypto";
 import {
   bunnyIds,
+  courseModules,
   DURATION_RE,
   editorIssues,
   EXAM_DEFAULTS,
+  examConfig,
+  lessonCount,
   slugify,
   type EditorCourse,
   type EditorCourseCreateRequest,
@@ -17,11 +21,13 @@ import {
   type EditorQuestion,
   type EditorQuestionType,
   type ExamExport,
+  type Question,
 } from "@kiron/shared";
 import { db } from "../../store";
 import { hoyIso, hoyMx } from "../../lib/clock";
 import { badRequest, conflict, notFound } from "../../lib/http";
 import { sanitizeHtml } from "../../lib/sanitize";
+import { catalogDate } from "../cursos/service";
 
 export const MAX_MODULES = 12;
 export const MAX_LESSONS_PER_MODULE = 60;
@@ -132,6 +138,65 @@ export const createEditorCourse = async (b: EditorCourseCreateRequest): Promise<
   };
   db().editor.unshift(c);
   return detail(c);
+};
+
+/* ---------- Cursos del catálogo ----------
+   Un curso del catálogo no tiene temario real (sus lecciones y duraciones son de ejemplo). Para editarlo se pasa al
+   editor con el mismo slug, conservando todo lo que depende del curso:
+   - Mismo número de lecciones, en el mismo orden y agrupadas en los mismos módulos: el avance de los alumnos (índices
+     de lección) sigue apuntando a la misma lección.
+   - Lecciones sin video: quedan pendientes de grabación (ADR-010) hasta que se pegue cada video.
+   - El examen de ejemplo se copia con sus reglas y en el mismo orden: los intentos existentes siguen siendo válidos.
+   - Estado, fecha programada, desbloqueo por fecha, precio, portada, calificación pública, inscripciones, constancias y
+     plantillas (todo por slug) se conservan.
+   La conversión es de una sola vía: el curso ya no vuelve al catálogo. Si ya se convirtió, devuelve el del editor. */
+const fromQuestion = (q: Question): EditorQuestion =>
+  normalizeQuestion({ ...newQuestion(q.t), texto: q.q, opciones: q.t === "vf" ? [] : [...q.o], correctas: [...q.c] });
+
+export const convertCatalogCourse = async (slug: string): Promise<EditorCourseDetail> => {
+  const ya = db().editor.find((x) => x.slug === slug);
+  if (ya) return detail(ya);
+  const k = db().cursos.findIndex((x) => x.slug === slug);
+  const c = db().cursos[k];
+  if (!c) throw notFound("Curso no encontrado");
+  const st = db().estados[slug];
+  const drip = db().drip[slug];
+  const L = lessonCount(c);
+  const mods = courseModules(c);
+  const lesson = (i: number): EditorLesson => ({
+    ...newLesson(`Lección ${String(i + 1).padStart(2, "0")}`),
+    desbloqueo: drip && i >= drip.from && i < L ? drip.fecha : "",
+  });
+  const e: EditorCourse = {
+    id: randomBytes(5).toString("hex"),
+    slug,
+    titulo: c.title,
+    tituloEn: "",
+    tipo: c.price ? "Diplomado" : "Curso",
+    categoria: c.cat,
+    instructor: "",
+    nivel: "Todos los niveles",
+    precioRegular: c.was || c.price || 0,
+    precio: c.price || 0,
+    estado: st?.estado ?? "publicado",
+    fecha: catalogDate(c) || hoyMx(),
+    fechaProg: st?.fecha ?? "",
+    descripcion: "",
+    portada: c.img ?? null,
+    modulos: mods.length
+      ? mods.map((m) => ({ nombre: `Módulo ${m.k}`, lecciones: Array.from({ length: m.to - m.from + 1 }, (_, j) => lesson(m.from + j)) }))
+      : [{ nombre: "Módulo 1", lecciones: [] }],
+    examen: { ...examConfig(db().examenes[slug]), titulo: "Examen final", preguntas: db().examenEjemplo.map(fromQuestion) },
+    rating: c.rating,
+    reviews: c.reviews,
+    tone: c.tone,
+  };
+  db().cursos.splice(k, 1);
+  delete db().estados[slug];
+  delete db().examenes[slug];
+  delete db().drip[slug];
+  db().editor.push(e);
+  return detail(e);
 };
 
 /* Guarda los datos básicos. Si se pide publicar o programar y hay pendientes, el curso queda en borrador. */

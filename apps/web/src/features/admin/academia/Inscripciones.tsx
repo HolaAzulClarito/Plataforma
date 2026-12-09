@@ -193,7 +193,7 @@ export function InscripcionesTab() {
   );
 }
 
-/* Inscribir alumnos registrados a un curso (APP.enrNew). Quedan aprobadas. */
+/* Inscripción manual de alumnos registrados a un curso (estilo modal Manual Enrollment). Quedan aprobadas. */
 export function EnrollForm({ preselect }: { preselect?: string }) {
   const t = useT();
   const copts = useCourseOptions();
@@ -202,20 +202,33 @@ export function EnrollForm({ preselect }: { preselect?: string }) {
   const [filter, setFilter] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set(preselect ? [preselect] : []));
   const { busy, run } = useAction();
+
+  const allStudents = students.data ?? [];
+  const byEmail = useMemo(() => new Map(allStudents.map((s) => [s.correo, s])), [allStudents]);
   const visible = useMemo(() => {
     const q = normalize(filter.trim());
-    return (students.data ?? []).map((s) => ({ s, hidden: !!q && !normalize(`${s.nombre} ${s.correo}`).includes(q) }));
-  }, [students.data, filter]);
-  const slug = curso || copts[0]?.[0] || "";
+    return allStudents.filter((s) => !q || normalize(`${s.nombre} ${s.correo}`).includes(q));
+  }, [allStudents, filter]);
+
+  const toggle = (correo: string) =>
+    setPicked((p) => {
+      const n = new Set(p);
+      if (n.has(correo)) n.delete(correo);
+      else n.add(correo);
+      return n;
+    });
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!picked.size) {
-      toast("Elige al menos un alumno");
+    if (!curso) {
+      toast("Selecciona un curso");
       return;
     }
-    if (!slug) return;
-    const body: AdminEnrollRequest = { curso: slug, correos: [...picked] };
+    if (!picked.size) {
+      toast("Elige al menos un estudiante");
+      return;
+    }
+    const body: AdminEnrollRequest = { curso, correos: [...picked] };
     const n = picked.size;
     const r = await run(
       () => apiPost<{ inscritas: Enrollment[] }>("/admin/inscripciones", body),
@@ -228,12 +241,13 @@ export function EnrollForm({ preselect }: { preselect?: string }) {
   };
 
   return (
-    <form className="modal-b" onSubmit={submit}>
+    <form className="modal-b enr-modal" onSubmit={submit}>
       <div className="form-row">
         <label className="l" htmlFor="enC">
-          {t("Curso o diplomado")}
+          {t("Curso")}
         </label>
-        <select className="input" id="enC" value={slug} onChange={(e) => setCurso(e.target.value)}>
+        <select className="input" id="enC" value={curso} onChange={(e) => setCurso(e.target.value)}>
+          <option value="">{t("Selecciona un curso")}</option>
           {copts.map(([s, title]) => (
             <option key={s} value={s}>
               {title}
@@ -241,44 +255,69 @@ export function EnrollForm({ preselect }: { preselect?: string }) {
           ))}
         </select>
       </div>
+
       <div className="form-row">
         <label className="l" htmlFor="enQ">
-          {t("Alumnos")}
+          {t("Estudiante")}
         </label>
-        <input className="input" id="enQ" placeholder={t("Filtrar por nombre o correo")} value={filter} onChange={(e) => setFilter(e.target.value)} autoComplete="off" />
+        <div className="enr-search">
+          <Icon name="search" />
+          <input
+            className="input"
+            id="enQ"
+            placeholder={t("Buscar estudiante...")}
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            autoComplete="off"
+          />
+        </div>
       </div>
+
+      {picked.size ? (
+        <div className="enr-chips" aria-label={t("Estudiantes seleccionados")}>
+          {[...picked].map((correo) => {
+            const st = byEmail.get(correo);
+            return (
+              <span key={correo} className="enr-chip">
+                {st?.nombre ?? correo}
+                <button type="button" aria-label={`${t("Quitar")} ${st?.nombre ?? correo}`} onClick={() => toggle(correo)}>
+                  <Icon name="x" />
+                </button>
+              </span>
+            );
+          })}
+        </div>
+      ) : null}
+
       <ApiStatus loading={students.loading && !students.data} error={students.error} onRetry={students.refetch} />
-      <div className="pick" id="enL">
-        {visible.map(({ s, hidden }) => (
-          <label className="list-row" key={s.correo} hidden={hidden}>
-            <input
-              type="checkbox"
-              name="es"
-              checked={picked.has(s.correo)}
-              onChange={(e) =>
-                setPicked((p) => {
-                  const n = new Set(p);
-                  if (e.target.checked) n.add(s.correo);
-                  else n.delete(s.correo);
-                  return n;
-                })
-              }
-            />
-            <div>
-              <b>{s.nombre}</b>
-              <small>{s.correo}</small>
-            </div>
-          </label>
-        ))}
+
+      <div className="enr-list" id="enL" data-lenis-prevent>
+        {visible.map((s) => {
+          const on = picked.has(s.correo);
+          return (
+            <label className={on ? "enr-item on" : "enr-item"} key={s.correo}>
+              <input type="checkbox" name="es" checked={on} onChange={() => toggle(s.correo)} />
+              <div>
+                <b>{s.nombre}</b>
+                <small>{s.correo}</small>
+              </div>
+            </label>
+          );
+        })}
+        {students.data && !visible.length ? <p className="enr-empty">{t("No se encontraron estudiantes.")}</p> : null}
       </div>
-      <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "12px 0 16px" }}>
-        {t("La inscripción queda aprobada y el alumno ve el curso en su panel. No hay cobro; el precio del curso no interviene.")}
-      </p>
-      <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
-        <Icon name="check" /> {t("Inscribir y aprobar")}
-      </button>
+
+      <div className="enr-foot">
+        <button type="button" className="btn btn-ghost btn-sm" onClick={closeModal}>
+          {t("Cancelar")}
+        </button>
+        <button className="btn btn-primary btn-sm" type="submit" disabled={busy || !curso || !picked.size}>
+          {t("Inscribir ahora")}
+          {picked.size > 1 ? ` (${picked.size})` : ""}
+        </button>
+      </div>
     </form>
   );
 }
 
-export const openEnroll = (correo?: string) => openModal({ title: "Inscribir alumnos", content: <EnrollForm preselect={correo} /> });
+export const openEnroll = (correo?: string) => openModal({ title: "Inscripción manual", size: "sm", content: <EnrollForm preselect={correo} /> });

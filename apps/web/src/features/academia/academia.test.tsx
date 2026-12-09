@@ -74,6 +74,43 @@ describe("vista del curso", () => {
     await waitFor(() => expect(screen.getAllByText("Video al 100 % · lección completada · +20 puntos Club MVZ").length).toBeGreaterThan(0));
     await waitFor(() => expect(screen.getByText("1 de 2 lecciones", { exact: false })).toBeInTheDocument());
   });
+
+  it("la casilla Visto marca la lección con la API (ADR-010)", async () => {
+    asMvz();
+    const before = progressOf("odontologia", []);
+    const after = progressOf("odontologia", [0]);
+    let marked = false;
+    const calls = mockApi({
+      "/api/cursos/odontologia": detailOf(FREE),
+      "/api/me/inscripciones": [enrollment("odontologia", "approved")],
+      "/api/me/cursos/odontologia/progreso": () => (marked ? after : before),
+      "/api/me/cursos/odontologia/lecciones/0/visto": () => {
+        marked = true;
+        return { completada: true, nueva: true, puntos: 20, progreso: after } satisfies LessonProgressResult;
+      },
+    });
+    renderApp("/academia/curso/odontologia");
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Visto" }));
+    await waitFor(() => expect(posts(calls, "/api/me/cursos/odontologia/lecciones/0/visto")).toEqual([{}]));
+    await waitFor(() => expect(screen.getAllByText("Lección marcada como vista · +20 puntos Club MVZ").length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getByText("1 de 2 lecciones", { exact: false })).toBeInTheDocument());
+  });
+
+  it("una clase sin video se ve como Grabación disponible próximamente, sin reproductor ni casilla", async () => {
+    asMvz();
+    const p = progressOf("odontologia", []);
+    p.lecciones = p.lecciones.map((l) => ({ ...l, pendiente: true }));
+    mockApi({
+      "/api/cursos/odontologia": detailOf(FREE),
+      "/api/me/inscripciones": [enrollment("odontologia", "approved")],
+      "/api/me/cursos/odontologia/progreso": p,
+    });
+    renderApp("/academia/curso/odontologia");
+    expect((await screen.findAllByText("Grabación disponible próximamente")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Reproducir lección" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Visto" })).toBeNull();
+    expect(screen.getAllByText("Próximamente").length).toBe(2);
+  });
 });
 
 const SESSION: ExamSession = {

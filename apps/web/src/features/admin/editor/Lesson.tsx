@@ -1,6 +1,6 @@
 /* Lección del editor (ceLesson y APP.ceSet/ceDur/ceVideo/ceVideoTest/ceAdj/ceAdjDel/ceLesMove/ceLesDel). El video de
-   Bunny solo guarda librería e ID; el token de reproducción se firma en el servidor. La lección se completa sola al
-   reproducir el 100 % del video: no hay forma de marcarla a mano. */
+   Bunny solo guarda librería e ID; el token de reproducción se firma en el servidor. La lección se completa al reproducir
+   el 100 % del video o cuando el alumno marca la casilla "Visto". Sin video queda pendiente de grabación (ADR-010). */
 import { useState } from "react";
 import { bunnyIds, DURATION_RE, type EditorCourseDetail, type EditorLessonUpdateRequest } from "@kiron/shared";
 import { Icon } from "../../../components/Icon";
@@ -122,7 +122,7 @@ export function LessonEditor({ api, mi, li }: { api: EditorApi; mi: number; li: 
           </div>
         </div>
         <p className="ce-hint" style={{ marginTop: 8 }}>
-          <Icon name="lock" /> {t("Se marca completada sola cuando el alumno reproduce el 100 % del video. No hay botón para marcarla a mano.")}
+          <Icon name="lock" /> {t("Se marca completada cuando el alumno reproduce el 100 % del video o marca la casilla «Visto». Sin video, el alumno la ve como «Grabación disponible próximamente».")}
         </p>
       </div>
       <div className="ce-block">

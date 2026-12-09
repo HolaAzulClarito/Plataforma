@@ -2,9 +2,12 @@
    Estructura tomada del uso real de Tutor LMS: curso -> módulos (temas) -> lecciones.
    - Los módulos solo agrupan lecciones. No hay examen por módulo: el curso tiene un solo examen, al final.
    - El precio de un curso es informativo. El acceso lo da únicamente una inscripción "approved".
-   - Constancia = todas las lecciones al 100 % Y examen final aprobado. */
+   - Constancia = todas las lecciones completas Y examen final aprobado.
+   - Una lección se completa al llegar el video al 100 % o cuando el alumno marca la casilla "Visto" (ADR-010).
+   - Una lección sin video está pendiente de grabación: el curso se puede publicar así, pero la lección no se puede
+     completar y el examen final no se abre hasta que todas estén completas (ADR-010). */
 
-import type { Course, CourseModule, CourseState, EditorCourse, EditorQuestion, ExamConfig, GradeCalc, Question, AnswerResult } from "./types";
+import type { Course, CourseModule, CourseState, EditorCourse, EditorLesson, EditorQuestion, ExamConfig, GradeCalc, Question, AnswerResult } from "./types";
 
 export const EXAM_DEFAULTS: ExamConfig = {
   aprobatoria: 80,
@@ -182,15 +185,19 @@ export const bunnyIds = (s: string | undefined): { lib: string; vid: string } | 
 
 export const DURATION_RE = /^\d{1,3}:\d{2}(:\d{2})?$/;
 
-/* Pendientes que impiden publicar un curso del editor. Lista vacía = se puede publicar. */
+/* Lección pendiente de grabación: todavía no tiene video de Bunny (ADR-010). Las clases en vivo se graban y el video
+   llega después; mientras tanto el alumno ve "Grabación disponible próximamente" y no la puede completar. */
+export const lessonIsPending = (l: Pick<EditorLesson, "video">): boolean => !l.video.lib;
+
+/* Pendientes que impiden publicar un curso del editor. Lista vacía = se puede publicar.
+   Las lecciones sin video NO impiden publicar (quedan pendientes de grabación, ADR-010); la que ya tiene video sí
+   necesita su duración. Un curso sin lecciones es válido: es un curso de solo examen final (ADR-005). */
 export const editorIssues = (c: Pick<EditorCourse, "modulos" | "examen">): string[] => {
   const p: string[] = [];
-  if (!c.modulos.some((m) => m.lecciones.length)) p.push("El curso no tiene lecciones");
   c.modulos.forEach((m, a) =>
     m.lecciones.forEach((l) => {
       const w = `Módulo ${a + 1} · ${l.titulo}`;
-      if (!l.video.lib) p.push(`${w}: falta el video de Bunny`);
-      if (!DURATION_RE.test(l.dur || "")) p.push(`${w}: falta la duración del video`);
+      if (!lessonIsPending(l) && !DURATION_RE.test(l.dur || "")) p.push(`${w}: falta la duración del video`);
     }),
   );
   const w = `Cierre · ${c.examen.titulo}`;

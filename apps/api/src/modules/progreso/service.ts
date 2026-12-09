@@ -1,10 +1,12 @@
-/* Avance por lección. La lección se completa sola cuando el reproductor reporta el 100 %; no hay marcado manual.
-   El alumno ve las lecciones en el orden que quiera; solo el desbloqueo por fecha bloquea una lección. */
+/* Avance por lección. La lección se completa cuando el reproductor reporta el 100 % o cuando el alumno marca la casilla
+   "Visto" (ADR-010, medida temporal mientras se integra el reproductor real de Bunny).
+   El alumno ve las lecciones en el orden que quiera. Bloquean una lección: el desbloqueo por fecha y que todavía no
+   tenga video (pendiente de grabación). El examen final se abre solo con todas las lecciones completas. */
 import { canIssueCertificate, lessonsDone, nextLesson, progressPct, type CourseProgress, type LessonProgressResult, type MyCoursesResponse } from "@kiron/shared";
 import { db, type ProgressRecord } from "../../store";
 import { hoyMx } from "../../lib/clock";
 import { conflict, notFound } from "../../lib/http";
-import { allCourses, isVisible, lessonInfo, lessonLockedUntil, lessonsOf, modulesOf, type CourseRef } from "../cursos/service";
+import { allCourses, isVisible, lessonInfo, lessonLockedUntil, lessonPending, lessonsOf, modulesOf, type CourseRef } from "../cursos/service";
 import { hasApprovedEnrollment } from "../inscripciones/service";
 import { awardRule } from "../club/service";
 import { certificateFor, issueCertificate, summary } from "../constancias/service";
@@ -30,7 +32,7 @@ const progressOf = (r: CourseRef, u: string): CourseProgress => {
     modulos: modulesOf(r),
     hechas: p.done.length,
     total: lessonsOf(r),
-    siguiente: nextLesson(r.course, p.done, (i) => !!lessonLockedUntil(r, i)),
+    siguiente: nextLesson(r.course, p.done, (i) => !!lessonLockedUntil(r, i) || lessonPending(r, i)),
     pct: progressPct(p.done.length + (ex.aprobado ? 1 : 0), r.course),
     examen: ex,
     constancia: cert ? summary(cert) : null,
@@ -39,17 +41,36 @@ const progressOf = (r: CourseRef, u: string): CourseProgress => {
 
 export const getProgress = async (u: string, slug: string): Promise<CourseProgress> => progressOf(requireAccess(u, slug), u);
 
-export const reportLesson = async (u: string, slug: string, i: number, pct: number): Promise<LessonProgressResult> => {
+/* Acceso, índice, desbloqueo por fecha y grabación disponible. Devuelve el registro de avance del alumno. */
+const openLesson = (u: string, slug: string, i: number): { r: CourseRef; p: ProgressRecord } => {
   const r = requireAccess(u, slug);
   if (i >= lessonsOf(r)) throw notFound("Lección no encontrada");
   const lock = lessonLockedUntil(r, i);
   if (lock) throw conflict("Esta lección todavía no se abre", { bloqueadaHasta: lock });
+  if (lessonPending(r, i)) throw conflict("Grabación disponible próximamente", { pendiente: true });
   const p = recordOf(u, slug);
   p.ultimoAcceso = hoyMx();
+  return { r, p };
+};
+
+export const reportLesson = async (u: string, slug: string, i: number, pct: number): Promise<LessonProgressResult> => {
+  const { r, p } = openLesson(u, slug, i);
   p.visto[i] = Math.max(p.visto[i] ?? 0, pct);
+  return pct >= 100 ? completeLesson(u, r, p, i) : { completada: p.done.includes(i), nueva: false, puntos: 0, progreso: progressOf(r, u) };
+};
+
+/* Casilla "Visto" (ADR-010): el alumno marca la lección como completada. Solo marca; una lección completada no se
+   desmarca (la constancia ya emitida no debe depender de ello). */
+export const markLessonSeen = async (u: string, slug: string, i: number): Promise<LessonProgressResult> => {
+  const { r, p } = openLesson(u, slug, i);
+  return completeLesson(u, r, p, i);
+};
+
+const completeLesson = (u: string, r: CourseRef, p: ProgressRecord, i: number): LessonProgressResult => {
+  const slug = r.course.slug;
   let nueva = false;
   let puntos = 0;
-  if (pct >= 100 && !p.done.includes(i)) {
+  if (!p.done.includes(i)) {
     p.done.push(i);
     p.done.sort((a, b) => a - b);
     nueva = true;

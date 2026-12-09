@@ -89,6 +89,55 @@ describe("inscripciones", () => {
   });
 });
 
+describe("alumnos: inscripción manual", () => {
+  const ALUMNOS = [
+    { nombre: "MVZ Paola Ruiz", correo: "paola.ruiz@correo-ejemplo.mx", registro: "02/02/2025", cursos: 2 },
+    { nombre: "Dr. Andrés Salinas", correo: "andres.salinas@correo-ejemplo.mx", registro: "10/11/2026", cursos: 1 },
+  ];
+  const routes = {
+    ...BASE,
+    "/api/admin/academia/alumnos": ALUMNOS,
+    "/api/admin/academia/grupos": [],
+    "/api/admin/inscripciones": (_m: string, b: unknown) => ({ inscritas: (b as { correos: string[] }).correos.map((c, i) => ({ id: i + 1, u: c, s: "odontologia", st: "approved", f: "26/11/2026", por: "Equipo Kirón" })) }),
+  };
+
+  it("ya no muestra Inscripción rápida ni crear grupos, y ofrece Inscripción manual arriba", async () => {
+    mockAdmin(routes);
+    renderApp("/admin/academia/alumnos");
+    expect(await screen.findByRole("button", { name: "Inscripción manual" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Inscripción rápida" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Nuevo grupo" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Crear grupo/ })).toBeNull();
+  });
+
+  it("inscribe a los alumnos seleccionados en la tabla al curso elegido", async () => {
+    const calls = mockAdmin(routes);
+    renderApp("/admin/academia/alumnos");
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Seleccionar · MVZ Paola Ruiz" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Seleccionar · Dr. Andrés Salinas" }));
+    fireEvent.change(screen.getByLabelText("Curso o diplomado", { selector: "#seC" }), { target: { value: "odontologia" } });
+    fireEvent.click(screen.getByRole("button", { name: "Inscribir seleccionados" }));
+    await waitFor(() =>
+      expect(sent(calls, "POST", "/api/admin/inscripciones")).toEqual([{ curso: "odontologia", correos: ["paola.ruiz@correo-ejemplo.mx", "andres.salinas@correo-ejemplo.mx"] }]),
+    );
+    await waitFor(() => expect(toastText()).toBe("2 alumnos inscritos. Ya ven el curso en su panel."));
+  });
+
+  it("abre el modal de Inscripción manual desde arriba, busca estudiante e inscribe", async () => {
+    const calls = mockAdmin(routes);
+    renderApp("/admin/academia/alumnos");
+    fireEvent.click(await screen.findByRole("button", { name: "Inscripción manual" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Curso"), { target: { value: "odontologia" } });
+    fireEvent.change(within(dialog).getByLabelText("Estudiante"), { target: { value: "paola" } });
+    fireEvent.click(await within(dialog).findByRole("checkbox", { name: /MVZ Paola Ruiz/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Inscribir ahora" }));
+    await waitFor(() =>
+      expect(sent(calls, "POST", "/api/admin/inscripciones")).toEqual([{ curso: "odontologia", correos: ["paola.ruiz@correo-ejemplo.mx"] }]),
+    );
+  });
+});
+
 describe("exámenes", () => {
   it("autoriza un intento adicional", async () => {
     let reqs = requests();
@@ -219,6 +268,31 @@ describe("editor de cursos", () => {
     expect(toastText()).toBe("Curso publicado. Ya aparece en Academia.");
   });
 
+  it("Editar en un curso del catálogo lo pasa al editor y lo abre", async () => {
+    const srv = editorServer("def456");
+    srv.routes["/api/admin/editor/cursos"]!("POST", {
+      titulo: "Bloque 1 · Oftalmología y otitis",
+      tituloEn: "",
+      tipo: "Diplomado",
+      categoria: "Diplomado Integral",
+      instructor: "",
+      nivel: "Todos los niveles",
+      precioRegular: 4999,
+      precio: 2999,
+      modulos: [{ nombre: "Módulo 1", lecciones: 2 }],
+    });
+    const calls = mockAdmin({
+      ...BASE,
+      "/api/admin/academia/ajustes": SETTINGS,
+      ...srv.routes,
+      "/api/admin/editor/desde-catalogo/oftalmologia": () => ({ curso: srv.get()!, pendientes: [] }),
+    });
+    renderApp("/admin/academia/cursos");
+    fireEvent.click(await screen.findByRole("button", { name: "Editar · Bloque 1 · Oftalmología y otitis" }));
+    await waitFor(() => expect(sent(calls, "POST", "/api/admin/editor/desde-catalogo/oftalmologia")).toHaveLength(1));
+    await waitFor(() => expect(where()).toBe("/admin/academia/editor/def456/0/0"));
+  });
+
   it("con pendientes no llama a publicar y muestra la lista", async () => {
     const srv = editorServer();
     mockAdmin({ ...BASE, "/api/admin/academia/ajustes": SETTINGS, ...srv.routes });
@@ -236,7 +310,8 @@ describe("editor de cursos", () => {
     renderApp("/admin/academia/editor/abc123/0/0");
     fireEvent.click(await screen.findByRole("button", { name: "Publicar curso" }));
     const dialog = await screen.findByRole("dialog", { name: "Antes de publicar" });
-    expect(within(dialog).getByText("Módulo 1 · Lección 1: falta el video de Bunny")).toBeInTheDocument();
     expect(within(dialog).getByText("Cierre · Examen final: sin preguntas")).toBeInTheDocument();
+    /* Una lección sin video ya no impide publicar: queda pendiente de grabación (ADR-010). */
+    expect(within(dialog).queryByText(/falta el video de Bunny/)).toBeNull();
   });
 });

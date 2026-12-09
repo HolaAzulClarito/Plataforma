@@ -508,6 +508,8 @@ function LessonView({
   const viewExam = cur < 0;
   const lesson = viewExam ? undefined : lessons[cur];
   const drip = finished || viewExam ? "" : (lesson?.bloqueadaHasta ?? "");
+  /* Clase sin video: pendiente de grabación (ADR-010). No se reproduce ni se puede marcar. */
+  const pending = !finished && !viewExam && !drip && !!lesson?.pendiente;
   const fileN = nn(viewExam ? Math.max(L, 1) : cur + 1);
   const playing = player && player.i === cur ? player : null;
 
@@ -552,10 +554,32 @@ function LessonView({
     toast(msg);
   };
 
+  /* Casilla "Visto" (ADR-010): el alumno marca la lección como completada. Solo marca; no se desmarca. */
+  const markSeen = async (i: number) => {
+    if (!onProgress) return;
+    stop();
+    try {
+      const r = await apiPost<LessonProgressResult>(`/api/me/cursos/${slug}/lecciones/${i}/visto`, {});
+      onProgress(r.progreso);
+      if (!r.nueva) return;
+      refreshMe();
+      setSel(null);
+      const prog = r.progreso;
+      let msg: string;
+      if (prog.constancia) msg = "Terminaste el curso. Tu constancia ya está en tu panel.";
+      else if (prog.hechas >= prog.total) msg = "Terminaste todas las lecciones. Ya puedes presentar el examen final.";
+      else msg = `Lección marcada como vista · +${r.puntos} puntos Club MVZ`;
+      setLive(t(msg));
+      toast(msg);
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "No pudimos guardar tu avance");
+    }
+  };
+
   /* Reproductor simulado (APP.watch): el video avanza rápido y reporta el avance a la API (50 % y 100 %).
-     En la plataforma lo reporta el reproductor de Bunny cada 15 s. No existe forma de marcar la lección a mano. */
+     En la plataforma lo reporta el reproductor de Bunny cada 15 s. */
   const watch = () => {
-    if (timer.current || viewExam || drip) return;
+    if (timer.current || viewExam || drip || pending) return;
     const i = cur;
     const dur = prefersReducedMotion() ? 1500 : 5000;
     const t0 = performance.now();
@@ -614,11 +638,19 @@ function LessonView({
         <Icon name="check" /> {t("Lección completada")}
       </span>
     );
+  else if (pending)
+    lessonAction = (
+      <span className="badge badge-warn">
+        <Icon name="clock" /> {t("Grabación disponible próximamente")}
+      </span>
+    );
+  else if (drip) lessonAction = null;
   else
     lessonAction = (
-      <span className="auto-note">
-        <Icon name="circle-play" /> {t("La lección se marca sola al terminar el video")}
-      </span>
+      <label className="seen-check">
+        <input type="checkbox" checked={false} disabled={adminPrev} onChange={() => void markSeen(cur)} />
+        <span>{t("Visto")}</span>
+      </label>
     );
 
   const tot = toSecs(lesson?.duracion ?? "10:00");
@@ -639,6 +671,11 @@ function LessonView({
       <Icon name="lock" />
       <b>{t(`Disponible a partir del ${isoToMx(drip)}`)}</b>
     </div>
+  ) : pending ? (
+    <div className="plock">
+      <Icon name="clock" />
+      <b>{t("Grabación disponible próximamente")}</b>
+    </div>
   ) : playing ? (
     <div className="kstage">
       <span className="kplate">
@@ -651,7 +688,7 @@ function LessonView({
       <Icon name="play" />
     </button>
   );
-  const barPct = finished ? 100 : playing ? playing.p * 100 : viewExam || drip ? 0 : (lesson?.visto ?? 0);
+  const barPct = finished ? 100 : playing ? playing.p * 100 : viewExam || drip || pending ? 0 : (lesson?.visto ?? 0);
 
   const rows: ReactNode[] = [];
   lessons.forEach((l, i) => {
@@ -665,10 +702,12 @@ function LessonView({
     const isCur = i === cur;
     rows.push(
       <button key={i} type="button" className={`lrow ${l.hecha ? "done" : ""} ${isCur ? "cur" : ""}`} onClick={() => goLesson(i)} aria-current={isCur ? "step" : undefined}>
-        <span className="st">{l.hecha ? <Icon name="check" /> : l.bloqueadaHasta ? <Icon name="lock" /> : isCur ? <Icon name="play" /> : null}</span>
+        <span className="st">
+          {l.hecha ? <Icon name="check" /> : l.bloqueadaHasta ? <Icon name="lock" /> : l.pendiente ? <Icon name="clock" /> : isCur ? <Icon name="play" /> : null}
+        </span>
         {lessonTitle(l, t)}
         {l.hecha ? <span className="sr"> · {t("completada")}</span> : null}
-        <span className="d">{l.bloqueadaHasta ? isoToMx(l.bloqueadaHasta) : l.duracion}</span>
+        <span className="d">{l.bloqueadaHasta ? isoToMx(l.bloqueadaHasta) : l.pendiente && !l.hecha ? t("Próximamente") : l.duracion}</span>
       </button>,
     );
   });
@@ -717,7 +756,7 @@ function LessonView({
               >
                 <i style={{ width: `${barPct}%` }} />
               </div>
-              {finished || viewExam || drip ? null : (
+              {finished || viewExam || drip || pending ? null : (
                 <span className="ptime">
                   {fmtSecs(Math.round((playing ? playing.p : 0) * tot))} / {lesson?.duracion}
                 </span>
@@ -737,7 +776,7 @@ function LessonView({
             <p style={{ color: "var(--muted)", marginTop: 14 }}>
               {t(
                 L
-                  ? "Puedes ver las lecciones en el orden que quieras. Cada una se marca como completada sola cuando el video llega al 100 %; no hay botón para marcarla a mano. Tu avance se guarda mientras ves el video, así que retomas en el mismo punto desde cualquier dispositivo. Al terminar todas las lecciones se abre el examen final, y la constancia se emite solo si lo apruebas."
+                  ? "Puedes ver las lecciones en el orden que quieras. Cada una se marca como completada cuando el video llega al 100 % o cuando marcas la casilla «Visto». Las clases que todavía no tienen grabación aparecen como «Grabación disponible próximamente». Al terminar todas las lecciones se abre el examen final, y la constancia se emite solo si lo apruebas."
                   : "Este curso no tiene lecciones en video: al aprobar el examen final se emite tu constancia.",
               )}
             </p>

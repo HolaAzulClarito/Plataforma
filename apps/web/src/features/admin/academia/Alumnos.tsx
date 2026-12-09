@@ -1,6 +1,8 @@
-/* Pestaña Alumnos y grupos (APP.stuF, importOpen/importRun/importDone, template, groupAdd/Assign/Save/View). */
+/* Pestaña Alumnos y grupos (APP.stuF, importOpen/importRun/importDone, template, groupAssign/View).
+   Inscripción rápida: se eligen alumnos en la tabla (o se pegan correos) y se inscriben a un curso de una vez.
+   Kirón no crea grupos nuevos desde aquí (09/12/2026); los grupos existentes se siguen viendo y asignando. */
 import { useState, type FormEvent } from "react";
-import type { DateRange, Group, GroupDetail, GroupUpdateRequest, ImportRequest, ImportResult, StudentOrder, StudentRow } from "@kiron/shared";
+import type { AdminEnrollRequest, DateRange, Enrollment, Group, GroupDetail, GroupUpdateRequest, ImportRequest, ImportResult, StudentOrder, StudentRow } from "@kiron/shared";
 import { Icon } from "../../../components/Icon";
 import { ApiStatus } from "../../../components/ui";
 import { useT } from "../../../i18n";
@@ -23,6 +25,26 @@ const SAMPLE: ImportRow[] = [
 ];
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/* Máximo de correos por petición de la API (POST /admin/inscripciones). */
+const ENROLL_CHUNK = 500;
+
+/* Correos pegados desde Excel, una lista o un texto: separados por saltos de línea, comas, punto y coma o espacios. */
+export function parseEmails(text: string): string[] {
+  return [...new Set(text.split(/[\s,;]+/).map((x) => x.trim().replace(/^<|>$/g, "").toLowerCase()).filter((x) => EMAIL.test(x)))];
+}
+
+/* Inscribe y aprueba a los correos dados en un curso, en bloques de ENROLL_CHUNK. Devuelve cuántos quedaron inscritos. */
+async function enrollMany(curso: string, correos: string[]): Promise<number> {
+  let n = 0;
+  for (let i = 0; i < correos.length; i += ENROLL_CHUNK) {
+    const body: AdminEnrollRequest = { curso, correos: correos.slice(i, i + ENROLL_CHUNK) };
+    n += (await apiPost<{ inscritas: Enrollment[] }>("/admin/inscripciones", body)).inscritas.length;
+  }
+  return n;
+}
+
+const enrolledMsg = (n: number) => (n === 1 ? "1 alumno inscrito. Ya ve el curso en su panel." : `${n} alumnos inscritos. Ya ven el curso en su panel.`);
 
 /* CSV con encabezados nombre,correo,whatsapp,cedula,grupo (la plantilla). Separador coma o punto y coma. */
 export function parseStudentsCsv(text: string): { rows: ImportRow[]; invalid: number } {
@@ -236,14 +258,30 @@ export function AlumnosTab() {
   const students = useAdminApi<StudentRow[]>("/admin/academia/alumnos" + qs(f));
   const groups = useAdminApi<Group[]>("/admin/academia/grupos");
   const { busy, run } = useAction();
-  const [gname, setGname] = useState("");
-  const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
-
-  const addGroup = async (e: FormEvent) => {
-    e.preventDefault();
-    const nombre = gname.trim();
-    if (!nombre) return;
-    if (await run(() => apiPost<Group>("/admin/academia/grupos", { nombre }), "Grupo creado. Ya puedes importar alumnos y asignarle un curso.")) setGname("");
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [curso, setCurso] = useState("");
+  /* Cambiar un filtro limpia la selección, como en Cursos e Inscripciones. */
+  const set = (k: keyof typeof f) => (v: string) => {
+    setF((p) => ({ ...p, [k]: v }));
+    setSel(new Set());
+  };
+  const rows = students.data ?? [];
+  const allOn = rows.length > 0 && rows.every((s) => sel.has(s.correo));
+  const toggle = (correo: string, on: boolean) =>
+    setSel((p) => {
+      const n = new Set(p);
+      if (on) n.add(correo);
+      else n.delete(correo);
+      return n;
+    });
+  const slug = curso || copts[0]?.[0] || "";
+  const enrollSelected = async () => {
+    if (!sel.size) {
+      toast("Elige al menos un alumno");
+      return;
+    }
+    if (!slug) return;
+    if ((await run(() => enrollMany(slug, [...sel]), enrolledMsg)) !== undefined) setSel(new Set());
   };
 
   return (
@@ -267,10 +305,38 @@ export function AlumnosTab() {
         <SearchBox value={f.q} placeholder="Buscar nombre o correo" onSearch={set("q")} />
       </div>
       <ApiStatus loading={students.loading && !students.data} error={students.error} onRetry={students.refetch} />
+      <div className="bulk">
+        <label className="ce-chk">
+          <input type="checkbox" checked={allOn} onChange={(e) => setSel(e.target.checked ? new Set(rows.map((s) => s.correo)) : new Set())} />{" "}
+          <span>
+            {t("Seleccionar los")} {rows.length} {t("resultados")}
+          </span>
+        </label>
+        <span className="bulk-n" aria-live="polite">
+          {sel.size ? (sel.size === 1 ? t("1 seleccionado") : `${sel.size} ${t("seleccionados")}`) : t("Ninguno seleccionado")}
+        </span>
+        <span className="grow" />
+        <label className="sr" htmlFor="seC">
+          {t("Curso o diplomado")}
+        </label>
+        <select className="input" id="seC" value={slug} onChange={(e) => setCurso(e.target.value)} style={{ maxWidth: 360 }}>
+          {copts.map(([s, title]) => (
+            <option key={s} value={s}>
+              {title}
+            </option>
+          ))}
+        </select>
+        <button type="button" className="btn btn-primary btn-sm" onClick={() => void enrollSelected()} disabled={busy || !sel.size || !slug}>
+          <Icon name="check" /> {t("Inscribir seleccionados")}
+        </button>
+      </div>
       <div className="tbl-wrap">
         <table className="tbl">
           <thead>
             <tr>
+              <th className="chk" scope="col">
+                <span className="sr">{t("Seleccionar")}</span>
+              </th>
               <th scope="col">{t("Nombre")}</th>
               <th scope="col">{t("Correo")}</th>
               <th scope="col">{t("Fecha de registro")}</th>
@@ -283,6 +349,9 @@ export function AlumnosTab() {
           <tbody>
             {students.data?.map((s) => (
               <tr key={s.correo}>
+                <td className="chk">
+                  <input type="checkbox" aria-label={`${t("Seleccionar")} · ${s.nombre}`} checked={sel.has(s.correo)} onChange={(e) => toggle(s.correo, e.target.checked)} />
+                </td>
                 <td>
                   <b style={{ color: "var(--web-navy)" }}>{s.nombre}</b>
                 </td>
@@ -296,46 +365,29 @@ export function AlumnosTab() {
                 </td>
               </tr>
             ))}
-            {students.data && !students.data.length ? <EmptyRow cols={5}>{t("No hay alumnos con esos filtros.")}</EmptyRow> : null}
+            {students.data && !students.data.length ? <EmptyRow cols={6}>{t("No hay alumnos con esos filtros.")}</EmptyRow> : null}
           </tbody>
         </table>
       </div>
-      <div className="two" style={{ marginTop: 28 }}>
-        <div className="panel">
-          <h3>{t("Inscripción masiva")}</h3>
-          <p className="sub">{t("Sube la lista de alumnos en Excel o CSV y se inscriben de una vez")}</p>
-          <div className="seg" style={{ flexWrap: "wrap" }}>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => openModal({ title: "Importar alumnos", content: <ImportDialog groups={groups.data ?? []} />, size: "sm" })}>
-              <Icon name="upload" /> {t("Importar Excel o CSV")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => {
-                downloadText("plantilla-alumnos.csv", "\uFEFFnombre,correo,whatsapp,cedula,grupo\n", "text/csv;charset=utf-8");
-                toast("Plantilla descargada");
-              }}
-            >
-              <Icon name="download" /> {t("Descargar plantilla")}
-            </button>
-          </div>
-          <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 12 }}>{t("Columnas: nombre, correo, WhatsApp, cédula y grupo. Los correos repetidos se omiten.")}</p>
+      <div className="panel" style={{ marginTop: 28 }}>
+        <h3>{t("Inscripción masiva")}</h3>
+        <p className="sub">{t("Sube la lista de alumnos en Excel o CSV y se inscriben de una vez")}</p>
+        <div className="seg" style={{ flexWrap: "wrap" }}>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => openModal({ title: "Importar alumnos", content: <ImportDialog groups={groups.data ?? []} />, size: "sm" })}>
+            <Icon name="upload" /> {t("Importar Excel o CSV")}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => {
+              downloadText("plantilla-alumnos.csv", "\uFEFFnombre,correo,whatsapp,cedula,grupo\n", "text/csv;charset=utf-8");
+              toast("Plantilla descargada");
+            }}
+          >
+            <Icon name="download" /> {t("Descargar plantilla")}
+          </button>
         </div>
-        <div className="panel">
-          <h3>{t("Nuevo grupo")}</h3>
-          <p className="sub">{t("Agrupa alumnos para asignarles un diplomado con fecha límite")}</p>
-          <form onSubmit={addGroup}>
-            <div className="form-row">
-              <label className="l" htmlFor="gn">
-                {t("Nombre del grupo")}
-              </label>
-              <input className="input" id="gn" required maxLength={120} placeholder={t("Ej. Clínica Veterinaria del Valle")} value={gname} onChange={(e) => setGname(e.target.value)} />
-            </div>
-            <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
-              <Icon name="plus" /> {t("Crear grupo")}
-            </button>
-          </form>
-        </div>
+        <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 12 }}>{t("Columnas: nombre, correo, WhatsApp, cédula y grupo. Los correos repetidos se omiten.")}</p>
       </div>
       <h3 style={{ margin: "28px 0 14px", fontSize: 22 }}>{t("Grupos")}</h3>
       <ApiStatus loading={groups.loading && !groups.data} error={groups.error} onRetry={groups.refetch} />

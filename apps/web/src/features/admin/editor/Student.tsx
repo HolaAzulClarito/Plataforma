@@ -66,7 +66,7 @@ export function StudentPreview({ c, mi = 0, li = 0, exam }: { c: EditorCourse; m
       <h2>{l.titulo}</h2>
       <p className="sub">
         {l.dur ? `${l.dur} · ` : ""}
-        {t("Se completa sola al terminar el video")}
+        {t("Se completa al terminar el video o con la casilla «Visto»")}
         {l.desbloqueo ? ` · ${t("disponible a partir del")} ${isoToMx(l.desbloqueo)}` : ""}
       </p>
       <div className="cs-video">
@@ -85,7 +85,7 @@ export function StudentPreview({ c, mi = 0, li = 0, exam }: { c: EditorCourse; m
         ) : (
           <div className="cs-empty">
             <Icon name="video" />
-            <span>{t("Falta pegar el video de Bunny")}</span>
+            <span>{t("Grabación disponible próximamente")}</span>
           </div>
         )}
       </div>
@@ -109,7 +109,7 @@ export function StudentPreview({ c, mi = 0, li = 0, exam }: { c: EditorCourse; m
       ) : null}
       <div className="cs-foot">
         <span className="auto-note">
-          <Icon name="circle-play" /> {t("La lección se marca sola al terminar el video")}
+          <Icon name="circle-play" /> {t("La lección se marca al terminar el video o con la casilla «Visto»")}
         </span>
       </div>
     </div>
