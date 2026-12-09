@@ -7,7 +7,8 @@ const pad = (n: number) => String(n).padStart(2, "0");
    mostrar en su lugar (ver NextWebinar: "Webinar concluido · ver grabaciones"). `now` permite fijar la hora en tests. */
 export function Countdown({ target, now: fixedNow }: { target: number; now?: number }) {
   const t = useT();
-  const liveNow = useNow();
+  /* Avanza cada segundo para que se vea correr (antes cada 30 s y sin segundos: parecía detenido). */
+  const liveNow = useNow(1000);
   const now = fixedNow ?? liveNow;
   if (!Number.isFinite(target) || target <= now) return null;
   const u = countdownParts(target, now);
@@ -15,6 +16,7 @@ export function Countdown({ target, now: fixedNow }: { target: number; now?: num
     ["días", u.days],
     ["horas", u.hours],
     ["min", u.min],
+    ["seg", u.sec],
   ];
   return (
     <div className="countdown" role="timer" aria-label={t("Cuenta regresiva")}>

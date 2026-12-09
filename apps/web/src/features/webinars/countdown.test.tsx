@@ -1,5 +1,5 @@
-import { screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { Countdown } from "../../components/Countdown";
 import { countdownParts } from "../../lib/time";
 import { FUTURE_WEBINAR, PAST_WEBINAR, webinarAt } from "../../test/fixtures";
@@ -15,10 +15,10 @@ describe("fecha del webinar", () => {
     expect(webinarStart({ startsAt: "" })).toBe(Date.parse(DEFAULT_STARTS_AT));
   });
 
-  it("calcula días, horas y minutos y nunca negativos", () => {
-    const target = NOW + 2 * 864e5 + 3 * 36e5 + 5 * 6e4;
-    expect(countdownParts(target, NOW)).toEqual({ days: 2, hours: 3, min: 5 });
-    expect(countdownParts(NOW - 1000, NOW)).toEqual({ days: 0, hours: 0, min: 0 });
+  it("calcula días, horas, minutos y segundos y nunca negativos", () => {
+    const target = NOW + 2 * 864e5 + 3 * 36e5 + 5 * 6e4 + 7e3;
+    expect(countdownParts(target, NOW)).toEqual({ days: 2, hours: 3, min: 5, sec: 7 });
+    expect(countdownParts(NOW - 1000, NOW)).toEqual({ days: 0, hours: 0, min: 0, sec: 0 });
   });
 
   it("calcula la tabla de horarios por país desde startsAt", () => {
@@ -57,18 +57,48 @@ describe("cuenta regresiva con fecha pasada", () => {
 });
 
 describe("flyer del próximo webinar", () => {
-  it("con flyer: lo muestra arriba y conserva título, fecha y cuenta regresiva", () => {
-    const { container } = renderWithProviders(<NextWebinar webinar={{ ...FUTURE_WEBINAR, img: "https://cdn.example/flyer.jpg" }} now={NOW} />);
-    const flyer = container.querySelector("img.nw-flyer");
-    expect(flyer).toHaveAttribute("src", "https://cdn.example/flyer.jpg");
-    expect(container.firstElementChild?.firstElementChild).toBe(flyer);
-    expect(screen.getByText(FUTURE_WEBINAR.title)).toBeInTheDocument();
-    expect(container.querySelector(".pp-date")).not.toBeNull();
-    expect(container.querySelector(".countdown")).not.toBeNull();
+  const CON_FLYER = { ...FUTURE_WEBINAR, slug: "oftalmologia", img: "https://cdn.example/flyer.jpg" };
+
+  it("con flyer: arriba fecha, horarios, cuenta regresiva y un botón; flyer; abajo título y ponente", () => {
+    const { container } = renderWithProviders(<NextWebinar webinar={CON_FLYER} now={NOW} />);
+    const top = container.querySelector(".nw-top") as HTMLElement;
+    const pie = container.querySelector(".nw-pie") as HTMLElement;
+    expect(within(top).getByText("Próximo webinar · gratuito")).toBeInTheDocument();
+    expect(top.querySelector(".pp-date")).not.toBeNull();
+    expect(within(top).getByText("20:00 Hrs")).toBeInTheDocument();
+    expect(within(top).getByRole("timer")).toBeInTheDocument();
+    expect(within(top).getByRole("button", { name: /Registrarme/ })).toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.queryByText("Ver grabaciones")).toBeNull();
+    expect(screen.queryByText(/Exclusivo para profesionales/)).toBeNull();
+    const flyer = screen.getByRole("link", { name: "Ver la página del webinar" });
+    expect(flyer).toHaveAttribute("href", "/webinar/oftalmologia");
+    expect(flyer.querySelector("img")).toHaveAttribute("src", "https://cdn.example/flyer.jpg");
+    expect(within(pie).getByRole("heading", { name: FUTURE_WEBINAR.title })).toBeInTheDocument();
+    expect(within(pie).getByText(FUTURE_WEBINAR.speaker, { exact: false })).toBeInTheDocument();
+    /* Orden: datos arriba, flyer en medio, título y ponente abajo. */
+    expect(top.compareDocumentPosition(flyer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(flyer.compareDocumentPosition(pie) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("sin flyer: la tarjeta queda como antes", () => {
+  it("la cuenta regresiva corre cada segundo", () => {
+    vi.useFakeTimers({ now: NOW });
+    try {
+      renderWithProviders(<NextWebinar webinar={{ ...CON_FLYER, startsAt: new Date(NOW + 65_000).toISOString() }} />);
+      const seg = () => screen.getByText("seg").previousElementSibling?.textContent;
+      expect(seg()).toBe("05");
+      act(() => void vi.advanceTimersByTime(1000));
+      expect(seg()).toBe("04");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("sin flyer: la tarjeta conserva los datos con un solo botón", () => {
     const { container } = renderWithProviders(<NextWebinar webinar={{ ...FUTURE_WEBINAR, img: "" }} now={NOW} />);
-    expect(container.querySelector("img.nw-flyer")).toBeNull();
+    expect(container.querySelector(".nw-flyer")).toBeNull();
+    expect(screen.getByRole("heading", { name: FUTURE_WEBINAR.title })).toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.queryByText("Ver grabaciones")).toBeNull();
   });
 });

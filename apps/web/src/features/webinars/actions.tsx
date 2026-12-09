@@ -68,7 +68,9 @@ function Confirmed({ w }: { w: NextWebinar }) {
       </div>
       <h3 style={{ fontSize: 22, margin: "10px 0 6px" }}>{w.title}</h3>
       <p style={{ color: "var(--muted)" }}>
-        {t(`${isoToMx(w.date)} · ${w.time.replace(/\s*Hrs$/, "")} Hrs (México). Ese día aparece el botón Entrar en tu panel. Te recordamos por correo 24 horas y 1 hora antes.`)}
+        {`${isoToMx(w.date)} · ${w.time.replace(/\s*Hrs$/, "")} Hrs · ${t("México (hora del centro)")}`}
+        <br />
+        {t("La liga de la transmisión en Facebook Live la ves en la página del webinar.")}
       </p>
       <button className="btn btn-primary" type="button" style={{ marginTop: 20 }} onClick={() => downloadWebinarIcs(w)}>
         <Icon name="calendar" /> {t("Agregar a mi calendario")}
