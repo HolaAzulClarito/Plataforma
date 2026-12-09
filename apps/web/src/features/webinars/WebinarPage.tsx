@@ -487,6 +487,12 @@ export function WebinarPage() {
                 <Icon name="video" />
               </div>
             )}
+            {externo && vista === "antes" ? (
+              <div className="wl-cuenta">
+                <span>{t("Empieza en")}</span>
+                <Countdown target={t0} />
+              </div>
+            ) : null}
           </div>
           <div className="wl-barra">
             <div className="wl-ponente">
@@ -522,12 +528,6 @@ export function WebinarPage() {
                 <dd>{d.duracion} min</dd>
               </div>
             </dl>
-            {externo && vista === "antes" ? (
-              <div className="wl-cuenta">
-                <span>{t("Empieza en")}</span>
-                <Countdown target={t0} />
-              </div>
-            ) : null}
           </div>
         </div>
       </section>
@@ -537,7 +537,6 @@ export function WebinarPage() {
           <div className="wl-cuerpo">
             <div className="wl-principal">
               <div className="wl-desc">
-                <span className="wl-desc-eyebrow">{t("Webinar gratuito")}</span>
                 <h2>{t("Acerca del webinar")}</h2>
                 <Descripcion texto={descripcion || t("Webinar gratuito, exclusivo para profesionales de la salud animal.")} />
               </div>
