@@ -7,7 +7,6 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import {
   csvDocument,
-  esLigaFacebook,
   mxToIso,
   slugify,
   todayIso,
@@ -146,7 +145,6 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
     duracion: String(inicial?.duracion ?? 90),
     umbral: String(inicial?.umbral ?? 45),
     youtube: inicial?.youtube ?? "",
-    facebook: inicial?.facebook ?? "",
     grabacion: inicial?.grabacion ?? "",
   });
   const [slug, setSlug] = useState(inicial?.slug ?? "");
@@ -177,7 +175,6 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
       subtituloEn: f.subtituloEn.trim(),
       ponente: f.ponente.trim(),
       youtube: f.youtube.trim(),
-      facebook: f.facebook.trim(),
       grabacion: f.grabacion.trim(),
     };
     const duracion = Number(w.duracion);
@@ -196,7 +193,6 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
     else if (s === "proximo") msg = 'La dirección "proximo" está reservada para el próximo webinar; usa otra.';
     else if (s !== inicial?.slug && taken.includes(s)) msg = "Ya existe un webinar con esa dirección; cámbiala.";
     else if (grab && !youtubeId(w.grabacion)) msg = "Pega el enlace de YouTube de la grabación";
-    else if (!grab && !esLigaFacebook(w.facebook)) msg = "Pega la liga de la transmisión en Facebook";
     if (msg) {
       setErr(msg);
       return;
@@ -217,7 +213,8 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
       /* Los eventos se transmiten en Facebook Live (aclaración del 09/12/2026); las grabaciones, en YouTube. */
       modo: grab ? "youtube" : "facebook",
       youtube: grab ? w.grabacion : "",
-      facebook: grab ? "" : w.facebook,
+      /* Sin liga por evento: la API usa la página oficial de Kirón en Facebook, como en WordPress (09/12/2026). */
+      facebook: "",
       /* Un evento no pide la grabación: se agrega al editarlo como grabación cuando concluye. */
       grabacion: grab ? w.grabacion : (inicial?.grabacion ?? ""),
       publicado,
@@ -386,24 +383,7 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
           )}
         </p>
       </div>
-      <h4 className="wf-h">{t(grab ? "4. Video" : "4. Transmisión en Facebook Live")}</h4>
-      {grab ? null : (
-        <div className="form-row">
-          <label className="l" htmlFor="wFb">{t("Liga de la transmisión en Facebook")}</label>
-          <input
-            className="input"
-            id="wFb"
-            type="url"
-            placeholder="https://www.facebook.com/kiron.laboratoriosoficial/"
-            value={f.facebook}
-            onChange={set("facebook")}
-            aria-describedby="wFbAyuda"
-          />
-          <small id="wFbAyuda" style={{ color: "var(--muted)", fontSize: 12.5 }}>
-            {t("La página de Facebook o la liga del video en vivo. La reciben los médicos inscritos y la ven en la página del webinar al registrarse.")}
-          </small>
-        </div>
-      )}
+      {grab ? <h4 className="wf-h">{t("4. Video")}</h4> : null}
       {grab ? (
         <div className="form-row">
           <label className="l" htmlFor="wGb">{t("Enlace de la grabación en YouTube")}</label>
@@ -518,11 +498,44 @@ function Acciones({ w, data }: { w: AdminWebinar; data: AdminWebinarList }) {
   );
 }
 
+type Pestana = "proximos" | "pasados";
+type Filtro = "todos" | "publicados" | "borradores";
+const PESTANAS: Array<[Pestana, string]> = [
+  ["proximos", "Próximos"],
+  ["pasados", "Pasados"],
+];
+const FILTROS: Array<[Filtro, string]> = [
+  ["todos", "Todos"],
+  ["publicados", "Publicados"],
+  ["borradores", "Borradores"],
+];
+
+/* Ya terminó (pasó su hora de inicio más la duración), esté publicado o no. */
+const yaPaso = (w: AdminWebinar, ahora: number) => Date.parse(w.inicio) + w.duracion * 60_000 <= ahora;
+
 export function WebinarsPage() {
   const t = useT();
   const { data, loading, error, refetch } = useAdminApi<AdminWebinarList>("/admin/webinars");
   const taken = [...(data?.nuevos ?? []), ...(data?.historial ?? [])].map((w) => w.slug);
   const ejemplo = !!data?.historial.length;
+  /* Pestañas Próximos / Pasados y filtro por publicación (09/12/2026). Las filas de ejemplo del historial cuentan como
+     publicadas. Los pasados van del más reciente al más antiguo. */
+  const [pestana, setPestana] = useState<Pestana>("proximos");
+  const [filtro, setFiltro] = useState<Filtro>("todos");
+  const ahora = Date.now();
+  const deLaPestana = (p: Pestana) => ({
+    nuevos: (data?.nuevos ?? []).filter((w) => (p === "pasados") === yaPaso(w, ahora)),
+    historial: (data?.historial ?? []).filter((w) => (p === "pasados") === (w.estado === "Concluido")),
+  });
+  const total = (p: Pestana) => {
+    const x = deLaPestana(p);
+    return x.nuevos.length + x.historial.length;
+  };
+  const vista = deLaPestana(pestana);
+  const nuevos = vista.nuevos
+    .filter((w) => filtro === "todos" || (filtro === "publicados") === w.publicado)
+    .sort((a, b) => (pestana === "pasados" ? -1 : 1) * (Date.parse(a.inicio) - Date.parse(b.inicio)));
+  const historial = filtro === "borradores" ? [] : vista.historial;
   return (
     <>
       <MainHead
@@ -543,6 +556,31 @@ export function WebinarsPage() {
       />
       <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
       {data ? (
+        <div className="wb-filtros">
+          <div role="tablist" aria-label={t("Webinars")} className="wb-filtros-g">
+            {PESTANAS.map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={pestana === k}
+                className={pestana === k ? "chip-t on" : "chip-t"}
+                onClick={() => setPestana(k)}
+              >
+                {t(label)} <b>{total(k)}</b>
+              </button>
+            ))}
+          </div>
+          <div role="group" aria-label={t("Filtrar por publicación")} className="wb-filtros-g">
+            {FILTROS.map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={filtro === k} className={filtro === k ? "chip-t on" : "chip-t"} onClick={() => setFiltro(k)}>
+                {t(label)}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {data ? (
         <div className="tbl-wrap">
           <table className="tbl">
             <thead>
@@ -558,7 +596,7 @@ export function WebinarsPage() {
               </tr>
             </thead>
             <tbody>
-              {data.nuevos.map((w) => (
+              {nuevos.map((w) => (
                 <tr key={w.slug}>
                   <td>
                     <b style={{ color: "var(--web-navy)" }}>{w.titulo}</b>
@@ -581,7 +619,7 @@ export function WebinarsPage() {
                   </td>
                 </tr>
               ))}
-              {data.historial.map((w) => (
+              {historial.map((w) => (
                 <tr key={w.slug}>
                   <td>
                     <b style={{ color: "var(--web-navy)" }}>{w.titulo}</b>
@@ -609,7 +647,11 @@ export function WebinarsPage() {
                   </td>
                 </tr>
               ))}
-              {!data.nuevos.length && !data.historial.length ? <EmptyRow cols={6}>{t("Todavía no hay webinars. Crea el primero con Nuevo webinar.")}</EmptyRow> : null}
+              {!data.nuevos.length && !data.historial.length ? (
+                <EmptyRow cols={6}>{t("Todavía no hay webinars. Crea el primero con Nuevo webinar.")}</EmptyRow>
+              ) : !nuevos.length && !historial.length ? (
+                <EmptyRow cols={6}>{t("No hay webinars con este filtro.")}</EmptyRow>
+              ) : null}
             </tbody>
           </table>
         </div>

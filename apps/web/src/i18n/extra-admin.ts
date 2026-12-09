@@ -345,6 +345,11 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "4. Transmisión en Facebook Live": "4. Facebook Live stream",
   "Página propia del webinar: ahí se registran los médicos y ven la liga de la transmisión. Se arma sola con el título; puedes ajustarla.":
     "The webinar's own page: vets register there and see the stream link. It's built from the title; you can adjust it.",
+  // Pestañas y filtro de la lista de webinars (09/12/2026)
+  "Próximos": "Upcoming",
+  "Pasados": "Past",
+  "Filtrar por publicación": "Filter by status",
+  "No hay webinars con este filtro.": "No webinars match this filter.",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */

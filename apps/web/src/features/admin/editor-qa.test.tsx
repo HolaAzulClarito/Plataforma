@@ -98,6 +98,8 @@ describe("webinars: asistentes del historial de ejemplo (hallazgos 6 y 9)", () =
       "/api/admin/webinars/ejemplo-2026-11-12/asistentes": ["=HYPERLINK(\"http://x\")", "MVZ Paola Ruiz"],
     });
     renderApp("/admin/webinars");
+    /* Los webinars concluidos están en la pestaña Pasados. */
+    fireEvent.click(await screen.findByRole("tab", { name: /Pasados/ }));
     const row = (await screen.findByText("Webinar anterior · ejemplo 1")).closest("tr")!;
     fireEvent.click(within(row).getByRole("button", { name: /Ver asistentes/ }));
     const dialog = await screen.findByRole("dialog");

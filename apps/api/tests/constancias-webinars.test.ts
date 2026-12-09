@@ -165,11 +165,10 @@ describe("Webinars", () => {
     expect((await mvz.post("/webinars/dermatitis-atopica/registro")).text).not.toContain("zoom.us");
   });
 
-  it("modo facebook: la liga es obligatoria y de Facebook; el registrado la recibe", async () => {
+  it("modo facebook: sin liga usa la página oficial de Kirón; una liga ajena se rechaza; el registrado la recibe", async () => {
     const fb = { ...nuevo, modo: "facebook", youtube: "" };
-    expect((await admin.post("/webinars", fb)).status).toBe(400);
     expect((await admin.post("/webinars", { ...fb, facebook: "https://example.com/live" })).status).toBe(400);
-    expect((await admin.post("/webinars", { ...fb, facebook: "https://www.facebook.com/kiron.laboratoriosoficial/" })).status).toBe(201);
+    expect((await admin.post("/webinars", fb)).status).toBe(201);
     expect((await get("/api/webinars/dermatitis-atopica")).text).not.toContain("facebook.com");
     expect((await mvz.get("/webinars/dermatitis-atopica")).body.transmision).toBeNull();
     expect((await mvz.post("/webinars/dermatitis-atopica/registro")).body.transmision).toBe("https://www.facebook.com/kiron.laboratoriosoficial/");
