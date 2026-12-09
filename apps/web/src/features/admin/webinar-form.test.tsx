@@ -15,9 +15,11 @@ describe("formulario de nuevo webinar", () => {
     fireEvent.click(nuevo);
   };
 
-  it("en vivo: pide la liga de Facebook, sin minutos de asistencia ni grabación", async () => {
+  it("en vivo: sin liga de Facebook (va la página oficial), sin minutos de asistencia ni grabación", async () => {
     await abrir();
-    expect(await screen.findByLabelText("Liga de la transmisión en Facebook")).toBeInTheDocument();
+    expect(await screen.findByRole("radio", { name: /Grabación de un webinar pasado/ })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Liga de la transmisión en Facebook")).not.toBeInTheDocument();
+    expect(screen.queryByText("4. Transmisión en Facebook Live")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Minutos para contar asistencia")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Grabación en YouTube (opcional)")).not.toBeInTheDocument();
     expect(screen.queryByText(/recibe asistencia, constancia y puntos/)).not.toBeInTheDocument();

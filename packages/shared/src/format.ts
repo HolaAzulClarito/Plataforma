@@ -70,6 +70,10 @@ export const youtubeId = (u: string | undefined): string | null => {
 export const esLigaZoom = (u: string | undefined): boolean =>
   !!u && u.length <= 500 && /^https:\/\/([a-z0-9-]+\.)*zoom\.us\/(j|w|my)\/[A-Za-z0-9._-]+(\?[A-Za-z0-9=&._%-]*)?$/.test(u);
 
+/* Página oficial de Kirón en Facebook. Como en WordPress, todos los webinars se transmiten ahí y es la liga que reciben
+   los registrados (aclaración del 09/12/2026): el admin ya no la captura por evento. */
+export const FACEBOOK_KIRON = "https://www.facebook.com/kiron.laboratoriosoficial/";
+
 /* Liga de Facebook (página o video en vivo): facebook.com, fb.com o fb.watch. La misma regla que la columna
    webinars.facebook_url (20261212000000_webinars_facebook.sql). */
 export const esLigaFacebook = (u: string | undefined): boolean =>

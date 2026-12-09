@@ -7,7 +7,6 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import {
   csvDocument,
-  esLigaFacebook,
   mxToIso,
   slugify,
   todayIso,
@@ -146,7 +145,6 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
     duracion: String(inicial?.duracion ?? 90),
     umbral: String(inicial?.umbral ?? 45),
     youtube: inicial?.youtube ?? "",
-    facebook: inicial?.facebook ?? "",
     grabacion: inicial?.grabacion ?? "",
   });
   const [slug, setSlug] = useState(inicial?.slug ?? "");
@@ -177,7 +175,6 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
       subtituloEn: f.subtituloEn.trim(),
       ponente: f.ponente.trim(),
       youtube: f.youtube.trim(),
-      facebook: f.facebook.trim(),
       grabacion: f.grabacion.trim(),
     };
     const duracion = Number(w.duracion);
@@ -196,7 +193,6 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
     else if (s === "proximo") msg = 'La dirección "proximo" está reservada para el próximo webinar; usa otra.';
     else if (s !== inicial?.slug && taken.includes(s)) msg = "Ya existe un webinar con esa dirección; cámbiala.";
     else if (grab && !youtubeId(w.grabacion)) msg = "Pega el enlace de YouTube de la grabación";
-    else if (!grab && !esLigaFacebook(w.facebook)) msg = "Pega la liga de la transmisión en Facebook";
     if (msg) {
       setErr(msg);
       return;
@@ -217,7 +213,8 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
       /* Los eventos se transmiten en Facebook Live (aclaración del 09/12/2026); las grabaciones, en YouTube. */
       modo: grab ? "youtube" : "facebook",
       youtube: grab ? w.grabacion : "",
-      facebook: grab ? "" : w.facebook,
+      /* Sin liga por evento: la API usa la página oficial de Kirón en Facebook, como en WordPress (09/12/2026). */
+      facebook: "",
       /* Un evento no pide la grabación: se agrega al editarlo como grabación cuando concluye. */
       grabacion: grab ? w.grabacion : (inicial?.grabacion ?? ""),
       publicado,
@@ -386,24 +383,7 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
           )}
         </p>
       </div>
-      <h4 className="wf-h">{t(grab ? "4. Video" : "4. Transmisión en Facebook Live")}</h4>
-      {grab ? null : (
-        <div className="form-row">
-          <label className="l" htmlFor="wFb">{t("Liga de la transmisión en Facebook")}</label>
-          <input
-            className="input"
-            id="wFb"
-            type="url"
-            placeholder="https://www.facebook.com/kiron.laboratoriosoficial/"
-            value={f.facebook}
-            onChange={set("facebook")}
-            aria-describedby="wFbAyuda"
-          />
-          <small id="wFbAyuda" style={{ color: "var(--muted)", fontSize: 12.5 }}>
-            {t("La página de Facebook o la liga del video en vivo. La reciben los médicos inscritos y la ven en la página del webinar al registrarse.")}
-          </small>
-        </div>
-      )}
+      {grab ? <h4 className="wf-h">{t("4. Video")}</h4> : null}
       {grab ? (
         <div className="form-row">
           <label className="l" htmlFor="wGb">{t("Enlace de la grabación en YouTube")}</label>

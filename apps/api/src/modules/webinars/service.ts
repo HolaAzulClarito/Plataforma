@@ -11,6 +11,7 @@ import {
   ASISTENCIA_NO_DISPONIBLE,
   constanciaWebinarDesde,
   estadoWebinar,
+  FACEBOOK_KIRON,
   isoToMx,
   youtubeId,
   type AdminWebinar,
@@ -179,7 +180,7 @@ const statusOf = (u: string, slug: string, o: OpcionesWebinars, puntos = 0): MyW
     puntos,
     constancia: cert ? summary(cert) : null,
     asistenciaDisponible: o.asistenciaSimulada,
-    transmision: registrado && w?.modo === "facebook" ? w.facebook : null,
+    transmision: registrado && w?.modo === "facebook" ? w.facebook || FACEBOOK_KIRON : null,
     constanciaDesde: w ? constanciaWebinarDesde(toSummary(w).inicio).toISOString() : null,
   };
 };
@@ -207,7 +208,7 @@ const memoria = {
       modo: body.modo,
       youtube: body.modo === "youtube" ? (body.youtube ?? "") : "",
       zoom: body.modo === "zoom" ? (body.zoom?.trim() ?? "") : "",
-      facebook: body.modo === "facebook" ? (body.facebook?.trim() ?? "") : "",
+      facebook: body.modo === "facebook" ? body.facebook?.trim() || FACEBOOK_KIRON : "",
       grabacion: body.grabacion ?? "",
       flyer: body.flyer === undefined ? (previo?.flyer ?? null) : body.flyer,
       /* En la plataforma la clave la genera Cloudflare Stream. */
@@ -308,7 +309,7 @@ const filaAEscribir = (body: WebinarCreateRequest, flyerRuta: string | null): Da
   modo: body.modo,
   youtube_id: body.modo === "youtube" ? youtubeId(body.youtube) : null,
   zoom_url: body.modo === "zoom" ? (body.zoom?.trim() ?? null) : null,
-  facebook_url: body.modo === "facebook" ? (body.facebook?.trim() ?? null) : null,
+  facebook_url: body.modo === "facebook" ? body.facebook?.trim() || FACEBOOK_KIRON : null,
   grabacion_id: youtubeId(body.grabacion) ?? null,
   flyer_ruta: flyerRuta,
   publicado: body.publicado,
@@ -327,7 +328,7 @@ const statusBase = async (o: OpcionesWebinars, u: string, f: FilaWebinar): Promi
     constancia: registrado ? await constanciaWebinar(u, f.slug, o) : null,
     asistenciaDisponible: o.asistenciaSimulada,
     /* La página de Facebook es pública; aun así la liga se entrega a quien se registró, como en el correo. */
-    transmision: registrado && f.modo === "facebook" ? f.facebook_url : null,
+    transmision: registrado && f.modo === "facebook" ? f.facebook_url || FACEBOOK_KIRON : null,
     constanciaDesde: constanciaWebinarDesde(f.inicio).toISOString(),
   };
 };

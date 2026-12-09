@@ -1,7 +1,7 @@
 /* Webinars con sesión real (20261209000000_webinars.sql): webinars y registros en Postgres (PGlite, como kiron_api) y el
    flyer en un Storage en memoria. Solo datos ficticios. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { WebinarCreateRequest } from "@kiron/shared";
+import { FACEBOOK_KIRON, type WebinarCreateRequest } from "@kiron/shared";
 import { setClock } from "../src/lib/clock";
 import { setDbForTests } from "../src/lib/db";
 import { HttpError } from "../src/lib/http";
@@ -307,6 +307,12 @@ describe("Facebook Live (aclaración del 09/12/2026)", () => {
     expect((await register(ana, "dermatitis-atopica", o)).transmision).toBe(FB);
     expect((await myWebinar(beto, "dermatitis-atopica", o)).transmision).toBeNull();
     expect(JSON.stringify([await listWebinars(o), await getWebinar(o, "dermatitis-atopica"), await nextWebinar(o)])).not.toContain("facebook.com");
+  });
+
+  it("sin liga capturada se guarda la página oficial de Kirón (como en WordPress)", async () => {
+    const a = await createWebinar(base({ modo: "facebook", youtube: "", facebook: "" }), o);
+    expect(a.facebook).toBe(FACEBOOK_KIRON);
+    expect((await register(ana, "dermatitis-atopica", o)).transmision).toBe(FACEBOOK_KIRON);
   });
 
   it("la base exige la liga en modo facebook y solo acepta ligas de Facebook", async () => {

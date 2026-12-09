@@ -188,8 +188,9 @@ Las tablas quedan con RLS activo. La única política es de lectura del catálog
   Pendiente: constancias de cursos con sesión real (cuando la academia guarde su avance en la base) y plantilla propia
   para las de webinar (hoy usan el diseño por defecto).
 - Webinars en Facebook Live (migración `20261212000000_webinars_facebook.sql`, decisión del 09/12/2026): los inscritos
-  no entran a Zoom; ven la transmisión en Facebook Live. Cada evento nuevo lleva la liga de Facebook (modo `facebook`,
-  dominios `facebook.com`, `fb.com` o `fb.watch`). La liga solo la recibe el médico registrado en
+  no entran a Zoom; ven la transmisión en Facebook Live. Como en WordPress, el admin no captura liga por evento: se usa
+  la página oficial de Kirón (`FACEBOOK_KIRON` en `packages/shared/src/format.ts`; la API acepta otra liga de
+  `facebook.com`, `fb.com` o `fb.watch` si se manda). La liga solo la recibe el médico registrado en
   `GET /api/me/webinars/:slug` (`transmision`) y la ve en la página del webinar; no sale en rutas públicas. La constancia
   se emite desde el día siguiente al webinar a las 8:00 a.m. (hora de la Ciudad de México), igual que en WordPress; la
   migración reemplaza `public.emitir_constancias_webinar` con esa regla. Los webinars de Zoom ya creados siguen

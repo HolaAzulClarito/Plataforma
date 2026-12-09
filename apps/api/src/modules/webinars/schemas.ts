@@ -30,9 +30,10 @@ export const WebinarCreateBody = z
   .refine((w) => w.tipo === "grabacion" || w.modo !== "youtube" || !!youtubeId(w.youtube), { path: ["youtube"], message: "Enlace de YouTube no válido" })
   .refine((w) => w.tipo !== "grabacion" || !!youtubeId(w.grabacion), { path: ["grabacion"], message: "Pega el enlace de YouTube de la grabación" })
   .refine((w) => w.tipo === "grabacion" || w.modo !== "zoom" || esLigaZoom(w.zoom?.trim()), { path: ["zoom"], message: "Pega la liga de la reunión de Zoom" })
-  .refine((w) => w.tipo === "grabacion" || w.modo !== "facebook" || esLigaFacebook(w.facebook?.trim()), {
+  /* La liga es opcional: sin ella se usa la página oficial de Kirón (FACEBOOK_KIRON). Si viene, tiene que ser de Facebook. */
+  .refine((w) => w.tipo === "grabacion" || w.modo !== "facebook" || !w.facebook?.trim() || esLigaFacebook(w.facebook.trim()), {
     path: ["facebook"],
-    message: "Pega la liga de la transmisión en Facebook",
+    message: "La liga de la transmisión tiene que ser de Facebook",
   })
   .refine((w) => !w.grabacion || !!youtubeId(w.grabacion), { path: ["grabacion"], message: "Enlace de YouTube de la grabación no válido" })
   .refine((w) => !w.subtitulo === !w.subtituloEn, { path: ["subtituloEn"], message: "El subtítulo va en español y en inglés, o en ninguno" });
