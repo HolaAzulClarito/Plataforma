@@ -96,6 +96,10 @@
 .wl-cabeza .badge{margin:0 auto}
 .wl-media{position:relative;width:fit-content;max-width:min(1100px,100%);margin:0 auto}
 /* El flyer de la landing va con su proporción original (no todos son 16:9), sin recortar; los muy altos se limitan al alto de la pantalla. */
+/* Grabación (09/12/2026): el video ocupa el lugar del flyer, a todo el ancho del encabezado (16:9). */
+.wl-media.wl-media-video{width:100%;max-width:1100px}
+.wl-video{position:relative;aspect-ratio:16/9;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 30px 70px -20px rgba(29,29,27,.35)}
+.wl-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .wl-flyer{width:auto;max-width:100%;height:auto;max-height:82vh;border-radius:22px;display:block;box-shadow:0 30px 70px -20px rgba(29,29,27,.35),0 0 0 1px rgba(29,29,27,.06)}
 .wl-cabeza .badge{display:inline-flex;align-items:center;gap:8px}
 .wl-badge-vivo{background:#d92d20;color:#fff}

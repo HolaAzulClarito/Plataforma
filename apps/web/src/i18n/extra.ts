@@ -196,6 +196,9 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Grabación": "Recording",
   "Ver y registrarme": "View and register",
   "Grabación del webinar": "Webinar recording",
+  "Puedes ver este webinar cuando quieras desde esta página.": "You can watch this webinar anytime from this page.",
+  "Grabación disponible con sesión iniciada": "Recording available when signed in",
+  "Inicia sesión o crea tu cuenta para ver la grabación de este webinar.": "Sign in or create your account to watch this webinar's recording.",
   "Todavía no hay grabaciones. Aquí aparecerán los webinars anteriores en cuanto se suba su video.":
     "There are no recordings yet. Past webinars will appear here as soon as their video is uploaded.",
   "Grabaciones disponibles con sesión iniciada": "Recordings available when signed in",
