@@ -70,6 +70,8 @@ export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebina
   const logged = role !== null;
   return (
     <div className="next-webinar rv">
+      {/* Flyer horizontal 1920 × 1080 (09/12/2026): va arriba a todo lo ancho; los datos siguen debajo. Decorativo: el texto ya está en la tarjeta. */}
+      {w.img ? <img className="nw-flyer" src={w.img} alt="" loading="lazy" onError={(e) => e.currentTarget.remove()} /> : null}
       <div className="nw-body">
         <span className="badge badge-new">{t("Próximo webinar · gratuito")}</span>
         <h3>{w.title}</h3>
