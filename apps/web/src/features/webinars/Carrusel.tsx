@@ -10,6 +10,7 @@ import { useI18n, useT } from "../../i18n";
 import { useApi } from "../../lib/api";
 import { isModalOpen } from "../../state/modal";
 import { useWebinarStatus } from "./actions";
+import { Flyer } from "./Flyer";
 
 export const CARRUSEL_MAX = 5;
 export const CARRUSEL_INTERVALO = 6000;
@@ -32,7 +33,7 @@ function Diapositiva({ w, i, n, activa }: { w: WebinarSummary; i: number; n: num
     <div className="wcar-slide" role="group" aria-roledescription={t("diapositiva")} aria-label={t(`${i + 1} de ${n}`)} aria-hidden={!activa} inert={!activa}>
       <div className={w.flyer ? "wcar-img" : "wcar-img vacio"}>
         {w.flyer ? (
-          <img src={w.flyer} alt={`${t("Flyer del webinar")}: ${titulo}`} loading={i === 0 ? "eager" : "lazy"} />
+          <Flyer src={w.flyer} alt={`${t("Flyer del webinar")}: ${titulo}`} loading={i === 0 ? "eager" : "lazy"} />
         ) : (
           <>
             <Icon name="video" />

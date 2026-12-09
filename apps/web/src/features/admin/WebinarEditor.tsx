@@ -31,6 +31,7 @@ import { bumpAdmin, confirmAction, failToast, readImage, useAction, useAdminApi 
 import { MetaBox } from "./productos/ProductoEditor";
 import { MainHead } from "./Shell";
 import { openRegistrados, openStream, webinarEditHref, webinarsHref } from "./Webinars";
+import { Flyer } from "../webinars/Flyer";
 
 const DURACIONES = ["60", "90", "120"];
 
@@ -99,7 +100,7 @@ function Preview({ f, flyer }: { f: Form; flyer: string | null }) {
   const t = useT();
   return (
     <div className="modal-b">
-      {flyer ? <img src={flyer} alt="" style={{ width: "100%", aspectRatio: "16/9", objectFit: "cover", borderRadius: 12, marginBottom: 14 }} /> : null}
+      {flyer ? <Flyer className="we-prev-flyer" src={flyer} alt="" /> : null}
       <h3 style={{ margin: "0 0 4px", fontSize: 22 }}>{f.titulo || t("Webinar sin título")}</h3>
       {f.subtitulo ? <p style={{ color: "var(--muted)", margin: "0 0 8px" }}>{f.subtitulo}</p> : null}
       <p style={{ margin: 0, fontWeight: 600 }}>{`${f.grado} ${f.ponente}`.trim()}</p>
@@ -422,7 +423,7 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
             <div className="we-flyer">
               <div className={vista ? "wf-prev has" : "wf-prev"}>
                 <Icon name="video" />
-                {vista ? <img src={vista} alt={t("Flyer del webinar")} /> : null}
+                {vista ? <Flyer className="wf-prev-img" src={vista} alt={t("Flyer del webinar")} /> : null}
               </div>
               <div className="we-flyer-acts">
                 <label className="sr" htmlFor="weFlyer">
@@ -445,7 +446,7 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
                   </button>
                 ) : null}
               </div>
-              <p className="we-nota">{t("Horizontal, 1920 × 1080 px (16:9). Se muestra completo en la landing, en Academia y en el carrusel del panel del médico.")}</p>
+              <p className="we-nota">{t("Recomendado: horizontal, 1920 × 1080 px (16:9). Si tiene otra medida se muestra completo, sin recortarlo, en la landing, en Academia y en el carrusel del panel del médico.")}</p>
             </div>
           </MetaBox>
 

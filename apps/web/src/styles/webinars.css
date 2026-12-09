@@ -1,3 +1,8 @@
+/* ---------- Flyer completo (Flyer.tsx): contain + la misma imagen desenfocada de fondo ---------- */
+.flyer{position:relative;display:block;overflow:hidden;background:#1d1d1b;line-height:0}
+.flyer-fondo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(26px) saturate(1.15) brightness(.72);transform:scale(1.2);pointer-events:none}
+.flyer-img{position:relative;display:block;width:100%;height:100%;object-fit:contain}
+.we-prev-flyer{width:100%;aspect-ratio:16/9;border-radius:12px;margin-bottom:14px}
 /* Alta de webinar y landing independiente del webinar.
    Portado de legacy/assets/app.css (líneas 1017-1060). Conserva los nombres de clase del demo. */
 /* ---------- Alta de webinar: secciones, flyer, transmisión (demo v2.1) ---------- */
@@ -7,7 +12,7 @@
 .wf-prev{aspect-ratio:16/9;border:1.5px dashed var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--muted);overflow:hidden;background:var(--surface-alt)}
 .wf-prev.has{border-style:solid}
 .wf-prev.has > .ico{display:none}
-.wf-prev img{width:100%;height:100%;object-fit:cover}
+.wf-prev .flyer{width:100%;height:100%}
 .wf-url{display:flex;align-items:center;border:1.5px solid var(--border);border-radius:10px;background:#fff;overflow:hidden}
 .wf-url span{padding:0 4px 0 16px;color:var(--muted);font-size:14px;white-space:nowrap}
 .wf-url .input{border:0;box-shadow:none;padding-left:2px;min-width:0}
@@ -25,7 +30,7 @@
 .wl-demo span{color:var(--muted);font-weight:600;margin-right:4px}
 .wl-demo button{border:1.5px solid var(--border);background:#fff;border-radius:999px;padding:6px 14px;font:600 13px var(--f-body);cursor:pointer;color:var(--web-navy)}
 .wl-demo button.on{background:var(--ink);border-color:var(--ink);color:#fff}
-.wl-noflyer{background:var(--green-900);color:var(--green-500);display:flex;align-items:center;justify-content:center}
+.wl-noflyer{width:min(1100px,92vw);aspect-ratio:16/9;background:var(--green-900);color:var(--green-500);display:flex;align-items:center;justify-content:center}
 .wl-noflyer .ico{width:64px;height:64px}
 .wl-box{display:flex;gap:18px;align-items:flex-start;max-width:760px}
 .wl-box > .ico{width:28px;height:28px;color:var(--green-700);flex:none;margin-top:4px}
@@ -43,7 +48,7 @@
 .wcar-track{display:flex;transition:transform .55s cubic-bezier(.2,.7,.2,1)}
 .wcar-slide{flex:0 0 100%;min-width:0}
 .wcar-img{position:relative;aspect-ratio:16/9;background:#0e1a12;overflow:hidden}
-.wcar-img img{width:100%;height:100%;object-fit:cover;display:block}
+.wcar-img .flyer{width:100%;height:100%}
 .wcar-img.vacio{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:10px;padding:32px;background:linear-gradient(135deg,var(--green-900),#24401f)}
 .wcar-img.vacio .ico{position:absolute;right:-20px;top:-20px;width:180px;height:180px;opacity:.14;color:#fff}
 .wcar-img.vacio b{color:#fff;font:800 clamp(22px,3vw,34px)/1.1 var(--f-camp);margin:0;max-width:80%}
@@ -82,8 +87,9 @@
 .wl-migas span{color:var(--web-navy);font-weight:600;max-width:46ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wl-cabeza{max-width:900px;margin:0 auto 28px;text-align:center}
 .wl-cabeza .badge{margin:0 auto}
-.wl-media{position:relative;max-width:1100px;margin:0 auto}
-.wl-flyer{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:22px;display:block;box-shadow:0 30px 70px -20px rgba(29,29,27,.35),0 0 0 1px rgba(29,29,27,.06)}
+.wl-media{position:relative;width:fit-content;max-width:min(1100px,100%);margin:0 auto}
+/* El flyer de la landing va con su proporción original (no todos son 16:9), sin recortar; los muy altos se limitan al alto de la pantalla. */
+.wl-flyer{width:auto;max-width:100%;height:auto;max-height:82vh;border-radius:22px;display:block;box-shadow:0 30px 70px -20px rgba(29,29,27,.35),0 0 0 1px rgba(29,29,27,.06)}
 .wl-cabeza .badge{display:inline-flex;align-items:center;gap:8px}
 .wl-badge-vivo{background:#d92d20;color:#fff}
 .wl-punto{width:8px;height:8px;border-radius:50%;background:#fff;animation:wl-pulso 1.4s ease-in-out infinite}

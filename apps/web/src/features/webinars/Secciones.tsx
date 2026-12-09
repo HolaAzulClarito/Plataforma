@@ -11,6 +11,7 @@ import { useApi } from "../../lib/api";
 import { openModal } from "../../state/modal";
 import { useSession } from "../../state/session";
 import { requireSession } from "../auth";
+import { Flyer } from "./Flyer";
 
 const tituloDe = (w: WebinarSummary, lang: string) => (lang === "en" && w.tituloEn ? w.tituloEn : w.titulo);
 
@@ -22,7 +23,7 @@ function WebinarCard({ w, onPlay }: { w: WebinarSummary; onPlay?: () => void }) 
       <div className="ccover tone-a">
         <div className="cbg" />
         <Icon name={onPlay ? "circle-play" : "video"} className="cico" />
-        {w.flyer ? <img className="cimg" src={w.flyer} alt="" loading="lazy" onError={(e) => e.currentTarget.remove()} /> : null}
+        {w.flyer ? <Flyer className="cimg" src={w.flyer} alt="" onError={(e) => e.currentTarget.parentElement?.remove()} /> : null}
         <span className="ccat">{t(onPlay ? "Grabación" : "Webinar")}</span>
       </div>
       <div className="cbody">

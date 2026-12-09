@@ -8,6 +8,7 @@ import { useT } from "../../i18n";
 import { useNow } from "../../lib/time";
 import { useSession } from "../../state/session";
 import { useWebinarRegistered, webinarReg } from "./actions";
+import { Flyer } from "./Flyer";
 import { webinarIsPast, webinarStart, webinarTimeZones } from "./status";
 
 export const RECORDINGS_HREF = "/academia?tab=webinars&sec=grabaciones";
@@ -99,7 +100,7 @@ export function NextWebinar({ webinar: w, now: fixedNow, revelar = true }: { web
       <div className={`next-webinar nw-con-flyer${rv}`}>
         <div className="nw-media">
           <Link className="nw-flyer" to={landing} aria-label={t("Ver la página del webinar")}>
-            <img src={w.img} alt="" loading="lazy" />
+            <Flyer src={w.img} alt="" />
           </Link>
           <div className="nw-top">
             <div className="nw-top-fecha">
