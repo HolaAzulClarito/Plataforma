@@ -27,13 +27,7 @@ export function WebinarDate({ w }: { w: NextWebinarData }) {
   );
 }
 
-export function NextWebinar({
-  webinar: w,
-  now: fixedNow,
-}: {
-  webinar: NextWebinarData;
-  now?: number;
-}) {
+export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebinarData; now?: number }) {
   const t = useT();
   const { role } = useSession();
   const slug = w.slug ?? "proximo";
@@ -68,17 +62,13 @@ export function NextWebinar({
             </Link>
           </div>
           <p className="nw-note">
-            <Icon name="info" />{" "}
-            {t(
-              "Este webinar ya se transmitió. Las grabaciones están disponibles para médicos registrados.",
-            )}
+            <Icon name="info" /> {t("Este webinar ya se transmitió. Las grabaciones están disponibles para médicos registrados.")}
           </p>
         </div>
         <div className="nw-side">
           <WebinarDate w={w} />
           <Link className="wb-ended" to={RECORDINGS_HREF}>
-            {t("Webinar concluido · ver grabaciones")}{" "}
-            <Icon name="arrow-right" />
+            {t("Webinar concluido · ver grabaciones")} <Icon name="arrow-right" />
           </Link>
         </div>
       </div>
@@ -94,11 +84,7 @@ export function NextWebinar({
         <Icon name="play" /> {t("Ver el webinar")}
       </Link>
     ) : (
-      <button
-        className="btn btn-accent"
-        type="button"
-        onClick={() => webinarReg(w, slug)}
-      >
+      <button className="btn btn-accent" type="button" onClick={() => webinarReg(w, slug)}>
         <Icon name="calendar" /> {t("Registrarme")}
       </button>
     );
@@ -110,18 +96,12 @@ export function NextWebinar({
     return (
       <div className="next-webinar nw-con-flyer rv">
         <div className="nw-media">
-          <Link
-            className="nw-flyer"
-            to={landing}
-            aria-label={t("Ver la página del webinar")}
-          >
+          <Link className="nw-flyer" to={landing} aria-label={t("Ver la página del webinar")}>
             <img src={w.img} alt="" loading="lazy" />
           </Link>
           <div className="nw-top">
             <div className="nw-top-fecha">
-              <span className="badge badge-new">
-                {t("Próximo webinar · gratuito")}
-              </span>
+              <span className="badge badge-new">{t("Próximo webinar · gratuito")}</span>
               <WebinarDate w={w} />
             </div>
             <table className="tz">
@@ -157,9 +137,7 @@ export function NextWebinar({
   return (
     <div className="next-webinar rv">
       <div className="nw-body">
-        <span className="badge badge-new">
-          {t("Próximo webinar · gratuito")}
-        </span>
+        <span className="badge badge-new">{t("Próximo webinar · gratuito")}</span>
         <h3>{w.title}</h3>
         <p className="sub">{w.sub}</p>
         <div className="speaker-line">
@@ -168,11 +146,7 @@ export function NextWebinar({
             <span>{w.deg}</span> {w.speaker}
           </b>
         </div>
-        <div
-          style={{ display: "flex", gap: 12, marginTop: 30, flexWrap: "wrap" }}
-        >
-          {accion}
-        </div>
+        <div style={{ display: "flex", gap: 12, marginTop: 30, flexWrap: "wrap" }}>{accion}</div>
       </div>
       <div className="nw-side">
         <WebinarDate w={w} />
