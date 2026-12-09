@@ -5,7 +5,7 @@
    no mida los minutos (la API responde 409; decisión del 07/12/2026), y la página lo dice. */
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useParams } from "react-router";
-import { isoToMx, youtubeId, type MyWebinarStatus, type NextWebinar, type WebinarSummary } from "@kiron/shared";
+import { isoToMx, youtubeId, type MyWebinarStatus, type NextWebinar, type WebinarGrabacion, type WebinarSummary } from "@kiron/shared";
 import { ApiStatus, Countdown, Icon } from "../../components";
 import { useI18n, useT } from "../../i18n";
 import { ApiError, apiPost, useApi } from "../../lib/api";
@@ -147,6 +147,9 @@ export function WebinarPage() {
   const forced = useStore(webinarViewStore)[slug];
   const now = useNow(30_000);
   const [busy, setBusy] = useState(false);
+  /* Grabación (09/12/2026): cada webinar anterior tiene su página con el video. El video solo se entrega con sesión
+     (médico: /api/me/grabaciones; equipo: /api/admin/grabaciones). */
+  const grabaciones = useApi<WebinarGrabacion[]>(role ? (role === "admin" ? "/api/admin/grabaciones" : "/api/me/grabaciones") : null);
 
   const found = list.data?.find((x) => x.slug === slug);
   if (aliasSinFila) {
@@ -183,6 +186,7 @@ export function WebinarPage() {
   /* Constancia: día siguiente al webinar, 8:00 a.m. del centro de México. */
   const desde = st?.constanciaDesde ? isoToMx(new Date(Date.parse(st.constanciaDesde) - 6 * 3_600_000).toISOString().slice(0, 10)) : null;
   const constanciaPendiente = reg && !st?.constancia && !!st?.constanciaDesde && Date.parse(st.constanciaDesde) > Date.now();
+  const grab = vista === "concluido" ? grabaciones.data?.find((g) => g.slug === d.slug) : undefined;
 
   const setView = (v: WebinarView) => webinarViewStore.set((s) => ({ ...s, [slug]: v }));
   const register = () => {
@@ -235,7 +239,42 @@ export function WebinarPage() {
   );
 
   let body;
-  if (!logged || role === "admin")
+  if (grab)
+    body = (
+      <div className="panel wl-box">
+        <Icon name="circle-play" />
+        <div>
+          <h3>{t("Grabación disponible")}</h3>
+          <p className="sub">{t("Puedes ver este webinar cuando quieras desde esta página.")}</p>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            {st?.constancia ? (
+              <button className="btn btn-primary" type="button" onClick={() => void downloadCertificate(st.constancia!.folio, t, lang)}>
+                <Icon name="award" /> {t("Descargar constancia")}
+              </button>
+            ) : null}
+            <Link className="btn btn-ghost" to="/academia/webinars/anteriores">
+              {t("Ver más grabaciones")}
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  else if (vista === "concluido" && !role)
+    body = (
+      <div className="panel wl-box">
+        <Icon name="lock" />
+        <div>
+          <h3>{t("Grabación disponible con sesión iniciada")}</h3>
+          <p className="sub">{t("Inicia sesión o crea tu cuenta para ver la grabación de este webinar.")}</p>
+          <button className="btn btn-primary" type="button" onClick={() => requireSession("mvz", () => undefined)}>
+            <Icon name="user" /> {t("Iniciar sesión")}
+          </button>
+        </div>
+      </div>
+    );
+  else if (vista === "concluido" && grabaciones.loading && !grabaciones.data)
+    body = <ApiStatus loading error={null} />;
+  else if (!logged || role === "admin")
     body =
       role === "admin" ? (
         <div className="panel wl-box">
@@ -474,13 +513,22 @@ export function WebinarPage() {
           <div className="wl-cabeza">
             <span className={vista === "vivo" ? "badge wl-badge-vivo" : vista === "concluido" ? "badge badge-soft" : "badge badge-new"}>
               {vista === "vivo" ? <i className="wl-punto" aria-hidden="true" /> : null}
-              {t(vista === "vivo" ? "En vivo ahora" : vista === "concluido" ? "Webinar concluido" : "Webinar en vivo · gratuito")}
+              {t(vista === "vivo" ? "En vivo ahora" : grab ? "Grabación" : vista === "concluido" ? "Webinar concluido" : "Webinar en vivo · gratuito")}
             </span>
             <h1 className="wl-titulo">{titulo}</h1>
             {subtitulo ? <p className="wl-sub">{subtitulo}</p> : null}
           </div>
-          <div className="wl-media">
-            {d.flyer ? (
+          <div className={grab ? "wl-media wl-media-video" : "wl-media"}>
+            {grab ? (
+              <div className="wl-video">
+                <iframe
+                  src={`https://www.youtube-nocookie.com/embed/${grab.video}?rel=0`}
+                  title={`${t("Grabación del webinar")}: ${titulo}`}
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            ) : d.flyer ? (
               <img className="wl-flyer" src={d.flyer} alt={t("Flyer del webinar")} />
             ) : (
               <div className="wl-flyer wl-noflyer" aria-hidden="true">

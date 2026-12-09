@@ -408,7 +408,7 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
                   value={f.grado}
                   onChange={(e) => set("grado", limpiarGrado(e.target.value))}
                 />
-                <p className="we-nota">{t("Solo mayúsculas y puntos.")}</p>
+                <p className="we-nota">{t("Opcional. Solo mayúsculas y puntos.")}</p>
               </div>
               <div className="form-row">
                 <label className="l" htmlFor="wePonente">

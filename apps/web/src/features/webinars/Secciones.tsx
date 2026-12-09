@@ -8,24 +8,24 @@ import { ApiStatus, Icon } from "../../components";
 import { Notice } from "../../components/ui";
 import { useI18n, useT } from "../../i18n";
 import { useApi } from "../../lib/api";
-import { openModal } from "../../state/modal";
 import { useSession } from "../../state/session";
 import { requireSession } from "../auth";
 import { Flyer } from "./Flyer";
 
 const tituloDe = (w: WebinarSummary, lang: string) => (lang === "en" && w.tituloEn ? w.tituloEn : w.titulo);
 
-/* ajustar: la portada toma la medida del flyer, sin recortarlo (página de próximos webinars). */
-function WebinarCard({ w, onPlay, ajustar = false }: { w: WebinarSummary; onPlay?: () => void; ajustar?: boolean }) {
+/* ajustar: la portada toma la medida del flyer, sin recortarlo (página de próximos webinars).
+   grabacion: la tarjeta lleva a la página del webinar, donde está el video (09/12/2026). */
+function WebinarCard({ w, grabacion = false, ajustar = false }: { w: WebinarSummary; grabacion?: boolean; ajustar?: boolean }) {
   const t = useT();
   const { lang } = useI18n();
   const cuerpo = (
     <>
       <div className={ajustar && w.flyer ? "ccover tone-a ccover-ajustado" : "ccover tone-a"}>
         <div className="cbg" />
-        <Icon name={onPlay ? "circle-play" : "video"} className="cico" />
+        <Icon name={grabacion ? "circle-play" : "video"} className="cico" />
         {w.flyer ? <Flyer className="cimg" src={w.flyer} alt="" ajustar={ajustar} onError={(e) => e.currentTarget.parentElement?.remove()} /> : null}
-        <span className="ccat">{t(onPlay ? "Grabación" : "Webinar")}</span>
+        <span className="ccat">{t(grabacion ? "Grabación" : "Webinar")}</span>
       </div>
       <div className="cbody">
         <h3>{tituloDe(w, lang)}</h3>
@@ -35,22 +35,18 @@ function WebinarCard({ w, onPlay, ajustar = false }: { w: WebinarSummary; onPlay
           </span>
           <span>
             <Icon name="calendar" /> {w.fecha}
-            {onPlay ? null : ` · ${w.hora} Hrs`}
+            {grabacion ? null : ` · ${w.hora} Hrs`}
           </span>
         </div>
         <div className="price">
           <span className="free" style={{ color: "var(--web-blue)" }}>
-            {t(onPlay ? "Ver grabación" : "Ver y registrarme")}
+            {t(grabacion ? "Ver grabación" : "Ver y registrarme")}
           </span>
         </div>
       </div>
     </>
   );
-  return onPlay ? (
-    <button type="button" className="ccard rv" onClick={onPlay} style={{ textAlign: "left", font: "inherit", padding: 0, cursor: "pointer" }}>
-      {cuerpo}
-    </button>
-  ) : (
+  return (
     <Link className="ccard rv" to={`/webinar/${w.slug}`}>
       {cuerpo}
     </Link>
@@ -97,29 +93,8 @@ export function ProximosWebinars({ busqueda = "" }: { busqueda?: string }) {
   );
 }
 
-function Reproductor({ w }: { w: WebinarGrabacion }) {
-  const t = useT();
-  return (
-    <div className="modal-b">
-      <div style={{ position: "relative", aspectRatio: "16 / 9", background: "#000", borderRadius: 12, overflow: "hidden" }}>
-        <iframe
-          src={`https://www.youtube-nocookie.com/embed/${w.video}?autoplay=1&rel=0`}
-          title={t("Grabación del webinar")}
-          allow="autoplay; encrypted-media; picture-in-picture"
-          allowFullScreen
-          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
-        />
-      </div>
-      <p className="sub" style={{ marginTop: 12 }}>
-        {w.grado} {w.ponente} · {w.fecha}
-      </p>
-    </div>
-  );
-}
-
 function ListaGrabaciones({ limite, busqueda = "", admin = false }: { limite?: number; busqueda?: string; admin?: boolean }) {
   const t = useT();
-  const { lang } = useI18n();
   const list = useApi<WebinarGrabacion[]>(admin ? "/api/admin/grabaciones" : "/api/me/grabaciones");
   if (!list.data) return <ApiStatus loading={list.loading} error={list.error} onRetry={list.refetch} />;
   if (!list.data.length) return <Notice>{t("Todavía no hay grabaciones. Aquí aparecerán los webinars anteriores en cuanto se suba su video.")}</Notice>;
@@ -128,7 +103,7 @@ function ListaGrabaciones({ limite, busqueda = "", admin = false }: { limite?: n
   return (
     <div className="grid-p three">
       {visibles.map((w) => (
-        <WebinarCard key={w.slug} w={w} onPlay={() => openModal({ title: tituloDe(w, lang), content: <Reproductor w={w} /> })} />
+        <WebinarCard key={w.slug} w={w} grabacion />
       ))}
     </div>
   );

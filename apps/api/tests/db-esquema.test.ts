@@ -35,6 +35,7 @@ describe("Migraciones", () => {
       "20261212000000_webinars_facebook.sql",
       "20261213000000_webinars_descripcion.sql",
       "20261214000000_webinars_grado_libre.sql",
+      "20261215000000_webinars_grado_opcional.sql",
     ]);
   });
 

@@ -24,7 +24,8 @@
     "supabase:seed": "node scripts/supabase-seed.mjs",
     "migracion:importar": "tsx scripts/migracion/importar-legado.mjs",
     "migracion:cuentas": "tsx scripts/migracion/crear-cuentas.mjs",
-    "migracion:muestra": "tsx scripts/migracion/generar-muestra-ficticia.mjs"
+    "migracion:muestra": "tsx scripts/migracion/generar-muestra-ficticia.mjs",
+    "migracion:webinars": "tsx scripts/migracion/importar-webinars.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

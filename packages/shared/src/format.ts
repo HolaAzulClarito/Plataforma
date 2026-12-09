@@ -76,7 +76,8 @@ export const esLigaZoom = (u: string | undefined): boolean =>
    Misma regla que la columna webinars.grado (20261214000000_webinars_grado_libre.sql). */
 export const GRADO_MAX = 30;
 const GRADO_RX = /^[A-ZÁÉÍÓÚÜÑ.]+( [A-ZÁÉÍÓÚÜÑ.]+)*$/;
-export const esGradoPonente = (g: string): boolean => g.length <= GRADO_MAX && GRADO_RX.test(g);
+/* Vacío = sin grado (webinars migrados que no lo traen); con valor, mayúsculas, puntos y espacios. */
+export const esGradoPonente = (g: string): boolean => g === "" || (g.length <= GRADO_MAX && GRADO_RX.test(g));
 /* Normaliza lo que se escribe: mayúsculas, solo letras, puntos y espacios, sin espacios dobles. */
 export const limpiarGrado = (g: string): string =>
   g

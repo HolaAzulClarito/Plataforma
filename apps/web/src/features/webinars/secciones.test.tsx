@@ -73,20 +73,33 @@ describe("academia: webinars", () => {
     expect(calls.some((c) => c.url.includes("/api/me/grabaciones"))).toBe(false);
   });
 
-  it("anteriores: el médico ve las grabaciones y las reproduce en el sitio", async () => {
+  it("anteriores: cada grabación lleva a su página, con el video y sus detalles", async () => {
     act(() => session.login("mvz"));
-    mockFetch({ ...CATALOG, "/api/me/inscripciones": [], "/api/me/grabaciones": [GRAB] });
+    mockFetch({ ...CATALOG, "/api/webinars": [GRAB], "/api/me/inscripciones": [], "/api/me/grabaciones": [GRAB], "/api/me/webinars/dermatitis": { registrado: false } });
     renderApp("/academia?tab=webinars");
-    fireEvent.click(await screen.findByRole("button", { name: /Dermatitis atópica/ }));
-    const video = await screen.findByTitle("Grabación del webinar");
+    const tarjeta = await screen.findByRole("link", { name: /Dermatitis atópica/ });
+    expect(tarjeta).toHaveAttribute("href", "/webinar/dermatitis");
+    fireEvent.click(tarjeta);
+    const video = await screen.findByTitle("Grabación del webinar: Dermatitis atópica");
     expect(video).toHaveAttribute("src", expect.stringContaining("youtube-nocookie.com/embed/zyxwvutsrqp"));
+    expect(screen.getByRole("heading", { level: 1, name: "Dermatitis atópica" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Acerca del webinar" })).toBeInTheDocument();
+    expect(screen.getByText("Grabación disponible")).toBeInTheDocument();
+  });
+
+  it("anteriores: sin sesión, la página de la grabación pide iniciar sesión y no muestra el video", async () => {
+    const calls = mockFetch({ ...CATALOG, "/api/webinars": [GRAB] });
+    renderApp("/webinar/dermatitis");
+    expect(await screen.findByText("Grabación disponible con sesión iniciada")).toBeInTheDocument();
+    expect(screen.queryByTitle(/Grabación del webinar/)).not.toBeInTheDocument();
+    expect(calls.some((c) => c.url.includes("grabaciones"))).toBe(false);
   });
 
   it("anteriores: el admin con sesión también ve las grabaciones", async () => {
     act(() => session.login("admin"));
     const calls = mockFetch({ ...CATALOG, "/api/admin/grabaciones": [GRAB] });
     renderApp("/academia?tab=webinars");
-    expect(await screen.findByRole("button", { name: /Dermatitis atópica/ })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /Dermatitis atópica/ })).toHaveAttribute("href", "/webinar/dermatitis");
     expect(calls.some((c) => c.url.includes("/api/me/grabaciones"))).toBe(false);
   });
 
