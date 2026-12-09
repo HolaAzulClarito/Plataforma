@@ -2,7 +2,7 @@
    CARRUSEL_MAX), de uno en uno. El flyer va completo (1920 × 1080, 16:9) porque ya trae su diseño; los datos y el botón
    van en una barra debajo. Avanza solo cada CARRUSEL_INTERVALO; se pausa con el cursor encima, con el foco dentro o con
    un modal abierto. En celular se desliza con el dedo. */
-import { useCallback, useEffect, useRef, useState, type TouchEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type TouchEvent } from "react";
 import { Link } from "react-router";
 import { estadoWebinar, type WebinarSummary } from "@kiron/shared";
 import { ApiStatus, Icon } from "../../components";
@@ -23,7 +23,7 @@ export const proximosDe = (list: WebinarSummary[], ahora = Date.now()) =>
     .sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio))
     .slice(0, CARRUSEL_MAX);
 
-function Diapositiva({ w, i, n, activa }: { w: WebinarSummary; i: number; n: number; activa: boolean }) {
+function Diapositiva({ w, i, n, activa, go }: { w: WebinarSummary; i: number; n: number; activa: boolean; go: (i: number) => void }) {
   const t = useT();
   const { lang } = useI18n();
   const st = useWebinarStatus(w.slug).data;
@@ -33,13 +33,24 @@ function Diapositiva({ w, i, n, activa }: { w: WebinarSummary; i: number; n: num
     <div className="wcar-slide" role="group" aria-roledescription={t("diapositiva")} aria-label={t(`${i + 1} de ${n}`)} aria-hidden={!activa} inert={!activa}>
       <div className={w.flyer ? "wcar-img" : "wcar-img vacio"}>
         {w.flyer ? (
-          <Flyer src={w.flyer} alt={`${t("Flyer del webinar")}: ${titulo}`} loading={i === 0 ? "eager" : "lazy"} />
+          <Flyer src={w.flyer} alt={`${t("Flyer del webinar")}: ${titulo}`} loading={i === 0 ? "eager" : "lazy"} ajustar />
         ) : (
           <>
             <Icon name="video" />
             <b aria-hidden="true">{titulo}</b>
           </>
         )}
+        {/* Las flechas van dentro de la imagen de cada diapositiva: así quedan a media altura aunque los flyers midan distinto. */}
+        {n > 1 ? (
+          <>
+            <button type="button" className="wcar-nav prev" aria-label={t("Ver el webinar anterior")} onClick={() => go(i - 1)}>
+              <Icon name="chevron-left" />
+            </button>
+            <button type="button" className="wcar-nav next" aria-label={t("Ver el webinar siguiente")} onClick={() => go(i + 1)}>
+              <Icon name="chevron-right" />
+            </button>
+          </>
+        ) : null}
       </div>
       <div className="wcar-bar">
         <div>
@@ -111,12 +122,31 @@ export function useCarrusel(n: number) {
   return { actual, go, ref, onTouchStart, onTouchEnd };
 }
 
+/* Los flyers no miden lo mismo: el carrusel toma el alto de la diapositiva visible (y lo sigue si cambia, por ejemplo
+   cuando termina de cargar la imagen). Sin medición (pruebas), el alto queda automático. */
+export function useAltoActivo(actual: number, n: number) {
+  const track = useRef<HTMLDivElement>(null);
+  const [alto, setAlto] = useState<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const el = track.current?.children[actual] as HTMLElement | undefined;
+    if (!el) return;
+    const medir = () => setAlto(el.offsetHeight || undefined);
+    medir();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [actual, n]);
+  return { track, alto };
+}
+
 export function WebinarCarousel() {
   const t = useT();
   const list = useApi<WebinarSummary[]>("/api/webinars");
   const proximos = proximosDe(list.data ?? []);
   const n = proximos.length;
   const { actual, go, ref, onTouchStart, onTouchEnd } = useCarrusel(n);
+  const { track, alto } = useAltoActivo(actual, n);
 
   if (!list.data) return <ApiStatus loading={list.loading} error={list.error} onRetry={list.refetch} />;
   if (!n)
@@ -133,27 +163,19 @@ export function WebinarCarousel() {
 
   return (
     <section className="wcar rv" ref={ref} aria-roledescription={t("carrusel")} aria-label={t("Próximos webinars")} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-      <div className="wcar-track" style={{ transform: `translateX(-${actual * 100}%)` }}>
-        {proximos.map((w, i) => (
-          <Diapositiva key={w.slug} w={w} i={i} n={n} activa={i === actual} />
-        ))}
+      <div className="wcar-vista" style={{ height: alto }}>
+        <div className="wcar-track" ref={track} style={{ transform: `translateX(-${actual * 100}%)` }}>
+          {proximos.map((w, i) => (
+            <Diapositiva key={w.slug} w={w} i={i} n={n} activa={i === actual} go={go} />
+          ))}
+        </div>
       </div>
       {n > 1 ? (
-        <>
-          <div className="wcar-capa">
-            <button type="button" className="wcar-nav prev" aria-label={t("Ver el webinar anterior")} onClick={() => go(actual - 1)}>
-              <Icon name="chevron-left" />
-            </button>
-            <button type="button" className="wcar-nav next" aria-label={t("Ver el webinar siguiente")} onClick={() => go(actual + 1)}>
-              <Icon name="chevron-right" />
-            </button>
-          </div>
-          <div className="wcar-dots">
-            {proximos.map((w, i) => (
-              <button key={w.slug} type="button" aria-label={t(`Ir al webinar ${i + 1}`)} aria-current={i === actual} onClick={() => go(i)} />
-            ))}
-          </div>
-        </>
+        <div className="wcar-dots">
+          {proximos.map((w, i) => (
+            <button key={w.slug} type="button" aria-label={t(`Ir al webinar ${i + 1}`)} aria-current={i === actual} onClick={() => go(i)} />
+          ))}
+        </div>
       ) : null}
     </section>
   );

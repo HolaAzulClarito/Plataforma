@@ -27,7 +27,7 @@
 .nw-pie-fecha{display:flex;align-items:center;gap:8px;margin:0;font:600 13.5px var(--f-camp);color:var(--pp-ink);white-space:nowrap}
 .nw-pie-fecha .ico{width:16px;height:16px;color:var(--web-blue)}
 .nw-flyer{display:block;line-height:0;overflow:hidden}
-.nw-flyer .flyer{width:100%;aspect-ratio:16/9}
+.nw-flyer .flyer{width:100%}
 .nw-flyer .flyer-img{transition:transform .6s cubic-bezier(.2,.7,.2,1)}
 /* Acercamiento suave del flyer al pasar el cursor o al enfocar el enlace (sin movimiento si se pide menos animación). */
 .nw-con-flyer:hover .nw-flyer .flyer-img,.nw-flyer:focus-visible .flyer-img{transform:scale(1.05)}

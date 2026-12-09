@@ -100,7 +100,7 @@ export function NextWebinar({ webinar: w, now: fixedNow, revelar = true }: { web
       <div className={`next-webinar nw-con-flyer${rv}`}>
         <div className="nw-media">
           <Link className="nw-flyer" to={landing} aria-label={t("Ver la página del webinar")}>
-            <Flyer src={w.img} alt="" />
+            <Flyer src={w.img} alt="" ajustar />
           </Link>
           <div className="nw-top">
             <div className="nw-top-fecha">

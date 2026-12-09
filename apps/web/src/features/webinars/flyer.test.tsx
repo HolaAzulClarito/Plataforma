@@ -10,4 +10,10 @@ describe("Flyer", () => {
     expect(screen.getAllByRole("img")).toHaveLength(1);
     expect(container.querySelector(".flyer.marco .flyer-fondo")).toHaveAttribute("aria-hidden", "true");
   });
+
+  it("ajustar: el marco toma la medida del flyer y no lleva fondo desenfocado", () => {
+    const { container } = render(<Flyer src="/img/flyer-vertical.png" alt="Flyer" ajustar />);
+    expect(container.querySelector(".flyer")).toHaveClass("flyer-ajustado");
+    expect(container.querySelector(".flyer-fondo")).toBeNull();
+  });
 });
