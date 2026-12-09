@@ -68,7 +68,7 @@ const base = (extra: Partial<WebinarCreateRequest> = {}): WebinarCreateRequest =
   tituloEn: "Atopic dermatitis",
   subtitulo: "Casos clínicos",
   subtituloEn: "Clinical cases",
-  grado: "Dra.",
+  grado: "DRA.",
   ponente: "Ponente Ficticia",
   fecha: "2026-12-10",
   hora: "20:00",
@@ -171,7 +171,7 @@ describe("sitio público y médico", () => {
     expect((await falla(getWebinar(o, "borrador"))).status).toBe(404);
     expect((await listWebinars(o)).map((w) => w.slug).sort()).toEqual(["dermatitis-atopica", "despues"]);
     const n = await nextWebinar(o);
-    expect(n).toMatchObject({ slug: "dermatitis-atopica", date: "2026-12-10", startsAt: "2026-12-10T20:00:00-06:00", dow: "Jueves", day: "10", month: "DICIEMBRE", time: "20:00 Hrs", deg: "Dra." });
+    expect(n).toMatchObject({ slug: "dermatitis-atopica", date: "2026-12-10", startsAt: "2026-12-10T20:00:00-06:00", dow: "Jueves", day: "10", month: "DICIEMBRE", time: "20:00 Hrs", deg: "DRA." });
     expect(n.img).toMatch(/^https:\/\/storage\.ficticio\.test\//);
     expect((await getWebinar(o, "proximo")).slug).toBe("dermatitis-atopica");
     /* En vivo sigue siendo el próximo; al terminar pasa al siguiente. */
@@ -334,5 +334,16 @@ describe("Facebook Live (aclaración del 09/12/2026)", () => {
     expect(await fallaSql("update public.webinars set facebook_url = null")).toMatch(/webinars_facebook_check/);
     expect(await fallaSql("update public.webinars set facebook_url = 'https://facebook.evil.test/x'")).toMatch(/check/);
     expect(await fallaSql("update public.webinars set facebook_url = 'https://fb.watch/abc123/'")).toBeNull();
+  });
+});
+
+describe("grado del ponente libre (09/12/2026)", () => {
+  it("acepta mayúsculas con puntos y espacios; la base rechaza minúsculas y otros signos", async () => {
+    const w = await createWebinar(base({ grado: "MV. MSC." }), o);
+    const fallaSql = (q: string) => comoSuper(() => t.pg.exec(q)).then(() => null, (e: Error) => e.message);
+    expect(w.grado).toBe("MV. MSC.");
+    expect(await fallaSql("update public.webinars set grado = 'Dra.'")).toMatch(/webinars_grado_check/);
+    expect(await fallaSql("update public.webinars set grado = 'DR-A'")).toMatch(/webinars_grado_check/);
+    expect(await fallaSql("update public.webinars set grado = 'M. EN C.'")).toBeNull();
   });
 });

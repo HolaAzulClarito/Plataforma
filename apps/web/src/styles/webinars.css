@@ -99,8 +99,20 @@
 .wl-cuerpo-sec{padding-top:48px}
 .wl-ancho{margin-bottom:40px}
 .wl-cuerpo{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:48px;align-items:start}
-.wl-desc h2{font:800 24px/1.2 var(--f-camp);color:var(--web-navy);margin:0 0 16px}
-.wl-desc p{font-size:17px;line-height:1.7;color:var(--text,#3a3d36);margin:0 0 14px;white-space:pre-line;max-width:68ch}
+.wl-desc{position:relative;overflow:hidden;background:#fff;border:1px solid var(--border);border-radius:24px;padding:36px 40px 30px 44px;box-shadow:0 18px 40px -28px rgba(29,29,27,.35)}
+.wl-desc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:linear-gradient(180deg,var(--green-500),var(--green-700))}
+.wl-desc-eyebrow{display:inline-flex;align-items:center;gap:8px;font:700 12px var(--f-camp);letter-spacing:.12em;text-transform:uppercase;color:var(--green-700);background:var(--green-50);border:1px solid var(--green-200);padding:6px 12px;border-radius:999px}
+.wl-desc-eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green-500)}
+.wl-desc h2{font:800 30px/1.15 var(--f-camp);color:var(--web-navy);margin:16px 0 22px;letter-spacing:-.01em}
+.wl-desc h2::after{content:"";display:block;width:56px;height:4px;border-radius:4px;background:var(--green-500);margin-top:14px}
+.wl-desc-cuerpo{max-width:70ch}
+.wl-desc p{font-size:17px;line-height:1.75;color:var(--text,#3a3d36);margin:0 0 16px;white-space:pre-line}
+.wl-desc p.wl-desc-lead{font-size:19.5px;line-height:1.6;color:var(--web-navy);font-weight:500}
+.wl-desc strong{color:var(--web-navy);font-weight:700}
+.wl-desc-lista{list-style:none;margin:4px 0 20px;padding:0;display:grid;gap:10px}
+.wl-desc-lista li{position:relative;padding:12px 16px 12px 48px;background:var(--web-ice);border:1px solid var(--border);border-radius:14px;font-size:16.5px;line-height:1.55;color:var(--text,#3a3d36)}
+.wl-desc-lista li::before{content:"";position:absolute;left:14px;top:13px;width:22px;height:22px;border-radius:50%;background:var(--green-500) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232c420a' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/13px no-repeat}
+@media (max-width:640px){.wl-desc{padding:26px 22px 20px 28px;border-radius:20px}.wl-desc h2{font-size:24px}.wl-desc p.wl-desc-lead{font-size:18px}}
 .wl-lado{position:sticky;top:96px;display:grid;gap:16px}
 .wl-lado .wl-box{flex-direction:column;gap:12px;max-width:none;padding:24px;border-radius:20px}
 .wl-lado .wl-box > .ico{margin:0}

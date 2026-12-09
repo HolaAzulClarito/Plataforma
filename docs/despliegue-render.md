@@ -200,6 +200,9 @@ Las tablas quedan con RLS activo. La única política es de lectura del catálog
 - Descripción de los webinars (migración `20261213000000_webinars_descripcion.sql`, 09/12/2026): columnas opcionales
   `descripcion` y `descripcion_en` (hasta 4000 caracteres). Se capturan en el editor del admin (pestañas Español e
   Inglés) y se muestran en la landing; si falta la versión en inglés, se muestra la de español.
+- Grado del ponente libre (migración `20261214000000_webinars_grado_libre.sql`, 09/12/2026): ya no es una lista fija;
+  acepta mayúsculas, puntos y espacios (hasta 30 caracteres, por ejemplo `MVZ`, `DRA.` o `MV. MSC.`). La migración
+  pasa a mayúsculas los grados existentes (`Dr.` queda como `DR.`).
 
 ### Supabase Auth: registro, recuperación de contraseña e inicios de sesión
 

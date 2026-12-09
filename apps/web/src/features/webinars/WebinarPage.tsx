@@ -71,6 +71,66 @@ function LiveQuestions() {
   );
 }
 
+/* La descripción se escribe como texto plano: los párrafos van separados por una línea en blanco, las líneas que empiezan
+   con "- " o "• " son viñetas y "Etiqueta: valor" resalta la etiqueta. El primer párrafo va como entrada. */
+const VINETA = /^\s*[-•*]\s+/;
+const ETIQUETA = /^([^:\n]{2,40}):\s+(.+)$/;
+function Linea({ texto }: { texto: string }) {
+  const m = ETIQUETA.exec(texto);
+  return m ? (
+    <>
+      <strong>{m[1]}:</strong> {m[2]}
+    </>
+  ) : (
+    <>{texto}</>
+  );
+}
+export function Descripcion({ texto }: { texto: string }) {
+  const bloques = texto
+    .split(/\n\s*\n/)
+    .map((b) => b.trim())
+    .filter(Boolean);
+  return (
+    <div className="wl-desc-cuerpo">
+      {bloques.map((b, i) => {
+        const lineas = b.split("\n");
+        const vinetas = lineas.filter((l) => VINETA.test(l));
+        if (vinetas.length && vinetas.length === lineas.length)
+          return (
+            <ul key={i} className="wl-desc-lista">
+              {lineas.map((l, j) => (
+                <li key={j}>
+                  <Linea texto={l.replace(VINETA, "")} />
+                </li>
+              ))}
+            </ul>
+          );
+        if (vinetas.length) {
+          /* Párrafo con título y viñetas debajo. */
+          const ini = lineas.findIndex((l) => VINETA.test(l));
+          return (
+            <div key={i}>
+              <p className={i === 0 ? "wl-desc-lead" : undefined}>{lineas.slice(0, ini).join("\n")}</p>
+              <ul className="wl-desc-lista">
+                {lineas.slice(ini).map((l, j) => (
+                  <li key={j}>
+                    <Linea texto={l.replace(VINETA, "")} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        }
+        return (
+          <p key={i} className={i === 0 ? "wl-desc-lead" : undefined}>
+            {lineas.length === 1 ? <Linea texto={b} /> : b}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 export function WebinarPage() {
   const t = useT();
   const { lang } = useI18n();
@@ -477,12 +537,9 @@ export function WebinarPage() {
           <div className="wl-cuerpo">
             <div className="wl-principal">
               <div className="wl-desc">
+                <span className="wl-desc-eyebrow">{t("Webinar gratuito")}</span>
                 <h2>{t("Acerca del webinar")}</h2>
-                {descripcion ? (
-                  descripcion.split(/\n\s*\n/).map((p, i) => <p key={i}>{p}</p>)
-                ) : (
-                  <p>{t("Webinar gratuito, exclusivo para profesionales de la salud animal.")}</p>
-                )}
+                <Descripcion texto={descripcion || t("Webinar gratuito, exclusivo para profesionales de la salud animal.")} />
               </div>
             </div>
             <aside className="wl-lado">

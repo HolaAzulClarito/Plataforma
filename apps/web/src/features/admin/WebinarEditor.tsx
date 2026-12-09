@@ -8,7 +8,10 @@ import { useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   constanciaWebinarDesde,
+  esGradoPonente,
+  GRADO_MAX,
   isoToMx,
+  limpiarGrado,
   mxToIso,
   slugify,
   todayIso,
@@ -29,7 +32,6 @@ import { MetaBox } from "./productos/ProductoEditor";
 import { MainHead } from "./Shell";
 import { openRegistrados, openStream, webinarEditHref, webinarsHref } from "./Webinars";
 
-const GRADOS = ["MVZ", "Dr.", "Dra.", "M. en C.", "Esp."];
 const DURACIONES = ["60", "90", "120"];
 
 interface Form {
@@ -58,7 +60,7 @@ const toForm = (w: AdminWebinar | null): Form => ({
   subtituloEn: w?.subtituloEn ?? "",
   descripcion: w?.descripcion ?? "",
   descripcionEn: w?.descripcionEn ?? "",
-  grado: w?.grado ?? "MVZ",
+  grado: limpiarGrado(w?.grado ?? "MVZ"),
   ponente: w?.ponente ?? "",
   fecha: w ? mxToIso(w.fecha) : "",
   hora: w?.hora ?? "20:00",
@@ -147,6 +149,7 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
       subtituloEn: f.subtituloEn.trim(),
       descripcion: f.descripcion.trim(),
       descripcionEn: f.descripcionEn.trim(),
+      grado: f.grado.trim(),
       ponente: f.ponente.trim(),
       grabacion: f.grabacion.trim(),
     };
@@ -157,6 +160,7 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
     let msg = "";
     if (!w.titulo || !w.tituloEn) msg = "Escribe el título en español y en inglés.";
     else if (!w.subtitulo !== !w.subtituloEn) msg = "Escribe el subtítulo en español y en inglés, o deja los dos vacíos.";
+    else if (!esGradoPonente(w.grado)) msg = "Escribe el grado del ponente en mayúsculas (por ejemplo, MVZ o MV. MSC.)";
     else if (!w.ponente) msg = "Escribe el nombre del ponente.";
     else if (!inicioIso) msg = "Elige la fecha y la hora.";
     else if (grab && Date.parse(inicioIso) + duracion * 60_000 > Date.now()) msg = "Una grabación es de un webinar que ya terminó: usa una fecha y hora pasadas";
@@ -395,13 +399,15 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
                 <label className="l" htmlFor="weGrado">
                   {t("Grado del ponente")}
                 </label>
-                <select className="input" id="weGrado" value={f.grado} onChange={field("grado")}>
-                  {GRADOS.map((x) => (
-                    <option key={x} value={x}>
-                      {t(x)}
-                    </option>
-                  ))}
-                </select>
+                <input
+                  className="input"
+                  id="weGrado"
+                  maxLength={GRADO_MAX}
+                  placeholder="MVZ, DRA., MV. MSC."
+                  value={f.grado}
+                  onChange={(e) => set("grado", limpiarGrado(e.target.value))}
+                />
+                <p className="we-nota">{t("Solo mayúsculas y puntos.")}</p>
               </div>
               <div className="form-row">
                 <label className="l" htmlFor="wePonente">

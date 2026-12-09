@@ -265,6 +265,7 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Impartido por": "Presented by",
   "Constancia para todos los registrados, desde el día siguiente a las 8:00 a.m.": "Certificate for everyone registered, from 8:00 a.m. the next day.",
   "Acerca del webinar": "About the webinar",
+  "Webinar gratuito": "Free webinar",
   // Rediseño de la landing del webinar (09/12/2026)
   "Tu lugar está apartado": "Your spot is saved",
   "Ruta de navegación": "Breadcrumb",

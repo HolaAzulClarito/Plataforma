@@ -31,7 +31,7 @@ const o: OpcionesWebinars = { asistenciaSimulada: false, persistente: () => true
 const webinar = (extra: Partial<WebinarCreateRequest> = {}): WebinarCreateRequest => ({
   titulo: "Dermatitis atópica",
   tituloEn: "Atopic dermatitis",
-  grado: "Dra.",
+  grado: "DRA.",
   ponente: "Ponente Ficticia",
   fecha: "2026-12-10",
   hora: "20:00",
