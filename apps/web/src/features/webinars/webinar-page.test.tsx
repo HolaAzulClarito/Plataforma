@@ -139,3 +139,25 @@ describe("descripción en la landing", () => {
     expect(screen.getByText("Constancia para todos los registrados, desde el día siguiente a las 8:00 a.m.")).toBeInTheDocument();
   });
 });
+
+describe("landing rediseñada", () => {
+  it("encabezado con ruta, ponente, fecha, hora y duración; cuenta regresiva y detalles con horarios por país", async () => {
+    act(() => session.login("mvz"));
+    const F: WebinarSummary = { ...W, slug: "coprofagia", modo: "facebook" };
+    mockApi({ "/api/webinars": [F], "/api/me/webinars/coprofagia": () => ({ ...st(), slug: "coprofagia" }) });
+    renderApp("/webinar/coprofagia");
+    const migas = await screen.findByRole("navigation", { name: "Ruta de navegación" });
+    expect(migas).toHaveTextContent(W.titulo);
+    expect(screen.getByRole("heading", { level: 1, name: W.titulo })).toBeInTheDocument();
+    expect(screen.getByText(`${W.grado} ${W.ponente}`)).toBeInTheDocument();
+    expect(screen.getByText("15/12/2099")).toBeInTheDocument();
+    expect(screen.getByText("90 min")).toBeInTheDocument();
+    expect(screen.getByRole("timer")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Detalles del evento" })).toBeInTheDocument();
+    expect(screen.getByText("Bolivia")).toBeInTheDocument();
+    /* Sin descripción, un texto de respaldo. */
+    expect(screen.getByText("Webinar gratuito, exclusivo para profesionales de la salud animal.")).toBeInTheDocument();
+    /* El registro va en la barra lateral. */
+    expect(screen.getByRole("button", { name: /Registrarme/ }).closest(".wl-lado")).not.toBeNull();
+  });
+});
