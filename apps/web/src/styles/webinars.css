@@ -4,6 +4,10 @@
 .flyer-img{position:relative;display:block;width:100%;height:100%;object-fit:contain}
 .flyer-ajustado{background:none}
 .flyer-ajustado .flyer-img{width:auto;max-width:100%;height:auto;max-height:80vh;margin:0 auto}
+.ccover.ccover-ajustado{aspect-ratio:auto;padding:0;display:block;background:#0e1a12}
+.ccover.ccover-ajustado .cimg{position:static;width:100%;height:auto}
+.ccover-ajustado .cimg .flyer-img{width:100%;max-height:none}
+.ccover.ccover-ajustado .ccat{position:absolute;left:14px;bottom:14px}
 .we-prev-flyer{width:100%;aspect-ratio:16/9;border-radius:12px;margin-bottom:14px}
 /* Alta de webinar y landing independiente del webinar.
    Portado de legacy/assets/app.css (líneas 1017-1060). Conserva los nombres de clase del demo. */

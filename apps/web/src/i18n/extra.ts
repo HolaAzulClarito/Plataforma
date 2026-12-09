@@ -250,8 +250,6 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "La transmisión es en vivo por Facebook Live. Tu constancia estará en tu panel desde el día siguiente a las 8:00 a.m.":
     "It streams live on Facebook Live. Your certificate will be in your dashboard from 8:00 a.m. the next day.",
   "Ver la transmisión en Facebook": "Watch the stream on Facebook",
-  "Webinars en vivo por Facebook Live. Regístrate con tu cuenta de médico para recibir la liga de la transmisión y tu constancia.":
-    "Live webinars on Facebook Live. Register with your vet account to get the stream link and your certificate.",
   "Exclusivo para profesionales de la salud animal. Se transmite en vivo por Facebook Live: regístrate con tu cuenta y verás la liga en la página del webinar.":
     "Exclusive to animal health professionals. It streams live on Facebook Live: register with your account and you'll see the link on the webinar page.",
   // Tarjeta del próximo webinar con flyer (09/12/2026)

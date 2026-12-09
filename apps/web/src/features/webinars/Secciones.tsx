@@ -15,15 +15,16 @@ import { Flyer } from "./Flyer";
 
 const tituloDe = (w: WebinarSummary, lang: string) => (lang === "en" && w.tituloEn ? w.tituloEn : w.titulo);
 
-function WebinarCard({ w, onPlay }: { w: WebinarSummary; onPlay?: () => void }) {
+/* ajustar: la portada toma la medida del flyer, sin recortarlo (página de próximos webinars). */
+function WebinarCard({ w, onPlay, ajustar = false }: { w: WebinarSummary; onPlay?: () => void; ajustar?: boolean }) {
   const t = useT();
   const { lang } = useI18n();
   const cuerpo = (
     <>
-      <div className="ccover tone-a">
+      <div className={ajustar && w.flyer ? "ccover tone-a ccover-ajustado" : "ccover tone-a"}>
         <div className="cbg" />
         <Icon name={onPlay ? "circle-play" : "video"} className="cico" />
-        {w.flyer ? <Flyer className="cimg" src={w.flyer} alt="" onError={(e) => e.currentTarget.parentElement?.remove()} /> : null}
+        {w.flyer ? <Flyer className="cimg" src={w.flyer} alt="" ajustar={ajustar} onError={(e) => e.currentTarget.parentElement?.remove()} /> : null}
         <span className="ccat">{t(onPlay ? "Grabación" : "Webinar")}</span>
       </div>
       <div className="cbody">
@@ -90,7 +91,7 @@ export function ProximosWebinars({ busqueda = "" }: { busqueda?: string }) {
   return (
     <div className="grid-p three">
       {visibles.map((w) => (
-        <WebinarCard key={w.slug} w={w} />
+        <WebinarCard key={w.slug} w={w} ajustar />
       ))}
     </div>
   );
