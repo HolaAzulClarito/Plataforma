@@ -484,6 +484,8 @@ export interface WebinarCreateRequest {
   tituloEn: string;
   subtitulo?: string;
   subtituloEn?: string;
+  descripcion?: string;
+  descripcionEn?: string;
   grado: string;
   ponente: string;
   /* AAAA-MM-DD */

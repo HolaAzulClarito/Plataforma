@@ -263,6 +263,8 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "La liga de la transmisión en Facebook Live la ves en la página del webinar.": "You'll find the Facebook Live stream link on the webinar page.",
   "seg": "sec",
   "Impartido por": "Presented by",
+  "Constancia para todos los registrados, desde el día siguiente a las 8:00 a.m.": "Certificate for everyone registered, from 8:00 a.m. the next day.",
+  "Acerca del webinar": "About the webinar",
 };
 
 /* Reglas nuevas con expresión regular (se prueban antes que las del demo). */

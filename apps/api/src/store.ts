@@ -103,6 +103,8 @@ export interface StoredWebinar {
   subtitulo: string;
   tituloEn: string;
   subtituloEn: string;
+  descripcion: string;
+  descripcionEn: string;
   grado: string;
   ponente: string;
   fecha: string;

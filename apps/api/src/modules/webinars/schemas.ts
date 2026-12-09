@@ -9,6 +9,8 @@ export const WebinarCreateBody = z
     tituloEn: required(120),
     subtitulo: text(160).optional(),
     subtituloEn: text(160).optional(),
+    descripcion: text(4000).optional(),
+    descripcionEn: text(4000).optional(),
     grado: z.enum(["MVZ", "Dr.", "Dra.", "M. en C.", "Esp."]),
     ponente: required(120),
     fecha: isoDate,

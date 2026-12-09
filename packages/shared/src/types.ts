@@ -337,6 +337,9 @@ export interface WebinarSummary {
   subtitulo: string;
   tituloEn: string;
   subtituloEn: string;
+  /* Descripción del webinar (opcional; en inglés, si falta, se usa la de español). */
+  descripcion: string;
+  descripcionEn: string;
   grado: string;
   ponente: string;
   /* Inicio con zona horaria, ISO 8601. */

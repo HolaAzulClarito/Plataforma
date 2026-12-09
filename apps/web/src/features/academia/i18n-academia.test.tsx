@@ -14,6 +14,8 @@ const W: WebinarSummary = {
   subtitulo: "",
   tituloEn: "",
   subtituloEn: "",
+  descripcion: "",
+  descripcionEn: "",
   grado: "MVZ",
   ponente: "Ponente",
   inicio: "2099-12-15T20:00:00-06:00",

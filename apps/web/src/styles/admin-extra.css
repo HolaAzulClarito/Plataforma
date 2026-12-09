@@ -185,3 +185,7 @@
 .we-reglas{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:13.5px}
 .we-reglas li{display:flex;align-items:flex-start;gap:8px}
 .we-reglas .ico{width:16px;height:16px;flex:none;margin-top:2px;color:var(--web-blue)}
+.we-idiomas{display:flex;gap:8px;margin-bottom:16px}
+.we-idiomas .wp-tool-pill{border-radius:999px;padding:6px 16px;font-size:13px}
+.we-idiomas .wp-tool-pill.on{background:var(--web-navy);border-color:var(--web-navy);color:#fff}
+.we-falta{display:inline-block;width:7px;height:7px;border-radius:50%;background:#d92d20;margin-left:6px;vertical-align:middle}

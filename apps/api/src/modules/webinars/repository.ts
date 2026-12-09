@@ -14,6 +14,8 @@ export interface FilaWebinar {
   titulo_en: string;
   subtitulo: string | null;
   subtitulo_en: string | null;
+  descripcion: string | null;
+  descripcion_en: string | null;
   grado: string;
   ponente: string;
   /* ISO 8601 en UTC. */
@@ -35,7 +37,7 @@ export interface FilaWebinar {
 /* Lo que se escribe al crear o editar (todo salvo id y conteos). */
 export type DatosWebinar = Omit<FilaWebinar, "id" | "registrados">;
 
-const COLUMNAS = sql`w.id, w.slug, w.titulo, w.titulo_en, w.subtitulo, w.subtitulo_en, w.grado, w.ponente,
+const COLUMNAS = sql`w.id, w.slug, w.titulo, w.titulo_en, w.subtitulo, w.subtitulo_en, w.descripcion, w.descripcion_en, w.grado, w.ponente,
   to_char(w.inicio at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as inicio, w.duracion, w.umbral, w.modo,
   w.youtube_id, w.zoom_url, w.facebook_url, w.grabacion_id, w.flyer_ruta, w.publicado,
   (select count(*)::int from public.webinar_registros r where r.webinar_id = w.id) as registrados`;
@@ -84,8 +86,8 @@ export async function crear(marca: string, d: DatosWebinar): Promise<void> {
   try {
     await withDb(async (db) => {
       await db.execute(sql`insert into public.webinars
-        (marca, slug, titulo, titulo_en, subtitulo, subtitulo_en, grado, ponente, inicio, duracion, umbral, modo, youtube_id, zoom_url, facebook_url, grabacion_id, flyer_ruta, publicado)
-        values (${marca}, ${d.slug}, ${d.titulo}, ${d.titulo_en}, ${d.subtitulo}, ${d.subtitulo_en}, ${d.grado}, ${d.ponente}, ${d.inicio}::timestamptz,
+        (marca, slug, titulo, titulo_en, subtitulo, subtitulo_en, descripcion, descripcion_en, grado, ponente, inicio, duracion, umbral, modo, youtube_id, zoom_url, facebook_url, grabacion_id, flyer_ruta, publicado)
+        values (${marca}, ${d.slug}, ${d.titulo}, ${d.titulo_en}, ${d.subtitulo}, ${d.subtitulo_en}, ${d.descripcion}, ${d.descripcion_en}, ${d.grado}, ${d.ponente}, ${d.inicio}::timestamptz,
           ${d.duracion}, ${d.umbral}, ${d.modo}, ${d.youtube_id}, ${d.zoom_url}, ${d.facebook_url}, ${d.grabacion_id}, ${d.flyer_ruta}, ${d.publicado})`);
     });
   } catch (e) {
@@ -100,6 +102,7 @@ export async function actualizar(marca: string, slug: string, d: DatosWebinar): 
     await withDb(async (db) => {
       await db.execute(sql`update public.webinars set
         slug = ${d.slug}, titulo = ${d.titulo}, titulo_en = ${d.titulo_en}, subtitulo = ${d.subtitulo}, subtitulo_en = ${d.subtitulo_en},
+        descripcion = ${d.descripcion}, descripcion_en = ${d.descripcion_en},
         grado = ${d.grado}, ponente = ${d.ponente}, inicio = ${d.inicio}::timestamptz, duracion = ${d.duracion}, umbral = ${d.umbral},
         modo = ${d.modo}, youtube_id = ${d.youtube_id}, zoom_url = ${d.zoom_url}, facebook_url = ${d.facebook_url}, grabacion_id = ${d.grabacion_id}, flyer_ruta = ${d.flyer_ruta}, publicado = ${d.publicado}
         where marca = ${marca} and slug = ${slug}`);

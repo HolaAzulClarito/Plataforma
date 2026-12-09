@@ -33,6 +33,7 @@ describe("Migraciones", () => {
       "20261210000000_webinars_zoom.sql",
       "20261211000000_constancias_webinars.sql",
       "20261212000000_webinars_facebook.sql",
+      "20261213000000_webinars_descripcion.sql",
     ]);
   });
 
