@@ -27,7 +27,13 @@ export function WebinarDate({ w }: { w: NextWebinarData }) {
   );
 }
 
-export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebinarData; now?: number }) {
+export function NextWebinar({
+  webinar: w,
+  now: fixedNow,
+}: {
+  webinar: NextWebinarData;
+  now?: number;
+}) {
   const t = useT();
   const { role } = useSession();
   const slug = w.slug ?? "proximo";
@@ -49,19 +55,30 @@ export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebina
               <span>{w.deg}</span> {w.speaker}
             </b>
           </div>
-          <div style={{ display: "flex", gap: 12, marginTop: 30, flexWrap: "wrap" }}>
+          <div
+            style={{
+              display: "flex",
+              gap: 12,
+              marginTop: 30,
+              flexWrap: "wrap",
+            }}
+          >
             <Link className="btn btn-accent" to={RECORDINGS_HREF}>
               <Icon name="circle-play" /> {t("Ver grabaciones")}
             </Link>
           </div>
           <p className="nw-note">
-            <Icon name="info" /> {t("Este webinar ya se transmitió. Las grabaciones están disponibles para médicos registrados.")}
+            <Icon name="info" />{" "}
+            {t(
+              "Este webinar ya se transmitió. Las grabaciones están disponibles para médicos registrados.",
+            )}
           </p>
         </div>
         <div className="nw-side">
           <WebinarDate w={w} />
           <Link className="wb-ended" to={RECORDINGS_HREF}>
-            {t("Webinar concluido · ver grabaciones")} <Icon name="arrow-right" />
+            {t("Webinar concluido · ver grabaciones")}{" "}
+            <Icon name="arrow-right" />
           </Link>
         </div>
       </div>
@@ -77,40 +94,52 @@ export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebina
         <Icon name="play" /> {t("Ver el webinar")}
       </Link>
     ) : (
-      <button className="btn btn-accent" type="button" onClick={() => webinarReg(w, slug)}>
+      <button
+        className="btn btn-accent"
+        type="button"
+        onClick={() => webinarReg(w, slug)}
+      >
         <Icon name="calendar" /> {t("Registrarme")}
       </button>
     );
 
-  /* Con flyer (1920 × 1080), 09/12/2026: arriba la etiqueta, la fecha, los horarios por país, la cuenta regresiva y el
-     botón; en medio el flyer, que lleva a la landing; abajo, fuera del flyer, el título y el ponente. La cuenta regresiva
-     corre sola cada segundo (no se le pasa la hora de la tarjeta). */
+  /* Con flyer (1920 × 1080), 09/12/2026: la etiqueta, la fecha, los horarios por país, la cuenta regresiva y el botón
+     van sobrepuestos en la parte baja del flyer (en celular, debajo); el flyer lleva a la landing; abajo, fuera del
+     flyer, el título y el ponente. La cuenta regresiva corre sola cada segundo (no se le pasa la hora de la tarjeta). */
   if (w.img) {
     return (
       <div className="next-webinar nw-con-flyer rv">
-        <div className="nw-top">
-          <div className="nw-top-fecha">
-            <span className="badge badge-new">{t("Próximo webinar · gratuito")}</span>
-            <WebinarDate w={w} />
-          </div>
-          <table className="tz">
-            <tbody>
-              {webinarTimeZones(w).map(([h, where]) => (
-                <tr key={where}>
-                  <th>{h}</th>
-                  <td>{t(where)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="nw-top-accion">
-            <Countdown target={webinarStart(w)} now={fixedNow} />
-            {accion}
+        <div className="nw-media">
+          <Link
+            className="nw-flyer"
+            to={landing}
+            aria-label={t("Ver la página del webinar")}
+          >
+            <img src={w.img} alt="" loading="lazy" />
+          </Link>
+          <div className="nw-top">
+            <div className="nw-top-fecha">
+              <span className="badge badge-new">
+                {t("Próximo webinar · gratuito")}
+              </span>
+              <WebinarDate w={w} />
+            </div>
+            <table className="tz">
+              <tbody>
+                {webinarTimeZones(w).map(([h, where]) => (
+                  <tr key={where}>
+                    <th>{h}</th>
+                    <td>{t(where)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="nw-top-accion">
+              <Countdown target={webinarStart(w)} now={fixedNow} />
+              {accion}
+            </div>
           </div>
         </div>
-        <Link className="nw-flyer" to={landing} aria-label={t("Ver la página del webinar")}>
-          <img src={w.img} alt="" loading="lazy" />
-        </Link>
         <div className="nw-pie">
           <h3>{w.title}</h3>
           {w.sub ? <p className="sub">{w.sub}</p> : null}
@@ -128,7 +157,9 @@ export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebina
   return (
     <div className="next-webinar rv">
       <div className="nw-body">
-        <span className="badge badge-new">{t("Próximo webinar · gratuito")}</span>
+        <span className="badge badge-new">
+          {t("Próximo webinar · gratuito")}
+        </span>
         <h3>{w.title}</h3>
         <p className="sub">{w.sub}</p>
         <div className="speaker-line">
@@ -137,7 +168,11 @@ export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebina
             <span>{w.deg}</span> {w.speaker}
           </b>
         </div>
-        <div style={{ display: "flex", gap: 12, marginTop: 30, flexWrap: "wrap" }}>{accion}</div>
+        <div
+          style={{ display: "flex", gap: 12, marginTop: 30, flexWrap: "wrap" }}
+        >
+          {accion}
+        </div>
       </div>
       <div className="nw-side">
         <WebinarDate w={w} />
