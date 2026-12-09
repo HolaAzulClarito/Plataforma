@@ -3,9 +3,9 @@
 /* Academia */
 .next-webinar{display:grid;grid-template-columns:1.25fr 1fr;border-radius:28px;overflow:hidden;background:var(--green-900);color:#fff;position:relative}
 .next-webinar .nw-body{padding:56px}
-.next-webinar.nw-con-flyer{display:block}
+.next-webinar.nw-con-flyer{display:block;background:#17260a}
 .nw-media{position:relative}
-.nw-top{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:16px 32px;padding:80px 32px 22px;background:linear-gradient(to top,rgba(24,38,12,.94) 0%,rgba(24,38,12,.82) 55%,rgba(24,38,12,0) 100%);pointer-events:none}
+.nw-top{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:16px 32px;padding:80px 32px 22px;background:linear-gradient(to top,rgba(23,38,10,.95) 0%,rgba(23,38,10,.8) 55%,rgba(23,38,10,0) 100%);pointer-events:none}
 .nw-top .btn,.nw-top a{pointer-events:auto}
 .nw-top-fecha{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .nw-top .pp-date{padding:8px 22px 8px 16px;column-gap:10px}
@@ -19,9 +19,11 @@
 .nw-top .countdown{gap:8px}
 .nw-top .countdown div{min-width:52px;padding:7px 8px;background:rgba(0,0,0,.25)}
 .nw-top .countdown b{font-size:20px}
-.nw-pie{padding:30px 40px 36px}
-.nw-pie h3{margin:0 0 8px}
-.nw-pie .speaker-line{margin-top:16px}
+.nw-pie{padding:20px 32px 24px}
+.nw-pie h3{margin:0 0 4px;font-size:clamp(20px,1.9vw,26px);line-height:1.15}
+.nw-pie .sub{font-size:15px;margin:0}
+.nw-pie .speaker-line{margin-top:10px;font-size:11.5px}
+.nw-pie .speaker-line b{font-size:17px;margin-top:2px}
 .nw-flyer{display:block;line-height:0}
 .nw-flyer img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#fff}
 .next-webinar h3{color:#fff;font:800 clamp(30px,3.4vw,46px)/1.02 var(--f-camp);letter-spacing:-.02em;margin:22px 0 10px}
