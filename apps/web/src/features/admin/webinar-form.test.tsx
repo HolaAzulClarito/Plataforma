@@ -1,36 +1,54 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { AdminWebinar } from "@kiron/shared";
 import { session } from "../../state/session";
 import { renderApp } from "../../test/utils";
-import { mockAdmin } from "./testing";
+import { mockAdmin, sent } from "./testing";
 
-/* 09/12/2026: la asistencia no se mide (todo registrado recibe constancia) y un evento en vivo no pide la grabación. */
-describe("formulario de nuevo webinar", () => {
-  const abrir = async () => {
-    mockAdmin({ "/api/admin/webinars": { nuevos: [], historial: [], cloudflare: false, landingBase: "https://kiron-plataforma.vercel.app/webinar/" } });
+/* Alta en página propia con el diseño del editor de productos (09/12/2026). La asistencia no se mide, un evento en
+   vivo no pide grabación y la liga de Facebook es la página oficial de Kirón (la pone la API). */
+describe("editor de webinar", () => {
+  const VACIA = { nuevos: [], historial: [], cloudflare: false, landingBase: "https://kiron-plataforma.vercel.app/webinar/" };
+  const abrir = async (api: Record<string, unknown> = {}) => {
+    mockAdmin({ "/api/admin/webinars": VACIA, ...api });
     session.login("admin");
     renderApp("/admin/webinars");
-    const nuevo = await screen.findByRole("button", { name: /Nuevo webinar/ }, { timeout: 8000 });
-    await waitFor(() => expect(nuevo).toBeEnabled(), { timeout: 8000 });
-    fireEvent.click(nuevo);
+    fireEvent.click(await screen.findByRole("link", { name: /Nuevo webinar/ }, { timeout: 8000 }));
+    await screen.findByRole("heading", { level: 1, name: "Añadir nuevo webinar" }, { timeout: 8000 });
   };
 
-  it("en vivo: sin liga de Facebook (va la página oficial), sin minutos de asistencia ni grabación", async () => {
+  it("Nuevo webinar abre la página: título, enlace permanente, cajas y barra lateral", async () => {
     await abrir();
-    expect(await screen.findByRole("radio", { name: /Grabación de un webinar pasado/ })).toBeInTheDocument();
+    expect(screen.getByLabelText("Título en español")).toBeInTheDocument();
+    expect(screen.getByLabelText("Dirección de la landing")).toBeInTheDocument();
+    for (const caja of ["Datos del webinar", "Ponente", "Flyer del webinar", "Publicar", "Fecha y hora", "Registro"])
+      expect(screen.getByRole("heading", { level: 2, name: caja })).toBeInTheDocument();
     expect(screen.queryByLabelText("Liga de la transmisión en Facebook")).not.toBeInTheDocument();
-    expect(screen.queryByText("4. Transmisión en Facebook Live")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Minutos para contar asistencia")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Grabación en YouTube (opcional)")).not.toBeInTheDocument();
-    expect(screen.queryByText(/recibe asistencia, constancia y puntos/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Enlace de la grabación en YouTube")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Publicar" })).toBeInTheDocument();
   }, 20_000);
 
-  it("grabación de un webinar pasado: pide el enlace de YouTube", async () => {
+  it("el título arma el enlace permanente y la fecha muestra cuándo sale la constancia", async () => {
     await abrir();
-    fireEvent.click(await screen.findByRole("radio", { name: /Grabación de un webinar pasado/ }, { timeout: 8000 }));
+    fireEvent.change(screen.getByLabelText("Título en español"), { target: { value: "Dermatitis atópica en perros" } });
+    expect(screen.getByLabelText("Dirección de la landing")).toHaveValue("dermatitis-atopica-en-perros");
+    fireEvent.change(screen.getByLabelText("Fecha"), { target: { value: "2099-12-15" } });
+    expect(screen.getByText("Constancia disponible desde el 16/12/2099 a las 8:00 a.m.")).toBeInTheDocument();
+  }, 20_000);
+
+  it("Grabación de un webinar pasado: pide el enlace de YouTube y quita la caja de Registro", async () => {
+    await abrir();
+    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "grabacion" } });
     expect(screen.getByLabelText("Enlace de la grabación en YouTube")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Liga de la transmisión en Facebook")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: "Registro" })).not.toBeInTheDocument();
+  }, 20_000);
+
+  it("Borrador: el botón dice Guardar borrador y avisa lo que falta antes de guardar", async () => {
+    await abrir();
+    fireEvent.change(screen.getByLabelText("Estado"), { target: { value: "borrador" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Escribe el título en español y en inglés.");
   }, 20_000);
 });
 
@@ -86,6 +104,21 @@ describe("lista de webinars: pestañas y filtro", () => {
     expect(titulos()).toEqual(["Futuro en borrador"]);
     fireEvent.click(screen.getByRole("button", { name: "Publicados" }));
     expect(titulos()).toEqual(["Futuro publicado"]);
+  }, 20_000);
+
+  it("Editar abre el editor con los datos del webinar y Actualizar guarda con PUT", async () => {
+    const w = LISTA.nuevos[0]!;
+    const calls = mockAdmin({ "/api/admin/webinars": LISTA, [`/api/admin/webinars/${w.slug}`]: () => w });
+    session.login("admin");
+    renderApp("/admin/webinars");
+    const fila0 = (await screen.findByText("Futuro publicado", undefined, { timeout: 8000 })).closest("tr")!;
+    fireEvent.click(within(fila0).getByRole("link", { name: /Editar/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Editar webinar" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Título en español")).toHaveValue("Futuro publicado");
+    expect(screen.getByLabelText("Fecha")).toHaveValue("2099-12-15");
+    fireEvent.click(screen.getByRole("button", { name: "Actualizar" }));
+    await waitFor(() => expect(sent(calls, "PUT", `/api/admin/webinars/${w.slug}`)).toHaveLength(1));
+    expect(sent(calls, "PUT", `/api/admin/webinars/${w.slug}`)[0]).toMatchObject({ titulo: "Futuro publicado", modo: "facebook", facebook: "", publicado: true });
   }, 20_000);
 
   it("Pasados muestra los que ya terminaron, del más reciente al más antiguo", async () => {
