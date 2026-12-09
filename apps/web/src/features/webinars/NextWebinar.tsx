@@ -7,7 +7,7 @@ import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
 import { useNow } from "../../lib/time";
 import { useSession } from "../../state/session";
-import { downloadWebinarIcs, enterLive, useWebinarRegistered, webinarReg } from "./actions";
+import { useWebinarRegistered, webinarReg } from "./actions";
 import { webinarIsPast, webinarStart, webinarTimeZones } from "./status";
 
 export const RECORDINGS_HREF = "/academia?tab=webinars&sec=grabaciones";
@@ -30,7 +30,8 @@ export function WebinarDate({ w }: { w: NextWebinarData }) {
 export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebinarData; now?: number }) {
   const t = useT();
   const { role } = useSession();
-  const registered = useWebinarRegistered();
+  const slug = w.slug ?? "proximo";
+  const registered = useWebinarRegistered(slug);
   const liveNow = useNow();
   const now = fixedNow ?? liveNow;
   const past = webinarIsPast(w, now);
@@ -68,10 +69,44 @@ export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebina
   }
 
   const logged = role !== null;
+  const landing = `/webinar/${slug}`;
+  /* Un solo botón (09/12/2026): Registrarme; ya registrado, lleva a la página del webinar, donde está la liga de Facebook. */
+  const accion =
+    logged && registered ? (
+      <Link className="btn btn-accent" to={landing}>
+        <Icon name="play" /> {t("Ver el webinar")}
+      </Link>
+    ) : (
+      <button className="btn btn-accent" type="button" onClick={() => webinarReg(w, slug)}>
+        <Icon name="calendar" /> {t("Registrarme")}
+      </button>
+    );
+
+  /* Con flyer (1920 × 1080): arriba la etiqueta, la fecha, la cuenta regresiva y el botón; abajo el flyer, que ya trae
+     título y ponente. La cuenta regresiva corre sola cada segundo (no se le pasa la hora de la tarjeta). */
+  if (w.img) {
+    return (
+      <div className="next-webinar nw-con-flyer rv">
+        <h3 className="sr">{w.title}</h3>
+        <div className="nw-top">
+          <div className="nw-top-info">
+            <span className="badge badge-new">{t("Próximo webinar · gratuito")}</span>
+            <span className="nw-when">
+              {t(w.dow)} {w.day} {t(w.month)} {w.year} · {w.time} · {t("México (hora del centro)")}
+            </span>
+          </div>
+          <Countdown target={webinarStart(w)} now={fixedNow} />
+          {accion}
+        </div>
+        <Link className="nw-flyer" to={landing}>
+          <img src={w.img} alt={`${w.title}. ${w.deg} ${w.speaker}`} loading="lazy" />
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="next-webinar rv">
-      {/* Flyer horizontal 1920 × 1080 (09/12/2026): va arriba a todo lo ancho; los datos siguen debajo. Decorativo: el texto ya está en la tarjeta. */}
-      {w.img ? <img className="nw-flyer" src={w.img} alt="" loading="lazy" onError={(e) => e.currentTarget.remove()} /> : null}
       <div className="nw-body">
         <span className="badge badge-new">{t("Próximo webinar · gratuito")}</span>
         <h3>{w.title}</h3>
@@ -82,33 +117,11 @@ export function NextWebinar({ webinar: w, now: fixedNow }: { webinar: NextWebina
             <span>{w.deg}</span> {w.speaker}
           </b>
         </div>
-        <div style={{ display: "flex", gap: 12, marginTop: 30, flexWrap: "wrap" }}>
-          {logged && registered ? (
-            <>
-              <button className="btn btn-accent" type="button" onClick={() => enterLive()}>
-                <Icon name="play" /> {t("Entrar al webinar")}
-              </button>
-              <button className="btn btn-outline-light" type="button" onClick={() => downloadWebinarIcs(w)}>
-                <Icon name="calendar" /> {t("Agregar a mi calendario")}
-              </button>
-            </>
-          ) : (
-            <button className="btn btn-accent" type="button" onClick={() => webinarReg(w)}>
-              <Icon name="calendar" /> {t("Registrarme")}
-            </button>
-          )}
-          <Link className="btn btn-outline-light" to={RECORDINGS_HREF}>
-            {t("Ver grabaciones")}
-          </Link>
-        </div>
-        <p className="nw-note">
-          <Icon name="info" />{" "}
-          {t("Exclusivo para profesionales de la salud animal. Se transmite en vivo por Facebook Live: regístrate con tu cuenta y verás la liga en la página del webinar.")}
-        </p>
+        <div style={{ display: "flex", gap: 12, marginTop: 30, flexWrap: "wrap" }}>{accion}</div>
       </div>
       <div className="nw-side">
         <WebinarDate w={w} />
-        <Countdown target={webinarStart(w)} now={now} />
+        <Countdown target={webinarStart(w)} now={fixedNow} />
         <table className="tz">
           <tbody>
             {webinarTimeZones(w).map(([h, where]) => (

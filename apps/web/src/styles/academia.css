@@ -3,7 +3,14 @@
 /* Academia */
 .next-webinar{display:grid;grid-template-columns:1.25fr 1fr;border-radius:28px;overflow:hidden;background:var(--green-900);color:#fff;position:relative}
 .next-webinar .nw-body{padding:56px}
-.next-webinar .nw-flyer{grid-column:1/-1;display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--green-900)}
+.next-webinar.nw-con-flyer{display:block}
+.nw-top{display:flex;align-items:center;flex-wrap:wrap;gap:18px 28px;padding:22px 32px}
+.nw-top-info{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-right:auto}
+.nw-when{font:700 16px/1.3 var(--f-camp);color:#fff}
+.nw-top .countdown div{min-width:58px;padding:8px 10px}
+.nw-top .countdown b{font-size:22px}
+.nw-flyer{display:block;line-height:0}
+.nw-flyer img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#fff}
 .next-webinar h3{color:#fff;font:800 clamp(30px,3.4vw,46px)/1.02 var(--f-camp);letter-spacing:-.02em;margin:22px 0 10px}
 .next-webinar .sub{font-size:19px;color:#dfe2da}
 .speaker-line{margin-top:26px;font:800 15px var(--f-camp);letter-spacing:.06em;color:#c5c9bf}

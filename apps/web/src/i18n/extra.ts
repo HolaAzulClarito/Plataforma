@@ -257,6 +257,11 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
     "Live webinars on Facebook Live. Register with your vet account to get the stream link and your certificate.",
   "Exclusivo para profesionales de la salud animal. Se transmite en vivo por Facebook Live: regístrate con tu cuenta y verás la liga en la página del webinar.":
     "Exclusive to animal health professionals. It streams live on Facebook Live: register with your account and you'll see the link on the webinar page.",
+  // Tarjeta del próximo webinar con flyer (09/12/2026)
+  "Ver el webinar": "View the webinar",
+  "México (hora del centro)": "Mexico (Central time)",
+  "La liga de la transmisión en Facebook Live la ves en la página del webinar.": "You'll find the Facebook Live stream link on the webinar page.",
+  "seg": "sec",
 };
 
 /* Reglas nuevas con expresión regular (se prueban antes que las del demo). */
