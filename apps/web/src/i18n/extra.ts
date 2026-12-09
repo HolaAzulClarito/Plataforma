@@ -195,7 +195,6 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   // Academia: próximos webinars y grabaciones (08/12/2026)
   "Grabación": "Recording",
   "Ver y registrarme": "View and register",
-  "Más webinars programados": "More scheduled webinars",
   "Grabación del webinar": "Webinar recording",
   "Todavía no hay grabaciones. Aquí aparecerán los webinars anteriores en cuanto se suba su video.":
     "There are no recordings yet. Past webinars will appear here as soon as their video is uploaded.",

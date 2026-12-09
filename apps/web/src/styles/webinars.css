@@ -60,7 +60,17 @@
 .wcar-dots{display:flex;gap:8px;justify-content:center;padding:0 0 16px}
 .wcar-dots button{width:10px;height:10px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.35);cursor:pointer}
 .wcar-dots button[aria-current="true"]{background:var(--green-500);width:26px;border-radius:6px}
-@media (prefers-reduced-motion:reduce){.wcar-track{transition:none}}
+.pw-car-vista{overflow:hidden;border-radius:22px}
+.pw-car-track{display:flex;transition:transform .55s cubic-bezier(.2,.7,.2,1)}
+.pw-car-slide{flex:0 0 100%;min-width:0}
+.pw-car-slide .next-webinar{margin:0;height:100%}
+.pw-car-ctrl{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:18px}
+.pw-car-ctrl .wcar-nav{position:static;transform:none;background:#fff;border:1px solid var(--border);box-shadow:0 4px 14px -6px rgba(29,29,27,.25)}
+.pw-car-ctrl .wcar-nav:hover{border-color:var(--green-500)}
+.pw-car-dots{display:flex;gap:8px}
+.pw-car-dots button{width:10px;height:10px;border-radius:50%;border:0;padding:0;background:var(--border);cursor:pointer;transition:width .25s}
+.pw-car-dots button[aria-current="true"]{background:var(--green-500);width:26px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){.wcar-track,.pw-car-track{transition:none}}
 @media (max-width:640px){.wcar-nav{width:36px;height:36px}.wcar-bar{padding:16px}}
 
 /* ---------- Landing del webinar, rediseño (09/12/2026) ---------- */
