@@ -498,11 +498,44 @@ function Acciones({ w, data }: { w: AdminWebinar; data: AdminWebinarList }) {
   );
 }
 
+type Pestana = "proximos" | "pasados";
+type Filtro = "todos" | "publicados" | "borradores";
+const PESTANAS: Array<[Pestana, string]> = [
+  ["proximos", "Próximos"],
+  ["pasados", "Pasados"],
+];
+const FILTROS: Array<[Filtro, string]> = [
+  ["todos", "Todos"],
+  ["publicados", "Publicados"],
+  ["borradores", "Borradores"],
+];
+
+/* Ya terminó (pasó su hora de inicio más la duración), esté publicado o no. */
+const yaPaso = (w: AdminWebinar, ahora: number) => Date.parse(w.inicio) + w.duracion * 60_000 <= ahora;
+
 export function WebinarsPage() {
   const t = useT();
   const { data, loading, error, refetch } = useAdminApi<AdminWebinarList>("/admin/webinars");
   const taken = [...(data?.nuevos ?? []), ...(data?.historial ?? [])].map((w) => w.slug);
   const ejemplo = !!data?.historial.length;
+  /* Pestañas Próximos / Pasados y filtro por publicación (09/12/2026). Las filas de ejemplo del historial cuentan como
+     publicadas. Los pasados van del más reciente al más antiguo. */
+  const [pestana, setPestana] = useState<Pestana>("proximos");
+  const [filtro, setFiltro] = useState<Filtro>("todos");
+  const ahora = Date.now();
+  const deLaPestana = (p: Pestana) => ({
+    nuevos: (data?.nuevos ?? []).filter((w) => (p === "pasados") === yaPaso(w, ahora)),
+    historial: (data?.historial ?? []).filter((w) => (p === "pasados") === (w.estado === "Concluido")),
+  });
+  const total = (p: Pestana) => {
+    const x = deLaPestana(p);
+    return x.nuevos.length + x.historial.length;
+  };
+  const vista = deLaPestana(pestana);
+  const nuevos = vista.nuevos
+    .filter((w) => filtro === "todos" || (filtro === "publicados") === w.publicado)
+    .sort((a, b) => (pestana === "pasados" ? -1 : 1) * (Date.parse(a.inicio) - Date.parse(b.inicio)));
+  const historial = filtro === "borradores" ? [] : vista.historial;
   return (
     <>
       <MainHead
@@ -523,6 +556,31 @@ export function WebinarsPage() {
       />
       <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
       {data ? (
+        <div className="wb-filtros">
+          <div role="tablist" aria-label={t("Webinars")} className="wb-filtros-g">
+            {PESTANAS.map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={pestana === k}
+                className={pestana === k ? "chip-t on" : "chip-t"}
+                onClick={() => setPestana(k)}
+              >
+                {t(label)} <b>{total(k)}</b>
+              </button>
+            ))}
+          </div>
+          <div role="group" aria-label={t("Filtrar por publicación")} className="wb-filtros-g">
+            {FILTROS.map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={filtro === k} className={filtro === k ? "chip-t on" : "chip-t"} onClick={() => setFiltro(k)}>
+                {t(label)}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {data ? (
         <div className="tbl-wrap">
           <table className="tbl">
             <thead>
@@ -538,7 +596,7 @@ export function WebinarsPage() {
               </tr>
             </thead>
             <tbody>
-              {data.nuevos.map((w) => (
+              {nuevos.map((w) => (
                 <tr key={w.slug}>
                   <td>
                     <b style={{ color: "var(--web-navy)" }}>{w.titulo}</b>
@@ -561,7 +619,7 @@ export function WebinarsPage() {
                   </td>
                 </tr>
               ))}
-              {data.historial.map((w) => (
+              {historial.map((w) => (
                 <tr key={w.slug}>
                   <td>
                     <b style={{ color: "var(--web-navy)" }}>{w.titulo}</b>
@@ -589,7 +647,11 @@ export function WebinarsPage() {
                   </td>
                 </tr>
               ))}
-              {!data.nuevos.length && !data.historial.length ? <EmptyRow cols={6}>{t("Todavía no hay webinars. Crea el primero con Nuevo webinar.")}</EmptyRow> : null}
+              {!data.nuevos.length && !data.historial.length ? (
+                <EmptyRow cols={6}>{t("Todavía no hay webinars. Crea el primero con Nuevo webinar.")}</EmptyRow>
+              ) : !nuevos.length && !historial.length ? (
+                <EmptyRow cols={6}>{t("No hay webinars con este filtro.")}</EmptyRow>
+              ) : null}
             </tbody>
           </table>
         </div>
