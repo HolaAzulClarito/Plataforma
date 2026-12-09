@@ -129,13 +129,42 @@ describe("landing del webinar en Facebook Live", () => {
 });
 
 describe("descripción en la landing", () => {
-  it("muestra la descripción en párrafos y la constancia para todos los registrados en Facebook Live", async () => {
+  it("muestra la descripción en párrafos, sin aviso de constancia ni botón de calendario", async () => {
     const F: WebinarSummary = { ...W, slug: "coprofagia", modo: "facebook", descripcion: "Primer párrafo.\n\nSegundo párrafo." };
     mockApi({ "/api/webinars": [F] });
     renderApp("/webinar/coprofagia");
     expect(await screen.findByRole("heading", { name: "Acerca del webinar" })).toBeInTheDocument();
     expect(screen.getByText("Primer párrafo.")).toBeInTheDocument();
     expect(screen.getByText("Segundo párrafo.")).toBeInTheDocument();
-    expect(screen.getByText("Constancia para todos los registrados, desde el día siguiente a las 8:00 a.m.")).toBeInTheDocument();
+    expect(screen.queryByText(/Constancia de asistencia y \+50 puntos|Constancia para todos los registrados/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Agregar a mi calendario/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("landing rediseñada", () => {
+  it("encabezado con ruta, ponente, fecha, hora y duración; cuenta regresiva y detalles con horarios por país", async () => {
+    act(() => session.login("mvz"));
+    const F: WebinarSummary = { ...W, slug: "coprofagia", modo: "facebook" };
+    mockApi({ "/api/webinars": [F], "/api/me/webinars/coprofagia": () => ({ ...st(), slug: "coprofagia" }) });
+    renderApp("/webinar/coprofagia");
+    const migas = await screen.findByRole("navigation", { name: "Ruta de navegación" });
+    expect(migas).toHaveTextContent(W.titulo);
+    expect(screen.getByRole("heading", { level: 1, name: W.titulo })).toBeInTheDocument();
+    expect(screen.getByText(`${W.grado} ${W.ponente}`)).toBeInTheDocument();
+    expect(screen.getByText("15/12/2099")).toBeInTheDocument();
+    expect(screen.getByText("90 min")).toBeInTheDocument();
+    expect(screen.getByRole("timer")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Detalles del evento" })).toBeInTheDocument();
+    expect(screen.getByText("Bolivia")).toBeInTheDocument();
+    /* Sin descripción, un texto de respaldo. */
+    expect(screen.getByText("Webinar gratuito, exclusivo para profesionales de la salud animal.")).toBeInTheDocument();
+    /* Orden del encabezado: título, flyer y después ponente y datos. */
+    const h1 = screen.getByRole("heading", { level: 1 });
+    const media = document.querySelector(".wl-media")!;
+    const barra = document.querySelector(".wl-barra")!;
+    expect(h1.compareDocumentPosition(media) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(media.compareDocumentPosition(barra) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    /* El registro va en la barra lateral. */
+    expect(screen.getByRole("button", { name: /Registrarme/ }).closest(".wl-lado")).not.toBeNull();
   });
 });

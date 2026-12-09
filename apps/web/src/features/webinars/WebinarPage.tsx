@@ -10,7 +10,6 @@ import { ApiStatus, Countdown, Icon } from "../../components";
 import { useI18n, useT } from "../../i18n";
 import { ApiError, apiPost, useApi } from "../../lib/api";
 import { esAuthReal } from "../../lib/authMode";
-import { downloadText } from "../../lib/download";
 import { useNow } from "../../lib/time";
 import { useStore } from "../../state/createStore";
 import { getSession, hasRole, useSession } from "../../state/session";
@@ -20,7 +19,7 @@ import { downloadCertificate } from "../academia/print";
 import { refreshMe } from "../panel/useMe";
 import { NotFound } from "../sitio/NotFound";
 import { registerWebinar, useWebinarStatus, webinarRegStore, webinarViewStore, type WebinarView } from "./actions";
-import { ASISTENCIA_SIN_MEDICION, summaryIcs } from "./status";
+import { ASISTENCIA_SIN_MEDICION, webinarTimeZones } from "./status";
 
 const VIEWS: Array<[WebinarView, string]> = [
   ["antes", "Antes del evento"],
@@ -151,10 +150,6 @@ export function WebinarPage() {
       setBusy(false);
     }
   };
-  const ics = () => {
-    downloadText(`webinar-kiron-${slug}.ics`, summaryIcs(d), "text/calendar");
-    toast("Evento descargado. Ábrelo para agregarlo a tu calendario.");
-  };
 
   const yt = d.modo === "youtube" ? youtubeId(st?.youtube ?? undefined) : null;
   const player = yt ? (
@@ -237,10 +232,7 @@ export function WebinarPage() {
         <div>
           <span className="eyebrow light">{t("Ya estás registrado")}</span>
           {vista === "antes" ? (
-            <>
-              <h3>{t("El webinar empieza en")}</h3>
-              <Countdown target={t0} />
-            </>
+            <h3>{t("Tu lugar está apartado")}</h3>
           ) : (
             <h3>{t(facebook ? "El webinar está en vivo en Facebook" : "El webinar está en vivo en Zoom")}</h3>
           )}
@@ -256,11 +248,6 @@ export function WebinarPage() {
               <a className="btn btn-accent" href={st.transmision} target="_blank" rel="noopener noreferrer">
                 <Icon name="circle-play" /> {t("Ver la transmisión en Facebook")}
               </a>
-            ) : null}
-            {vista === "antes" ? (
-              <button className={facebook ? "btn btn-outline-light" : "btn btn-accent"} type="button" onClick={ics}>
-                <Icon name="calendar" /> {t("Agregar a mi calendario")}
-              </button>
             ) : null}
           </div>
         </div>
@@ -326,11 +313,6 @@ export function WebinarPage() {
           <h3>{t("La transmisión empieza en")}</h3>
           <Countdown target={t0} />
           <p>{t("El reproductor aparece en esta página a la hora del evento.")}</p>
-          <div className="hc-ctas">
-            <button className="btn btn-accent" type="button" onClick={ics}>
-              <Icon name="calendar" /> {t("Agregar a mi calendario")}
-            </button>
-          </div>
         </div>
       </div>
     );
@@ -417,9 +399,27 @@ export function WebinarPage() {
           ))}
         </div>
       ) : null}
+      {/* Rediseño de la landing (09/12/2026): encabezado con flyer y datos clave; abajo, la descripción y una barra
+          lateral fija con el registro (o el estado del médico) y los detalles del evento. */}
       <section className="wl-hero">
-        <div className="wrap wl-grid">
-          <div>
+        <div className="wrap">
+          <nav className="wl-migas" aria-label={t("Ruta de navegación")}>
+            <Link to="/academia">{t("Academia")}</Link>
+            <Icon name="chevron-right" />
+            <Link to="/academia/webinars/proximos">{t("Webinars")}</Link>
+            <Icon name="chevron-right" />
+            <span aria-current="page">{titulo}</span>
+          </nav>
+          {/* Una sola columna (09/12/2026): título, flyer grande y, debajo, ponente, datos y cuenta regresiva. */}
+          <div className="wl-cabeza">
+            <span className={vista === "vivo" ? "badge wl-badge-vivo" : vista === "concluido" ? "badge badge-soft" : "badge badge-new"}>
+              {vista === "vivo" ? <i className="wl-punto" aria-hidden="true" /> : null}
+              {t(vista === "vivo" ? "En vivo ahora" : vista === "concluido" ? "Webinar concluido" : "Webinar en vivo · gratuito")}
+            </span>
+            <h1 className="wl-titulo">{titulo}</h1>
+            {subtitulo ? <p className="wl-sub">{subtitulo}</p> : null}
+          </div>
+          <div className="wl-media">
             {d.flyer ? (
               <img className="wl-flyer" src={d.flyer} alt={t("Flyer del webinar")} />
             ) : (
@@ -428,46 +428,80 @@ export function WebinarPage() {
               </div>
             )}
           </div>
-          <div>
-            <span className="badge badge-new">{t("Webinar en vivo · gratuito")}</span>
-            <h1 className="h-lg" style={{ marginTop: 16 }}>
-              {titulo}
-            </h1>
-            {subtitulo ? <p className="lead">{subtitulo}</p> : null}
-            <p className="wl-meta">
-              <Icon name="calendar" />{" "}
-              <span>
-                {d.fecha} · {d.hora} {t("Hrs (centro de México)")} · {d.duracion} min
+          <div className="wl-barra">
+            <div className="wl-ponente">
+              <span className="wl-avatar" aria-hidden="true">
+                <Icon name="user" />
               </span>
-            </p>
-            <p className="wl-meta">
-              <Icon name="user" />{" "}
-              <span>
-                {d.grado} {d.ponente}
-              </span>
-            </p>
-            <p className="wl-meta">
-              <Icon name="award" />{" "}
-              <span>
-                {externo
-                  ? t("Constancia para todos los registrados, desde el día siguiente a las 8:00 a.m.")
-                  : t(`Constancia de asistencia y +50 puntos Club MVZ al ver al menos ${d.umbral} minutos en vivo`)}
-              </span>
-            </p>
+              <div>
+                <small>{t("Impartido por")}</small>
+                <b>
+                  {d.grado} {d.ponente}
+                </b>
+              </div>
+            </div>
+            <dl className="wl-datos">
+              <div>
+                <dt>
+                  <Icon name="calendar" /> {t("Fecha")}
+                </dt>
+                <dd>{d.fecha}</dd>
+              </div>
+              <div>
+                <dt>
+                  <Icon name="clock" /> {t("Hora")}
+                </dt>
+                <dd>
+                  {d.hora} <small>{t("CDMX")}</small>
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  <Icon name="timer" /> {t("Duración")}
+                </dt>
+                <dd>{d.duracion} min</dd>
+              </div>
+            </dl>
+            {externo && vista === "antes" ? (
+              <div className="wl-cuenta">
+                <span>{t("Empieza en")}</span>
+                <Countdown target={t0} />
+              </div>
+            ) : null}
           </div>
         </div>
       </section>
-      <section className="sec">
+      <section className="sec wl-cuerpo-sec">
         <div className="wrap">
-          {descripcion ? (
-            <div className="wl-desc">
-              <h2>{t("Acerca del webinar")}</h2>
-              {descripcion.split(/\n\s*\n/).map((p, i) => (
-                <p key={i}>{p}</p>
-              ))}
+          {vista === "vivo" && !externo && logged && role !== "admin" && reg ? <div className="wl-ancho">{body}</div> : null}
+          <div className="wl-cuerpo">
+            <div className="wl-principal">
+              <div className="wl-desc">
+                <h2>{t("Acerca del webinar")}</h2>
+                {descripcion ? (
+                  descripcion.split(/\n\s*\n/).map((p, i) => <p key={i}>{p}</p>)
+                ) : (
+                  <p>{t("Webinar gratuito, exclusivo para profesionales de la salud animal.")}</p>
+                )}
+              </div>
             </div>
-          ) : null}
-          {body}
+            <aside className="wl-lado">
+              {vista === "vivo" && !externo && logged && role !== "admin" && reg ? null : <div className="wl-accion">{body}</div>}
+              <div className="wl-detalles">
+                <h3>{t("Detalles del evento")}</h3>
+                <table className="wl-tz">
+                  <tbody>
+                    {webinarTimeZones({ startsAt: d.inicio }).map(([h, where]) => (
+                      <tr key={where}>
+                        <th>{h}</th>
+                        <td>{t(where)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </aside>
+          </div>
         </div>
       </section>
     </>
