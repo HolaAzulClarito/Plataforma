@@ -1,7 +1,7 @@
 /* Editor de producto (crear y editar), inspirado en el editor clásico de WordPress / WooCommerce.
    Rutas: /admin/productos/nuevo y /admin/productos/editar/:slug.
    El slug se genera del nombre hasta que se edita a mano. */
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   DESC_SECTIONS,
@@ -26,6 +26,7 @@ import { ApiStatus } from "../../../components/ui";
 import { useT } from "../../../i18n";
 import { apiDelete, apiPatch, apiPost, useApi } from "../../../lib/api";
 import { openModal } from "../../../state/modal";
+import { toast } from "../../../state/toasts";
 import { confirmAction, Switch, useAction, useAdminApi } from "../common";
 import { MainHead } from "../Shell";
 import { Galeria } from "./Galeria";
@@ -159,6 +160,206 @@ function serializeVisualSections(sections: VisualSection[]): string {
     })
     .filter((chunk) => chunk.length > 0)
     .join("\n\n");
+}
+
+/* Archivos de ficha técnica (PDF, DOC o DOCX) en Supabase Storage por idioma. */
+interface TechSheetFile {
+  name: string;
+  url: string;
+  path: string;
+}
+interface TechSheetsRes {
+  configured: boolean;
+  es: TechSheetFile | null;
+  en: TechSheetFile | null;
+}
+
+const SHEET_MAX_BYTES = 15 * 1024 * 1024;
+const SHEET_EXT_RE = /\.(pdf|doc|docx)$/i;
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(typeof r.result === "string" ? r.result : "");
+    r.onerror = () => reject(new Error("No se pudo leer el archivo."));
+    r.readAsDataURL(file);
+  });
+}
+
+function FichaTecnicaDocs({ slug }: { slug: string }) {
+  const t = useT();
+  const safeSlug = slug.trim();
+  const sheets = useApi<TechSheetsRes>(safeSlug ? `/productos/${encodeURIComponent(safeSlug)}/fichas` : null);
+  const [busyLang, setBusyLang] = useState<"es" | "en" | null>(null);
+  const esRef = useRef<HTMLInputElement>(null);
+  const enRef = useRef<HTMLInputElement>(null);
+
+  const onPick = async (lang: "es" | "en", file: File | undefined) => {
+    if (!file || !safeSlug) return;
+    if (!SHEET_EXT_RE.test(file.name)) {
+      toast("El archivo debe ser PDF, DOC o DOCX");
+      return;
+    }
+    if (file.size > SHEET_MAX_BYTES) {
+      toast("El archivo pesa más de 15 MB");
+      return;
+    }
+    setBusyLang(lang);
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      await apiPost<TechSheetFile>("/admin/fichas", { slug: safeSlug, lang, filename: file.name, dataUrl });
+      toast(lang === "es" ? "Ficha técnica en español subida" : "Ficha técnica en inglés subida");
+      sheets.refetch();
+    } catch (ex) {
+      toast(ex instanceof Error ? ex.message : "No se pudo subir el archivo");
+    } finally {
+      setBusyLang(null);
+    }
+  };
+
+  const onRemove = async (lang: "es" | "en") => {
+    if (!safeSlug) return;
+    setBusyLang(lang);
+    try {
+      await apiDelete(`/admin/fichas/${encodeURIComponent(safeSlug)}/${lang}`);
+      toast("Archivo eliminado");
+      sheets.refetch();
+    } catch (ex) {
+      toast(ex instanceof Error ? ex.message : "No se pudo eliminar el archivo");
+    } finally {
+      setBusyLang(null);
+    }
+  };
+
+  return (
+    <div className="wp-sheet-docs">
+      <div className="wp-sheet-head">
+        <h3>
+          <Icon name="file-text" /> {t("Archivo de ficha técnica (PDF, DOC o DOCX)")}
+        </h3>
+        <p className="ce-hint">{t("Sube el documento oficial que comparte el área técnica (máx. 15 MB). Queda disponible en la ficha pública.")}</p>
+      </div>
+      {!safeSlug ? (
+        <p className="ce-hint">{t("Escribe primero el nombre del producto para habilitar la carga de archivos.")}</p>
+      ) : (
+        <div className="wp-sheet-grid">
+          {(
+            [
+              ["es", "Ficha técnica (Español)", esRef],
+              ["en", "Ficha técnica (Inglés)", enRef],
+            ] as const
+          ).map(([lang, label, ref]) => {
+            const current = sheets.data?.[lang] ?? null;
+            const busy = busyLang === lang;
+            return (
+              <div key={lang} className="wp-sheet-slot">
+                <input
+                  ref={ref}
+                  className="sr"
+                  type="file"
+                  accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  aria-label={t(label)}
+                  onChange={(e) => {
+                    const input = e.currentTarget;
+                    const file = input.files?.[0];
+                    input.value = "";
+                    void onPick(lang, file);
+                  }}
+                />
+                <div className="wp-sheet-info">
+                  <b>{t(label)}</b>
+                  {current ? (
+                    <a href={current.url} target="_blank" rel="noreferrer" className="wp-sheet-link">
+                      <Icon name="download" /> {current.name}
+                    </a>
+                  ) : (
+                    <span className="ce-hint">{t("Sin archivo cargado")}</span>
+                  )}
+                </div>
+                <div className="wp-sheet-acts">
+                  <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => ref.current?.click()}>
+                    <Icon name="upload" /> {t(busy ? "Subiendo..." : current ? "Reemplazar" : "Subir archivo")}
+                  </button>
+                  {current ? (
+                    <button type="button" className="mini danger" disabled={busy} onClick={() => void onRemove(lang)} aria-label={`${t("Quitar")} ${t(label)}`}>
+                      <Icon name="trash-2" />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* Lista de categorías con scroll suave al pasar el cursor cerca de los bordes y rueda directa sin bloqueo de Lenis. */
+function HoverScrollCategories({
+  categories,
+  selected,
+  onToggle,
+}: {
+  categories: string[];
+  selected: string[];
+  onToggle: (cat: string, checked: boolean) => void;
+}) {
+  const t = useT();
+  const boxRef = useRef<HTMLDivElement>(null);
+  const speedRef = useRef(0);
+  const rafRef = useRef(0);
+
+  const stopScroll = () => {
+    speedRef.current = 0;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    }
+  };
+
+  useEffect(() => stopScroll, []);
+
+  const tick = () => {
+    const el = boxRef.current;
+    if (!el || !speedRef.current) {
+      rafRef.current = 0;
+      return;
+    }
+    el.scrollTop += speedRef.current;
+    rafRef.current = requestAnimationFrame(tick);
+  };
+
+  const onMouseMove = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const el = boxRef.current;
+    if (!el || el.scrollHeight <= el.clientHeight) {
+      stopScroll();
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    const y = (e.clientY - rect.top) / rect.height;
+    const edge = 0.28;
+    if (y < edge) {
+      speedRef.current = -Math.ceil(((edge - y) / edge) * 5);
+    } else if (y > 1 - edge) {
+      speedRef.current = Math.ceil(((y - (1 - edge)) / edge) * 5);
+    } else {
+      speedRef.current = 0;
+    }
+    if (speedRef.current && !rafRef.current) {
+      rafRef.current = requestAnimationFrame(tick);
+    }
+  };
+
+  return (
+    <div ref={boxRef} className="wp-cat-checklist" data-lenis-prevent onMouseMove={onMouseMove} onMouseLeave={stopScroll}>
+      {categories.map((c) => (
+        <label key={c} className="ce-chk wp-cat-item">
+          <input type="checkbox" checked={selected.includes(c)} onChange={(e) => onToggle(c, e.target.checked)} /> <span>{t(c)}</span>
+        </label>
+      ))}
+    </div>
+  );
 }
 
 /* Caja colapsable estilo metabox de WordPress. */
@@ -463,7 +664,7 @@ function Editor({ product, categories }: { product: AdminProduct | null; categor
               </button>
             </div>
 
-            {/* Modo Visual: bloques editables con encabezados en negritas mayúsculas como en WordPress */}
+            {/* Modo Visual: escritura libre o por secciones, con botón + para añadir más secciones */}
             {descTab === "visual" ? (
               <div className="wp-visual-canvas">
                 {sections.length ? (
@@ -483,9 +684,22 @@ function Editor({ product, categories }: { product: AdminProduct | null; categor
                             }}
                           />
                         ) : (
-                          <span className="wp-vsec-intro">{t("Introducción")}</span>
+                          <span className="wp-vsec-intro">{t("Texto libre")}</span>
                         )}
                         <div className="wp-vsec-acts">
+                          <button
+                            type="button"
+                            className="wp-vsec-btn add"
+                            title={t("Insertar sección debajo")}
+                            aria-label={`${t("Insertar sección debajo")} ${idx + 1}`}
+                            onClick={() => {
+                              const next = [...sections];
+                              next.splice(idx + 1, 0, { heading: t("Nueva sección"), body: "" });
+                              updateSections(next);
+                            }}
+                          >
+                            <Icon name="plus" />
+                          </button>
                           {idx > 0 ? (
                             <button
                               type="button"
@@ -529,9 +743,9 @@ function Editor({ product, categories }: { product: AdminProduct | null; categor
                       </div>
                       <textarea
                         className="wp-vsec-body"
-                        rows={Math.max(2, sec.body.split("\n").length + 1)}
+                        rows={Math.max(3, sec.body.split("\n").length + 1)}
                         aria-label={`${t("Contenido de")} ${sec.heading || t("sección")}`}
-                        placeholder={t("Escribe el contenido de esta sección...")}
+                        placeholder={t("Escribe libremente el texto aquí...")}
                         value={sec.body}
                         onChange={(e) => {
                           const next = sections.map((s, k) => (k === idx ? { ...s, body: e.target.value } : s));
@@ -541,13 +755,20 @@ function Editor({ product, categories }: { product: AdminProduct | null; categor
                     </div>
                   ))
                 ) : (
-                  <div className="wp-visual-empty">
-                    <p>{t("Usa los botones superiores (Indicaciones, Especies, Composición, Dosis) o empieza a escribir directamente.")}</p>
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => addSection("Indicaciones")}>
-                      <Icon name="plus" /> {t("Empezar con Indicaciones")}
-                    </button>
-                  </div>
+                  <textarea
+                    className="wp-vsec-free"
+                    rows={10}
+                    aria-label={t("Escribir descripción libremente")}
+                    placeholder={t("Empieza a escribir libremente la descripción del producto, o usa el botón + para agregar secciones...")}
+                    value={f.desc}
+                    onChange={field("desc")}
+                  />
                 )}
+                <div className="wp-add-sec-bar">
+                  <button type="button" className="wp-add-sec-btn" onClick={() => addSection(t("Nueva sección"))}>
+                    <Icon name="plus" /> {t("Agregar sección")}
+                  </button>
+                </div>
               </div>
             ) : null}
 
@@ -597,7 +818,7 @@ function Editor({ product, categories }: { product: AdminProduct | null; categor
           </MetaBox>
 
           {/* Ficha técnica */}
-          <MetaBox title={t("Ficha técnica")} defaultOpen={!!(f.active || f.reg || f.form)}>
+          <MetaBox title={t("Ficha técnica")} defaultOpen>
             <div className="grid2">
               {(
                 [
@@ -617,6 +838,7 @@ function Editor({ product, categories }: { product: AdminProduct | null; categor
                 </div>
               ))}
             </div>
+            <FichaTecnicaDocs slug={f.slug} />
           </MetaBox>
         </div>
 
@@ -724,20 +946,11 @@ function Editor({ product, categories }: { product: AdminProduct | null; categor
             </div>
             <fieldset className="prod-ed-cats">
               <legend className="l">{t("Categorías adicionales")}</legend>
-              <div className="wp-cat-checklist">
-                {categories
-                  .filter((c) => c !== f.cat)
-                  .map((c) => (
-                    <label key={c} className="ce-chk">
-                      <input
-                        type="checkbox"
-                        checked={f.categories.includes(c)}
-                        onChange={(e) => set("categories", e.target.checked ? [...f.categories, c] : f.categories.filter((x) => x !== c))}
-                      />{" "}
-                      <span>{t(c)}</span>
-                    </label>
-                  ))}
-              </div>
+              <HoverScrollCategories
+                categories={categories.filter((c) => c !== f.cat)}
+                selected={f.categories}
+                onToggle={(c, checked) => set("categories", checked ? [...f.categories, c] : f.categories.filter((x) => x !== c))}
+              />
             </fieldset>
           </MetaBox>
 

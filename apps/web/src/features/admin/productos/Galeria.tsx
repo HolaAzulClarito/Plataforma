@@ -10,6 +10,7 @@ import { apiPost } from "../../../lib/api";
 import { closeModal, openModal } from "../../../state/modal";
 import { toast } from "../../../state/toasts";
 import { readImage, useAdminApi } from "../common";
+import { ImageZoomModal } from "../../sitio/Producto";
 
 const TYPES = /^image\/(jpeg|png|webp)$/;
 const MSGS = { type: "La foto debe ser JPG, PNG o WebP", size: "La foto pesa más de 1 MB" };
@@ -29,11 +30,7 @@ interface MediaResponse {
 }
 
 function Preview({ src, name }: { src: string; name: string }) {
-  return (
-    <div className="modal-b" style={{ textAlign: "center" }}>
-      <img src={src} alt={name} style={{ maxWidth: "100%", maxHeight: "70vh", objectFit: "contain" }} />
-    </div>
-  );
+  return <ImageZoomModal src={src} name={name} />;
 }
 
 /* Modal selector visual de las imágenes subidas en Supabase Storage (Kirón y Pet's Pharma). */
@@ -95,7 +92,7 @@ function MediaLibraryModal({ selected, onPick }: { selected: string[]; onPick: (
 
       {data && data.configured ? (
         filtered.length ? (
-          <div className="media-lib-grid">
+          <div className="media-lib-grid" data-lenis-prevent>
             {filtered.map((item) => {
               const added = selected.includes(item.url);
               return (

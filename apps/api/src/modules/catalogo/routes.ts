@@ -18,7 +18,7 @@ import {
   productDetail,
   updateProduct,
 } from "./service";
-import { listMedia, MEDIA_FOLDERS, uploadMedia } from "./storage";
+import { deleteTechSheet, listMedia, listTechSheets, MEDIA_FOLDERS, uploadMedia, uploadTechSheet } from "./storage";
 
 const MediaQuery = z.object({ carpeta: z.enum(MEDIA_FOLDERS).optional() });
 const MediaUploadBody = z.object({
@@ -26,12 +26,23 @@ const MediaUploadBody = z.object({
   dataUrl: z.string().min(32).max(2_000_000),
   folder: z.enum(MEDIA_FOLDERS).optional(),
 });
+const TechSheetUploadBody = z.object({
+  slug: z.string().trim().min(1).max(80),
+  lang: z.enum(["es", "en"]),
+  filename: z.string().trim().min(1).max(200),
+  dataUrl: z.string().min(32).max(22_000_000),
+});
+const TechSheetDeleteParam = z.object({
+  slug: z.string().trim().min(1).max(80),
+  lang: z.enum(["es", "en"]),
+});
 
 /* Público. El filtrado y orden de productos se hacen en el cliente, como en el demo. Solo productos publicados (ADR-009). */
 export const catalogoPublic = new Hono()
   .get("/categorias", async (c) => c.json(await listCategories()))
   .get("/productos", async (c) => c.json(await listProducts()))
   .get("/productos/:slug", v("param", SlugParam), async (c) => c.json(await productDetail(c.req.valid("param").slug)))
+  .get("/productos/:slug/fichas", v("param", SlugParam), async (c) => c.json(await listTechSheets(c.req.valid("param").slug)))
   .get("/representantes", async (c) => c.json(await listReps()))
   .get("/distribuidores", async (c) => c.json(await listDistributors()))
   .get("/paises", async (c) => c.json(await listCountries()))
@@ -49,4 +60,10 @@ export const catalogoAdmin = new Hono()
     return c.body(null, 204);
   })
   .get("/medios", v("query", MediaQuery), async (c) => c.json(await listMedia(c.req.valid("query").carpeta)))
-  .post("/medios", v("json", MediaUploadBody), async (c) => c.json(await uploadMedia(c.req.valid("json")), 201));
+  .post("/medios", v("json", MediaUploadBody), async (c) => c.json(await uploadMedia(c.req.valid("json")), 201))
+  .post("/fichas", v("json", TechSheetUploadBody), async (c) => c.json(await uploadTechSheet(c.req.valid("json")), 201))
+  .delete("/fichas/:slug/:lang", v("param", TechSheetDeleteParam), async (c) => {
+    const { slug, lang } = c.req.valid("param");
+    await deleteTechSheet(slug, lang);
+    return c.body(null, 204);
+  });
