@@ -165,6 +165,16 @@ describe("Webinars", () => {
     expect((await mvz.post("/webinars/dermatitis-atopica/registro")).text).not.toContain("zoom.us");
   });
 
+  it("modo facebook: la liga es obligatoria y de Facebook; el registrado la recibe", async () => {
+    const fb = { ...nuevo, modo: "facebook", youtube: "" };
+    expect((await admin.post("/webinars", fb)).status).toBe(400);
+    expect((await admin.post("/webinars", { ...fb, facebook: "https://example.com/live" })).status).toBe(400);
+    expect((await admin.post("/webinars", { ...fb, facebook: "https://www.facebook.com/kiron.laboratoriosoficial/" })).status).toBe(201);
+    expect((await get("/api/webinars/dermatitis-atopica")).text).not.toContain("facebook.com");
+    expect((await mvz.get("/webinars/dermatitis-atopica")).body.transmision).toBeNull();
+    expect((await mvz.post("/webinars/dermatitis-atopica/registro")).body.transmision).toBe("https://www.facebook.com/kiron.laboratoriosoficial/");
+  });
+
   it("grabaciones: solo médicos con sesión; alta de un webinar pasado con su video", async () => {
     expect((await get("/api/me/grabaciones")).status).toBe(401);
     expect((await mvz.get("/grabaciones")).body).toEqual([]);

@@ -297,3 +297,23 @@ describe("Zoom (decisión del 08/12/2026)", () => {
     expect(await fallaSql("update public.webinars set zoom_url = 'https://zoom.evil.test/j/1'")).toMatch(/check/);
   });
 });
+
+describe("Facebook Live (aclaración del 09/12/2026)", () => {
+  const FB = "https://www.facebook.com/kiron.laboratoriosoficial/";
+  it("la liga la reciben el admin y quien está registrado; no sale en rutas públicas ni a quien no se registró", async () => {
+    const a = await createWebinar(base({ modo: "facebook", youtube: "", facebook: FB }), o);
+    expect(a).toMatchObject({ modo: "facebook", facebook: FB, zoom: "" });
+    expect((await myWebinar(ana, "dermatitis-atopica", o)).transmision).toBeNull();
+    expect((await register(ana, "dermatitis-atopica", o)).transmision).toBe(FB);
+    expect((await myWebinar(beto, "dermatitis-atopica", o)).transmision).toBeNull();
+    expect(JSON.stringify([await listWebinars(o), await getWebinar(o, "dermatitis-atopica"), await nextWebinar(o)])).not.toContain("facebook.com");
+  });
+
+  it("la base exige la liga en modo facebook y solo acepta ligas de Facebook", async () => {
+    await createWebinar(base({ modo: "facebook", youtube: "", facebook: FB }), o);
+    const fallaSql = (q: string) => comoSuper(() => t.pg.exec(q)).then(() => null, (e: Error) => e.message);
+    expect(await fallaSql("update public.webinars set facebook_url = null")).toMatch(/webinars_facebook_check/);
+    expect(await fallaSql("update public.webinars set facebook_url = 'https://facebook.evil.test/x'")).toMatch(/check/);
+    expect(await fallaSql("update public.webinars set facebook_url = 'https://fb.watch/abc123/'")).toBeNull();
+  });
+});

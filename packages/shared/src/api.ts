@@ -470,6 +470,10 @@ export interface MyWebinarStatus {
   constancia: CertificateSummary | null;
   /* true si esta API registra asistencia (POST .../asistencia). false con sesión real mientras no exista la medición. */
   asistenciaDisponible: boolean;
+  /* Liga de la transmisión en vivo (Facebook Live), solo para quien está registrado. */
+  transmision?: string | null;
+  /* ISO 8601: desde cuándo se descarga la constancia del webinar (día siguiente, 8:00 a.m. del centro de México). */
+  constanciaDesde?: string | null;
 }
 
 /* Respuesta 409 de POST /api/me/webinars/:slug/asistencia con AUTH_MODE=supabase. */
@@ -493,6 +497,8 @@ export interface WebinarCreateRequest {
   youtube?: string;
   /* Liga de Zoom, obligatoria en modo zoom (https://…zoom.us/j/…). */
   zoom?: string;
+  /* Liga de Facebook Live, obligatoria en modo facebook (https://www.facebook.com/…). */
+  facebook?: string;
   publicado: boolean;
   /* Data URL JPG, PNG o WebP de hasta 2 MB. */
   flyer?: string | null;
@@ -519,6 +525,8 @@ export interface AdminWebinar extends WebinarSummary {
   grabacion: string;
   /* Liga de la reunión de Zoom (modo zoom). Privada: solo el admin; nunca en rutas públicas. */
   zoom: string;
+  /* Liga de la transmisión en Facebook Live (modo facebook). La ve el admin y los médicos registrados. */
+  facebook: string;
   /* URL completa de la landing. */
   landing: string;
   estado: EstadoWebinar;

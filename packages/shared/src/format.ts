@@ -70,6 +70,19 @@ export const youtubeId = (u: string | undefined): string | null => {
 export const esLigaZoom = (u: string | undefined): boolean =>
   !!u && u.length <= 500 && /^https:\/\/([a-z0-9-]+\.)*zoom\.us\/(j|w|my)\/[A-Za-z0-9._-]+(\?[A-Za-z0-9=&._%-]*)?$/.test(u);
 
+/* Liga de Facebook (página o video en vivo): facebook.com, fb.com o fb.watch. La misma regla que la columna
+   webinars.facebook_url (20261212000000_webinars_facebook.sql). */
+export const esLigaFacebook = (u: string | undefined): boolean =>
+  !!u && u.length <= 500 && /^https:\/\/(((www|m|web)\.)?(facebook|fb)\.com|fb\.watch)\/[A-Za-z0-9._~%/?=&#+-]+$/.test(u);
+
+/* Desde cuándo se descarga la constancia de un webinar: el día siguiente, a las 8:00 a.m. del centro de México (UTC-6
+   fijo), como dice el correo de registro. La misma regla que public.emitir_constancias_webinar. */
+export const constanciaWebinarDesde = (inicio: string): Date => {
+  const dia = new Date(Date.parse(inicio) - 6 * 3_600_000).toISOString().slice(0, 10);
+  const siguiente = new Date(Date.parse(`${dia}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  return new Date(`${siguiente}T08:00:00-06:00`);
+};
+
 export const mmss = (s: number): string => `${Math.floor(s / 60)}:${pad2(s % 60)}`;
 
 /* Normaliza para búsqueda: sin acentos y en minúsculas. */

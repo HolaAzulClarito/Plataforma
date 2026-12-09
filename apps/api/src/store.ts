@@ -116,6 +116,8 @@ export interface StoredWebinar {
   grabacion: string;
   /* Liga de Zoom (modo zoom); solo la ve el admin. */
   zoom: string;
+  /* Liga de Facebook Live (modo facebook); la ven el admin y los registrados. */
+  facebook: string;
   flyer: string | null;
   clave: string;
 }

@@ -326,9 +326,10 @@ export interface SitePage {
 }
 
 /* ---------- Webinars v2.5 ---------- */
-/* "zoom": evento en Zoom con la liga por correo (decisión del 08/12/2026). "cloudflare" y "youtube" en vivo quedan del
+/* "facebook": evento en Facebook Live; la liga se manda a los inscritos y la ven en la landing (aclaración del 09/12/2026).
+   "zoom": evento en Zoom con la liga por correo (decisión del 08/12/2026, ya no se usa en eventos nuevos). "cloudflare" y "youtube" en vivo quedan del
    modelo anterior (transmisión dentro del sitio); "youtube" también es el modo de las grabaciones. */
-export type WebinarMode = "cloudflare" | "youtube" | "zoom";
+export type WebinarMode = "cloudflare" | "youtube" | "zoom" | "facebook";
 
 export interface WebinarSummary {
   slug: string;

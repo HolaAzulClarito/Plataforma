@@ -2,7 +2,8 @@
    Dos fuentes con el mismo contrato:
    - Memoria (AUTH_MODE=demo, ADR-003): las del demo y las que emite la academia simulada.
    - Supabase (sesión real + DATABASE_URL): public.constancias. Por ahora solo se emiten las de webinar: toda cuenta
-     registrada a un webinar concluido recibe la suya, haya entrado a Zoom o no (decisión del 08/12/2026). Se emiten al
+     registrada recibe la suya, haya visto la transmisión o no (decisión del 08/12/2026), desde el día siguiente al
+     webinar a las 8:00 a.m. del centro de México (aclaración del 09/12/2026). Se emiten al
      consultarlas (panel, landing), con public.emitir_constancias_webinar. Las de cursos con sesión real llegan cuando la
      academia guarde su avance en la base. */
 import type { Certificate, CertificateDocument, CertificateKind, CertificateSummary, CertificateVerification } from "@kiron/shared";
