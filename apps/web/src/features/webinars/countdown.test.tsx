@@ -55,3 +55,20 @@ describe("cuenta regresiva con fecha pasada", () => {
     expect(screen.getByRole("button", { name: /Registrarme/ })).toBeInTheDocument();
   });
 });
+
+describe("flyer del próximo webinar", () => {
+  it("con flyer: lo muestra arriba y conserva título, fecha y cuenta regresiva", () => {
+    const { container } = renderWithProviders(<NextWebinar webinar={{ ...FUTURE_WEBINAR, img: "https://cdn.example/flyer.jpg" }} now={NOW} />);
+    const flyer = container.querySelector("img.nw-flyer");
+    expect(flyer).toHaveAttribute("src", "https://cdn.example/flyer.jpg");
+    expect(container.firstElementChild?.firstElementChild).toBe(flyer);
+    expect(screen.getByText(FUTURE_WEBINAR.title)).toBeInTheDocument();
+    expect(container.querySelector(".pp-date")).not.toBeNull();
+    expect(container.querySelector(".countdown")).not.toBeNull();
+  });
+
+  it("sin flyer: la tarjeta queda como antes", () => {
+    const { container } = renderWithProviders(<NextWebinar webinar={{ ...FUTURE_WEBINAR, img: "" }} now={NOW} />);
+    expect(container.querySelector("img.nw-flyer")).toBeNull();
+  });
+});
