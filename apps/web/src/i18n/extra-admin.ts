@@ -341,6 +341,10 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Los webinars se transmiten en Facebook Live: los médicos se registran con su cuenta en la landing y ahí ven la liga de la transmisión. Al concluir, pega el enlace de YouTube de la grabación para que aparezca en Grabaciones de la Academia.":
     "Webinars stream on Facebook Live: vets register with their account on the landing page and see the stream link there. When it ends, paste the recording's YouTube link so it appears in the Academy's Recordings.",
   "4. Transmisión en Facebook Live y grabación": "4. Facebook Live stream and recording",
+  // Formulario sin asistencia ni grabación en eventos (09/12/2026)
+  "4. Transmisión en Facebook Live": "4. Facebook Live stream",
+  "Página propia del webinar: ahí se registran los médicos y ven la liga de la transmisión. Se arma sola con el título; puedes ajustarla.":
+    "The webinar's own page: vets register there and see the stream link. It's built from the title; you can adjust it.",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */

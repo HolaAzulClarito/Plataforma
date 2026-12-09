@@ -192,13 +192,11 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
     else if (grab && new Date(`${w.fecha}T${w.hora}:00-06:00`).getTime() + duracion * 60_000 > Date.now())
       msg = "Una grabación es de un webinar que ya terminó: usa una fecha y hora pasadas";
     else if (!grab && horarioCambio && new Date(`${w.fecha}T${w.hora}:00-06:00`).getTime() <= Date.now()) msg = "La fecha y la hora tienen que ser futuras.";
-    else if (!grab && !(umbral >= 1 && umbral <= duracion)) msg = "Los minutos para contar asistencia van de 1 a la duración del webinar.";
     else if (!s) msg = "Escribe la dirección de la landing.";
     else if (s === "proximo") msg = 'La dirección "proximo" está reservada para el próximo webinar; usa otra.';
     else if (s !== inicial?.slug && taken.includes(s)) msg = "Ya existe un webinar con esa dirección; cámbiala.";
     else if (grab && !youtubeId(w.grabacion)) msg = "Pega el enlace de YouTube de la grabación";
     else if (!grab && !esLigaFacebook(w.facebook)) msg = "Pega la liga de la transmisión en Facebook";
-    else if (w.grabacion && !youtubeId(w.grabacion)) msg = "Pega un enlace válido de YouTube para la grabación, o déjalo vacío.";
     if (msg) {
       setErr(msg);
       return;
@@ -213,14 +211,15 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
       fecha: w.fecha,
       hora: w.hora,
       duracion: duracion as WebinarCreateRequest["duracion"],
-      /* La grabación no mide asistencia: se conserva un umbral válido. */
-      umbral: grab ? Math.min(Math.max(umbral, 1), duracion) || duracion : umbral,
+      /* La asistencia no se mide (09/12/2026: todo registrado recibe constancia); se manda un umbral válido para la API. */
+      umbral: Math.min(Math.max(umbral, 1), duracion) || duracion,
       slug: s,
       /* Los eventos se transmiten en Facebook Live (aclaración del 09/12/2026); las grabaciones, en YouTube. */
       modo: grab ? "youtube" : "facebook",
       youtube: grab ? w.grabacion : "",
       facebook: grab ? "" : w.facebook,
-      grabacion: w.grabacion,
+      /* Un evento no pide la grabación: se agrega al editarlo como grabación cuando concluye. */
+      grabacion: grab ? w.grabacion : (inicial?.grabacion ?? ""),
       publicado,
       tipo,
       ...(flyer === undefined ? {} : { flyer }),
@@ -330,14 +329,7 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
             ))}
           </select>
         </div>
-        {grab ? null : (
-          <div className="form-row">
-            <label className="l" htmlFor="wUm">{t("Minutos para contar asistencia")}</label>
-            <input className="input" type="number" id="wUm" min={1} max={120} required value={f.umbral} onChange={set("umbral")} />
-          </div>
-        )}
       </div>
-      {grab ? null : <p style={HINT}>{t("Quien vea al menos estos minutos en vivo recibe asistencia, constancia y puntos del Club MVZ.")}</p>}
       <h4 className="wf-h">{t("3. Flyer y landing")}</h4>
       <div className="wf-flyer">
         <div className="form-row" style={{ margin: 0 }}>
@@ -390,11 +382,11 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
           {t(
             slugFijo
               ? "La dirección ya no se puede cambiar: hay médicos registrados con este enlace."
-              : "Página propia del webinar: registro antes del evento y la transmisión dentro del sitio el día del evento. Se arma sola con el título; puedes ajustarla.",
+              : "Página propia del webinar: ahí se registran los médicos y ven la liga de la transmisión. Se arma sola con el título; puedes ajustarla.",
           )}
         </p>
       </div>
-      <h4 className="wf-h">{t(grab ? "4. Video" : "4. Transmisión en Facebook Live y grabación")}</h4>
+      <h4 className="wf-h">{t(grab ? "4. Video" : "4. Transmisión en Facebook Live")}</h4>
       {grab ? null : (
         <div className="form-row">
           <label className="l" htmlFor="wFb">{t("Liga de la transmisión en Facebook")}</label>
@@ -412,17 +404,15 @@ function WebinarForm({ taken, inicial, landingBase }: { taken: string[]; inicial
           </small>
         </div>
       )}
-      <div className="form-row">
-        <label className="l" htmlFor="wGb">{t(grab ? "Enlace de la grabación en YouTube" : "Grabación en YouTube (opcional)")}</label>
-        <input className="input" id="wGb" type="url" placeholder="https://youtu.be/..." value={f.grabacion} onChange={set("grabacion")} aria-describedby="wGbAyuda" />
-        <small id="wGbAyuda" style={{ color: "var(--muted)", fontSize: 12.5 }}>
-          {t(
-            grab
-              ? "Súbela a YouTube como No listado y pega aquí el enlace."
-              : "Pégala cuando la tengas: al concluir, el webinar pasa a Grabaciones de la Academia. Sin enlace no aparece ahí.",
-          )}
-        </small>
-      </div>
+      {grab ? (
+        <div className="form-row">
+          <label className="l" htmlFor="wGb">{t("Enlace de la grabación en YouTube")}</label>
+          <input className="input" id="wGb" type="url" placeholder="https://youtu.be/..." value={f.grabacion} onChange={set("grabacion")} aria-describedby="wGbAyuda" />
+          <small id="wGbAyuda" style={{ color: "var(--muted)", fontSize: 12.5 }}>
+            {t("Súbela a YouTube como No listado y pega aquí el enlace.")}
+          </small>
+        </div>
+      ) : null}
       <label style={{ display: "flex", gap: 10, alignItems: "center", margin: "6px 0 18px", fontSize: 14 }}>
         <input type="checkbox" id="wPu" checked={publicado} onChange={(e) => setPublicado(e.target.checked)} /> {t(grab ? "Publicar en Grabaciones de la Academia" : "Publicar en el sitio y abrir el registro")}
       </label>
