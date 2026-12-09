@@ -386,7 +386,7 @@ export const register = async (u: string, slug: string, o: OpcionesWebinars): Pr
   return statusOf(u, slug, o);
 };
 
-/* Grabaciones de la Academia (solo médicos con sesión): publicados, concluidos y con enlace de grabación. */
+/* Grabaciones de la Academia (cualquiera con sesión iniciada: médico o admin): publicados, concluidos y con enlace de grabación. */
 export const grabaciones = async (o: OpcionesWebinars): Promise<WebinarGrabacion[]> => {
   if (usarBase(o)) return (await repo.grabaciones(marcaDe(o), now())).map((f) => ({ ...filaASummary(f, o), video: f.grabacion_id! }));
   const ahora = now().getTime();

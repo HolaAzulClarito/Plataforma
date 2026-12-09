@@ -1,5 +1,5 @@
 /* "Ver más" de la Academia: /academia/webinars/proximos (todos los eventos programados) y /academia/webinars/anteriores
-   (todas las grabaciones; solo médicos con sesión iniciada). Con buscador por título o ponente. */
+   (todas las grabaciones; cualquiera con sesión iniciada). Con buscador por título o ponente. */
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { Icon, PageHead } from "../../components";
@@ -8,8 +8,8 @@ import { NotFound } from "../sitio/NotFound";
 import { GrabacionesWebinars, ProximosWebinars } from "./Secciones";
 
 const PAGINAS = {
-  proximos: { eyebrow: "Webinars", title: "Próximos webinars", lead: "Webinars en vivo por Facebook Live. Regístrate con tu cuenta de médico para recibir la liga de la transmisión y tu constancia." },
-  anteriores: { eyebrow: "Grabaciones", title: "Webinars anteriores", lead: "Grabaciones de los webinars de Kirón. Disponibles para médicos registrados." },
+  proximos: { eyebrow: "Webinars", title: "Próximos webinars", lead: undefined },
+  anteriores: { eyebrow: "Grabaciones", title: "Webinars anteriores", lead: "Grabaciones de los webinars de Kirón. Disponibles con sesión iniciada." },
 } as const;
 
 export function ListaWebinarsPage() {

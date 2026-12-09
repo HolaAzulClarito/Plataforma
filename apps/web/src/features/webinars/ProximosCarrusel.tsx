@@ -4,7 +4,7 @@ import type { NextWebinar as NextWebinarData, WebinarSummary } from "@kiron/shar
 import { Icon } from "../../components";
 import { useI18n, useT } from "../../i18n";
 import { useApi } from "../../lib/api";
-import { proximosDe, useCarrusel } from "./Carrusel";
+import { proximosDe, useAltoActivo, useCarrusel } from "./Carrusel";
 import { NextWebinar } from "./NextWebinar";
 
 const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -39,12 +39,13 @@ export function ProximosCarrusel({ respaldo }: { respaldo?: NextWebinarData }) {
   const proximos = proximosDe(list.data ?? []);
   const n = proximos.length;
   const { actual, go, ref, onTouchStart, onTouchEnd } = useCarrusel(n);
+  const { track, alto } = useAltoActivo(actual, n);
 
   if (!n) return list.data && respaldo ? <NextWebinar webinar={respaldo} /> : null;
   return (
     <section className="pw-car rv" ref={ref} aria-roledescription={t("carrusel")} aria-label={t("Próximos webinars")} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-      <div className="pw-car-vista">
-        <div className="pw-car-track" style={{ transform: `translateX(-${actual * 100}%)` }}>
+      <div className="pw-car-vista" style={{ height: alto }}>
+        <div className="pw-car-track" ref={track} style={{ transform: `translateX(-${actual * 100}%)` }}>
           {proximos.map((w, i) => (
             <div
               key={w.slug}

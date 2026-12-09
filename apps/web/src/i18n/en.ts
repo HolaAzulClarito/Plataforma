@@ -448,7 +448,7 @@ export const I18N_EN: Readonly<Record<string, string>> = {
   "Precios en MXN publicados en el sitio actual. La inscripción a cursos con costo la confirma el equipo de Academia; el sitio no cobra en línea.": "Prices in MXN as published on the current site. Enrollment in paid courses is confirmed by the Academy team; the site doesn't take online payments.",
   "Grabaciones": "Recordings",
   "Webinars anteriores": "Past webinars",
-  "Disponibles para médicos registrados.": "Available to registered veterinarians.",
+  "Disponibles con sesión iniciada.": "Available when signed in.",
   "Ver grabación": "Watch recording",
   "16 Convención del Sureste COMEVEPECH": "16th COMEVEPECH Southeast Convention",
   "Evento concluido": "Event ended",

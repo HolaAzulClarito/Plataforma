@@ -1,10 +1,11 @@
 /* Academia: próximos webinars (eventos) y webinars anteriores (grabaciones solo para médicos con sesión). */
 import { act, fireEvent, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { WebinarGrabacion, WebinarSummary } from "@kiron/shared";
 import { session } from "../../state/session";
 import { CATALOG } from "../../test/fixtures";
 import { mockFetch, renderApp } from "../../test/utils";
+import { CARRUSEL_INTERVALO } from "./Carrusel";
 
 const resumen = (slug: string, titulo: string, inicio: string): WebinarSummary => ({
   slug,
@@ -45,10 +46,30 @@ describe("academia: webinars", () => {
     expect(screen.getByRole("link", { name: /Ver más webinars próximos/ })).toHaveAttribute("href", "/academia/webinars/proximos");
   });
 
+  it("próximos: el carrusel avanza solo, también con movimiento reducido", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mockFetch({ ...CATALOG, "/api/webinars": [resumen("proximo", "Siguiente", "2099-12-15T20:00:00-06:00"), OTRO] });
+      renderApp("/academia?tab=webinars");
+      const carrusel = await screen.findByRole("region", { name: "Próximos webinars" });
+      const diapos = within(carrusel).getAllByRole("group", { hidden: true });
+      expect(diapos[0]).toHaveAttribute("aria-hidden", "false");
+      /* Sin tocar nada: se avanza el reloj de intervalo en intervalo hasta que cambia (con carga, el primero puede
+         llegar antes de que la lista termine de montar). */
+      for (let i = 0; i < 3 && diapos[1]!.getAttribute("aria-hidden") !== "false"; i++)
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(CARRUSEL_INTERVALO + 50);
+        });
+      expect(diapos[1]).toHaveAttribute("aria-hidden", "false");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("anteriores: sin sesión pide iniciar sesión y no pide las grabaciones", async () => {
     const calls = mockFetch({ ...CATALOG, "/api/me/grabaciones": [GRAB] });
     renderApp("/academia?tab=webinars");
-    expect(await screen.findByText("Grabaciones exclusivas para médicos veterinarios")).toBeInTheDocument();
+    expect(await screen.findByText("Grabaciones disponibles con sesión iniciada")).toBeInTheDocument();
     expect(calls.some((c) => c.url.includes("/api/me/grabaciones"))).toBe(false);
   });
 
@@ -59,6 +80,14 @@ describe("academia: webinars", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Dermatitis atópica/ }));
     const video = await screen.findByTitle("Grabación del webinar");
     expect(video).toHaveAttribute("src", expect.stringContaining("youtube-nocookie.com/embed/zyxwvutsrqp"));
+  });
+
+  it("anteriores: el admin con sesión también ve las grabaciones", async () => {
+    act(() => session.login("admin"));
+    const calls = mockFetch({ ...CATALOG, "/api/admin/grabaciones": [GRAB] });
+    renderApp("/academia?tab=webinars");
+    expect(await screen.findByRole("button", { name: /Dermatitis atópica/ })).toBeInTheDocument();
+    expect(calls.some((c) => c.url.includes("/api/me/grabaciones"))).toBe(false);
   });
 
   it("anteriores: sin grabaciones muestra un aviso", async () => {
@@ -90,6 +119,6 @@ describe("Ver más", () => {
   it("la página de anteriores pide sesión", async () => {
     mockFetch({ ...CATALOG, "/api/me/grabaciones": [GRAB] });
     renderApp("/academia/webinars/anteriores");
-    expect(await screen.findByText("Grabaciones exclusivas para médicos veterinarios")).toBeInTheDocument();
+    expect(await screen.findByText("Grabaciones disponibles con sesión iniciada")).toBeInTheDocument();
   });
 });
