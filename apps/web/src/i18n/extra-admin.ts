@@ -260,7 +260,7 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Expandir": "Expand",
   // Webinars en Supabase (fases 1 y 2): editar, publicar, borrar, registrados y grabación
   "Editar webinar": "Edit webinar",
-  "Solo mayúsculas y puntos.": "Capital letters and periods only.",
+  "Opcional. Solo mayúsculas y puntos.": "Optional. Capital letters and periods only.",
   "Escribe el grado del ponente en mayúsculas (por ejemplo, MVZ o MV. MSC.)": "Write the speaker's title in capital letters (for example, DVM or MV. MSC.)",
   "Guardar cambios": "Save changes",
   "Quitar flyer": "Remove flyer",

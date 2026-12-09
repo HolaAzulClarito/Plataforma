@@ -344,6 +344,7 @@ describe("grado del ponente libre (09/12/2026)", () => {
     expect(w.grado).toBe("MV. MSC.");
     expect(await fallaSql("update public.webinars set grado = 'Dra.'")).toMatch(/webinars_grado_check/);
     expect(await fallaSql("update public.webinars set grado = 'DR-A'")).toMatch(/webinars_grado_check/);
+    expect(await fallaSql("update public.webinars set grado = ''")).toBeNull();
     expect(await fallaSql("update public.webinars set grado = 'M. EN C.'")).toBeNull();
   });
 });

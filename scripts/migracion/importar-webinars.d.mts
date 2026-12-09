@@ -8,6 +8,7 @@ export declare const DURACION: number;
 export declare const UMBRAL: number;
 export declare const COLUMNAS: string[];
 export declare const FECHA_DUDOSA: Set<string>;
+export declare const FECHA_CORREGIDA: Record<string, string>;
 export declare const CRUCES_MANUALES: Record<string, string>;
 
 export declare function normalizar(s: string): string;
@@ -40,3 +41,4 @@ export declare function cargar(o: {
   actualizar?: boolean;
   log?: (m: string) => void;
 }): Promise<{ nuevos: number; actualizados: number; existentes: number }>;
+export declare function gradoEnOtroWebinar(nombre: string, filas: Record<string, string>[]): string;

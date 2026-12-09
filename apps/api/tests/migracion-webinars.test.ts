@@ -33,6 +33,9 @@ describe("limpieza", () => {
     expect(separarPonente("M. en C. Carla Prueba")).toEqual({ grado: "M. EN C.", nombre: "Carla Prueba" });
     expect(separarPonente("Dra. Diana Demo")).toEqual({ grado: "DRA.", nombre: "Diana Demo" });
     expect(separarPonente("Ernesto Sin Grado")).toEqual({ grado: "", nombre: "Ernesto Sin Grado" });
+    expect(ponenteDe(htmlATexto("<p>“Tema” Ponente: Fer Inline. Al término de la charla habrá constancia.</p>"))).toBe("Fer Inline");
+    expect(ponenteDe(["Ponente", ": MVZ. Gina Partida Al término de la charla"])).toBe("MVZ. Gina Partida");
+    expect(ponenteDe(["Presentador: Dr. Hugo Uno y Dr. Iván Dos."])).toBe("Dr. Hugo Uno y Dr. Iván Dos");
   });
 
   it("toma el ponente de su línea o de la siguiente, y la descripción quita tema, ponente, fecha y constancia", () => {
@@ -133,5 +136,14 @@ describe("preparar y cargar", () => {
     expect(subidas.every((s) => /^kiron\/webinar-(uno|dos)-[0-9a-f]{8}\.png$/.test(s))).toBe(true);
     expect(await cargar({ filas: r.filas, consulta, subir, log: () => {} })).toEqual({ nuevos: 0, actualizados: 0, existentes: 2 });
     expect(subidas).toHaveLength(2);
+  });
+});
+
+describe("grado por nombre", () => {
+  it("si el mismo ponente aparece con grado en otro webinar, se toma ese", async () => {
+    const { gradoEnOtroWebinar } = await import("../../../scripts/migracion/importar-webinars.mjs");
+    const filas = [{ grado: "MVZ.", ponente: "Ana Ficticia y M. en C. Beto Ejemplo" }];
+    expect(gradoEnOtroWebinar("Beto Ejemplo", filas)).toBe("M. EN C.");
+    expect(gradoEnOtroWebinar("Nadie", filas)).toBe("");
   });
 });

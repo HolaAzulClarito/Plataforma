@@ -75,7 +75,7 @@ export const corregirTitulo = (t) => CORRECCIONES.reduce((s, [re, por]) => s.rep
 
 /* La descripción de la plataforma no repite lo que ya sale de los campos (tema, ponente, fecha) ni promete constancias
    con fechas escritas a mano. */
-const FUERA = [/^tema\s*:/i, /^ponentes?\s*:/i, /^fecha\s*:/i, /constancia/i, /da like y s[ií]guenos/i];
+const FUERA = [/^tema\s*:/i, /^(ponentes?|presentador(es)?)\s*:/i, /^:/, /^fecha\s*:/i, /constancia/i, /da like y s[ií]guenos/i];
 export function limpiarDescripcion(lineas) {
   const out = [];
   for (let i = 0; i < lineas.length; i++) {
@@ -92,13 +92,21 @@ export function limpiarDescripcion(lineas) {
   return texto ? texto.slice(0, 4000) : "";
 }
 
-/* "Ponente: MVZ. Msc. Dipl Luis de León Mélendez." o "Ponente:" con el nombre en la línea siguiente. */
+/* El ponente viene escrito de varias formas: "Ponente: MVZ. Ana Pérez.", "Ponente:" con el nombre en la línea siguiente,
+   "Ponente" y ": MVZ…" en líneas separadas, "Presentador: …" o dentro del párrafo de la invitación. Se corta donde empieza
+   el aviso de la constancia ("Al término…", "Al día siguiente…", "A partir…"). */
+const ETIQUETA_PONENTE = /(?:^|\s|”|")(?:ponentes?|presentador(?:es)?|imparte)\s*:\s*(.*)$/i;
+const CORTE_PONENTE = /\s+(?:al t[ée]rmino|al d[ií]a siguiente|a partir)\b.*$/i;
+const limpiarNombre = (v) => v.replace(CORTE_PONENTE, "").replace(/^[\s"“:]+|["”.\s]+$/g, "").trim();
 export function ponenteDe(lineas) {
   for (let i = 0; i < lineas.length; i++) {
-    const m = /^ponentes?\s*:\s*(.*)$/i.exec(lineas[i]);
+    let l = lineas[i];
+    /* "Ponente" solo y ": MVZ…" en la línea siguiente. */
+    if (/^(ponentes?|presentador(es)?)$/i.test(l) && /^:/.test(lineas[i + 1] ?? "")) l = `${l}${lineas[i + 1]}`;
+    const m = ETIQUETA_PONENTE.exec(l);
     if (!m) continue;
-    const v = (m[1] || lineas[i + 1] || "").trim();
-    if (v) return v.replace(/^["“]|["”.]+$/g, "").trim();
+    const v = limpiarNombre(m[1] || lineas[i + 1] || "");
+    if (v) return v;
   }
   return "";
 }
@@ -178,7 +186,10 @@ export const aCsv = (filas) => "﻿" + [COLUMNAS.join(","), ...filas.map((f) => 
 /* ---------- Paso 1: preparar ---------- */
 
 /* Webinars de 2020 que en WordPress quedaron con fecha del 27/02/2024 al duplicarlos (análisis del 09/12/2026). */
-export const FECHA_DUDOSA = new Set(["24396", "24418"]);
+export const FECHA_DUDOSA = new Set(["24418"]);
+/* Fechas corregidas con lo que dice la propia descripción: "Paciente ciego" es del ciclo 2020 y su constancia salía "a
+   partir del 19 de diciembre", así que fue el 18/12/2020 a las 20:00 (UTC-6). */
+export const FECHA_CORREGIDA = { "24396": "2020-12-19T02:00:00.000Z" };
 
 /* Títulos de la carpeta de anteriores que no son iguales en el export (revisados a mano el 09/12/2026). */
 export const CRUCES_MANUALES = {
@@ -227,6 +238,20 @@ function datosDelExport(fila, notas) {
   return { grado, ponente: nombre, descripcion: limpiarDescripcion(lineas) };
 }
 
+/* Grado con el que aparece un nombre en el texto de ponentes de otros webinars. */
+export function gradoEnOtroWebinar(nombre, filas) {
+  const n = normalizar(nombre);
+  for (const otra of filas) {
+    const texto = otra.ponente ?? "";
+    for (const parte of texto.split(/\s+y\s+|,\s*/)) {
+      const { grado, nombre: resto } = separarPonente(parte);
+      if (grado && normalizar(resto) === n) return grado;
+    }
+    if (otra.grado && normalizar(texto) === n) return otra.grado;
+  }
+  return "";
+}
+
 export function preparar({ anteriores, proximos, exportDir, salida }) {
   const exportCsv = join(exportDir, "webinars.csv");
   if (!existsSync(exportCsv)) throw new GuardaError("La carpeta del export no tiene webinars.csv.");
@@ -246,7 +271,9 @@ export function preparar({ anteriores, proximos, exportDir, salida }) {
       const notas = [];
       const { fila, cruce } = buscarEnExport(titulo, exp);
       if (!fila) notas.push("no se encontró en el export: falta fecha, slug y ponente");
-      if (fila && FECHA_DUDOSA.has(fila.wp_id)) notas.push("fecha dudosa: en WordPress quedó el 27/02/2024 pero es de 2020; confirmar con Kirón");
+      if (fila && FECHA_DUDOSA.has(fila.wp_id)) notas.push("fecha dudosa: en WordPress quedó el 27/02/2024; confirmar con Kirón");
+      const inicioExport = fila ? (FECHA_CORREGIDA[fila.wp_id] ?? fila.inicio_utc) : "";
+      if (fila && FECHA_CORREGIDA[fila.wp_id]) notas.push("fecha corregida con la descripción (en WordPress decía 27/02/2024)");
       const tituloFinal = corregirTitulo(cruce === "manual" && fila ? decodificar(fila.titulo) : titulo);
       if (tituloFinal.length > 120) notas.push("título de más de 120 caracteres");
       const d = fila ? datosDelExport(fila, notas) : { grado: "", ponente: "", descripcion: "" };
@@ -257,8 +284,8 @@ export function preparar({ anteriores, proximos, exportDir, salida }) {
         cruce,
         slug: slugDe(fila?.slug || tituloFinal),
         titulo: tituloFinal,
-        inicio_utc: fila?.inicio_utc ? new Date(fila.inicio_utc).toISOString() : "",
-        fecha_mx: fila?.inicio_utc ? fechaMx(fila.inicio_utc) : "",
+        inicio_utc: inicioExport ? new Date(inicioExport).toISOString() : "",
+        fecha_mx: inicioExport ? fechaMx(inicioExport) : "",
         ...d,
         youtube_id: video,
         banner: bannerDe(anteriores, col(e, "banner"), convertidos, notas),
@@ -294,6 +321,16 @@ export function preparar({ anteriores, proximos, exportDir, salida }) {
         descripcion: limpiarDescripcion(lineas),
         notas: notas.join("; "),
       });
+    }
+  }
+
+  /* Sin grado: si el mismo ponente aparece con grado en otro webinar ("… y M. en C. Juan Pablo Martínez"), se toma ese. */
+  for (const f of filas) {
+    if (f.grado || !f.ponente) continue;
+    const grado = gradoEnOtroWebinar(f.ponente, filas);
+    if (grado) {
+      f.grado = grado;
+      f.notas = f.notas.replace(/(^|; )falta el grado/, "$1grado tomado de otro webinar del mismo ponente");
     }
   }
 
