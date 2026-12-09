@@ -1,13 +1,14 @@
 /* /producto/:slug: ficha de producto (producto() del demo). Los hechos técnicos solo se muestran si el producto tiene
    registro (`reg`). Galería (principal + miniaturas), descripción corta y descripción completa administrables (ADR-009).
    Acciones: ficha técnica (pide sesión) y PDF por idioma. La pestaña "Videos" se retiró el 04/12/2026. */
-import { useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { Link, useParams } from "react-router";
 import { descBlocks, productGallery, type Product } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
 import { ProductCard, ProductImage } from "../../components/ProductCard";
 import { ApiStatus } from "../../components/ui";
 import { useI18n, useT } from "../../i18n";
+import { useApi } from "../../lib/api";
 import { openModal } from "../../state/modal";
 import { useSession } from "../../state/session";
 import { toast } from "../../state/toasts";
@@ -16,9 +17,22 @@ import { useCategorias, useProducto } from "./data";
 import { NotFound } from "./NotFound";
 
 type PdfLang = "es" | "en";
+interface TechSheetFile {
+  name: string;
+  url: string;
+}
+interface TechSheetsRes {
+  configured: boolean;
+  es: TechSheetFile | null;
+  en: TechSheetFile | null;
+}
 
-/* APP.fichaPdf: descarga de ejemplo del PDF aprobado. */
-export function fichaPdf(lang: PdfLang): void {
+/* APP.fichaPdf: abre el PDF/DOC real subido en Supabase Storage o muestra aviso de ejemplo. */
+export function fichaPdf(lang: PdfLang, fileUrl?: string): void {
+  if (fileUrl) {
+    window.open(fileUrl, "_blank", "noopener,noreferrer");
+    return;
+  }
   toast(
     lang === "en"
       ? "Descarga de ejemplo. En la plataforma se baja el PDF aprobado en inglés."
@@ -38,7 +52,7 @@ function KStage({ label }: { label: string }) {
   );
 }
 
-function FichaModal() {
+function FichaModal({ sheets }: { sheets?: TechSheetsRes | null }) {
   const t = useT();
   const { lang } = useI18n();
   return (
@@ -50,10 +64,10 @@ function FichaModal() {
         {t("La ficha técnica se publica como PDF, con el diseño de Kirón y aprobada por el área técnica. Elige el idioma.")}
       </p>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
-        <button className={`btn ${lang === "en" ? "btn-ghost" : "btn-primary"}`} type="button" onClick={() => fichaPdf("es")}>
+        <button className={`btn ${lang === "en" ? "btn-ghost" : "btn-primary"}`} type="button" onClick={() => fichaPdf("es", sheets?.es?.url)}>
           <Icon name="download" /> {t("PDF en español")}
         </button>
-        <button className={`btn ${lang === "en" ? "btn-primary" : "btn-ghost"}`} type="button" onClick={() => fichaPdf("en")}>
+        <button className={`btn ${lang === "en" ? "btn-primary" : "btn-ghost"}`} type="button" onClick={() => fichaPdf("en", sheets?.en?.url)}>
           <Icon name="download" /> {t("PDF en inglés")}
         </button>
       </div>
@@ -62,8 +76,8 @@ function FichaModal() {
 }
 
 /* APP.fichaTecnica: pide sesión de médico y abre el modal con los PDF. */
-export function fichaTecnica(p: Pick<Product, "name">): void {
-  requireSession("mvz", () => openModal({ title: `Ficha técnica · ${p.name}`, size: "sm", content: <FichaModal /> }));
+export function fichaTecnica(p: Pick<Product, "name">, sheets?: TechSheetsRes | null): void {
+  requireSession("mvz", () => openModal({ title: `Ficha técnica · ${p.name}`, size: "sm", content: <FichaModal sheets={sheets} /> }));
 }
 
 const TABS = ["Descripción", "Ficha técnica"] as const;
@@ -95,10 +109,58 @@ function Description({ text }: { text: string }) {
   );
 }
 
-function ImageZoomModal({ src, name }: { src: string; name: string }) {
+/* Modal centrado con lupa / zoom interactivo al pasar el cursor (1x, 2x, 3x). */
+export function ImageZoomModal({ src, name }: { src: string; name: string }) {
+  const t = useT();
+  const [zoom, setZoom] = useState<1 | 2 | 3>(2);
+  const [hover, setHover] = useState(false);
+  const [origin, setOrigin] = useState({ x: 50, y: 50 });
+
+  const onMove = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
+    const y = Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100));
+    setOrigin({ x, y });
+  };
+
   return (
-    <div className="modal-b" style={{ textAlign: "center" }}>
-      <img src={src} alt={name} style={{ maxWidth: "100%", maxHeight: "72vh", objectFit: "contain" }} />
+    <div className="modal-b zoom-modal">
+      <div className="zoom-bar">
+        <span className="zoom-hint">
+          <Icon name="search" /> {t(zoom > 1 ? "Pasa el cursor sobre la imagen para hacer zoom" : "Zoom al pasar el cursor desactivado")}
+        </span>
+        <div className="zoom-levels" role="group" aria-label={t("Nivel de zoom")}>
+          {([1, 2, 3] as const).map((lvl) => (
+            <button
+              key={lvl}
+              type="button"
+              className={zoom === lvl ? "zoom-lvl on" : "zoom-lvl"}
+              aria-pressed={zoom === lvl}
+              onClick={() => setZoom(lvl)}
+            >
+              {lvl === 1 ? t("Normal") : `${lvl}×`}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div
+        className={zoom > 1 ? "zoom-stage zoomable" : "zoom-stage"}
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => {
+          setHover(false);
+          setOrigin({ x: 50, y: 50 });
+        }}
+        onMouseMove={onMove}
+      >
+        <img
+          src={src}
+          alt={name}
+          style={{
+            transformOrigin: `${origin.x}% ${origin.y}%`,
+            transform: hover && zoom > 1 ? `scale(${zoom})` : "scale(1)",
+          }}
+        />
+      </div>
     </div>
   );
 }
@@ -156,6 +218,7 @@ function ProductoView({ product: p, related }: { product: Product; related: Prod
   const { lang } = useI18n();
   const { role } = useSession();
   const [tab, setTab] = useState(0);
+  const sheets = useApi<TechSheetsRes>(`/productos/${encodeURIComponent(p.slug)}/fichas`);
   const full = !!p.reg;
   const catHref = `/productos?cat=${encodeURIComponent(p.cat)}`;
 
@@ -224,7 +287,7 @@ function ProductoView({ product: p, related }: { product: Product; related: Prod
               </div>
             )}
             <div className="pdp-actions">
-              <button className="btn btn-primary" type="button" onClick={() => fichaTecnica(p)}>
+              <button className="btn btn-primary" type="button" onClick={() => fichaTecnica(p, sheets.data)}>
                 <Icon name="file-text" /> {t("Ficha técnica")}
               </button>
               <Link className="btn btn-ghost" to="/representantes">
@@ -286,7 +349,7 @@ function ProductoView({ product: p, related }: { product: Product; related: Prod
                       <b style={{ color: "var(--web-navy)" }}>{t(l === "es" ? "Ficha técnica en español" : "Ficha técnica en inglés")}</b>
                       <p style={{ fontSize: 14, color: "var(--muted)" }}>{t("PDF · versión vigente aprobada por el área técnica")}</p>
                     </div>
-                    <button className={`btn ${k ? "btn-ghost" : "btn-primary"} btn-sm`} type="button" style={{ marginLeft: "auto" }} onClick={() => fichaPdf(l)}>
+                    <button className={`btn ${k ? "btn-ghost" : "btn-primary"} btn-sm`} type="button" style={{ marginLeft: "auto" }} onClick={() => fichaPdf(l, sheets.data?.[l]?.url)}>
                       <Icon name="download" /> {t("Descargar PDF")}
                     </button>
                   </div>
