@@ -30,7 +30,7 @@
     "id": 4,
     "nombre": "Certificado emitido",
     "disparador": "Al aprobar, con el enlace de descarga y verificación",
-    "mensaje": "Felicidades, {nombre}. Tu constancia de {curso} ya está lista: {enlace}",
+    "mensaje": "Felicidades, {nombre}. Tu certificado de {curso} ya está listo: {enlace}",
     "activa": true,
     "correo": true,
     "panel": true

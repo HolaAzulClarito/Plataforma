@@ -1,6 +1,6 @@
 /* Carrusel de próximos webinars en el panel del médico (decisión del 09/12/2026): solo los más próximos (hasta
-   CARRUSEL_MAX), de uno en uno. El flyer va completo (1920 × 1080, 16:9) porque ya trae su diseño; los datos y el botón
-   van en una barra debajo. Avanza solo cada CARRUSEL_INTERVALO; se pausa con el cursor encima, con el foco dentro o con
+   CARRUSEL_MAX), de uno en uno. Tarjeta horizontal (10/12/2026): el flyer completo a la izquierda, en un marco 16:9 con
+   fondo difuminado si mide distinto, y los datos con el botón a la derecha (debajo en celular). Avanza solo cada CARRUSEL_INTERVALO; se pausa con el cursor encima, con el foco dentro o con
    un modal abierto. En celular se desliza con el dedo. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type TouchEvent } from "react";
 import { Link } from "react-router";
@@ -33,7 +33,7 @@ function Diapositiva({ w, i, n, activa, go }: { w: WebinarSummary; i: number; n:
     <div className="wcar-slide" role="group" aria-roledescription={t("diapositiva")} aria-label={t(`${i + 1} de ${n}`)} aria-hidden={!activa} inert={!activa}>
       <div className={w.flyer ? "wcar-img" : "wcar-img vacio"}>
         {w.flyer ? (
-          <Flyer src={w.flyer} alt={`${t("Flyer del webinar")}: ${titulo}`} loading={i === 0 ? "eager" : "lazy"} ajustar />
+          <Flyer src={w.flyer} alt={`${t("Flyer del webinar")}: ${titulo}`} loading={i === 0 ? "eager" : "lazy"} />
         ) : (
           <>
             <Icon name="video" />

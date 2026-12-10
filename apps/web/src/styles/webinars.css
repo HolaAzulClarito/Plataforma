@@ -53,22 +53,23 @@
 .wcar{position:relative;overflow:hidden;border-radius:20px;background:var(--green-900);color:#dfe2da}
 .wcar-vista{overflow:hidden;transition:height .45s cubic-bezier(.2,.7,.2,1)}
 .wcar-track{display:flex;align-items:flex-start;transition:transform .55s cubic-bezier(.2,.7,.2,1)}
-.wcar-slide{flex:0 0 100%;min-width:0}
-.wcar-img{position:relative;background:#0e1a12;overflow:hidden}
-.wcar-img .flyer{width:100%}
+.wcar-slide{flex:0 0 100%;min-width:0;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);align-items:stretch}
+.wcar-img{position:relative;background:#0e1a12;overflow:hidden;aspect-ratio:16/9}
+.wcar-img .flyer{position:absolute;inset:0;width:100%;height:100%}
 .wcar-img.vacio{aspect-ratio:16/9;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:10px;padding:32px;background:linear-gradient(135deg,var(--green-900),#24401f)}
 .wcar-img.vacio .ico{position:absolute;right:-20px;top:-20px;width:180px;height:180px;opacity:.14;color:#fff}
 .wcar-img.vacio b{color:#fff;font:800 clamp(22px,3vw,34px)/1.1 var(--f-camp);margin:0;max-width:80%}
-.wcar-bar{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:18px 22px}
-.wcar-bar h3{color:#fff;font:700 19px/1.25 var(--f-camp);margin:0 0 4px}
+.wcar-bar{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:14px;padding:26px 30px}
+.wcar-bar h3{color:#fff;font:700 clamp(18px,1.7vw,24px)/1.25 var(--f-camp);margin:0 0 6px}
 .wcar-bar p{margin:0;font-size:14px;color:#dfe2da}
-.wcar-bar .badge{margin-bottom:8px}
+.wcar-bar .badge{margin-bottom:10px}
+@media (max-width:820px){.wcar-slide{grid-template-columns:1fr}.wcar-bar{padding:18px 20px}}
 .wcar-nav{position:absolute;z-index:1;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .wcar-nav:hover{background:#fff}
 .wcar-nav:focus-visible{outline:3px solid var(--green-500);outline-offset:2px}
 .wcar-nav.prev{left:14px}
 .wcar-nav.next{right:14px}
-.wcar-dots{display:flex;gap:8px;justify-content:center;padding:0 0 16px}
+.wcar-dots{display:flex;gap:8px;justify-content:center;padding:12px 0 14px;border-top:1px solid rgba(255,255,255,.08)}
 .wcar-dots button{width:10px;height:10px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.35);cursor:pointer}
 .wcar-dots button[aria-current="true"]{background:var(--green-500);width:26px;border-radius:6px}
 .pw-car-vista{overflow:hidden;border-radius:22px}
