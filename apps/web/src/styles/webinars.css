@@ -49,29 +49,34 @@
 .wl-room .lr-main{min-height:520px;grid-template-columns:minmax(0,1fr) 320px}
 .wl-room .lr-stage{min-width:0}
 
-/* Carrusel de próximos webinars en el panel del médico: uno a la vez, el flyer completo (16:9) y una barra con los datos. */
-.wcar{position:relative;overflow:hidden;border-radius:20px;background:var(--green-900);color:#E5E5E5}
+/* Carrusel de próximos webinars en el panel del médico (rediseño del 10/12/2026): tarjeta clara. El flyer va completo en
+   su propia proporción (sin recorte ni fondo de relleno) y los datos a la derecha; flechas y puntos abajo. */
+.wcar{position:relative;overflow:hidden;border-radius:20px;background:#fff;border:1px solid var(--border);box-shadow:var(--shadow-card)}
 .wcar-vista{overflow:hidden;transition:height .45s cubic-bezier(.2,.7,.2,1)}
 .wcar-track{display:flex;align-items:flex-start;transition:transform .55s cubic-bezier(.2,.7,.2,1)}
-.wcar-slide{flex:0 0 100%;min-width:0;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);align-items:stretch}
-.wcar-img{position:relative;background:#0e1a12;overflow:hidden;aspect-ratio:16/9}
-.wcar-img .flyer{position:absolute;inset:0;width:100%;height:100%}
-.wcar-img.vacio{aspect-ratio:16/9;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:10px;padding:32px;background:linear-gradient(135deg,var(--green-900),#24401f)}
-.wcar-img.vacio .ico{position:absolute;right:-20px;top:-20px;width:180px;height:180px;opacity:.14;color:#fff}
-.wcar-img.vacio b{color:#fff;font:600 clamp(22px,3vw,34px)/1.1 var(--f-camp);margin:0;max-width:80%}
-.wcar-bar{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:14px;padding:26px 30px}
-.wcar-bar h3{color:#fff;font:700 clamp(18px,1.7vw,24px)/1.25 var(--f-camp);margin:0 0 6px}
-.wcar-bar p{margin:0;font-size:14px;color:#E5E5E5}
-.wcar-bar .badge{margin-bottom:10px}
-@media (max-width:820px){.wcar-slide{grid-template-columns:1fr}.wcar-bar{padding:18px 20px}}
-.wcar-nav{position:absolute;z-index:1;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
-.wcar-nav:hover{background:#fff}
+.wcar-slide{flex:0 0 100%;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:32px;padding:24px}
+.wcar-img{line-height:0;max-width:min(460px,42vw)}
+.wcar-img .flyer{display:inline-block;max-width:100%;border-radius:14px;box-shadow:0 10px 28px -12px rgba(24,24,24,.35)}
+.wcar-img .flyer-ajustado .flyer-img{max-height:300px;margin:0}
+.wcar-img.vacio{width:220px;aspect-ratio:1;border-radius:14px;background:var(--green-50);display:flex;align-items:center;justify-content:center;color:var(--green-700)}
+.wcar-img.vacio .ico{width:64px;height:64px}
+.wcar-bar{display:flex;flex-direction:column;align-items:flex-start;gap:14px;min-width:0}
+.wcar-tag{display:inline-flex;align-items:center;gap:6px;background:var(--green-50);color:var(--green-700);font:700 12px var(--f-camp);letter-spacing:.08em;text-transform:uppercase;padding:6px 12px;border-radius:50px}
+.wcar-tag .ico{width:15px;height:15px}
+.wcar-tag.vivo{background:#fdecea;color:var(--danger)}
+.wcar-bar h3{color:var(--ink);font:600 clamp(20px,1.9vw,28px)/1.2 var(--f-camp);margin:0;text-wrap:balance}
+.wcar-datos{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 22px;color:var(--muted);font-size:14px}
+.wcar-datos li{display:inline-flex;align-items:center;gap:7px}
+.wcar-datos .ico{width:17px;height:17px;color:var(--green-700)}
+.wcar-bar .btn{margin-top:4px}
+.wcar-ctrl{display:flex;align-items:center;justify-content:center;gap:14px;padding:12px 0 16px;border-top:1px solid var(--border)}
+.wcar-nav{width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:#fff;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.wcar-nav:hover{border-color:var(--green-600)}
 .wcar-nav:focus-visible{outline:3px solid var(--green-500);outline-offset:2px}
-.wcar-nav.prev{left:14px}
-.wcar-nav.next{right:14px}
-.wcar-dots{display:flex;gap:8px;justify-content:center;padding:12px 0 14px;border-top:1px solid rgba(255,255,255,.08)}
-.wcar-dots button{width:10px;height:10px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.35);cursor:pointer}
-.wcar-dots button[aria-current="true"]{background:var(--green-500);width:26px;border-radius:6px}
+.wcar-dots{display:flex;gap:8px}
+.wcar-dots button{width:10px;height:10px;border-radius:50%;border:0;padding:0;background:var(--border);cursor:pointer;transition:width .25s}
+.wcar-dots button[aria-current="true"]{background:var(--green-600);width:26px;border-radius:6px}
+@media (max-width:820px){.wcar-slide{grid-template-columns:1fr;gap:18px;padding:18px}.wcar-img{max-width:100%;justify-self:center}.wcar-img .flyer-ajustado .flyer-img{max-height:none;max-width:100%}}
 .pw-car-vista{overflow:hidden;border-radius:22px}
 .pw-car-vista{transition:height .45s cubic-bezier(.2,.7,.2,1)}
 .pw-car-track{display:flex;align-items:flex-start;transition:transform .55s cubic-bezier(.2,.7,.2,1)}
@@ -84,7 +89,6 @@
 .pw-car-dots button{width:10px;height:10px;border-radius:50%;border:0;padding:0;background:var(--border);cursor:pointer;transition:width .25s}
 .pw-car-dots button[aria-current="true"]{background:var(--green-500);width:26px;border-radius:6px}
 @media (prefers-reduced-motion:reduce){.wcar-track,.pw-car-track,.wcar-vista,.pw-car-vista{transition:none}}
-@media (max-width:640px){.wcar-nav{width:36px;height:36px}.wcar-bar{padding:16px}}
 
 /* ---------- Landing del webinar, rediseño (09/12/2026) ---------- */
 .wl-hero{padding:28px 0 56px;background:linear-gradient(180deg,var(--green-50) 0%,#fff 100%);border-bottom:1px solid var(--border)}
