@@ -6,7 +6,7 @@
      webinar a las 8:00 a.m. del centro de México (aclaración del 09/12/2026). Se emiten al
      consultarlas (panel, landing), con public.emitir_constancias_webinar. Las de cursos con sesión real llegan cuando la
      academia guarde su avance en la base. */
-import type { Certificate, CertificateDocument, CertificateKind, CertificateSummary, CertificateVerification } from "@kiron/shared";
+import { nombreParaConstancia, type Certificate, type CertificateDocument, type CertificateKind, type CertificateSummary, type CertificateVerification, type CertTemplate } from "@kiron/shared";
 import { env, type Env } from "../../env";
 import { db } from "../../store";
 import { hoyMx, now } from "../../lib/clock";
@@ -14,7 +14,7 @@ import { conflict, notFound } from "../../lib/http";
 import { perfilDeCuenta } from "../../lib/session";
 import { esCuentaId } from "../../lib/usuario";
 import * as repo from "./repository";
-import type { FilaConstancia } from "./repository";
+import type { FilaConstancia, FilaPlantilla } from "./repository";
 
 type Marca = Env["MARCA"];
 
@@ -22,6 +22,8 @@ type Marca = Env["MARCA"];
 export interface OpcionesConstancias {
   persistente?: () => boolean;
   marca?: Marca;
+  /* URL pública del bucket "constancias" (diseños originales). Por omisión, la de SUPABASE_URL; null = sin Storage. */
+  disenos?: string | null;
 }
 const usarBase = (o: OpcionesConstancias): boolean => o.persistente?.() ?? false;
 const marcaDe = (o: OpcionesConstancias): Marca => o.marca ?? env.MARCA;
@@ -29,6 +31,30 @@ const filaASummary = (f: FilaConstancia): CertificateSummary => ({ folio: f.foli
 /* Nombre del perfil del titular en la marca de la constancia; null si no tiene o la cuenta se borró (H-024). */
 const nombreDeFila = async (f: FilaConstancia, o: OpcionesConstancias): Promise<string | null> =>
   f.cuenta_id ? ((await perfilDeCuenta(f.cuenta_id, (f.marca as Marca | null) ?? marcaDe(o)))?.nombre ?? null) : null;
+
+const baseDisenos = (o: OpcionesConstancias): string | null =>
+  o.disenos !== undefined ? o.disenos : env.SUPABASE_URL ? `${env.SUPABASE_URL.replace(/\/$/, "")}/storage/v1/object/public/constancias` : null;
+
+/* Diseño original (WordPress) como plantilla de la hoja: imagen de fondo y solo el nombre encima, en su espacio. El curso,
+   la fecha y los ponentes ya vienen impresos en el diseño. */
+export const plantillaOriginal = (p: FilaPlantilla): CertTemplate => {
+  const off = { x: 50, y: 50, size: 12, on: false };
+  return {
+    id: p.clave,
+    nombre: p.nombre,
+    estado: "published",
+    orientacion: p.ancho > p.alto ? "horizontal" : "vertical",
+    cursos: [],
+    aspecto: Math.round((p.ancho / p.alto) * 10000) / 10000,
+    vars: {
+      nombre: { x: Number(p.nombre_x), y: Number(p.nombre_y), size: Number(p.nombre_tam), on: true, w: Number(p.nombre_ancho), peso: p.nombre_peso, color: p.nombre_color },
+      curso: off,
+      fecha: off,
+      folio: off,
+      qr: off,
+    },
+  };
+};
 
 /* Emite las de webinar pendientes y devuelve las de la cuenta (sesión real). */
 const deCuentaBase = async (u: string, o: OpcionesConstancias): Promise<FilaConstancia[]> => {
@@ -106,12 +132,14 @@ export const myCertificateDocument = async (u: string, folio: string, o: Opcione
     if (!f || f.cuenta_id !== u) throw notFound("Certificado no encontrado");
     const nombre = await nombreDeFila(f, o);
     if (!nombre) throw conflict(NOMBRE_PENDIENTE);
-    /* Diseño por defecto: las plantillas todavía viven en memoria (editor de constancias). */
+    /* Diseño original de Kirón si la constancia tiene uno cargado; si no, el diseño por defecto. */
+    const base = baseDisenos(o);
+    const p = f.plantilla && base ? await repo.plantilla((f.marca as Marca | null) ?? marcaDe(o), f.plantilla) : null;
     return {
       constancia: filaASummary(f),
-      plantilla: null,
-      imagen: null,
-      datos: { nombre: nombre.replace(/^(MVZ|Dra?\.)\s+/, ""), curso: f.titulo, fecha: f.fecha, folio: f.folio },
+      plantilla: p ? plantillaOriginal(p) : null,
+      imagen: p ? `${base}/${p.imagen_ruta}` : null,
+      datos: { nombre: nombreParaConstancia(nombre), curso: f.titulo, fecha: f.fecha, folio: f.folio },
     };
   }
   const c = db().constancias.find((x) => x.folio === folio && x.u === u);
@@ -125,6 +153,6 @@ export const myCertificateDocument = async (u: string, folio: string, o: Opcione
     constancia: summary(c),
     plantilla,
     imagen: copia ? copia.imagen : plantilla ? (db().imagenes[plantilla.id] ?? null) : null,
-    datos: { nombre: nombre.replace(/^(MVZ|Dra?\.)\s+/, ""), curso: c.titulo, fecha: c.fecha, folio: c.folio },
+    datos: { nombre: nombreParaConstancia(nombre), curso: c.titulo, fecha: c.fecha, folio: c.folio },
   };
 };

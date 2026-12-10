@@ -167,3 +167,60 @@ describe("documento y verificación", () => {
     expect((await falla(verifyFolio("KI-2026-000000", o))).status).toBe(404);
   });
 });
+
+describe("diseños originales de Kirón (20261222000000_plantillas_constancia.sql)", () => {
+  const conDisenos = { ...o, disenos: "https://almacen.ficticio.test/constancias" };
+  const plantilla = (clave: string, tipo: "curso" | "webinar", ancho = 1275, alto = 1650) =>
+    comoSuper(() =>
+      t.pg.query(
+        `insert into public.plantillas_constancia (marca, clave, nombre, tipo, imagen_ruta, ancho, alto, nombre_x, nombre_y, nombre_ancho, nombre_tam, nombre_peso, nombre_color)
+         values ('kiron', $1, 'Diseño ficticio', $2, $3, $4, $5, 50, 34.5, 60, 24, 700, '#1f3f8f')
+         on conflict do nothing`,
+        [clave, tipo, `kiron/${clave}.jpg`, ancho, alto],
+      ),
+    );
+  beforeEach(async () => comoSuper(() => t.pg.exec("delete from public.plantillas_constancia")));
+
+  it("la emisión copia el diseño del webinar y el documento lo entrega con la imagen y solo el nombre, ya en formato", async () => {
+    await plantilla("webinar_15567", "webinar");
+    await createWebinar(webinar(), o);
+    await comoSuper(() => t.pg.exec("update public.webinars set plantilla_constancia = 'webinar_15567'"));
+    await register(caro, "dermatitis-atopica", o);
+    await comoSuper(() => t.pg.query("update public.perfiles set nombre = 'MVZ CARO FICTICIA DE LA LUZ' where cuenta_id = $1", [caro]));
+    setClock(() => DESPUES);
+    const [c] = await myCertificates(caro, conDisenos);
+    const d = await myCertificateDocument(caro, c!.folio, conDisenos);
+    expect(d.imagen).toBe("https://almacen.ficticio.test/constancias/kiron/webinar_15567.jpg");
+    expect(d.plantilla).toMatchObject({ id: "webinar_15567", orientacion: "vertical", aspecto: 0.7727 });
+    expect(d.plantilla!.vars.nombre).toEqual({ x: 50, y: 34.5, size: 24, on: true, w: 60, peso: 700, color: "#1f3f8f" });
+    expect(Object.entries(d.plantilla!.vars).filter(([, v]) => v.on).map(([k]) => k)).toEqual(["nombre"]);
+    expect(d.datos.nombre).toBe("Caro Ficticia de la Luz");
+    /* Sin Storage configurado: diseño por defecto. */
+    expect(await myCertificateDocument(caro, c!.folio, { ...o, disenos: null })).toMatchObject({ plantilla: null, imagen: null });
+    await comoSuper(() => t.pg.query("update public.perfiles set nombre = 'Caro Ficticia' where cuenta_id = $1", [caro]));
+  });
+
+  it("constancia de curso migrada con folio de Tutor: se descarga con su diseño horizontal y se verifica", async () => {
+    await plantilla("tutor_cb_34125", "curso", 1650, 1275);
+    await comoSuper(() =>
+      t.pg.query(
+        "insert into public.constancias (folio, cuenta_id, marca, tipo, ref, titulo, fecha, origen, plantilla) values ('ab12cd34ef56ab78', $1, 'kiron', 'diplomado', 'diplomado-inmunologia', 'Diplomado de Inmunología', '2026-06-10', 'migrada', 'tutor_cb_34125')",
+        [caro],
+      ),
+    );
+    const d = await myCertificateDocument(caro, "ab12cd34ef56ab78", conDisenos);
+    expect(d.plantilla).toMatchObject({ orientacion: "horizontal", aspecto: 1.2941 });
+    expect(d.datos).toEqual({ nombre: "Caro Ficticia", curso: "Diplomado de Inmunología", fecha: "10/06/2026", folio: "ab12cd34ef56ab78" });
+    expect((await verifyFolio("ab12cd34ef56ab78", o)).titular).toBe("C. Ficticia");
+  });
+
+  it("una constancia con diseño clásico de WordPress que no se exportó usa el diseño por defecto", async () => {
+    await comoSuper(() =>
+      t.pg.query(
+        "insert into public.constancias (folio, cuenta_id, marca, tipo, ref, titulo, fecha, origen, plantilla) values ('cd34ef56ab78cd90', $1, 'kiron', 'curso', 'oftalmologia-veterinaria', 'Oftalmología veterinaria', '2023-01-10', 'migrada', 'oftalmologia')",
+        [caro],
+      ),
+    );
+    expect(await myCertificateDocument(caro, "cd34ef56ab78cd90", conDisenos)).toMatchObject({ plantilla: null, imagen: null });
+  });
+});

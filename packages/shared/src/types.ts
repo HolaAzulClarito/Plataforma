@@ -140,6 +140,11 @@ export interface CertVar {
   y: number;
   size: number;
   on: boolean;
+  /* Diseños originales de Kirón (20261222000000): ancho máximo del dato en % de la hoja (el nombre se achica para caber),
+     peso y color de la letra. Sin ellos, los valores del editor. */
+  w?: number;
+  peso?: number;
+  color?: string;
 }
 
 export type CertVarKey = "nombre" | "curso" | "fecha" | "folio" | "qr";
@@ -154,6 +159,8 @@ export interface CertTemplate {
   orientacion: CertOrientation;
   cursos: string[];
   vars: Record<CertVarKey, CertVar>;
+  /* Ancho / alto de la imagen del diseño original: la hoja toma esa proporción para no deformarlo. */
+  aspecto?: number;
 }
 
 /* ---------- Webinars ---------- */
