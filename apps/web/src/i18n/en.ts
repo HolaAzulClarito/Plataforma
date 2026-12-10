@@ -540,7 +540,7 @@ export const I18N_EN: Readonly<Record<string, string>> = {
   "Ya estás registrado. El día del webinar entras desde aquí.": "You're registered. On the webinar day, join from here.",
   "Tu asistencia ya quedó registrada · +50 puntos.": "Your attendance is logged · +50 points.",
   "Continúa donde te quedaste": "Pick up where you left off",
-  "Descárgalas o compártelas": "Download or share them",
+  "Descárgalos o compártelos": "Download or share them",
   "Ya puedes canjear": "You can redeem now",
   "Revisa tus canjes": "See your rewards",
   "Continúa aprendiendo": "Keep learning",
