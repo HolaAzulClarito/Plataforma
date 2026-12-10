@@ -11,8 +11,10 @@
  *     cuenta en Auth, la enlaza. Se puede cortar y volver a correr. Omite a las personas anonimizadas (H-024).
  *   - Guarda (guarda.mjs): solo el proyecto de pruebas y solo correos .test, salvo --produccion=<ref>.
  *   - Nunca imprime correos, hashes ni cadenas de conexión: solo conteos, wp_id y códigos de error.
- *   - Nivel académico: normalizarNivel de @kiron/shared sobre campos_registro[--clave-ocupacion]. Sin clave, sin_dato
- *     (la columna de la exportación sigue sin confirmar, [FALTA DATO] ADR-008).
+ *   - Nivel académico: normalizarNivel de @kiron/shared sobre campos_registro[--clave-ocupacion]. Por omisión la clave
+ *     de la exportación real, "Nivel Académico" (CLAVE_NIVEL_WP, confirmada el 10/12/2026).
+ *   - Cédula profesional: campos_registro "Cédula Profesional" o "Cédula profesional" (CLAVES_CEDULA_WP). alta_perfil
+ *     solo la guarda si son de 1 a 8 dígitos.
  *
  * Uso (desde la raíz; DATABASE_URL = conexión directa 5432 con el usuario postgres):
  *   DATABASE_URL=... SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... \
@@ -21,7 +23,7 @@
  */
 import { setTimeout as espera } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
-import { normalizarNivel } from "@kiron/shared";
+import { CLAVE_NIVEL_WP, CLAVES_CEDULA_WP, normalizarNivel } from "@kiron/shared";
 import { GuardaError, opcion, verificarCorreos, verificarProyecto } from "./guarda.mjs";
 
 export const MARCAS = ["kiron", "petspharma", "vetspharma"];
@@ -39,7 +41,7 @@ export const CONSULTAS = {
      limit $2`,
   cuentaPorCorreo: `select id from auth.users where lower(email) = lower(btrim($1)) limit 1`,
   enlazar: `update legado.usuarios set cuenta_id = $3 where marca = $1 and wp_id = $2 and cuenta_id is null`,
-  altaPerfil: `select legado.alta_perfil($1, $2, $3, $4) as resultado`,
+  altaPerfil: `select legado.alta_perfil($1, $2, $3, $4, $5) as resultado`,
 };
 
 /* Acceso a la base a partir de una función (texto, parámetros) -> filas. */
@@ -47,7 +49,7 @@ export const repositorio = (ejecutar) => ({
   pendientes: (marca, limite) => ejecutar(CONSULTAS.pendientes, [marca, limite ?? null]),
   cuentaPorCorreo: async (email) => (await ejecutar(CONSULTAS.cuentaPorCorreo, [email]))[0]?.id ?? null,
   enlazar: (marca, wpId, cuentaId) => ejecutar(CONSULTAS.enlazar, [marca, wpId, cuentaId]),
-  altaPerfil: async (marca, wpId, nivel, ocupacion) => (await ejecutar(CONSULTAS.altaPerfil, [marca, wpId, nivel, ocupacion]))[0].resultado,
+  altaPerfil: async (marca, wpId, nivel, ocupacion, cedula = null) => (await ejecutar(CONSULTAS.altaPerfil, [marca, wpId, nivel, ocupacion, cedula]))[0].resultado,
 });
 
 /* Ocupación capturada en WordPress dentro de campos_registro (jsonb). Solo texto; cualquier otra cosa es null. */
@@ -57,13 +59,22 @@ export function ocupacionDe(camposRegistro, clave) {
   return typeof v === "string" && v.trim() ? v : null;
 }
 
+/* Cédula capturada en WordPress: la primera de las claves que traiga texto. La validación la hace alta_perfil. */
+export function cedulaDe(camposRegistro, claves = CLAVES_CEDULA_WP) {
+  for (const clave of claves) {
+    const v = ocupacionDe(camposRegistro, clave);
+    if (v) return v.trim();
+  }
+  return null;
+}
+
 const yaRegistrado = (e) => e?.code === "email_exists" || e?.status === 422 || /already|registered|exists/i.test(e?.message ?? "");
 
 /**
  * Proceso completo. db = repositorio(...); admin = { createUser } de supabase.auth.admin (null con simular).
  * Devuelve los conteos. Lanza GuardaError (sin tocar nada) si algún correo pendiente no es .test en modo pruebas.
  */
-export async function crearCuentas({ db, admin, marca = "kiron", limite = null, simular = false, modo, claveOcupacion = null, concurrencia = 4, log = console.log, logError = console.error, reintentos = 5, pausa = 1000 }) {
+export async function crearCuentas({ db, admin, marca = "kiron", limite = null, simular = false, modo, claveOcupacion = null, clavesCedula = CLAVES_CEDULA_WP, concurrencia = 4, log = console.log, logError = console.error, reintentos = 5, pausa = 1000 }) {
   if (!MARCAS.includes(marca)) throw new GuardaError(`Marca desconocida: ${marca}.`);
   if (!modo) throw new GuardaError("Falta el modo de la guarda (pruebas o produccion).");
   if (!simular && !admin) throw new GuardaError("Falta el cliente de Supabase Auth.");
@@ -130,7 +141,7 @@ export async function crearCuentas({ db, admin, marca = "kiron", limite = null, 
       }
       if (!cuentaId) return;
       const { nivel, ocupacionOriginal } = normalizarNivel(ocupacionDe(u.campos_registro, claveOcupacion));
-      const res = await db.altaPerfil(marca, u.wp_id, nivel, ocupacionOriginal);
+      const res = await db.altaPerfil(marca, u.wp_id, nivel, ocupacionOriginal, cedulaDe(u.campos_registro, clavesCedula));
       r.perfiles[res] = (r.perfiles[res] ?? 0) + 1;
     } catch (e) {
       r.errores++;
@@ -166,7 +177,7 @@ async function main() {
   const limite = Number(opcion(args, "limite")) || null;
   const simular = args.includes("--simular");
   const produccion = opcion(args, "produccion");
-  const claveOcupacion = opcion(args, "clave-ocupacion");
+  const claveOcupacion = opcion(args, "clave-ocupacion") ?? CLAVE_NIVEL_WP;
 
   let guarda;
   try {

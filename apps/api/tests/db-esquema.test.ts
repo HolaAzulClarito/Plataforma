@@ -36,6 +36,7 @@ describe("Migraciones", () => {
       "20261213000000_webinars_descripcion.sql",
       "20261214000000_webinars_grado_libre.sql",
       "20261215000000_webinars_grado_opcional.sql",
+      "20261216000000_admin_usuarios.sql",
     ]);
   });
 
@@ -263,6 +264,7 @@ describe("Legado", () => {
       "registros_webinar",
       "respuestas_examen",
       "usuarios",
+      "v_admin_usuarios",
       "webinars",
     ]);
   });
