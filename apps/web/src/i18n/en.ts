@@ -1162,7 +1162,6 @@ export const I18N_EN: Readonly<Record<string, string>> = {
   "Nuevo León, Baja California, Baja California Sur y Chihuahua": "Nuevo León, Baja California, Baja California Sur and Chihuahua",
   "Península de Yucatán, Puebla, Tlaxcala, Veracruz, Tabasco, Chiapas y Oaxaca": "Yucatán Peninsula, Puebla, Tlaxcala, Veracruz, Tabasco, Chiapas and Oaxaca",
   "Jalisco, Nayarit, Colima, Sinaloa, Aguascalientes y Michoacán": "Jalisco, Nayarit, Colima, Sinaloa, Aguascalientes and Michoacán",
-  "Zonas, nombres y datos de contacto tomados de kironmexico.com el 18/11/2026. En la nueva plataforma el equipo de Kirón los actualiza desde el administrador.": "Zones, names and contact details taken from kironmexico.com on 18/11/2026. On the new platform the Kirón team updates them from the admin.",
   "Laboratorios Kirón México. Razón social y domicilio: se toman del aviso vigente.": "Laboratorios Kirón México. Legal name and address: taken from the current notice.",
   "Anterior": "Previous",
   "Siguiente": "Next",
