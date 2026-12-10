@@ -129,7 +129,7 @@ export const lessonLockedUntil = (r: CourseRef, i: number): string => {
   return dripDate(db().drip[r.course.slug], r.course, i, hoyIso());
 };
 
-export const lessonInfo = (r: CourseRef): LessonInfo[] => {
+export const lessonInfo = (r: CourseRef, withVideo = false): LessonInfo[] => {
   const mods = modulesOf(r);
   const ed = r.editor ? editorLessons(r.editor) : null;
   return Array.from({ length: lessonsOf(r) }, (_, i) => ({
@@ -139,6 +139,8 @@ export const lessonInfo = (r: CourseRef): LessonInfo[] => {
     duracion: ed ? (ed[i]?.dur ?? "") : lessonDuration(r.course.slug, i),
     bloqueadaHasta: lessonLockedUntil(r, i),
     pendiente: lessonPending(r, i),
+    ...(withVideo && ed?.[i]?.video.lib && ed?.[i]?.video.vid ? { video: ed[i]!.video } : {}),
+    ...(withVideo && ed?.[i]?.adjuntos?.length ? { adjuntos: ed[i]!.adjuntos } : {}),
   }));
 };
 
@@ -183,7 +185,7 @@ export const courseDetail = async (slug: string, opts: { admin: boolean; withSes
     tipo: courseKind(r),
     origen: r.origen,
     modulos: modulesOf(r),
-    temario: showSyllabus ? lessonInfo(r) : null,
+    temario: showSyllabus ? lessonInfo(r, !!opts.full) : null,
     instructor: r.editor?.instructor ?? "",
     descripcion: r.editor?.descripcion ?? "",
     examen: { preguntas: config.maxPreg ? Math.min(config.maxPreg, preguntas.length) : preguntas.length, aprobatoria: config.aprobatoria, intentos: config.intentos, tiempo: config.tiempo, desbloqueo: config.desbloqueo },
@@ -216,6 +218,7 @@ const rowOf = (r: CourseRef): AdminCourseRow =>
         estado: r.estado,
         fechaProg: r.fechaProg,
         nuevo: true,
+        img: r.course.img ?? null,
       }
     : {
         key: "s:" + r.course.slug,
@@ -231,6 +234,7 @@ const rowOf = (r: CourseRef): AdminCourseRow =>
         estado: r.estado,
         fechaProg: r.fechaProg,
         nuevo: false,
+        img: r.course.img ?? null,
       };
 
 export interface AdminCourseFilter {

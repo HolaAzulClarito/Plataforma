@@ -148,12 +148,44 @@ export function CursosTab() {
                   <input type="checkbox" aria-label={`${t("Seleccionar curso")} · ${r.titulo}`} checked={sel.has(r.key)} onChange={(e) => toggle(r.key, e.target.checked)} />
                 </td>
                 <td>
-                  <Link to={rowHref(r)}>
-                    <b>{r.titulo}</b>
-                  </Link>
-                  <small style={{ display: "block", color: "var(--muted)" }}>
-                    {r.autor ? r.autor : t("Autor sin capturar")}
-                  </small>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    {r.img ? (
+                      <img
+                        src={r.img}
+                        alt=""
+                        width={56}
+                        height={36}
+                        loading="lazy"
+                        style={{ width: 56, height: 36, objectFit: "cover", borderRadius: 6, flex: "none", background: "var(--surface-alt)" }}
+                        onError={(e) => e.currentTarget.remove()}
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          width: 56,
+                          height: 36,
+                          borderRadius: 6,
+                          flex: "none",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          background: "var(--surface-alt)",
+                          color: "var(--muted)",
+                        }}
+                      >
+                        <Icon name="graduation-cap" />
+                      </span>
+                    )}
+                    <div style={{ minWidth: 0 }}>
+                      <Link to={rowHref(r)}>
+                        <b>{r.titulo}</b>
+                      </Link>
+                      <small style={{ display: "block", color: "var(--muted)" }}>
+                        {r.autor ? r.autor : t("Autor sin capturar")}
+                      </small>
+                    </div>
+                  </div>
                 </td>
                 <td>{r.temas}</td>
                 <td>{r.lecciones}</td>

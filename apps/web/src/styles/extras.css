@@ -21,3 +21,28 @@
 /* Estado de carga de la API. */
 .api-loading{color:var(--muted);font-size:14px;padding:12px 0}
 html.i18n-loading,html.i18n-loading *{cursor:progress}
+
+/* Descripción HTML de cursos importados y temario del alumno con scroll fluido al pasar el cursor. */
+.ce-desc-html{overflow:hidden}
+.ce-desc-html img{max-width:100%;height:auto;border-radius:12px;display:block;margin:12px 0}
+.syllabus .slist{max-height:min(68vh,620px);overflow-y:auto;overscroll-behavior:contain}
+
+/* Ficha pública del curso (estilo limpio con tabs y tarjeta flotante a la derecha). */
+.cl-hero{background:var(--surface-alt);border-bottom:1px solid var(--border);padding:32px 0 44px}
+.cl-hero-in{max-width:calc(100% - 396px)}
+.cl-grid{display:grid;grid-template-columns:minmax(0,1.35fr) 360px;gap:36px;align-items:start;padding:32px 0 64px}
+.cl-tabs{display:flex;gap:24px;border-bottom:1px solid var(--border);margin-bottom:24px;flex-wrap:wrap}
+.cl-tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 2px;font:600 14.5px var(--f-body);color:var(--muted);cursor:pointer;margin-bottom:-1px}
+.cl-tabs button:hover{color:var(--web-navy)}
+.cl-tabs button.on{color:var(--web-navy);border-bottom-color:var(--green-700)}
+.cl-side{margin-top:-136px;position:sticky;top:96px;background:#fff;border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:var(--shadow-pop)}
+.cl-inc{margin:14px 0 18px}
+.cl-inc-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--surface-alt);font-size:13.5px}
+.cl-inc-row span{display:inline-flex;align-items:center;gap:8px;color:var(--muted)}
+.cl-inc-row .ico{width:15px;height:15px;color:var(--green-700)}
+.cl-inc-row b{color:var(--web-navy);font-weight:600;text-align:right}
+@media(max-width:960px){
+  .cl-hero-in{max-width:none}
+  .cl-grid{grid-template-columns:1fr;padding:24px 0 48px}
+  .cl-side{margin-top:0;position:static}
+}

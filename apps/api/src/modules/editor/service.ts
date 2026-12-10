@@ -30,7 +30,7 @@ import { sanitizeHtml } from "../../lib/sanitize";
 import { saveDbCourse, syncDbCourses } from "../cursos/repository";
 import { catalogDate } from "../cursos/service";
 
-export const MAX_MODULES = 12;
+export const MAX_MODULES = 20;
 export const MAX_LESSONS_PER_MODULE = 60;
 export const MAX_QUESTIONS = 200;
 
