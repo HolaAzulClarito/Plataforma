@@ -3,7 +3,7 @@
    Con VITE_AUTH_MODE=supabase el nombre sale de la sesión real y existe /panel/perfil (MiPerfil.tsx); en demo, el
    médico de ejemplo y /panel/perfil cae en Inicio, como cualquier subruta desconocida. */
 import { useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import {
   DEMO_USER,
   type CertificateSummary,
@@ -346,61 +346,23 @@ function MisCursos() {
 /* ---------------- Constancias ---------------- */
 
 const KIND = { curso: "Curso", diplomado: "Diplomado", webinar: "Webinar" } as const;
+type GrupoCert = "webinars" | "cursos";
 
-/* Una tabla por grupo: cursos y diplomados, y webinars (decisión del 10/12/2026). */
-function TablaConstancias({ titulo, icono, lista, vacio, conTipo }: { titulo: string; icono: IconName; lista: CertificateSummary[]; vacio: string; conTipo: boolean }) {
-  const t = useT();
-  const { lang } = useI18n();
-  return (
-    <section className="mc-grupo" aria-labelledby={`mc-${icono}`}>
-      <h2 id={`mc-${icono}`}>
-        <Icon name={icono} /> {t(titulo)} <span className="mc-n">{lista.length}</span>
-      </h2>
-      {lista.length ? (
-        <div className="tbl-wrap">
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th scope="col">{t(conTipo ? "Curso o diplomado" : "Webinar")}</th>
-                {conTipo ? <th scope="col">{t("Tipo")}</th> : null}
-                <th scope="col">{t("Fecha")}</th>
-                <th scope="col">{t("Folio")}</th>
-                <th scope="col">
-                  <span className="sr">{t("Descargar")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {lista.map((c) => (
-                <tr key={c.folio}>
-                  <td>{c.titulo}</td>
-                  {conTipo ? <td>{t(KIND[c.tipo])}</td> : null}
-                  <td className="nowrap">{c.fecha}</td>
-                  <td className="nowrap">
-                    <Link to={`/verificar/${c.folio}`}>{c.folio}</Link>
-                  </td>
-                  <td>
-                    <button className="btn btn-ghost btn-sm" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Descargar PDF")} ${c.folio}`}>
-                      <Icon name="download" /> PDF
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className="mc-vacio">{t(vacio)}</p>
-      )}
-    </section>
-  );
-}
-
+/* Dos píldoras: Webinars y Cursos (10/12/2026). Se abre en la que tiene certificados, primero webinars; ?tipo= la fija. */
 function MisConstancias() {
   const t = useT();
+  const { lang } = useI18n();
+  const [params, setParams] = useSearchParams();
   const r = useApi<CertificateSummary[]>("/api/me/constancias");
-  const cursos = r.data?.filter((c) => c.tipo !== "webinar") ?? [];
   const webinars = r.data?.filter((c) => c.tipo === "webinar") ?? [];
+  const cursos = r.data?.filter((c) => c.tipo !== "webinar") ?? [];
+  const pedido = params.get("tipo");
+  const grupo: GrupoCert = pedido === "cursos" || pedido === "webinars" ? pedido : !webinars.length && cursos.length ? "cursos" : "webinars";
+  const lista = grupo === "webinars" ? webinars : cursos;
+  const PILDORAS: Array<[GrupoCert, IconName, string, number]> = [
+    ["webinars", "video", "Webinars", webinars.length],
+    ["cursos", "graduation-cap", "Cursos", cursos.length],
+  ];
   return (
     <>
       <div className="main-head">
@@ -412,18 +374,63 @@ function MisConstancias() {
           <Icon name="qr-code" /> {t("Verificar un certificado")}
         </Link>
       </div>
-      <div className="notice" style={{ marginBottom: 18 }}>
-        <Icon name="shield-check" />
-        <span>{t("Un certificado emitido se queda en tu cuenta. Puedes descargarlo y verificarlo con su folio aunque el curso cambie o deje de estar publicado.")}</span>
-      </div>
       <ApiStatus loading={r.loading && !r.data} error={r.error} onRetry={r.refetch} />
       {r.data ? (
         <>
-          <TablaConstancias titulo="Cursos y diplomados" icono="graduation-cap" lista={cursos} vacio="Todavía no tienes certificados de cursos o diplomados." conTipo />
-          <TablaConstancias titulo="Webinars" icono="video" lista={webinars} vacio="Todavía no tienes constancias de webinars. Te llega al día siguiente de cada webinar al que te registres." conTipo={false} />
+          <div className="pn-pildoras" role="tablist" aria-label={t("Tipo de certificado")}>
+            {PILDORAS.map(([k, ic, label, n]) => (
+              <button key={k} type="button" role="tab" aria-selected={grupo === k} className={cx("chip-t", grupo === k && "on")} onClick={() => setParams({ tipo: k }, { replace: true })}>
+                <Icon name={ic} /> {t(label)} <b>{n}</b>
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel" aria-label={t(grupo === "webinars" ? "Webinars" : "Cursos")}>
+            {lista.length ? (
+              <div className="tbl-wrap">
+                <table className="tbl">
+                  <thead>
+                    <tr>
+                      <th scope="col">{t(grupo === "webinars" ? "Webinar" : "Curso o diplomado")}</th>
+                      {grupo === "cursos" ? <th scope="col">{t("Tipo")}</th> : null}
+                      <th scope="col">{t("Fecha")}</th>
+                      <th scope="col">{t("Folio")}</th>
+                      <th scope="col">
+                        <span className="sr">{t("Descargar")}</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lista.map((c) => (
+                      <tr key={c.folio}>
+                        <td>{c.titulo}</td>
+                        {grupo === "cursos" ? <td>{t(KIND[c.tipo])}</td> : null}
+                        <td className="nowrap">{c.fecha}</td>
+                        <td className="nowrap">
+                          <Link to={`/verificar/${c.folio}`}>{c.folio}</Link>
+                        </td>
+                        <td>
+                          <button className="btn btn-ghost btn-sm" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Descargar PDF")} ${c.folio}`}>
+                            <Icon name="download" /> PDF
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="pn-vacio">
+                {t(
+                  grupo === "webinars"
+                    ? "Todavía no tienes constancias de webinars. Te llega al día siguiente de cada webinar al que te registres."
+                    : "Todavía no tienes certificados de cursos o diplomados.",
+                )}
+              </p>
+            )}
+          </div>
         </>
       ) : null}
-      <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 10 }}>{t("Los certificados anteriores conservan su folio y su enlace de verificación original.")}</p>
+      <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 14 }}>{t("Los certificados anteriores conservan su folio y su enlace de verificación original.")}</p>
     </>
   );
 }
