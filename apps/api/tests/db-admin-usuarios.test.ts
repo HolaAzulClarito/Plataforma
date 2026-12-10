@@ -1,0 +1,122 @@
+/* Panel de usuarios (20261216000000_admin_usuarios.sql) y preparación del proyecto para la carga real
+   (supabase/pruebas/preparar-migracion-real.sql). Postgres en memoria con las migraciones reales. Solo datos ficticios (.test). */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { createTestDb, ROOT, type TestDb } from "./db/pglite";
+
+const PREPARAR = readFileSync(join(ROOT, "supabase", "pruebas", "preparar-migracion-real.sql"), "utf8");
+
+let t: TestDb | undefined;
+afterEach(async () => {
+  await t?.close();
+  t = undefined;
+});
+
+const q = async <T = Record<string, unknown>>(sql: string, params: unknown[] = []) => (await t!.pg.query<T>(sql, params)).rows;
+const count = async (from: string) => Number((await q<{ n: number }>(`select count(*)::int as n from ${from}`))[0]!.n);
+const como = async <T>(rol: string, fn: () => Promise<T>): Promise<T> => {
+  await t!.pg.exec(`set role ${rol}`);
+  try {
+    return await fn();
+  } finally {
+    await t!.pg.exec("reset role");
+  }
+};
+
+const cuenta = async (email: string, o: { acceso?: boolean; nombre?: string | null; nivel?: string; completo?: boolean; rol?: string } = {}) => {
+  const [r] = await q<{ id: string }>("insert into auth.users (email, last_sign_in_at) values ($1, $2) returning id", [email, o.acceso ? "2026-12-01T10:00:00Z" : null]);
+  await q("insert into public.perfiles (cuenta_id, marca, nombre, nivel, perfil_completo, rol) values ($1, 'kiron', $2, $3, $4, $5)", [
+    r!.id,
+    o.nombre ?? null,
+    o.nivel ?? "sin_dato",
+    o.completo ?? false,
+    o.rol ?? "mvz",
+  ]);
+  return r!.id;
+};
+
+const constancia = (folio: string, cuentaId: string | null) =>
+  q("insert into public.constancias (folio, cuenta_id, tipo, ref, titulo, fecha, origen) values ($1, $2, 'curso', 'curso-ficticio', 'Curso ficticio', '2026-12-01', 'academia')", [folio, cuentaId]);
+
+describe("Preparar el proyecto para la carga real", () => {
+  it("conserva solo admin.prueba y medico.prueba (con sus certificados) y borra todo lo demás ficticio", async () => {
+    t = await createTestDb({ seed: true });
+    const admin = await cuenta("Admin.Prueba@kiron.test", { rol: "admin" });
+    const medico = await cuenta("medico.prueba@kiron.test");
+    const otra = await cuenta("persona1@ficticio.test");
+    await constancia("KI-2026-000001", medico);
+    await constancia("KI-2026-000002", otra);
+    await constancia("KI-2026-000003", null);
+    await q("insert into legado.usuarios (marca, wp_id, email, cuenta_id) values ('kiron', 1, 'persona1@ficticio.test', $1)", [otra]);
+    await q("insert into public.intentos_login (marca, correo_hash, exitoso) values ('kiron', $1, true)", ["a".repeat(64)]);
+    const productos = await count("public.productos");
+
+    await t.pg.exec(PREPARAR);
+
+    expect((await q<{ id: string }>("select id from auth.users order by email")).map((r) => r.id).sort()).toEqual([admin, medico].sort());
+    expect(await count("public.perfiles")).toBe(2);
+    expect((await q<{ folio: string }>("select folio from public.constancias")).map((r) => r.folio)).toEqual(["KI-2026-000001"]);
+    expect(await count("legado.usuarios")).toBe(0);
+    expect(await count("public.intentos_login")).toBe(0);
+    expect(await count("public.productos")).toBe(productos);
+    expect(await count("public.marcas")).toBe(3);
+  }, 60_000);
+
+  it("si ya hay una cuenta real, falla y no borra nada", async () => {
+    t = await createTestDb();
+    await cuenta("medico.prueba@kiron.test");
+    await cuenta("persona1@ficticio.test");
+    await q("insert into auth.users (email) values ('alguien@ejemplo.com')");
+    await expect(t.pg.exec(PREPARAR)).rejects.toThrow(/no son ficticias/);
+    await t.pg.exec("rollback");
+    expect(await count("auth.users")).toBe(3);
+  }, 60_000);
+});
+
+describe("Funciones del panel de usuarios", () => {
+  const sembrar = async () => {
+    t = await createTestDb();
+    const ana = await cuenta("ana@ficticio.test", { nombre: "Ana Ficticia", nivel: "medico_veterinario", completo: true, acceso: true });
+    const beto = await cuenta("beto@ficticio.test", { nombre: "Beto Ficticio", nivel: "estudiante" });
+    await cuenta("admin.prueba@kiron.test", { nombre: "Equipo", rol: "admin", acceso: true });
+    await q("update public.perfiles set cedula = '1234567' where cuenta_id = $1", [ana]);
+    /* Beto viene de WordPress y no ha usado su contraseña. */
+    await q("insert into legado.usuarios (marca, wp_id, email, cuenta_id, registrado_en, ciudad) values ('kiron', 7, 'beto@ficticio.test', $1, '2020-05-01', 'Ciudad Ficticia')", [beto]);
+    await q("insert into legado.password_legado (marca, wp_id, email, formato, hash) values ('kiron', 7, 'beto@ficticio.test', 'phpass', $1)", ["$P$B" + "x".repeat(30)]);
+    return { ana, beto };
+  };
+  const lista = (args: string, params: unknown[] = []) => q<Record<string, unknown>>(`select * from public.admin_usuarios(${args})`, params);
+
+  it("lista, busca, filtra y pagina con el total", async () => {
+    await sembrar();
+    expect((await lista("'kiron'")).length).toBe(3);
+    expect(Number((await lista("'kiron', null, null, 'todos', 1, 0"))[0]!.total)).toBe(3);
+    expect((await lista("'kiron', 'BETO'")).map((r) => r.correo)).toEqual(["beto@ficticio.test"]);
+    expect((await lista("'kiron', '1234567'")).map((r) => r.correo)).toEqual(["ana@ficticio.test"]);
+    expect((await lista("'kiron', null, 'estudiante'")).length).toBe(1);
+    expect((await lista("'kiron', null, null, 'sin_acceso'")).map((r) => r.correo)).toEqual(["beto@ficticio.test"]);
+    expect((await lista("'kiron', null, null, 'admin'")).map((r) => r.correo)).toEqual(["admin.prueba@kiron.test"]);
+    const [beto] = await lista("'kiron', null, null, 'wp_pendiente'");
+    expect(beto).toMatchObject({ correo: "beto@ficticio.test", origen: "wordpress", wp_pendiente: true });
+    expect(await lista("'petspharma'")).toEqual([]);
+  }, 60_000);
+
+  it("resumen y detalle; nunca devuelven el hash", async () => {
+    const { beto } = await sembrar();
+    const [r] = await q<Record<string, unknown>>("select * from public.admin_resumen_usuarios('kiron')");
+    expect(Object.fromEntries(Object.entries(r!).map(([k, v]) => [k, Number(v)]))).toEqual({ total: 3, activos: 2, wp_pendiente: 1, perfil_incompleto: 2, admins: 1, wordpress: 1 });
+    const [d] = await q<Record<string, unknown>>("select * from public.admin_usuario('kiron', $1)", [beto]);
+    expect(d).toMatchObject({ correo: "beto@ficticio.test", ciudad: "Ciudad Ficticia", certificados: expect.anything() });
+    expect(JSON.stringify(d)).not.toContain("$P$B");
+  }, 60_000);
+
+  it("kiron_api ejecuta las funciones pero no lee la vista; anon y authenticated no ejecutan nada", async () => {
+    await sembrar();
+    expect((await como("kiron_api", () => lista("'kiron'"))).length).toBe(3);
+    await expect(como("kiron_api", () => q("select * from legado.v_admin_usuarios"))).rejects.toThrow(/permission denied|permiso denegado/i);
+    for (const rol of ["anon", "authenticated"]) {
+      await expect(como(rol, () => lista("'kiron'"))).rejects.toThrow(/permission denied|permiso denegado/i);
+    }
+  }, 60_000);
+});

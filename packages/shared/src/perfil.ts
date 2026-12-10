@@ -6,12 +6,17 @@ export const NIVELES_ACADEMICOS = ["medico_veterinario", "estudiante", "otro", "
 export type NivelAcademico = (typeof NIVELES_ACADEMICOS)[number];
 
 /* Variantes de texto que se reconocen, ya normalizadas (minúsculas, sin acentos, sin puntos, espacios simples).
-   PROVISIONAL: se ajusta cuando se confirme la columna exacta de la exportación de WordPress y su listado de
-   variantes. Cambiar solo esta tabla; normalizarNivel no cambia. */
+   Exportación de WordPress (24/11/2026): campo "Nivel Académico" de campos_registro, con 6 valores: MVZ, PMVZ,
+   Estudiante MVZ, Otro, Posgrado y EMVZ. Posgrado es médico titulado; PMVZ (pasante) y EMVZ aún no tienen título.
+   Cambiar solo esta tabla; normalizarNivel no cambia. El texto original se guarda en perfiles.ocupacion_original. */
 export const VARIANTES_NIVEL: Readonly<Record<Exclude<NivelAcademico, "otro" | "sin_dato">, readonly string[]>> = {
-  medico_veterinario: ["mvz", "medico", "medico veterinario"],
-  estudiante: ["estudiante"],
+  medico_veterinario: ["mvz", "medico", "medico veterinario", "posgrado"],
+  estudiante: ["estudiante", "estudiante mvz", "emvz", "pmvz"],
 };
+
+/* Claves de campos_registro (exportación de WordPress) con el nivel académico y la cédula profesional. */
+export const CLAVE_NIVEL_WP = "Nivel Académico";
+export const CLAVES_CEDULA_WP = ["Cédula Profesional", "Cédula profesional"] as const;
 
 /* "  M.V.Z. " -> "mvz"; "Médico   Veterinario" -> "medico veterinario". */
 export const normalizarTexto = (s: string): string =>

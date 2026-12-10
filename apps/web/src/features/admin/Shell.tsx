@@ -14,7 +14,7 @@ export type AdminSection = "" | "medicos" | "webinars" | "club" | "academia" | "
 
 const LINKS: Array<[AdminSection, IconName, string, string?]> = [
   ["", "chart-column", "Tablero"],
-  ["medicos", "badge-check", "Médicos"],
+  ["medicos", "users", "Usuarios"],
   ["webinars", "video", "Webinars"],
   ["club", "gift", "Club MVZ"],
   ["academia", "graduation-cap", "Academia"],

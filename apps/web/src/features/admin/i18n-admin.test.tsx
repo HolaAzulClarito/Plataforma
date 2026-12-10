@@ -1,7 +1,7 @@
 /* Todos los textos fijos del administrador tienen traducción al inglés (pantallas y modales principales). */
 import { act, fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { AdminWebinarList, AutomationList, CertTemplateDetail, GradebookRow, StudentDetail, StudentRow, AttemptRow, AcademyReport, ExamConfigRow, PageList } from "@kiron/shared";
+import type { AdminWebinarList, AutomationList, CertTemplateDetail, GradebookRow, StudentDetail, StudentRow, AttemptRow, AcademyReport, ExamConfigRow, PageList, UsuarioDetalle, UsuariosPagina } from "@kiron/shared";
 import { EXAM_DEFAULTS, expandProduct, type AdminProductList } from "@kiron/shared";
 import { PRODUCTS } from "../../test/fixtures";
 import { clearMissing, getMissing } from "../../i18n";
@@ -30,6 +30,23 @@ srv.routes["/api/admin/editor/cursos/abc123/examen/preguntas"]!("POST", { tipo: 
 
 const API = {
   "/api/admin/tablero": DASHBOARD,
+  "/api/admin/usuarios": {
+    filas: [{ cuentaId: "00000000-0000-4000-8000-000000000001", correo: "ana@ficticio.test", nombre: "Ana Ficticia", cedula: "1234567", nivel: "medico_veterinario", rol: "mvz", perfilCompleto: false, origen: "wordpress", registro: "15/03/2019", ultimoAcceso: null, wpPendiente: true }],
+    total: 1,
+    pagina: 1,
+    porPagina: 50,
+    resumen: { total: 1, activos: 0, wpPendiente: 1, perfilIncompleto: 1, admins: 0, wordpress: 1 },
+    demo: false,
+  } satisfies UsuariosPagina,
+  "/api/admin/usuarios/00000000-0000-4000-8000-000000000001": {
+    ...{ cuentaId: "00000000-0000-4000-8000-000000000001", correo: "ana@ficticio.test", nombre: "Ana Ficticia", cedula: "1234567", nivel: "medico_veterinario", rol: "mvz", perfilCompleto: false, origen: "wordpress", registro: "15/03/2019", ultimoAcceso: null, wpPendiente: true },
+    ocupacionOriginal: "PMVZ",
+    ciudad: "Ciudad Ficticia",
+    estado: null,
+    pais: "México",
+    certificados: 2,
+    webinars: 5,
+  } satisfies UsuarioDetalle,
   "/api/admin/cursos": COURSE_LIST,
   "/api/admin/medicos/verificaciones": verifs(),
   "/api/admin/webinars": {
@@ -127,6 +144,20 @@ describe("textos del administrador en inglés", () => {
     fireEvent.click(await screen.findByRole("button", { name: "New course" }));
     await settle();
     /* El alta de webinars ya no es modal: es la página /admin/webinars/nuevo (en ROUTES). */
+    expect(getMissing()).toEqual([]);
+  });
+
+  it("detalle del usuario sin textos sin traducir", async () => {
+    mockAdmin(API);
+    session.login("admin");
+    session.setLang("en");
+    clearMissing();
+    renderApp("/admin/medicos");
+    fireEvent.click(await screen.findByRole("button", { name: "View user · Ana Ficticia" }));
+    await screen.findByText("Edit details");
+    fireEvent.click(screen.getByRole("button", { name: /Send password reset email/ }));
+    await screen.findByText(/An email will be sent to ana@ficticio.test/);
+    await settle();
     expect(getMissing()).toEqual([]);
   });
 

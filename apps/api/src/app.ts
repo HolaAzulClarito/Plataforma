@@ -11,7 +11,7 @@ import { originMatcher } from "./lib/origins";
 import { readSession, requireSession, verificarOrigen, type OpcionesSesion, type SesionVars } from "./lib/session";
 import { usuarioDemo, usuarioDeSesion } from "./lib/usuario";
 import { authRoutes } from "./modules/auth/routes";
-import type { OpcionesAuth } from "./modules/auth/service";
+import { recuperarPassword, type OpcionesAuth } from "./modules/auth/service";
 import { academiaAdmin } from "./modules/academia/routes";
 import { catalogoAdmin, catalogoPublic } from "./modules/catalogo/routes";
 import { clubAdmin, clubMe, clubPublic } from "./modules/club/routes";
@@ -27,6 +27,8 @@ import { perfilMe } from "./modules/perfil/routes";
 import { plantillasAdmin } from "./modules/plantillas/routes";
 import { progresoMe } from "./modules/progreso/routes";
 import { tableroAdmin } from "./modules/tablero/routes";
+import { usuariosAdmin } from "./modules/usuarios/routes";
+import type { OpcionesUsuarios } from "./modules/usuarios/service";
 import { webinarsAdmin, webinarsMe, webinarsPublic } from "./modules/webinars/routes";
 import type { OpcionesWebinars } from "./modules/webinars/service";
 import { hasDatabase } from "./lib/db";
@@ -39,6 +41,7 @@ export interface DepsApp {
   sesion?: OpcionesSesion;
   /* Storage de flyers y URL de la web para los webinars. */
   webinars?: Partial<OpcionesWebinars>;
+  usuarios?: Partial<OpcionesUsuarios>;
 }
 
 /* Prefijos: /api (público), /api/me (rol mvz) y /api/admin (rol admin). Ver packages/shared/src/api.ts.
@@ -56,6 +59,13 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
   const sesion: OpcionesSesion = { marca: e.MARCA, ...deps.sesion };
   const allowHeaders = real ? ["Content-Type"] : ["Content-Type", DEMO_ROLE_HEADER];
   /* Webinars y constancias en Supabase solo con sesión real y base de datos; en demo, en memoria (ADR-003). */
+  /* Panel de usuarios: Supabase con sesión real y base de datos; en demo, los alumnos de ejemplo. */
+  const usuarios: OpcionesUsuarios = {
+    persistente: () => real && hasDatabase(),
+    marca: e.MARCA,
+    recuperar: (email) => recuperarPassword(email, { marca: e.MARCA, adminSin2fa, ...deps.auth }),
+    ...deps.usuarios,
+  };
   const webinars: OpcionesWebinars = { asistenciaSimulada: !real, persistente: () => real && hasDatabase(), marca: e.MARCA, ...deps.webinars };
 
   const base = new Hono<SesionVars>()
@@ -113,6 +123,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .route("/api/admin", webinarsAdmin(webinars))
     .route("/api/admin", clubAdmin)
     .route("/api/admin", medicosAdmin)
+    .route("/api/admin", usuariosAdmin(usuarios))
     .route("/api/admin", paginasAdmin)
     .route("/api/admin", tableroAdmin)
     .route("/api/admin", catalogoAdmin)

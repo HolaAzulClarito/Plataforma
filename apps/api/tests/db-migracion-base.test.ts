@@ -131,8 +131,20 @@ describe("legado.alta_perfil", () => {
     await q("reset role");
   });
 
+  it("guarda la cédula de WordPress si son de 1 a 8 dígitos y no pisa una existente", async () => {
+    const ok = await persona();
+    expect((await q<{ r: string }>("select legado.alta_perfil('kiron', $1, 'sin_dato', null, $2) as r", [ok.wpId, " 1234-567 "]))[0]!.r).toBe("creado");
+    expect((await perfil(ok.id!))!.cedula).toBe("1234567");
+    const mala = await persona();
+    await q("select legado.alta_perfil('kiron', $1, 'sin_dato', null, $2)", [mala.wpId, "en trámite"]);
+    expect((await perfil(mala.id!))!.cedula).toBeNull();
+    await q("update public.perfiles set cedula = '111' where cuenta_id = $1", [ok.id]);
+    await q("select legado.alta_perfil('kiron', $1, 'sin_dato', null, $2)", [ok.wpId, "999"]);
+    expect((await perfil(ok.id!))!.cedula).toBe("111");
+  });
+
   it("solo service_role la ejecuta (ni kiron_api, ni anon, ni authenticated)", async () => {
-    const fn = "legado.alta_perfil(text, bigint, text, text)";
+    const fn = "legado.alta_perfil(text, bigint, text, text, text)";
     expect(await priv("has_function_privilege('service_role', $1, 'execute')", [fn])).toBe(true);
     for (const rol of ["kiron_api", "anon", "authenticated"]) expect(await priv("has_function_privilege($1, $2, 'execute')", [rol, fn]), rol).toBe(false);
     const { wpId } = await persona();
