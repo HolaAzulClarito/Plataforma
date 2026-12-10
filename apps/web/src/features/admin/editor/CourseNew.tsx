@@ -35,67 +35,57 @@ export const COVER_RX = /^image\/(jpeg|png|webp)$/;
 
 export function CourseNewForm() {
   const t = useT();
-  const cats = useCategories();
-  const [f, setF] = useState({ titulo: "", tituloEn: "", tipo: "Curso" as CourseKind, categoria: "", instructor: "", nivel: NIVELES[0] as string, precioRegular: "0", precio: "0" });
-  const [mods, setMods] = useState([
-    { k: 1, nombre: "", lecciones: "4" },
-    { k: 2, nombre: "", lecciones: "4" },
-  ]);
+  const [f, setF] = useState({
+    titulo: "",
+    tituloEn: "",
+    tipo: "Curso" as CourseKind,
+    instructor: "",
+    nivel: NIVELES[0] as string,
+    precioRegular: "0",
+    precio: "0",
+    totalModulos: "4",
+    leccionesPorModulo: "0",
+  });
   const [portada, setPortada] = useState<string | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((p) => ({ ...p, [k]: e.target.value }));
-  const categoria = f.categoria || cats[0] || "Curso independiente";
-
-  const addMod = () => {
-    if (mods.length >= MAX_MODULES) {
-      toast("Máximo 12 módulos por curso");
-      return;
-    }
-    setMods((m) => [...m, { k: Math.max(0, ...m.map((x) => x.k)) + 1, nombre: "", lecciones: "4" }]);
-  };
-  const delMod = (k: number) => {
-    if (mods.length <= 1) {
-      toast("El curso necesita al menos un módulo");
-      return;
-    }
-    setMods((m) => m.filter((x) => x.k !== k));
-  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const modulos = mods.map((m) => ({ nombre: m.nombre.trim(), lecciones: Number(m.lecciones) }));
-    const body: EditorCourseCreateRequest = {
-      titulo: f.titulo.trim(),
-      tituloEn: f.tituloEn.trim(),
-      tipo: f.tipo,
-      categoria,
-      instructor: f.instructor.trim(),
-      nivel: f.nivel,
-      precioRegular: Number(f.precioRegular),
-      precio: Number(f.precio),
-      modulos,
-      portada,
-    };
-    const pe = priceError(body.precio, body.precioRegular);
+    const nMods = Number(f.totalModulos);
+    const nLes = Number(f.leccionesPorModulo);
+    const pe = priceError(Number(f.precio), Number(f.precioRegular));
     let msg = "";
-    if (!body.titulo || !body.tituloEn) msg = "Escribe el título en español y en inglés.";
-    else if (!body.instructor) msg = "Escribe el nombre del autor o ponente.";
+    if (!f.titulo.trim() || !f.tituloEn.trim()) msg = "Escribe el título en español y en inglés.";
+    else if (!f.instructor.trim()) msg = "Escribe el nombre del autor o ponente.";
     else if (pe) msg = pe;
-    else if (!modulos.length || modulos.some((m) => !m.nombre)) msg = "Cada módulo necesita nombre.";
-    else if (modulos.some((m) => !Number.isInteger(m.lecciones) || m.lecciones < 1 || m.lecciones > MAX_LESSONS)) msg = "Cada módulo lleva de 1 a 60 lecciones.";
+    else if (!Number.isInteger(nMods) || nMods < 1 || nMods > MAX_MODULES) msg = `El total de módulos debe estar entre 1 y ${MAX_MODULES}.`;
+    else if (!Number.isInteger(nLes) || nLes < 0 || nLes > MAX_LESSONS) msg = `Las lecciones por módulo van de 0 (por definir) a ${MAX_LESSONS}.`;
     if (msg) {
       setErr(msg);
       return;
     }
-    if (!body.precioRegular) body.precioRegular = body.precio;
+    const modulos = Array.from({ length: nMods }, (_, i) => ({ nombre: `Módulo ${i + 1}`, lecciones: nLes }));
+    const body: EditorCourseCreateRequest = {
+      titulo: f.titulo.trim(),
+      tituloEn: f.tituloEn.trim(),
+      tipo: f.tipo,
+      categoria: "Curso independiente",
+      instructor: f.instructor.trim(),
+      nivel: f.nivel,
+      precioRegular: Number(f.precioRegular) || Number(f.precio),
+      precio: Number(f.precio),
+      modulos,
+      portada,
+    };
     setBusy(true);
     try {
       const d = await apiPost<EditorCourseDetail>("/admin/editor/cursos", body);
       bumpAdmin();
       closeModal();
       navigate(`/admin/academia/editor/${d.curso.id}/0/0`);
-      toast("Curso creado como borrador. Carga el video y los archivos de cada lección.");
+      toast("Curso creado y publicado. Las lecciones se desbloquearán conforme cargues el contenido.");
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : "No se pudo crear el curso.");
     } finally {
@@ -124,22 +114,6 @@ export function CourseNewForm() {
           </select>
         </div>
         <div className="form-row">
-          <label className="l" htmlFor="cCa">{t("Categoría")}</label>
-          <select className="input" id="cCa" value={categoria} onChange={set("categoria")}>
-            {cats.map((c) => (
-              <option key={c} value={c}>
-                {t(c)}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-      <div className="grid2">
-        <div className="form-row">
-          <label className="l" htmlFor="cIn">{t("Autor o ponente (solo se muestra)")}</label>
-          <input className="input" id="cIn" maxLength={120} required autoComplete="off" value={f.instructor} onChange={set("instructor")} />
-        </div>
-        <div className="form-row">
           <label className="l" htmlFor="cNi">{t("Nivel de dificultad")}</label>
           <select className="input" id="cNi" value={f.nivel} onChange={set("nivel")}>
             {NIVELES.map((x) => (
@@ -149,6 +123,10 @@ export function CourseNewForm() {
             ))}
           </select>
         </div>
+      </div>
+      <div className="form-row">
+        <label className="l" htmlFor="cIn">{t("Autor o ponente (solo se muestra)")}</label>
+        <input className="input" id="cIn" maxLength={120} required autoComplete="off" value={f.instructor} onChange={set("instructor")} />
       </div>
       <div className="grid2">
         <div className="form-row">
@@ -178,51 +156,18 @@ export function CourseNewForm() {
           }}
         />
       </div>
-      <h4 style={{ margin: "4px 0 10px" }}>{t("Módulos")}</h4>
-      <div id="cMods">
-        {mods.map((m, i) => (
-          <div className="cmod" key={m.k}>
-            <div>
-              <label className="l" htmlFor={`cmN${m.k}`}>
-                {t("Módulo")} {i + 1}
-              </label>
-              <input
-                className="input cm-n"
-                id={`cmN${m.k}`}
-                maxLength={120}
-                placeholder={t("Nombre del módulo")}
-                value={m.nombre}
-                onChange={(e) => setMods((all) => all.map((x) => (x.k === m.k ? { ...x, nombre: e.target.value } : x)))}
-              />
-            </div>
-            <div>
-              <label className="l" htmlFor={`cmL${m.k}`}>
-                {t("Lecciones")}
-              </label>
-              <input
-                className="input cm-l"
-                id={`cmL${m.k}`}
-                type="number"
-                min={1}
-                max={MAX_LESSONS}
-                value={m.lecciones}
-                onChange={(e) => setMods((all) => all.map((x) => (x.k === m.k ? { ...x, lecciones: e.target.value } : x)))}
-              />
-            </div>
-            <button type="button" className="icon-btn" aria-label={`${t("Quitar módulo")} ${i + 1}`} onClick={() => delMod(m.k)}>
-              <Icon name="x" />
-            </button>
-          </div>
-        ))}
+      <div className="grid2">
+        <div className="form-row">
+          <label className="l" htmlFor="cModTotal">{t("Total de módulos programados")}</label>
+          <input className="input" id="cModTotal" type="number" min={1} max={MAX_MODULES} value={f.totalModulos} onChange={set("totalModulos")} />
+        </div>
+        <div className="form-row">
+          <label className="l" htmlFor="cModLes">{t("Lecciones iniciales por módulo (0 = Próximamente)")}</label>
+          <input className="input" id="cModLes" type="number" min={0} max={MAX_LESSONS} value={f.leccionesPorModulo} onChange={set("leccionesPorModulo")} />
+        </div>
       </div>
-      <button type="button" className="btn btn-ghost btn-sm" onClick={addMod}>
-        <Icon name="plus" /> {t("Agregar módulo")}
-      </button>
-      <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "10px 0 18px" }}>
-        {t("Los módulos solo agrupan lecciones. El curso tiene un solo examen, al final; sus intentos, calificación aprobatoria y tiempo límite se definen en el editor.")}
-      </p>
       <Notice style={{ marginBottom: 18 }}>
-        {t("El curso se crea como borrador y se abre el editor para cargar el video de Bunny, la duración y los archivos de cada lección. Lo publicas desde ahí cuando esté completo.")}
+        {t("El curso se crea publicado. Si aún no sabes el total de lecciones, déjalo en 0 y el alumno verá el aviso de Próximamente; las lecciones se desbloquean conforme subas el contenido o según su fecha.")}
       </Notice>
       {err ? (
         <p className="err" role="alert" style={{ color: "#b42318", fontSize: 13.5, marginBottom: 12 }}>

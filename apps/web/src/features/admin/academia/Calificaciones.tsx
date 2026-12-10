@@ -5,6 +5,7 @@ import { ICONS } from "../../../components/icons";
 import { Icon, type IconName } from "../../../components/Icon";
 import { ApiStatus, Notice } from "../../../components/ui";
 import { useT } from "../../../i18n";
+import { downloadText } from "../../../lib/download";
 import { openModal } from "../../../state/modal";
 import { toast } from "../../../state/toasts";
 import { attTxt, downloadApiCsv, EmptyRow, FilterSelect, MiniProgress, qs, StateTag, useAdminApi } from "../common";
@@ -40,16 +41,51 @@ export const reportCsv = async (tipo: string) => {
   if (await downloadApiCsv(`/admin/academia/reportes/${tipo}`, `reporte-${tipo}-kiron.csv`)) toast("Reporte descargado (datos de ejemplo)");
 };
 
+const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+
 export function CalificacionesTab() {
   const t = useT();
   const copts = useCourseOptions();
   const [curso, setCurso] = useState("");
   const { data, loading, error, refetch } = useAdminApi<GradebookRow[]>("/admin/academia/calificaciones" + qs({ curso }));
+  const rows = data ?? [];
+  const passed = rows.filter((r) => r.estado === "Aprobado");
+  const notPassed = rows.length - passed.length;
+  const passPct = rows.length ? Math.round((passed.length / rows.length) * 100) : 0;
+
+  const downloadPassedReport = () => {
+    const header = ["Alumno", "Curso", "Avance (%)", "Calificación", "Intentos", "Estado"].map(csvCell).join(",");
+    const summaryRow = [`RESUMEN: ${passed.length} aprobados de ${rows.length} (${passPct}%)`, curso || "Todos los cursos", "", "", "", ""].map(csvCell).join(",");
+    const body = passed.map((r) => [r.u, r.titulo, `${r.avance}%`, r.nota !== null ? r.nota.toFixed(1) : "—", attTxt(r.intentosUsados, r.intentosMax), r.estado].map(csvCell).join(","));
+    downloadText(`reporte-aprobados-${curso || "todos"}-kiron.csv`, "\uFEFF" + [summaryRow, header, ...body].join("\n"), "text/csv;charset=utf-8");
+    toast(`Reporte de aprobados descargado (${passed.length} de ${rows.length})`);
+  };
+
   return (
     <>
+      <div className="kpis kpis-3" style={{ marginBottom: 18 }}>
+        <div className="kpi">
+          <small>{t("Total alumnos")}</small>
+          <b>{rows.length}</b>
+          <span className="trend">{t(curso ? "En el curso seleccionado" : "En todos los cursos")}</span>
+        </div>
+        <div className="kpi">
+          <small>{t("Aprobados")}</small>
+          <b>{passed.length}</b>
+          <span className="trend">{`${passPct}% ${t("de aprobación")}`}</span>
+        </div>
+        <div className="kpi">
+          <small>{t("Pendientes / No aprobados")}</small>
+          <b>{notPassed}</b>
+          <span className="trend">{t("En curso, sin intentos o inactivos")}</span>
+        </div>
+      </div>
       <div className="tool-row">
         <FilterSelect id="gbf" label="Curso" value={curso} options={[["", "Todos los cursos"], ...copts]} translate={(v) => v === ""} onChange={setCurso} />
         <span className="grow" />
+        <button type="button" className="btn btn-primary btn-sm" onClick={downloadPassedReport} disabled={!rows.length}>
+          <Icon name="download" /> {t("Reporte de aprobados")}
+        </button>
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => reportCsv("alumno")}>
           <Icon name="file-spreadsheet" /> {t("Exportar a Excel")}
         </button>

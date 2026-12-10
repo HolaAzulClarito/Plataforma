@@ -123,12 +123,12 @@ export const createEditorCourse = async (b: EditorCourseCreateRequest): Promise<
     titulo: b.titulo,
     tituloEn: b.tituloEn,
     tipo: b.tipo,
-    categoria: b.categoria,
+    categoria: b.categoria || "Curso independiente",
     instructor: b.instructor,
     nivel: b.nivel,
     precioRegular: b.precioRegular || b.precio,
     precio: b.precio,
-    estado: "borrador",
+    estado: "publicado",
     fecha: hoyMx(),
     fechaProg: "",
     descripcion: "",
@@ -325,6 +325,9 @@ export const deleteAttachment = async (id: string, mi: number, li: number, k: nu
 export const updateExam = async (id: string, b: EditorExamUpdateRequest): Promise<EditorCourseDetail> => {
   const c = courseOf(id);
   if (db().ajustes.ocultar && b.retro === "revelar") throw badRequest("Con el ajuste Ocultar activo no se pueden revelar las respuestas");
+  const nextStart = b.desbloqueo !== undefined ? b.desbloqueo : c.examen.desbloqueo;
+  const nextEnd = b.cierre !== undefined ? b.cierre : (c.examen.cierre ?? "");
+  if (nextStart && nextEnd && nextEnd < nextStart) throw badRequest("La fecha de cierre no puede ser anterior a la fecha de apertura");
   Object.assign(c.examen, b);
   return detail(c);
 };

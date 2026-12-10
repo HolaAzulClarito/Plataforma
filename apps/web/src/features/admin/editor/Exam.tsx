@@ -9,7 +9,7 @@ import { apiGet, apiPost, apiPut, apiDelete, apiPatch } from "../../../lib/api";
 import { downloadText } from "../../../lib/download";
 import { closeModal, openModal } from "../../../state/modal";
 import { toast } from "../../../state/toasts";
-import { CALC, failToast, LAYOUT, ORDEN, RETRO, useAdminApi } from "../common";
+import { CALC, failToast, LAYOUT, ORDEN, RETRO, Switch, useAdminApi } from "../common";
 import { QTYPES } from "../academia/Examenes";
 import { AIcon, type AdminIconName } from "../icons";
 import type { EditorApi } from "./Editor";
@@ -359,12 +359,24 @@ export function ExamEditor({ api }: { api: EditorApi }) {
           {t("Es el único examen del curso. Se abre cuando el alumno termina todas las lecciones; la constancia se emite solo si lo aprueba. El tiempo límite se valida en el servidor.")}
         </p>
         <div className="ce-lmeta">
+          <div className="prod-ed-sw" style={{ marginBottom: 0 }}>
+            <Switch
+              on={ex.habilitado !== false}
+              label="Habilitar examen"
+              disabled={api.busy}
+              onToggle={() => void save({ habilitado: ex.habilitado === false })}
+            />
+            <span>{t(ex.habilitado === false ? "Examen deshabilitado" : "Examen habilitado")}</span>
+          </div>
           <Num label="Calificación aprobatoria" value={ex.aprobatoria} min={1} max={100} suf="%" onSave={(v) => save({ aprobatoria: v })} />
           <Num label="Intentos permitidos" value={ex.intentos} min={0} max={20} hint="0 = sin límite" onSave={(v) => save({ intentos: v })} />
           <Num label="Tiempo límite" value={ex.tiempo} min={0} max={300} suf="min" hint="0 = sin límite" onSave={(v) => save({ tiempo: v })} />
           <Num label="Preguntas a responder" value={ex.maxPreg} min={0} max={200} hint="0 = todas" onSave={(v) => save({ maxPreg: v })} />
           <label>
-            {t("Se abre el")} <input className="input" type="date" defaultValue={ex.desbloqueo} onChange={(e) => void save({ desbloqueo: e.target.value })} />
+            {t("Se activa el")} <input className="input" type="date" defaultValue={ex.desbloqueo} onChange={(e) => void save({ desbloqueo: e.target.value })} />
+          </label>
+          <label>
+            {t("Se cierra el")} <input className="input" type="date" min={ex.desbloqueo || undefined} defaultValue={ex.cierre ?? ""} onChange={(e) => void save({ cierre: e.target.value })} />
           </label>
           <Sel label="Presentación" value={ex.layout} map={LAYOUT} onSave={(v) => save({ layout: v })} />
           <Sel label="Orden de preguntas" value={ex.orden} map={ORDEN} onSave={(v) => save({ orden: v })} />

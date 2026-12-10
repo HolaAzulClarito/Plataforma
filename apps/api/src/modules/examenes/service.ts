@@ -134,6 +134,7 @@ export const examStatus = (r: CourseRef, u: string): ExamStatus => {
   };
   if (passed) return { ...base, estado: "aprobado", motivo: "Ya aprobaste el examen final" };
   if (open) return { ...base, estado: "en_curso", motivo: "Tienes un intento en curso", sesion: publicSession(r, open, max) };
+  if (config.habilitado === false) return { ...base, estado: "bloqueado", motivo: "El examen final está deshabilitado temporalmente" };
   if (!lessonsDone(doneOf(u, s), r.course)) {
     /* Con clases pendientes de grabación el examen espera a que estén todas y el alumno las termine (ADR-010). */
     const faltanGrabaciones = Array.from({ length: lessonsOf(r) }, (_, i) => i).some((i) => lessonPending(r, i) && !doneOf(u, s).includes(i));
@@ -144,6 +145,8 @@ export const examStatus = (r: CourseRef, u: string): ExamStatus => {
   }
   if (config.desbloqueo && hoyIso() < config.desbloqueo)
     return { ...base, estado: "programado", abreEl: config.desbloqueo, motivo: `El examen final se abre el ${isoToMx(config.desbloqueo)}` };
+  if (config.cierre && hoyIso() > config.cierre)
+    return { ...base, estado: "bloqueado", motivo: `El examen final cerró el ${isoToMx(config.cierre)}` };
   /* Un examen sin preguntas calificables nunca está "disponible" (el editor no deja publicarlo así; esto cubre datos viejos). */
   if (!preguntas.length) return { ...base, estado: "bloqueado", motivo: "El examen final todavía no tiene preguntas" };
   if (left <= 0 || !canStillPass(notas, config.calculo, config.aprobatoria, left)) {
@@ -322,4 +325,18 @@ export const attemptDetail = async (id: number): Promise<AttemptDetail> => {
   if (!a) throw notFound("Intento no encontrado");
   const r = getCourse(a.s);
   return { ...rowOf(a), respuestas: a.ans ? detailOf(examOf(r).preguntas, a.ans) : [] };
+};
+
+/* Borra un intento para que el alumno pueda iniciar un nuevo examen. */
+export const deleteAttempt = async (id: number): Promise<void> => {
+  const list = db().intentos;
+  const idx = list.findIndex((x) => x.id === id);
+  if (idx < 0) throw notFound("Intento no encontrado");
+  const [removed] = list.splice(idx, 1);
+  if (removed) {
+    /* Reenumera los intentos restantes del mismo alumno y curso. */
+    attemptsOf(removed.u, removed.s).forEach((a, k) => {
+      a.n = k + 1;
+    });
+  }
 };

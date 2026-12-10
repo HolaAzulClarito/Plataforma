@@ -152,25 +152,22 @@ function Outline({ api, mi, li, datos }: { api: EditorApi; mi: number | "examen"
               {t("Módulo")} {a + 1}
             </small>
           </div>
-          {m.lecciones.map((l, b) => (
-            <Link key={b} className={cx("ce-les", !datos && a === mi && b === li && "on")} to={ceHref(id, a, b)} aria-current={!datos && a === mi && b === li ? "page" : undefined}>
-              <Icon name="video" />
-              <span>{l.titulo}</span>
-              <em>{l.video.lib ? l.dur || t("sin duración") : t("Grabación pendiente")}</em>
-            </Link>
-          ))}
+          {m.lecciones.length ? (
+            m.lecciones.map((l, b) => (
+              <Link key={b} className={cx("ce-les", !datos && a === mi && b === li && "on")} to={ceHref(id, a, b)} aria-current={!datos && a === mi && b === li ? "page" : undefined}>
+                <Icon name="video" />
+                <span>{l.titulo}</span>
+                <em>{l.video.lib ? l.dur || t("sin duración") : l.desbloqueo ? `${t("Disponible")} ${l.desbloqueo}` : t("Próximamente")}</em>
+              </Link>
+            ))
+          ) : (
+            <p className="ce-hint" style={{ padding: "6px 10px", margin: 0 }}>
+              {t("Contenido disponible próximamente")}
+            </p>
+          )}
           <div className="ce-madd">
             <button type="button" onClick={() => addLesson(a)} disabled={api.busy || m.lecciones.length >= 60}>
               <Icon name="plus" /> {t("Lección")}
-            </button>
-            <button
-              type="button"
-              onClick={() => removeModule(a)}
-              disabled={api.busy || c.modulos.length <= 1}
-              aria-label={`${t("Borrar módulo")} ${a + 1}`}
-              title={t("Borrar módulo")}
-            >
-              <AIcon name="trash" />
             </button>
           </div>
         </div>
@@ -184,13 +181,10 @@ function Outline({ api, mi, li, datos }: { api: EditorApi; mi: number | "examen"
           <Icon name="clipboard-list" />
           <span>{c.examen.titulo}</span>
           <em>
-            {c.examen.preguntas.length} {t("preg.")}
+            {c.examen.habilitado === false ? t("Deshabilitado") : `${c.examen.preguntas.length} ${t("preg.")}`}
           </em>
         </Link>
       </div>
-      <button type="button" className="btn btn-ghost btn-sm btn-block" onClick={addModule} disabled={api.busy || c.modulos.length >= 12}>
-        <Icon name="plus" /> {t("Agregar módulo")}
-      </button>
     </aside>
   );
 }

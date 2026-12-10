@@ -86,6 +86,8 @@ export type ExamOrder = "aleatorio" | "fijo";
 export type ExamFeedback = "defecto" | "revelar" | "reintentar";
 
 export interface ExamConfig {
+  /* Habilitar o deshabilitar el examen final (default: true). */
+  habilitado?: boolean;
   /* Porcentaje mínimo para aprobar (0-100). */
   aprobatoria: number;
   /* 0 = sin límite. */
@@ -94,8 +96,10 @@ export interface ExamConfig {
   tiempo: number;
   /* 0 = todas las preguntas. */
   maxPreg: number;
-  /* Fecha ISO AAAA-MM-DD; vacío = sin restricción. */
+  /* Fecha ISO AAAA-MM-DD de apertura; vacío = sin restricción. */
   desbloqueo: string;
+  /* Fecha ISO AAAA-MM-DD de cierre; vacío = sin fecha de cierre. */
+  cierre?: string;
   layout: ExamLayout;
   orden: ExamOrder;
   lcAbierta: number;
