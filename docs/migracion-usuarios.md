@@ -75,6 +75,13 @@ Las variables van en el entorno de la terminal; nunca en el repositorio.
 `--produccion=<ref>` es obligatorio con datos reales: la guarda (`scripts/migracion/guarda.mjs`) rechaza correos que no
 terminen en `.test` sin esa bandera, y la bandera debe coincidir con el proyecto de la conexión.
 
+## Repetir la migración
+
+`supabase/pruebas/revertir-migracion-usuarios.sql` deja el proyecto como antes de migrar: borra las cuentas con
+`app_metadata.origen = 'wordpress'` (y sus perfiles), todo el esquema `legado` y los intentos de login. Conserva las
+cuentas de prueba, las altas de la plataforma, el catálogo, los representantes y los webinars. Después se repiten los
+pasos 3 a 6 con la exportación nueva. Se usó el 10/12/2026 para esperar una exportación limpia de WordPress.
+
 ## Panel de usuarios
 
 `/admin/medicos` (Usuarios en el menú). Con sesión real lee `public.perfiles` y `auth.users` por las funciones
