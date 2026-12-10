@@ -15,10 +15,14 @@
  *     de la exportación real, "Nivel Académico" (CLAVE_NIVEL_WP, confirmada el 10/12/2026).
  *   - Cédula profesional: campos_registro "Cédula Profesional" o "Cédula profesional" (CLAVES_CEDULA_WP). alta_perfil
  *     solo la guarda si son de 1 a 8 dígitos.
+ *   - Registros de bots (decisión del 10/12/2026): no se crea cuenta a quien tiene nombre y apellido de cadenas al azar
+ *     (pareceBot), sin inscripciones, registros a webinars ni constancias y sin correo .mx. En la exportación del
+ *     24/11/2026 son 4,132, registrados en oleadas entre agosto y noviembre de 2023. Siguen en legado.usuarios.
+ *     --incluir-bots desactiva el filtro.
  *
  * Uso (desde la raíz; DATABASE_URL = conexión directa 5432 con el usuario postgres):
  *   DATABASE_URL=... SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... \
- *     npm run migracion:cuentas -- [marca] [--limite=N] [--simular] [--clave-ocupacion=<clave>] [--produccion=<ref>]
+ *     npm run migracion:cuentas -- [marca] [--limite=N] [--simular] [--clave-ocupacion=<clave>] [--incluir-bots] [--produccion=<ref>]
  * Sale con 0 si todo salió bien, 1 si hubo errores por usuario, 2 si la guarda o la configuración lo impiden.
  */
 import { setTimeout as espera } from "node:timers/promises";
@@ -31,7 +35,10 @@ export const MARCAS = ["kiron", "petspharma", "vetspharma"];
 /* Consultas con parámetros posicionales: las mismas para postgres.js (sql.unsafe) y PGlite (pruebas). */
 export const CONSULTAS = {
   pendientes: `
-    select u.wp_id, u.email, u.campos_registro, u.cuenta_id
+    select u.wp_id, u.email, u.campos_registro, u.cuenta_id, u.nombre, u.apellidos,
+           (exists (select 1 from legado.inscripciones i where i.marca = u.marca and i.usuario_wp_id = u.wp_id)
+            or exists (select 1 from legado.registros_webinar w where w.marca = u.marca and w.usuario_wp_id = u.wp_id)
+            or exists (select 1 from legado.constancias_cursos c where c.marca = u.marca and c.usuario_wp_id = u.wp_id)) as con_actividad
       from legado.usuarios u
      where u.marca = $1
        and not exists (select 1 from legado.anonimizaciones a where a.marca = u.marca and a.wp_id = u.wp_id)
@@ -51,6 +58,13 @@ export const repositorio = (ejecutar) => ({
   enlazar: (marca, wpId, cuentaId) => ejecutar(CONSULTAS.enlazar, [marca, wpId, cuentaId]),
   altaPerfil: async (marca, wpId, nivel, ocupacion, cedula = null) => (await ejecutar(CONSULTAS.altaPerfil, [marca, wpId, nivel, ocupacion, cedula]))[0].resultado,
 });
+
+/* Nombre de bot: cadena de 8 o más letras y números, sin espacios ni acentos, con al menos 2 mayúsculas después de la
+   primera letra (p. ej. "ViD8sGeRFL"). Un nombre real largo ("Christopher", "McDonaldson") no cumple. */
+const cadenaAlAzar = (v) => typeof v === "string" && /^[A-Za-z0-9]{8,}$/.test(v) && (v.slice(1).match(/[A-Z]/g) ?? []).length >= 2;
+export const pareceBot = (nombre, apellidos) => cadenaAlAzar(nombre) && cadenaAlAzar(apellidos);
+/* Se omite solo si además no tiene actividad ni correo .mx. */
+export const esRegistroDeBot = (u) => pareceBot(u.nombre, u.apellidos) && !u.con_actividad && !String(u.email ?? "").trim().toLowerCase().endsWith(".mx");
 
 /* Ocupación capturada en WordPress dentro de campos_registro (jsonb). Solo texto; cualquier otra cosa es null. */
 export function ocupacionDe(camposRegistro, clave) {
@@ -74,21 +88,23 @@ const yaRegistrado = (e) => e?.code === "email_exists" || e?.status === 422 || /
  * Proceso completo. db = repositorio(...); admin = { createUser } de supabase.auth.admin (null con simular).
  * Devuelve los conteos. Lanza GuardaError (sin tocar nada) si algún correo pendiente no es .test en modo pruebas.
  */
-export async function crearCuentas({ db, admin, marca = "kiron", limite = null, simular = false, modo, claveOcupacion = null, clavesCedula = CLAVES_CEDULA_WP, concurrencia = 4, log = console.log, logError = console.error, reintentos = 5, pausa = 1000 }) {
+export async function crearCuentas({ db, admin, marca = "kiron", limite = null, simular = false, modo, claveOcupacion = null, incluirBots = false, clavesCedula = CLAVES_CEDULA_WP, concurrencia = 4, log = console.log, logError = console.error, reintentos = 5, pausa = 1000 }) {
   if (!MARCAS.includes(marca)) throw new GuardaError(`Marca desconocida: ${marca}.`);
   if (!modo) throw new GuardaError("Falta el modo de la guarda (pruebas o produccion).");
   if (!simular && !admin) throw new GuardaError("Falta el cliente de Supabase Auth.");
 
-  const pendientes = await db.pendientes(marca, limite);
+  const todos = await db.pendientes(marca, limite);
+  const pendientes = incluirBots ? todos : todos.filter((u) => !esRegistroDeBot(u));
+  const bots = todos.length - pendientes.length;
   /* Antes de escribir nada: en pruebas, ni un solo correo real. */
   verificarCorreos(
     pendientes.map((u) => u.email),
     modo,
     "legado.usuarios",
   );
-  log(`${pendientes.length} usuario(s) de ${marca} por procesar (${modo}).${simular ? " Simulación: no se escribe nada." : ""}`);
+  log(`${pendientes.length} usuario(s) de ${marca} por procesar (${modo}).${bots ? ` Se omiten ${bots} registro(s) de bots.` : ""}${simular ? " Simulación: no se escribe nada." : ""}`);
 
-  const r = { creadas: 0, enlazadas: 0, perfiles: { creado: 0, actualizado: 0, sin_cambios: 0, sin_cuenta: 0, sin_usuario: 0, anonimizado: 0 }, errores: 0 };
+  const r = { bots, creadas: 0, enlazadas: 0, perfiles: { creado: 0, actualizado: 0, sin_cambios: 0, sin_cuenta: 0, sin_usuario: 0, anonimizado: 0 }, errores: 0 };
 
   const cuentaPara = async (u) => {
     if (u.cuenta_id) return u.cuenta_id;
@@ -178,6 +194,7 @@ async function main() {
   const simular = args.includes("--simular");
   const produccion = opcion(args, "produccion");
   const claveOcupacion = opcion(args, "clave-ocupacion") ?? CLAVE_NIVEL_WP;
+  const incluirBots = args.includes("--incluir-bots");
 
   let guarda;
   try {
@@ -197,7 +214,7 @@ async function main() {
   }
   let codigo;
   try {
-    const r = await crearCuentas({ db: repositorio((texto, params) => sql.unsafe(texto, params)), admin, marca, limite, simular, modo: guarda.modo, claveOcupacion });
+    const r = await crearCuentas({ db: repositorio((texto, params) => sql.unsafe(texto, params)), admin, marca, limite, simular, modo: guarda.modo, claveOcupacion, incluirBots });
     codigo = r.errores ? 1 : 0;
   } catch (e) {
     console.error(e instanceof GuardaError ? e.message : "Falló la conexión o una consulta (sin detalles para no exponer datos).");

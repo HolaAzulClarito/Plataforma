@@ -65,6 +65,9 @@ Las variables van en el entorno de la terminal; nunca en el repositorio.
    npm run migracion:cuentas -- kiron --simular --produccion=<ref>
    ```
 5. **Cuentas.** Mismo comando sin `--simular`. Se puede cortar y volver a correr: retoma donde se quedó.
+   No crea cuenta a los registros de bots de WordPress: nombre y apellido de cadenas al azar, sin inscripciones,
+   webinars ni constancias y sin correo .mx (4,132 en la exportación del 24/11/2026, registrados en oleadas entre
+   agosto y noviembre de 2023). Siguen en `legado.usuarios`; `--incluir-bots` desactiva el filtro.
 6. **Revisión.** En el administrador, Usuarios: el total debe ser 22,126 (22,124 + 2 de prueba) y "Contraseña de WordPress
    pendiente" debe mostrar las cuentas migradas. Probar el inicio de sesión con una cuenta de prueba de WordPress que el
    equipo controle. [FALTA DATO] cuenta de WordPress de prueba.
