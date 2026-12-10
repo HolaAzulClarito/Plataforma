@@ -34,7 +34,7 @@ import { badRequest, conflict, forbidden, notFound } from "../../lib/http";
 import { courseTitle, examOf, getCourse, isVisible, lessonPending, lessonsOf, type CourseRef } from "../cursos/service";
 import { hasApprovedEnrollment } from "../inscripciones/service";
 import { awardRule } from "../club/service";
-import { certificateFor, issueCertificate, summary } from "../constancias/service";
+import { certificateFor, emitirConstanciaCurso, summary } from "../constancias/service";
 
 const key = (u: string, s: string) => `${u}|${s}`;
 
@@ -248,7 +248,7 @@ export const submitExam = async (u: string, slug: string, body: ExamSubmitReques
   let constancia = null;
   /* La constancia depende de la nota final del curso (ADR-006), no solo de este intento. */
   if (canIssueCertificate(lessonsDone(doneOf(u, slug), r.course), isPassedRef(r, u)) && !certificateFor(u, slug)) {
-    const { cert } = issueCertificate(u, r.course.price ? "diplomado" : "curso", slug, r.course.title);
+    const cert = await emitirConstanciaCurso(u, r.course.price ? "diplomado" : "curso", slug, r.course.title);
     constancia = summary(cert);
     puntos = awardRule(u, "curso", `Curso terminado: ${r.course.title}`);
   }

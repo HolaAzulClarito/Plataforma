@@ -14,6 +14,7 @@ import { conflict, notFound } from "../../lib/http";
 import { perfilDeCuenta } from "../../lib/session";
 import { esCuentaId } from "../../lib/usuario";
 import * as repo from "./repository";
+import { academiaPersistente, emitirConstanciaCursoBase } from "../academia/persistencia";
 import type { FilaConstancia, FilaPlantilla } from "./repository";
 import type { AlmacenDisenos } from "./disenos-storage";
 
@@ -101,6 +102,20 @@ export const issueCertificate = (u: string, tipo: CertificateKind, ref: string, 
   db().constancias.push(cert);
   if (tpl) db().copias[cert.folio] = { plantilla: structuredClone(tpl), imagen: db().imagenes[tpl.id] ?? null };
   return { cert, nueva: true };
+};
+
+/* Constancia de curso o diplomado aprobado. Con academia persistente y cuenta real, se emite en public.constancias
+   (folio de la secuencia y diseño asignado al curso) y queda también en memoria; si no, en memoria (demo). */
+export const emitirConstanciaCurso = async (u: string, tipo: CertificateKind, ref: string, titulo: string): Promise<Certificate> => {
+  if (!academiaPersistente() || !esCuentaId(u)) return issueCertificate(u, tipo, ref, titulo).cert;
+  const prev = certificateFor(u, ref);
+  if (prev) return prev;
+  const f = await emitirConstanciaCursoBase(u, tipo, ref, titulo, now());
+  const ya = certificateFor(u, ref);
+  if (ya) return ya;
+  const cert: Certificate = { folio: f.folio, u, tipo, ref, titulo, fecha: f.fecha, origen: "academia", plantilla: f.plantilla };
+  db().constancias.push(cert);
+  return cert;
 };
 
 export const myCertificates = async (u: string, o: OpcionesConstancias = {}): Promise<CertificateSummary[]> =>

@@ -45,6 +45,7 @@ describe("Migraciones", () => {
       "20261222000000_cursos.sql",
       "20261223000000_plantillas_constancia.sql",
       "20261224000000_admin_constancias.sql",
+      "20261225000000_academia_persistente.sql",
     ]);
   });
 
@@ -78,6 +79,7 @@ describe("Seguridad", () => {
     );
     expect(pol.filter((p) => p.cmd === "SELECT").map((p) => p.tablename)).toEqual([
       "academia_cursos",
+      "academia_registros",
       "categorias",
       "constancias",
       "constancias_cursos",
@@ -98,6 +100,9 @@ describe("Seguridad", () => {
       "academia_cursos:DELETE",
       "academia_cursos:INSERT",
       "academia_cursos:UPDATE",
+      "academia_registros:DELETE",
+      "academia_registros:INSERT",
+      "academia_registros:UPDATE",
       "intentos_login:INSERT",
       "perfiles:UPDATE",
       "plantillas_constancia:INSERT",

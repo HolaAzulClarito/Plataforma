@@ -13,6 +13,7 @@ import { usuarioDemo, usuarioDeSesion } from "./lib/usuario";
 import { authRoutes } from "./modules/auth/routes";
 import type { OpcionesAuth } from "./modules/auth/service";
 import { academiaAdmin } from "./modules/academia/routes";
+import { configurarPersistencia, persistenciaAcademia } from "./modules/academia/persistencia";
 import { catalogoAdmin, catalogoPublic } from "./modules/catalogo/routes";
 import { clubAdmin, clubMe, clubPublic } from "./modules/club/routes";
 import { constanciasAdmin, constanciasMe, constanciasPublic } from "./modules/constancias/routes";
@@ -107,6 +108,8 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     ...deps.usuarios,
   };
   const webinars: OpcionesWebinars = { asistenciaSimulada: !real, persistente: () => real && hasDatabase(), marca: e.MARCA, ...deps.webinars };
+  /* Academia persistente (ADR-012): inscripciones, avance, intentos y puntos de cuentas reales en Supabase. */
+  configurarPersistencia({ persistente: () => real && hasDatabase(), marca: e.MARCA });
   /* Administración de constancias: misma fuente que webinars y constancias del médico. */
   const constancias: OpcionesConstancias = { persistente: webinars.persistente, marca: webinars.marca, ...deps.constancias };
 
@@ -128,6 +131,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
       /* El detalle público de un curso muestra el temario a quien tiene sesión (ajuste "login" del administrador). */
       .use("/api/cursos/*", readSession(sesion))
       .route("/api", authRoutes({ auth: { marca: e.MARCA, adminSin2fa, ...deps.auth }, sesion, origenes: e.ALLOWED_ORIGINS }))
+      .use("/api/*", persistenciaAcademia)
       .route("/api/me", perfilMe(e.MARCA));
   } else {
     base
