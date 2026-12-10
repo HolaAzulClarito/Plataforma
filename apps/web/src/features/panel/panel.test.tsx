@@ -63,7 +63,7 @@ describe("panel del médico", () => {
     });
     renderApp("/panel");
     expect(await screen.findByText("1 cursos en curso")).toBeInTheDocument();
-    expect(await screen.findByText("1 constancias")).toBeInTheDocument();
+    expect(await screen.findByText("1 certificados")).toBeInTheDocument();
     expect(await screen.findByText("1,240 puntos")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Mi cuenta" }));
     expect(await screen.findByRole("menuitem", { name: /Club MVZ · 1,240 pts/ })).toBeInTheDocument();

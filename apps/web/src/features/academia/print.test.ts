@@ -29,10 +29,10 @@ describe("constancia imprimible: orientación de la plantilla", () => {
 
   it("el documento fija la hoja carta en la orientación pedida", () => {
     const v = fakeWindow();
-    printDoc("Constancia", "<p>x</p>", t, "es", v.w, "portrait");
+    printDoc("Certificado", "<p>x</p>", t, "es", v.w, "portrait");
     expect(v.html()).toContain("@page{size:letter portrait}");
     const h = fakeWindow();
-    printDoc("Constancia", "<p>x</p>", t, "es", h.w, "landscape");
+    printDoc("Certificado", "<p>x</p>", t, "es", h.w, "landscape");
     expect(h.html()).toContain("@page{size:letter landscape}");
     const sin = fakeWindow();
     printDoc("Material", "<p>x</p>", t, "es", sin.w);

@@ -125,7 +125,7 @@ describe("VITE_AUTH_MODE=supabase", () => {
     await entrar("mvz1@ficticio.test", "x");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByTestId("location")).toHaveTextContent("/panel/constancias");
-    expect(await screen.findByRole("heading", { name: "Mis constancias" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Mis certificados" })).toBeInTheDocument();
   });
 
   it.each([

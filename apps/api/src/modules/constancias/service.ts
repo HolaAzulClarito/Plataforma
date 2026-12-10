@@ -43,7 +43,7 @@ export const constanciaWebinar = async (u: string, slug: string, o: OpcionesCons
 };
 
 /* Sin nombre en el perfil no se descarga la constancia (decisión del 04/12/2026); se emite igual y queda lista. */
-export const NOMBRE_PENDIENTE = "Completa tu perfil para descargar tu constancia";
+export const NOMBRE_PENDIENTE = "Completa tu perfil para descargar tu certificado";
 
 /* Nombre del titular. En demo, u ya es el nombre. Con sesión real, u es el cuentaId y el nombre sale de public.perfiles
    (esta marca): nunca se muestra ni se imprime el id. null = sin nombre o titular anonimizado (H-024). */
@@ -103,7 +103,7 @@ export const verifyFolio = async (folio: string, o: OpcionesConstancias = {}): P
 export const myCertificateDocument = async (u: string, folio: string, o: OpcionesConstancias = {}): Promise<CertificateDocument> => {
   if (usarBase(o)) {
     const f = await repo.porFolio(folio);
-    if (!f || f.cuenta_id !== u) throw notFound("Constancia no encontrada");
+    if (!f || f.cuenta_id !== u) throw notFound("Certificado no encontrado");
     const nombre = await nombreDeFila(f, o);
     if (!nombre) throw conflict(NOMBRE_PENDIENTE);
     /* Diseño por defecto: las plantillas todavía viven en memoria (editor de constancias). */
@@ -115,7 +115,7 @@ export const myCertificateDocument = async (u: string, folio: string, o: Opcione
     };
   }
   const c = db().constancias.find((x) => x.folio === folio && x.u === u);
-  if (!c) throw notFound("Constancia no encontrada");
+  if (!c) throw notFound("Certificado no encontrado");
   const nombre = await nombreTitular(u);
   if (!nombre) throw conflict(NOMBRE_PENDIENTE);
   /* Las emitidas en la academia usan la copia de su plantilla; las migradas, la plantilla vigente. */

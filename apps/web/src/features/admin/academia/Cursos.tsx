@@ -197,7 +197,7 @@ export function CursosTab() {
       </div>
       <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 12 }}>
         {t(
-          "El precio se muestra en la página del curso como referencia; no se cobra en línea ni da acceso. El acceso lo da la inscripción aprobada. Un curso en borrador, privado o en la papelera deja de verse en la academia, pero las constancias que ya emitió se conservan.",
+          "El precio se muestra en la página del curso como referencia; no se cobra en línea ni da acceso. El acceso lo da la inscripción aprobada. Un curso en borrador, privado o en la papelera deja de verse en la academia, pero los certificados que ya emitió se conservan.",
         )}
       </p>
     </>

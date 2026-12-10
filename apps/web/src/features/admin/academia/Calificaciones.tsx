@@ -140,7 +140,7 @@ export function CalificacionesTab() {
         </table>
       </div>
       <Notice style={{ marginTop: 16 }}>
-        {t("El libro de calificaciones se llena solo: cada lección vista, cada intento de examen y cada constancia queda en el historial del alumno.")}
+        {t("El libro de calificaciones se llena solo: cada lección vista, cada intento de examen y cada certificado queda en el historial del alumno.")}
       </Notice>
     </>
   );

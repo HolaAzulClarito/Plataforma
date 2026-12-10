@@ -67,7 +67,7 @@ export function MiPerfil() {
       <div className="main-head">
         <div>
           <h1>{t("Mi perfil")}</h1>
-          <p>{t(perfilCompleto ? "Mantén tus datos al día." : "Completa tu perfil para continuar. Tu nombre aparece en tus constancias.")}</p>
+          <p>{t(perfilCompleto ? "Mantén tus datos al día." : "Completa tu perfil para continuar. Tu nombre aparece en tus certificados.")}</p>
         </div>
       </div>
       <form className="card" style={{ maxWidth: 560 }} onSubmit={guardar} noValidate aria-label={t("Mi perfil")}>

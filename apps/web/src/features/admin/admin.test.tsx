@@ -75,7 +75,7 @@ describe("inscripciones", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancelar · MVZ Paola Ruiz · Temas selectos de odontología" }));
     await waitFor(() => expect(sent(calls, "PATCH", "/api/admin/inscripciones/8")).toEqual([{ estado: "cancelled" }]));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Cancelar · MVZ Paola Ruiz · Temas selectos de odontología" })).toBeNull());
-    expect(toastText()).toBe("Inscripción cancelada. El alumno pierde el acceso; sus constancias se conservan.");
+    expect(toastText()).toBe("Inscripción cancelada. El alumno pierde el acceso; sus certificados se conservan.");
   });
 
   it("las acciones en lote envían los ids seleccionados", async () => {

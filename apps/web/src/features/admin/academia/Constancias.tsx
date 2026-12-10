@@ -84,7 +84,7 @@ export function CertSheet({
       ) : (
         <div className="cert-base">
           <img src="/img/kiron-logo.png" alt="Kirón" />
-          <b>{t("CONSTANCIA")}</b>
+          <b>{t("CERTIFICADO")}</b>
           <span>{t("Se otorga a")}</span>
           <i />
           <em>{t("por aprobar")}</em>
@@ -228,7 +228,7 @@ function Editor({ id }: { id: string }) {
           <p className="ce-hint" style={{ marginTop: 10 }} id="certHelp">
             <Icon name="info" />{" "}
             {t(
-              "Datos de ejemplo. Al emitirse, cada constancia toma el nombre del alumno, el curso, la fecha y su folio. También puedes mover el dato seleccionado con las flechas del teclado.",
+              "Datos de ejemplo. Al emitirse, cada certificado toma el nombre del alumno, el curso, la fecha y su folio. También puedes mover el dato seleccionado con las flechas del teclado.",
             )}
           </p>
         </div>
@@ -263,7 +263,7 @@ function Editor({ id }: { id: string }) {
                   aria-pressed={te.orientacion === o}
                   disabled={busy}
                   onClick={() => {
-                    if (te.orientacion !== o) void patch({ orientacion: o }, o === "vertical" ? "Constancia en vertical" : "Constancia en horizontal");
+                    if (te.orientacion !== o) void patch({ orientacion: o }, o === "vertical" ? "Certificado en vertical" : "Certificado en horizontal");
                   }}
                 >
                   <Icon name={icon} /> {t(label)}
@@ -300,7 +300,7 @@ function Editor({ id }: { id: string }) {
             )}
           </div>
           <fieldset className="ce-opts">
-            <legend>{t("Datos en la constancia")}</legend>
+            <legend>{t("Datos en el certificado")}</legend>
             {KEYS.map((k) => (
               <label className="ce-chk" key={k}>
                 <input
@@ -361,7 +361,7 @@ function Editor({ id }: { id: string }) {
               value={te.estado}
               onChange={(e) => {
                 const estado = e.target.value === "published" ? "published" : "draft";
-                void patch({ estado }, estado === "published" ? "Plantilla publicada. Se usa en las constancias nuevas de sus cursos." : "Plantilla en borrador");
+                void patch({ estado }, estado === "published" ? "Plantilla publicada. Se usa en los certificados nuevos de sus cursos." : "Plantilla en borrador");
               }}
             >
               <option value="draft">{t("Borrador")}</option>
@@ -396,7 +396,7 @@ export function ConstanciasTab() {
     <>
       <Notice icon="shield-check" style={{ marginBottom: 18 }}>
         {t(
-          "Una constancia emitida es un registro propio con folio y QR: no cambia ni desaparece aunque edites la plantilla o el curso deje de publicarse. Los cambios de plantilla aplican a las constancias nuevas.",
+          "Un certificado emitido es un registro propio con folio y QR: no cambia ni desaparece aunque edites la plantilla o el curso deje de publicarse. Los cambios de plantilla aplican a los certificados nuevos.",
         )}
       </Notice>
       <ApiStatus loading={list.loading && !list.data} error={list.error} onRetry={list.refetch} />

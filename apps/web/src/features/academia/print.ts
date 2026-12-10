@@ -49,7 +49,7 @@ export function printDoc(title: string, body: string, t: TFunction, lang: string
 }
 
 const certBase = (t: TFunction) =>
-  `<div class="cert-base"><img src="/img/kiron-logo.png" alt="Kirón"><b>${esc(t("CONSTANCIA"))}</b><span>${esc(t("Se otorga a"))}</span><i></i><em>${esc(t("por aprobar"))}</em></div>`;
+  `<div class="cert-base"><img src="/img/kiron-logo.png" alt="Kirón"><b>${esc(t("CERTIFICADO"))}</b><span>${esc(t("Se otorga a"))}</span><i></i><em>${esc(t("por aprobar"))}</em></div>`;
 
 /* Hoja de la plantilla: imagen base (o diseño por defecto) con las variables en su posición (certSheet del demo). */
 export function certSheetHtml(tpl: CertTemplate, imagen: string | null, d: CertificateDocument["datos"], t: TFunction): string {
@@ -74,7 +74,7 @@ export function certificateHtml(doc: CertificateDocument, t: TFunction): string 
     );
   const webinar = c.tipo === "webinar";
   return (
-    `<div style="text-align:center;padding:30px 0"><p style="font:700 13px Montserrat;letter-spacing:.2em;color:#4d7404">${esc(t(webinar ? "CONSTANCIA DE ASISTENCIA" : "CONSTANCIA DE PARTICIPACIÓN Y APROBACIÓN"))}</p>` +
+    `<div style="text-align:center;padding:30px 0"><p style="font:700 13px Montserrat;letter-spacing:.2em;color:#4d7404">${esc(t(webinar ? "CONSTANCIA DE ASISTENCIA" : "CERTIFICADO DE PARTICIPACIÓN Y APROBACIÓN"))}</p>` +
     `<p style="margin-top:22px;color:#6b7065">${esc(t("Se otorga a"))}</p><h1 style="font-size:40px">${esc(datos.nombre)}</h1>` +
     `<p style="color:#6b7065">${esc(t(webinar ? "por asistir al webinar" : "por aprobar el curso"))}</p><h2 style="font-size:24px;margin-top:8px">${esc(datos.curso)}</h2>` +
     `<div style="display:flex;justify-content:center;align-items:center;gap:28px;margin-top:34px"><div>${qrSvg(datos.folio, 110)}</div>` +
@@ -91,10 +91,10 @@ export async function downloadCertificate(folio: string, t: TFunction, lang: str
   try {
     const doc = await apiGet<CertificateDocument>(`/api/me/constancias/${encodeURIComponent(folio)}`);
     const page = doc.plantilla?.orientacion === "vertical" ? "portrait" : "landscape";
-    printDoc(`${t("Constancia")} ${folio}`, certificateHtml(doc, t), t, lang, w, page);
+    printDoc(`${t("Certificado")} ${folio}`, certificateHtml(doc, t), t, lang, w, page);
   } catch (e) {
     w.close();
-    toast(e instanceof ApiError ? e.message : "No pudimos abrir la constancia");
+    toast(e instanceof ApiError ? e.message : "No pudimos abrir el certificado");
   }
 }
 

@@ -166,7 +166,7 @@ function UserMenu() {
               <Icon name="graduation-cap" /> {t("Mis cursos")}
             </Link>
             <Link role="menuitem" to="/panel/constancias" onClick={close}>
-              <Icon name="award" /> {t("Mis constancias")}
+              <Icon name="award" /> {t("Mis certificados")}
             </Link>
             <Link role="menuitem" to="/panel/club" onClick={close}>
               <Icon name="gift" /> {t("Club MVZ")}

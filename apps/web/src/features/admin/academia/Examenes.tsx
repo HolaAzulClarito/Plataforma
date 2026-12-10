@@ -229,7 +229,7 @@ export function ExamenesTab() {
     <>
       <Notice style={{ marginBottom: 18 }}>
         {t(
-          "Cada curso tiene un solo examen, al final. Cada examen define sus reglas: intentos, calificación aprobatoria y tiempo límite; no hay una regla global de intentos. La constancia se emite solo con todas las lecciones terminadas y el examen aprobado. El tiempo límite se valida en el servidor.",
+          "Cada curso tiene un solo examen, al final. Cada examen define sus reglas: intentos, calificación aprobatoria y tiempo límite; no hay una regla global de intentos. El certificado se emite solo con todas las lecciones terminadas y el examen aprobado. El tiempo límite se valida en el servidor.",
         )}
       </Notice>
       <ApiStatus loading={rows.loading && !rows.data} error={rows.error} onRetry={rows.refetch} />

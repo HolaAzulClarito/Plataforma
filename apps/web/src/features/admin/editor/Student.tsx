@@ -26,7 +26,7 @@ export function StudentPreview({ c, mi = 0, li = 0, exam }: { c: EditorCourse; m
             {l.tiempo ? `${l.tiempo} min` : t("sin tiempo límite")}
           </h3>
           <p className="sub">
-            {t(LAYOUT[l.layout])} · {t("Se abre al terminar todas las lecciones y, al aprobarlo, se emite tu constancia.")}
+            {t(LAYOUT[l.layout])} · {t("Se abre al terminar todas las lecciones y, al aprobarlo, se emite tu certificado.")}
           </p>
           {q0 ? (
             <fieldset className="cs-q">

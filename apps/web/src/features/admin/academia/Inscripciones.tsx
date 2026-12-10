@@ -25,11 +25,11 @@ import { useCourseOptions } from "./options";
 const KPIS: Array<[EnrollmentState, string, string]> = [
   ["approved", "Aprobadas", "Dan acceso al curso"],
   ["pending", "Pendientes", "Solicitudes por revisar"],
-  ["cancelled", "Canceladas", "Sin acceso; las constancias se conservan"],
+  ["cancelled", "Canceladas", "Sin acceso; los certificados se conservan"],
 ];
 
 const okMsg = (st: EnrollmentState) =>
-  st === "approved" ? "Inscripción aprobada. El alumno ya ve el curso en su panel." : "Inscripción cancelada. El alumno pierde el acceso; sus constancias se conservan.";
+  st === "approved" ? "Inscripción aprobada. El alumno ya ve el curso en su panel." : "Inscripción cancelada. El alumno pierde el acceso; sus certificados se conservan.";
 
 function EnrollRow({ e, checked, onCheck }: { e: AdminEnrollment; checked: boolean; onCheck: (on: boolean) => void }) {
   const t = useT();
@@ -186,7 +186,7 @@ export function InscripcionesTab() {
       </div>
       <Notice style={{ marginTop: 16 }}>
         {t(
-          "La inscripción es el único control de acceso: no hay cobro en línea y el precio del curso no interviene. Solo una inscripción aprobada abre el curso. Al cancelarla, el médico pierde el acceso al contenido, pero conserva sus constancias emitidas. En la plataforma, las acciones en lote se procesan en segundo plano para miles de registros.",
+          "La inscripción es el único control de acceso: no hay cobro en línea y el precio del curso no interviene. Solo una inscripción aprobada abre el curso. Al cancelarla, el médico pierde el acceso al contenido, pero conserva sus certificados emitidos. En la plataforma, las acciones en lote se procesan en segundo plano para miles de registros.",
         )}
       </Notice>
     </>

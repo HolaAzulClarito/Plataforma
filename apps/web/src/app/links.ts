@@ -25,5 +25,5 @@ export const VT_TABS = [
   ["recetas", "Recetas cuantificadas", "/recetas-cuantificadas"],
 ] as const;
 
-/* Folio de ejemplo para "Verificar constancia". */
+/* Folio de ejemplo para "Verificar certificado". */
 export const SAMPLE_FOLIO = "KI-2026-001234";

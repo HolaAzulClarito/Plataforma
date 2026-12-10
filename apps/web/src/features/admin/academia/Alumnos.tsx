@@ -47,7 +47,7 @@ function CourseBlock({ c }: { c: StudentCourse }) {
             <b>{c.ultimoAcceso ?? "—"}</b>
           </div>
           <div>
-            <span>{t("Constancia")}</span>
+            <span>{t("Certificado")}</span>
             <b>{c.folio ? `${t("Folio")} ${c.folio}` : t("Sin emitir")}</b>
           </div>
         </div>

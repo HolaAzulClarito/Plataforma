@@ -98,7 +98,7 @@ export const history = async (u: string, s: string): Promise<HistoryEvent[]> => 
       texto: a.estado === "en_curso" ? `Examen final · intento ${a.n} · en curso` : `Examen final · intento ${a.n} · ${a.nota.toFixed(1)} · ${a.ok ? "aprobado" : "no aprobado"}`,
     });
   const cert = certificateFor(u, s);
-  if (cert) ev.push({ icono: "award", texto: `Constancia emitida · folio ${cert.folio}` });
+  if (cert) ev.push({ icono: "award", texto: `Certificado emitido · folio ${cert.folio}` });
   if (p) ev.push({ icono: "clock", texto: `Último acceso: ${p.ultimoAcceso}` });
   return ev;
 };

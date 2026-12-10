@@ -90,8 +90,8 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Horizontal": "Landscape",
   "Vertical": "Portrait",
   "JPG o PNG vertical, hasta 3 MB": "Portrait JPG or PNG, up to 3 MB",
-  "Constancia en horizontal": "Certificate set to landscape",
-  "Constancia en vertical": "Certificate set to portrait",
+  "Certificado en horizontal": "Certificate set to landscape",
+  "Certificado en vertical": "Certificate set to portrait",
 
   // Calificaciones, intentos y exámenes
   "historial": "history",
@@ -111,7 +111,7 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Inscripción aprobada": "Enrollment approved",
   "Inscripción pendiente": "Enrollment pending",
   "Inscripción cancelada": "Enrollment cancelled",
-  "Constancia emitida": "Certificate issued",
+  "Certificado emitido": "Certificate issued",
 
   // Constancias
   "Mover": "Move",
@@ -426,7 +426,8 @@ export const I18N_EXTRA_ADMIN_RX: ReadonlyArray<readonly [string, string]> = [
   ["^Lección (\\d+)$", "Lesson $1"],
   ["^Pregunta (\\d+)$", "Question $1"],
   ["^Inscripción (aprobada|pendiente|cancelada)$", "Enrollment $1"],
-  ["^Constancia emitida$", "Certificate issued"],
+  ["^Certificado emitido$", "Certificate issued"],
+  ["^Certificado emitido · folio (.+)$", "Certificate issued · number $1"],
   ["^folio (KI-\\d{4}-\\d{6})$", "number $1"],
   ["^Último acceso: (.+)$", "Last access: $1"],
   /* Pendientes del editor (editorIssues): "<lección>: falta …" y "<examen>: la pregunta N …". */

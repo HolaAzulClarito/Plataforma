@@ -22,7 +22,7 @@ export const ACADEMIA_TABS = [
   ["alumnos", "users", "Alumnos"],
   ["calificaciones", "list-checks", "Calificaciones"],
   ["intentos", "history", "Intentos"],
-  ["constancias", "award", "Constancias"],
+  ["constancias", "award", "Certificados"],
   ["automatizaciones", "bell", "Automatizaciones"],
   ["reportes", "chart-column", "Reportes"],
   ["ajustes", "settings", "Ajustes"],

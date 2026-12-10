@@ -74,15 +74,15 @@ export function Home() {
           <div>
             <span className="eyebrow rv">{t("Nuevo · Academia Kirón")}</span>
             <h2 className="h-lg rv" style={{ marginTop: 16 }}>
-              {t("Tu panel: cursos, webinars, constancias y puntos en una sola cuenta")}
+              {t("Tu panel: cursos, webinars, certificados y puntos en una sola cuenta")}
             </h2>
             <p className="lead rv" style={{ marginTop: 16 }}>
-              {t("Entra con tu cuenta y encuentra todo en un solo lugar: lo que estás estudiando, tus calificaciones, tus constancias y los puntos que puedes canjear.")}
+              {t("Entra con tu cuenta y encuentra todo en un solo lugar: lo que estás estudiando, tus calificaciones, tus certificados y los puntos que puedes canjear.")}
             </p>
             <div className="feat-list">
               <Feat to="/academia?tab=webinars" icon="video" title="Webinars en vivo dentro del sitio" text="Se entra con un clic desde el panel, sin instalar nada. La asistencia queda registrada." />
               <Feat to="/academia?tab=cursos" icon="graduation-cap" title="Cursos y diplomados" text="Tu avance se guarda en cualquier dispositivo. Ves tus calificaciones y los intentos de cada examen." />
-              <Feat gated to="/panel/constancias" icon="award" title="Todas tus constancias" text="De cursos, diplomados y webinars. Se quedan en tu cuenta y las descargas cuando quieras." />
+              <Feat gated to="/panel/constancias" icon="award" title="Todos tus certificados" text="De cursos, diplomados y webinars. Se quedan en tu cuenta y las descargas cuando quieras." />
               <Feat gated to="/panel/club" icon="gift" title="Club de puntos" text="Puntos por capacitarse, canjeables por cursos y promociones." />
             </div>
             <GatedLink role="mvz" to="/panel" className="btn btn-primary rv">
@@ -151,7 +151,7 @@ export function Home() {
                 <Icon name="graduation-cap" />
               </span>
               <h3>{t("Academia Kirón")}</h3>
-              <p>{t("Cursos, diplomados y webinars con constancia verificable por QR.")}</p>
+              <p>{t("Cursos, diplomados y webinars con certificado verificable por QR.")}</p>
               <div className="big-num" style={{ marginTop: 40 }}>
                 {avg ?? "–"}
               </div>
@@ -163,7 +163,7 @@ export function Home() {
             <Tile to="/academia?tab=webinars" cls="c3" icon="video" title="Webinars en vivo" text="Se transmiten dentro del sitio. Entras con tu cuenta, sin instalar nada." go="Ver próximo webinar" />
             <Tile to="/representantes" cls="c3" icon="users" title="Representantes" text="El equipo de Kirón en tu zona." go="Ver representantes" />
             <Tile gated to="/panel/club" cls="abyss c2" icon="gift" title="Club MVZ" text="Puntos por capacitarte, canjeables por cursos y promociones." go="Ver mis puntos" />
-            <Tile to={`/verificar/${SAMPLE_FOLIO}`} cls="c2" icon="qr-code" title="Verificar constancia" text="Cualquier constancia se valida con su folio o su QR." go="Verificar" />
+            <Tile to={`/verificar/${SAMPLE_FOLIO}`} cls="c2" icon="qr-code" title="Verificar certificado" text="Cualquier certificado se valida con su folio o su QR." go="Verificar" />
             <Tile to="/farmacovigilancia" cls="c2" icon="shield-check" title="Farmacovigilancia" text="Reporta un evento adverso directo al área responsable." go="Hacer un reporte" />
           </div>
         </div>
@@ -285,7 +285,7 @@ export function PanelMock({ webinar, stats = {} }: { webinar?: NextWebinarData; 
   const cells: Array<[string, string, boolean]> = [
     ["Puntos", stats.points !== undefined ? fmt(stats.points) : t("Tu saldo"), stats.points !== undefined],
     ["Cursos en curso", stats.courses !== undefined ? fmt(stats.courses) : t("Tu avance"), stats.courses !== undefined],
-    ["Constancias", stats.certificates !== undefined ? fmt(stats.certificates) : t("Con folio y QR"), stats.certificates !== undefined],
+    ["Certificados", stats.certificates !== undefined ? fmt(stats.certificates) : t("Con folio y QR"), stats.certificates !== undefined],
   ];
   return (
     <div className="pmock rv" aria-hidden="true">

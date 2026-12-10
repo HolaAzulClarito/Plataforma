@@ -356,7 +356,7 @@ export function ExamEditor({ api }: { api: EditorApi }) {
           </div>
         </div>
         <p className="ce-hint" style={{ marginTop: 6 }}>
-          {t("Es el único examen del curso. Se abre cuando el alumno termina todas las lecciones; la constancia se emite solo si lo aprueba. El tiempo límite se valida en el servidor.")}
+          {t("Es el único examen del curso. Se abre cuando el alumno termina todas las lecciones; el certificado se emite solo si lo aprueba. El tiempo límite se valida en el servidor.")}
         </p>
         <div className="ce-lmeta">
           <div className="prod-ed-sw" style={{ marginBottom: 0 }}>
