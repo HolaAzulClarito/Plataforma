@@ -1,5 +1,5 @@
 /* Nombre del titular en la constancia (decisión del 10/12/2026). Lo usan la API (texto) y el front (tamaño al dibujarlo). */
-import type { CertVar } from "./types";
+import type { CertificateKind, CertVar } from "./types";
 
 /* Grados al inicio del nombre: la constancia lleva solo el nombre (misma lista que la verificación pública). */
 const GRADO = /^(MVZ|Dra?\.|M\. en C\.|Esp\.)\s+/i;
@@ -40,4 +40,93 @@ export function tamNombre(nombre: string, v: Pick<CertVar, "size" | "w" | "peso"
   const cabe = caja / (nombre.length * porCaracter);
   if (cabe >= v.size) return v.size;
   return Math.max(Math.round(v.size * ESCALA_MINIMA_NOMBRE * 10) / 10, Math.floor(cabe * 10) / 10);
+}
+
+/* ---------- Administración de constancias (decisión del 10/12/2026) ----------
+   Sección "Constancias" del administrador, separada en cursos y diplomados, y webinars. Las constancias solo se emiten
+   por las reglas (registro a un webinar concluido, curso aprobado): el administrador las consulta y maneja los diseños,
+   no las emite ni las revoca a mano. */
+export type GrupoConstancias = "cursos" | "webinars";
+export type TipoDiseno = "curso" | "webinar";
+export const GRUPOS_CONSTANCIAS: readonly GrupoConstancias[] = ["cursos", "webinars"];
+export const tipoDisenoDe = (g: GrupoConstancias): TipoDiseno => (g === "webinars" ? "webinar" : "curso");
+export const CONSTANCIAS_POR_PAGINA = 50;
+/* Imagen de un diseño: lo que acepta el bucket "constancias" (20261223000000). */
+export const DISENO_MAX_BYTES = 1024 * 1024;
+
+export interface ConstanciaAdminFila {
+  folio: string;
+  tipo: CertificateKind;
+  ref: string;
+  titulo: string;
+  /* DD/MM/AAAA */
+  fecha: string;
+  /* null = sin nombre en el perfil o titular anonimizado (H-024). */
+  nombre: string | null;
+  correo: string | null;
+  /* Clave del diseño; null = diseño por defecto. */
+  diseno: string | null;
+}
+
+export interface ConstanciasAdminPagina {
+  filas: ConstanciaAdminFila[];
+  total: number;
+  pagina: number;
+  porPagina: number;
+  /* true = datos de ejemplo (modo demo). */
+  demo: boolean;
+}
+
+/* Un curso o webinar al que se le puede asignar un diseño, con sus constancias emitidas. */
+export interface OpcionConstancia {
+  ref: string;
+  titulo: string;
+  emitidas: number;
+  /* Diseño asignado para las constancias nuevas; null = diseño por defecto. */
+  diseno: string | null;
+}
+
+/* Espacio del nombre: centro (x, y) y ancho en % de la imagen; tamaño en unidades de la hoja de 880 (HOJA_UNIDADES). */
+export interface CajaNombre {
+  x: number;
+  y: number;
+  w: number;
+  tam: number;
+  peso: number;
+  color: string;
+}
+
+export const CAJA_NOMBRE_INICIAL: CajaNombre = { x: 50, y: 45, w: 70, tam: 40, peso: 700, color: "#1d1d1b" };
+
+export interface DisenoConstancia {
+  clave: string;
+  nombre: string;
+  tipo: TipoDiseno;
+  /* URL pública de la imagen; null = sin imagen (diseño por defecto del demo). */
+  imagen: string | null;
+  /* Ancho / alto de la imagen. */
+  aspecto: number;
+  caja: CajaNombre;
+  /* Cursos o webinars que lo tienen asignado o que tienen constancias emitidas con él. */
+  usos: OpcionConstancia[];
+  emitidas: number;
+}
+
+export interface DisenoAlta {
+  nombre: string;
+  /* Data URL JPG, PNG o WebP de hasta DISENO_MAX_BYTES. */
+  imagen: string;
+  ancho: number;
+  alto: number;
+}
+
+export interface DisenoEdicion {
+  nombre?: string;
+  caja?: Partial<CajaNombre>;
+}
+
+export interface DisenoUsosRespuesta {
+  diseno: DisenoConstancia;
+  /* Constancias ya emitidas sin diseño que tomaron este. */
+  actualizadas: number;
 }

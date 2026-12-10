@@ -138,8 +138,10 @@ describe("lista de webinars: pestañas y filtro", () => {
     renderApp("/admin/webinars");
     fireEvent.click(await screen.findByRole("tab", { name: /Pasados/ }, { timeout: 8000 }));
     expect(titulos()).toEqual(["Pasado reciente", "Pasado viejo"]);
-    fireEvent.click(screen.getByRole("button", { name: "Borradores" }));
-    expect(screen.getByText("No hay webinars con este filtro.")).toBeInTheDocument();
+    /* Publicados / Borradores solo en Próximos (10/12/2026). */
+    expect(screen.queryByRole("button", { name: "Borradores" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: /Próximos/ }));
+    expect(screen.getByRole("button", { name: "Borradores" })).toBeInTheDocument();
   }, 20_000);
 });
 

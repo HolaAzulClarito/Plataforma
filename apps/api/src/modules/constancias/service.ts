@@ -15,6 +15,7 @@ import { perfilDeCuenta } from "../../lib/session";
 import { esCuentaId } from "../../lib/usuario";
 import * as repo from "./repository";
 import type { FilaConstancia, FilaPlantilla } from "./repository";
+import type { AlmacenDisenos } from "./disenos-storage";
 
 type Marca = Env["MARCA"];
 
@@ -24,15 +25,18 @@ export interface OpcionesConstancias {
   marca?: Marca;
   /* URL pública del bucket "constancias" (diseños originales). Por omisión, la de SUPABASE_URL; null = sin Storage. */
   disenos?: string | null;
+  /* Storage de los diseños que sube el administrador. Por omisión, el bucket "constancias" de Supabase; en pruebas, uno
+     en memoria; null = sin Storage. */
+  almacenDisenos?: AlmacenDisenos | null;
 }
-const usarBase = (o: OpcionesConstancias): boolean => o.persistente?.() ?? false;
-const marcaDe = (o: OpcionesConstancias): Marca => o.marca ?? env.MARCA;
+export const usarBase = (o: OpcionesConstancias): boolean => o.persistente?.() ?? false;
+export const marcaDe = (o: OpcionesConstancias): Marca => o.marca ?? env.MARCA;
 const filaASummary = (f: FilaConstancia): CertificateSummary => ({ folio: f.folio, tipo: f.tipo, ref: f.ref, titulo: f.titulo, fecha: f.fecha, origen: f.origen });
 /* Nombre del perfil del titular en la marca de la constancia; null si no tiene o la cuenta se borró (H-024). */
 const nombreDeFila = async (f: FilaConstancia, o: OpcionesConstancias): Promise<string | null> =>
   f.cuenta_id ? ((await perfilDeCuenta(f.cuenta_id, (f.marca as Marca | null) ?? marcaDe(o)))?.nombre ?? null) : null;
 
-const baseDisenos = (o: OpcionesConstancias): string | null =>
+export const baseDisenos = (o: OpcionesConstancias): string | null =>
   o.disenos !== undefined ? o.disenos : env.SUPABASE_URL ? `${env.SUPABASE_URL.replace(/\/$/, "")}/storage/v1/object/public/constancias` : null;
 
 /* Diseño original (WordPress) como plantilla de la hoja: imagen de fondo y solo el nombre encima, en su espacio. El curso,
@@ -126,27 +130,26 @@ export const verifyFolio = async (folio: string, o: OpcionesConstancias = {}): P
   return { folio: c.folio, titulo: c.titulo, tipo: c.tipo, fecha: c.fecha, titular: shortName(await nombreTitular(c.u)) };
 };
 
-export const myCertificateDocument = async (u: string, folio: string, o: OpcionesConstancias = {}): Promise<CertificateDocument> => {
-  if (usarBase(o)) {
-    const f = await repo.porFolio(folio);
-    if (!f || f.cuenta_id !== u) throw notFound("Certificado no encontrado");
-    const nombre = await nombreDeFila(f, o);
-    if (!nombre) throw conflict(NOMBRE_PENDIENTE);
-    /* Diseño original de Kirón si la constancia tiene uno cargado; si no, el diseño por defecto. */
-    const base = baseDisenos(o);
-    const p = f.plantilla && base ? await repo.plantilla((f.marca as Marca | null) ?? marcaDe(o), f.plantilla) : null;
-    return {
-      constancia: filaASummary(f),
-      plantilla: p ? plantillaOriginal(p) : null,
-      imagen: p ? `${base}/${p.imagen_ruta}` : null,
-      datos: { nombre: nombreParaConstancia(nombre), curso: f.titulo, fecha: f.fecha, folio: f.folio },
-    };
-  }
-  const c = db().constancias.find((x) => x.folio === folio && x.u === u);
-  if (!c) throw notFound("Certificado no encontrado");
-  const nombre = await nombreTitular(u);
+/* Documento de una constancia de la base: el nombre sale del perfil del titular en la marca de la constancia. */
+const documentoDeFila = async (f: FilaConstancia, o: OpcionesConstancias): Promise<CertificateDocument> => {
+  const nombre = await nombreDeFila(f, o);
   if (!nombre) throw conflict(NOMBRE_PENDIENTE);
-  /* Las emitidas en la academia usan la copia de su plantilla; las migradas, la plantilla vigente. */
+  /* Diseño original de Kirón si la constancia tiene uno cargado; si no, el diseño por defecto. */
+  const base = baseDisenos(o);
+  const p = f.plantilla && base ? await repo.plantilla((f.marca as Marca | null) ?? marcaDe(o), f.plantilla) : null;
+  return {
+    constancia: filaASummary(f),
+    plantilla: p ? plantillaOriginal(p) : null,
+    imagen: p ? `${base}/${p.imagen_ruta}` : null,
+    datos: { nombre: nombreParaConstancia(nombre), curso: f.titulo, fecha: f.fecha, folio: f.folio },
+  };
+};
+
+/* Documento de una constancia del demo. Las emitidas en la academia usan la copia de su plantilla; las migradas, la
+   plantilla vigente. */
+const documentoDemo = async (c: Certificate): Promise<CertificateDocument> => {
+  const nombre = await nombreTitular(c.u);
+  if (!nombre) throw conflict(NOMBRE_PENDIENTE);
   const copia = db().copias[c.folio];
   const plantilla = copia?.plantilla ?? (c.plantilla ? (db().plantillas.find((t) => t.id === c.plantilla) ?? null) : null);
   return {
@@ -155,4 +158,27 @@ export const myCertificateDocument = async (u: string, folio: string, o: Opcione
     imagen: copia ? copia.imagen : plantilla ? (db().imagenes[plantilla.id] ?? null) : null,
     datos: { nombre: nombreParaConstancia(nombre), curso: c.titulo, fecha: c.fecha, folio: c.folio },
   };
+};
+
+export const myCertificateDocument = async (u: string, folio: string, o: OpcionesConstancias = {}): Promise<CertificateDocument> => {
+  if (usarBase(o)) {
+    const f = await repo.porFolio(folio);
+    if (!f || f.cuenta_id !== u) throw notFound("Certificado no encontrado");
+    return documentoDeFila(f, o);
+  }
+  const c = db().constancias.find((x) => x.folio === folio && x.u === u);
+  if (!c) throw notFound("Certificado no encontrado");
+  return documentoDemo(c);
+};
+
+/* Cualquier constancia, para descargarla desde el administrador. */
+export const documentoAdmin = async (folio: string, o: OpcionesConstancias = {}): Promise<CertificateDocument> => {
+  if (usarBase(o)) {
+    const f = await repo.porFolio(folio);
+    if (!f || (f.marca !== null && f.marca !== marcaDe(o))) throw notFound("Certificado no encontrado");
+    return documentoDeFila(f, o);
+  }
+  const c = db().constancias.find((x) => x.folio === folio);
+  if (!c) throw notFound("Certificado no encontrado");
+  return documentoDemo(c);
 };

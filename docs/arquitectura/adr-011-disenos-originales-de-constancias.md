@@ -40,4 +40,19 @@ La exportación de WordPress del 24/11/2026 trae los diseños con que se emitier
   - las 630 de diseños clásicos de Tutor Pro;
   - las de webinars sin fondo en WordPress;
   - las de webinars nuevos de la plataforma.
-- El editor de constancias del administrador sigue en memoria. Llevarlo a la base (alta de diseños para webinars nuevos) es un cambio aparte.
+- ~~El editor de constancias del administrador sigue en memoria.~~ Resuelto en la adenda del 10/12/2026.
+
+## Adenda (10/12/2026): sección Constancias del administrador
+Las constancias tienen su propia sección en el administrador (`/admin/constancias`), separada en **Cursos y diplomados** y **Webinars**. Sustituye la pestaña "Certificados" de Academia, que ahora lleva aquí.
+
+- **Solo diseños.** Las constancias se emiten por las reglas (registro a un webinar concluido, curso aprobado). El administrador no las emite ni las revoca a mano.
+- **Emitidas.** Lista paginada con titular, correo, curso o webinar, fecha y folio. Busca por nombre, correo o folio (también el de WordPress) y filtra por curso o webinar. Descarga cualquier constancia y abre su verificación. Sin nombre en el perfil no se descarga.
+  - Con sesión real, `public.admin_constancias` (security definer: kiron_api no lee `auth.users`).
+- **Diseños.** Galería con el diseño real y el nombre de muestra.
+  - Alta: la imagen se sube al bucket `constancias` (JPG, PNG o WebP, hasta 1 MB; el navegador la reduce si pesa más).
+  - Editor: el espacio del nombre se arrastra o se mueve con el teclado; posición, ancho, tamaño, grosor y color con controles. Vista previa con nombre corto, largo o uno de prueba, y vista previa de impresión.
+  - Editar un diseño cambia cómo se ven todas sus constancias, también las emitidas: el diseño se dibuja al abrirlas. Folio, titular y fecha no cambian.
+  - Asignación: cada curso o webinar usa un diseño. Asignarlo lo quita del anterior; las constancias ya emitidas de ese curso o webinar que usaban el diseño por defecto toman el nuevo. Las que ya tenían uno lo conservan. `public.admin_asignar_diseno_constancia`.
+  - Cursos: `public.academia_cursos.plantilla_constancia`. La emisión de constancias de curso con sesión real llega cuando la academia guarde su avance en la base.
+- **Panel del médico.** "Mis certificados" separa cursos y diplomados de webinars, y ya no muestra el origen.
+- Migración `20261224000000_admin_constancias.sql`. En demo, todo en memoria (las plantillas con `tipo: "webinar"` son de webinars).

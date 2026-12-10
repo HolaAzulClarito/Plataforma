@@ -28,6 +28,7 @@ export interface Resultado {
   errores: number;
 }
 export declare const MARCAS: string[];
+export declare const NIVEL_MIGRADO: "estudiante";
 export declare const CONSULTAS: Record<"pendientes" | "cuentaPorCorreo" | "enlazar" | "altaPerfil", string>;
 export declare const repositorio: (ejecutar: (texto: string, params: unknown[]) => Promise<Record<string, unknown>[]>) => Repositorio;
 export declare function pareceBot(nombre: unknown, apellidos: unknown): boolean;

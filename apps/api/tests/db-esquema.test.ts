@@ -44,6 +44,7 @@ describe("Migraciones", () => {
       "20261221000000_admin_datos_acceso.sql",
       "20261222000000_cursos.sql",
       "20261223000000_plantillas_constancia.sql",
+      "20261224000000_admin_constancias.sql",
     ]);
   });
 
@@ -99,6 +100,8 @@ describe("Seguridad", () => {
       "academia_cursos:UPDATE",
       "intentos_login:INSERT",
       "perfiles:UPDATE",
+      "plantillas_constancia:INSERT",
+      "plantillas_constancia:UPDATE",
       "productos:DELETE",
       "productos:INSERT",
       "productos:UPDATE",

@@ -157,10 +157,6 @@ function UserView({ id }: { id: string }) {
               <b>{t(u.rol === "admin" ? "Administrador" : "Médico")}</b>
             </div>
             <div>
-              <span>{t("Origen")}</span>
-              <b>{t(u.origen === "wordpress" ? "Migrada de WordPress" : "Registro en la plataforma")}</b>
-            </div>
-            <div>
               <span>{t("Fecha de registro")}</span>
               <b>{u.registro ?? "—"}</b>
             </div>
@@ -311,7 +307,7 @@ function Tabla({ vista, onResumen }: { vista: Vista; onResumen: (r: UsuariosPagi
       onConfirm: () => run(() => apiDelete<EliminarUsuarioRespuesta>(`/admin/usuarios/${u.cuentaId}`), (r) => (r.cuentaBorrada ? "Usuario eliminado" : "Usuario eliminado de Kirón; su cuenta sigue activa en otra marca")),
     });
   const desde = (pagina - 1) * (data?.porPagina || USUARIOS_POR_PAGINA);
-  const cols = vista === "admin" ? 4 : 7;
+  const cols = vista === "admin" ? 4 : 6;
   return (
     <>
       <div className="tool-row">
@@ -335,7 +331,6 @@ function Tabla({ vista, onResumen }: { vista: Vista; onResumen: (r: UsuariosPagi
               {vista === "medicos" ? (
                 <>
                   <th scope="col">{t("Nivel")}</th>
-                  <th scope="col">{t("Origen")}</th>
                   <th scope="col">{t("Registro")}</th>
                 </>
               ) : null}
@@ -355,13 +350,6 @@ function Tabla({ vista, onResumen }: { vista: Vista; onResumen: (r: UsuariosPagi
                 {vista === "medicos" ? (
                   <>
                     <td>{t(NIVEL[u.nivel])}</td>
-                    <td>
-                      {u.origen === "wordpress" ? (
-                        <StateTag cls={u.wpPendiente ? "st-rev" : "st-ok"}>{t(u.wpPendiente ? "WordPress · sin entrar" : "WordPress")}</StateTag>
-                      ) : (
-                        t("Plataforma")
-                      )}
-                    </td>
                     <td className="nowrap">{u.registro ?? "—"}</td>
                   </>
                 ) : null}
