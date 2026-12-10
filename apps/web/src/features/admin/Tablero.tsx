@@ -138,12 +138,3 @@ export function VerifPanel() {
     </div>
   );
 }
-
-export function MedicosPage() {
-  return (
-    <>
-      <MainHead title="Médicos" sub="Verificación de cédulas · datos de ejemplo" />
-      <VerifPanel />
-    </>
-  );
-}

@@ -156,7 +156,7 @@ function Inicio() {
             <Icon name="award" />
           </span>
           <b>{certs.data ? t(`${certs.data.length} certificados`) : "—"}</b>
-          <small>{t("Descárgalas o compártelas")}</small>
+          <small>{t("Descárgalos o compártelos")}</small>
         </Link>
         <Link className="qa rv" to="/panel/club">
           <span className="qi">

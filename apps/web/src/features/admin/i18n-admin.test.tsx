@@ -1,7 +1,7 @@
 /* Todos los textos fijos del administrador tienen traducción al inglés (pantallas y modales principales). */
 import { act, fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { AdminWebinarList, AutomationList, CertTemplateDetail, GradebookRow, StudentDetail, StudentRow, AttemptRow, AcademyReport, ExamConfigRow, PageList } from "@kiron/shared";
+import type { AdminWebinarList, AutomationList, CertTemplateDetail, GradebookRow, StudentDetail, StudentRow, AttemptRow, AcademyReport, ExamConfigRow, PageList, UsuarioDetalle, UsuariosPagina } from "@kiron/shared";
 import { EXAM_DEFAULTS, expandProduct, type AdminProductList } from "@kiron/shared";
 import { PRODUCTS } from "../../test/fixtures";
 import { clearMissing, getMissing } from "../../i18n";
@@ -30,6 +30,23 @@ srv.routes["/api/admin/editor/cursos/abc123/examen/preguntas"]!("POST", { tipo: 
 
 const API = {
   "/api/admin/tablero": DASHBOARD,
+  "/api/admin/usuarios": {
+    filas: [{ cuentaId: "00000000-0000-4000-8000-000000000001", correo: "ana@ficticio.test", nombre: "Ana Ficticia", cedula: "1234567", nivel: "medico_veterinario", rol: "mvz", perfilCompleto: false, origen: "wordpress", registro: "15/03/2019", ultimoAcceso: null, wpPendiente: true }],
+    total: 1,
+    pagina: 1,
+    porPagina: 50,
+    resumen: { total: 1, activos: 0, wpPendiente: 1, perfilIncompleto: 1, admins: 0, wordpress: 1 },
+    demo: false,
+  } satisfies UsuariosPagina,
+  "/api/admin/usuarios/00000000-0000-4000-8000-000000000001": {
+    ...{ cuentaId: "00000000-0000-4000-8000-000000000001", correo: "ana@ficticio.test", nombre: "Ana Ficticia", cedula: "1234567", nivel: "medico_veterinario", rol: "mvz", perfilCompleto: false, origen: "wordpress", registro: "15/03/2019", ultimoAcceso: null, wpPendiente: true },
+    ocupacionOriginal: "PMVZ",
+    ciudad: "Ciudad Ficticia",
+    estado: null,
+    pais: "México",
+    certificados: 2,
+    webinars: 5,
+  } satisfies UsuarioDetalle,
   "/api/admin/cursos": COURSE_LIST,
   "/api/admin/medicos/verificaciones": verifs(),
   "/api/admin/webinars": {
@@ -130,6 +147,40 @@ describe("textos del administrador en inglés", () => {
     expect(getMissing()).toEqual([]);
   });
 
+  it("detalle del usuario sin textos sin traducir", async () => {
+    mockAdmin(API);
+    session.login("admin");
+    session.setLang("en");
+    clearMissing();
+    renderApp("/admin/medicos");
+    fireEvent.click(await screen.findByRole("button", { name: "Edit · Ana Ficticia" }));
+    await screen.findByText("Edit details");
+    expect(screen.getByRole("button", { name: /Make administrator/ })).toBeTruthy();
+    expect((screen.getByLabelText("Email", { selector: "#usM" }) as HTMLInputElement).value).toBe("ana@ficticio.test");
+    expect(screen.getByLabelText("New password (optional)")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /reset email/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Make administrator/ }));
+    await screen.findByText(/will have access to the admin panel/);
+    await settle();
+    expect(getMissing()).toEqual([]);
+  });
+
+  it("administradores y alta de administrador sin textos sin traducir", async () => {
+    mockAdmin(API);
+    session.login("admin");
+    session.setLang("en");
+    clearMissing();
+    renderApp("/admin/medicos");
+    fireEvent.click(await screen.findByRole("tab", { name: /Administrators/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Add administrator/ }));
+    await screen.findByText(/Registered like any user/);
+    expect(screen.getByLabelText("Password")).toBeTruthy();
+    expect(screen.queryByLabelText("Name")).toBeNull();
+    expect(screen.getAllByRole("button", { name: /^Delete · / }).length).toBeGreaterThan(0);
+    await settle();
+    expect(getMissing()).toEqual([]);
+  });
+
   it("detalle del alumno sin textos sin traducir", async () => {
     mockAdmin(API);
     session.login("admin");
@@ -142,3 +193,41 @@ describe("textos del administrador en inglés", () => {
     expect(getMissing()).toEqual([]);
   });
 });
+
+describe("Representantes del administrador", () => {
+  it("edita zonas y personas, guarda la página completa y no deja textos sin traducir", async () => {
+    let guardado: unknown;
+    const calls = mockAdmin({
+      ...API,
+      "/api/admin/representantes": (m: string, body: unknown) => {
+        if (m === "PUT") guardado = body;
+        return body;
+      },
+    });
+    session.login("admin");
+    session.setLang("en");
+    clearMissing();
+    renderApp("/admin/representantes");
+    const zona = await screen.findByLabelText("Zone");
+    expect((zona as HTMLInputElement).value).toBe("Centro");
+    const guardar = screen.getByRole("button", { name: "Save changes" });
+    expect((guardar as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Position (optional) · Persona Ejemplo"), { target: { value: "Supervisor" } });
+    fireEvent.click(screen.getByRole("button", { name: /Add zone/ }));
+    expect(screen.getAllByLabelText("Zone")).toHaveLength(2);
+    fireEvent.change(screen.getAllByLabelText("Zone")[1]!, { target: { value: "Norte" } });
+    fireEvent.change(screen.getAllByLabelText("States covered")[1]!, { target: { value: "Sonora" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await settle();
+    expect(calls.some((c) => c.init?.method === "PUT")).toBe(true);
+    expect(guardado).toEqual({
+      zonas: [
+        { zone: "Centro", states: "Nuevo León, Baja California, Baja California Sur y Chihuahua", people: [["Persona Ejemplo", "Supervisor", "pejemplo", "55 0000 0000"]] },
+        { zone: "Norte", states: "Sonora", people: [] },
+      ],
+      nacionales: [["Contacto Ejemplo", "Asesor Técnico", "cejemplo", "55 1111 1111"]],
+    });
+    expect(getMissing()).toEqual([]);
+  });
+});
+

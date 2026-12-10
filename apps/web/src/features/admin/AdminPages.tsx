@@ -8,8 +8,10 @@ import { EditorView } from "./editor/Editor";
 import { PaginasPage } from "./Paginas";
 import { ProductoEditorPage } from "./productos/ProductoEditor";
 import { ProductosPage } from "./productos/Productos";
+import { RepresentantesPage } from "./Representantes";
 import { AdminShell, type AdminSection } from "./Shell";
-import { MedicosPage, TableroPage } from "./Tablero";
+import { TableroPage } from "./Tablero";
+import { UsuariosPage } from "./Usuarios";
 import { WebinarEditorPage } from "./WebinarEditor";
 import { WebinarsPage } from "./Webinars";
 
@@ -40,10 +42,10 @@ export function AdminPage() {
         <AcademiaAdmin tab="cursos" />
       </AdminShell>
     );
-  const section: AdminSection = sub === "medicos" || sub === "webinars" || sub === "club" || sub === "paginas" ? sub : "";
+  const section: AdminSection = sub === "medicos" || sub === "webinars" || sub === "club" || sub === "representantes" || sub === "paginas" ? sub : "";
   return (
     <AdminShell section={section}>
-      {section === "medicos" ? <MedicosPage /> : section === "webinars" ? <WebinarsPage /> : section === "club" ? <ClubPage /> : section === "paginas" ? <PaginasPage /> : <TableroPage />}
+      {section === "medicos" ? <UsuariosPage /> : section === "webinars" ? <WebinarsPage /> : section === "club" ? <ClubPage /> : section === "representantes" ? <RepresentantesPage /> : section === "paginas" ? <PaginasPage /> : <TableroPage />}
     </AdminShell>
   );
 }

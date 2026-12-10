@@ -46,6 +46,11 @@ export const productDetail = async (slug: string): Promise<ProductDetail> => {
 };
 
 export const listReps = async (): Promise<RepsResponse> => read((r) => r.reps());
+/* Administración de representantes: guarda la página completa y devuelve lo que quedó. */
+export const saveReps = async (body: RepsResponse): Promise<RepsResponse> => {
+  await read((r) => r.saveReps(body));
+  return listReps();
+};
 /* Distribuidores: datos de ejemplo, fuera de la fase 1. Siguen en memoria. */
 export const listDistributors = async (): Promise<Distributor[]> => db().distribuidores;
 export const listCountries = async (): Promise<CountriesResponse> => read((r) => r.countries());

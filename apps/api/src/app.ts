@@ -27,9 +27,12 @@ import { perfilMe } from "./modules/perfil/routes";
 import { plantillasAdmin } from "./modules/plantillas/routes";
 import { progresoMe } from "./modules/progreso/routes";
 import { tableroAdmin } from "./modules/tablero/routes";
+import { usuariosAdmin } from "./modules/usuarios/routes";
+import type { OpcionesUsuarios } from "./modules/usuarios/service";
 import { webinarsAdmin, webinarsMe, webinarsPublic } from "./modules/webinars/routes";
 import type { OpcionesWebinars } from "./modules/webinars/service";
 import { hasDatabase } from "./lib/db";
+import { getSupabaseAdmin } from "./lib/supabase-admin";
 
 /* Lo que la app toma de la configuración. Las pruebas arman la app con otra configuración sin tocar process.env. */
 export type ConfigApp = Pick<Env, "NODE_ENV" | "AUTH_MODE" | "ALLOWED_ORIGINS" | "MARCA"> & Partial<Pick<Env, "ADMIN_SIN_2FA">>;
@@ -39,6 +42,7 @@ export interface DepsApp {
   sesion?: OpcionesSesion;
   /* Storage de flyers y URL de la web para los webinars. */
   webinars?: Partial<OpcionesWebinars>;
+  usuarios?: Partial<OpcionesUsuarios>;
 }
 
 /* Prefijos: /api (público), /api/me (rol mvz) y /api/admin (rol admin). Ver packages/shared/src/api.ts.
@@ -56,6 +60,49 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
   const sesion: OpcionesSesion = { marca: e.MARCA, ...deps.sesion };
   const allowHeaders = real ? ["Content-Type"] : ["Content-Type", DEMO_ROLE_HEADER];
   /* Webinars y constancias en Supabase solo con sesión real y base de datos; en demo, en memoria (ADR-003). */
+  /* Panel de usuarios: Supabase con sesión real y base de datos; en demo, los alumnos de ejemplo. */
+  const usuarios: OpcionesUsuarios = {
+    persistente: () => real && hasDatabase(),
+    marca: e.MARCA,
+    actualizarCuenta: async (id, cambios) => {
+      const admin = getSupabaseAdmin();
+      if (!admin) return { ok: false, yaExiste: false };
+      try {
+        const { error } = await admin.auth.admin.updateUserById(id, {
+          ...(cambios.email ? { email: cambios.email, email_confirm: true } : {}),
+          ...(cambios.password ? { password: cambios.password } : {}),
+        });
+        if (!error) return { ok: true };
+        if (error.code === "weak_password") return { ok: false, yaExiste: false, politica: true };
+        return { ok: false, yaExiste: error.code === "email_exists" || error.status === 422 };
+      } catch {
+        return { ok: false, yaExiste: false };
+      }
+    },
+    /* Alta de administradores: cuenta confirmada con la contraseña que da el administrador. */
+    crearCuenta: async (email, password) => {
+      const admin = getSupabaseAdmin();
+      if (!admin) return { ok: false, yaExiste: false };
+      try {
+        const { error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { origen: "plataforma", alta: "admin" } });
+        if (!error) return { ok: true };
+        if (error.code === "weak_password") return { ok: false, yaExiste: false, politica: true };
+        return { ok: false, yaExiste: error.code === "email_exists" || error.status === 422 };
+      } catch {
+        return { ok: false, yaExiste: false };
+      }
+    },
+    borrarCuenta: async (id) => {
+      const admin = getSupabaseAdmin();
+      if (!admin) return false;
+      try {
+        return !(await admin.auth.admin.deleteUser(id)).error;
+      } catch {
+        return false;
+      }
+    },
+    ...deps.usuarios,
+  };
   const webinars: OpcionesWebinars = { asistenciaSimulada: !real, persistente: () => real && hasDatabase(), marca: e.MARCA, ...deps.webinars };
 
   const base = new Hono<SesionVars>()
@@ -113,6 +160,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .route("/api/admin", webinarsAdmin(webinars))
     .route("/api/admin", clubAdmin)
     .route("/api/admin", medicosAdmin)
+    .route("/api/admin", usuariosAdmin(usuarios))
     .route("/api/admin", paginasAdmin)
     .route("/api/admin", tableroAdmin)
     .route("/api/admin", catalogoAdmin)

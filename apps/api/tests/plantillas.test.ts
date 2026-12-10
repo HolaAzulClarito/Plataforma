@@ -46,7 +46,7 @@ describe("Plantillas de constancia", () => {
     const folio = r.body.constancia.folio;
     await admin.patch("/academia/plantillas/c2", { nombre: "Nombre cambiado", vars: { nombre: { x: 10 } } });
     const d = await mvz.get(`/constancias/${folio}`);
-    expect(d.body.plantilla).toMatchObject({ id: "c2", nombre: "Constancia de curso" });
+    expect(d.body.plantilla).toMatchObject({ id: "c2", nombre: "Certificado de curso" });
     expect(d.body.plantilla.vars.nombre.x).toBe(50);
   });
 

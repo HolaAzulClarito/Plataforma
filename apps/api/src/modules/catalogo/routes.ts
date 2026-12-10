@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { v } from "../../lib/http";
 import { SlugParam } from "../../lib/schemas";
-import { ProductListQuery, ProductPatchBody, ProductSaveBody } from "./schemas";
+import { ProductListQuery, ProductPatchBody, ProductSaveBody, RepsSaveBody } from "./schemas";
 import {
   adminGetProduct,
   adminListProducts,
@@ -16,6 +16,7 @@ import {
   listReps,
   listVideos,
   productDetail,
+  saveReps,
   updateProduct,
 } from "./service";
 import { deleteTechSheet, listMedia, listTechSheets, MEDIA_FOLDERS, uploadMedia, uploadTechSheet } from "./storage";
@@ -48,8 +49,10 @@ export const catalogoPublic = new Hono()
   .get("/paises", async (c) => c.json(await listCountries()))
   .get("/videos", async (c) => c.json(await listVideos()));
 
-/* Administración de productos (rol admin). Se identifican por slug: es la llave del catálogo. */
+/* Administración de productos (rol admin). Se identifican por slug: es la llave del catálogo. Y de representantes: la
+   página completa se reemplaza con PUT /representantes. */
 export const catalogoAdmin = new Hono()
+  .put("/representantes", v("json", RepsSaveBody), async (c) => c.json(await saveReps(c.req.valid("json"))))
   .get("/productos", v("query", ProductListQuery), async (c) => c.json(await adminListProducts(c.req.valid("query"))))
   .get("/productos/:slug", v("param", SlugParam), async (c) => c.json(await adminGetProduct(c.req.valid("param").slug)))
   .post("/productos", v("json", ProductSaveBody), async (c) => c.json(await createProduct(c.req.valid("json")), 201))

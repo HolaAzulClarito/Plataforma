@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { setDbForTests, type Db } from "../src/lib/db";
 import { memoryRepo, pgRepo } from "../src/modules/catalogo/repository";
 import { createTestDb, type TestDb } from "./db/pglite";
-import { get, useDemo } from "./helpers";
+import { admin, call, get, useDemo } from "./helpers";
 
 useDemo();
 
@@ -27,7 +27,7 @@ describe("Repositorio de Postgres contra el store en memoria", () => {
     expect(await pg.videos()).toEqual(await memoryRepo.videos());
   });
 
-  it("conectado como kiron_api (rol de producción) lee lo mismo, escribe solo productos (ADR-009)", async () => {
+  it("conectado como kiron_api (rol de producción) lee lo mismo, escribe solo productos y representantes", async () => {
     await t.pg.exec("set role kiron_api");
     try {
       const pg = pgRepo(t.db);
@@ -132,3 +132,41 @@ describe("Falla de la base de datos", () => {
     log.mockRestore();
   }, 60_000);
 });
+
+describe("Representantes administrables", () => {
+  const NUEVOS = {
+    zonas: [
+      { zone: "Norte", states: "Nuevo León y Coahuila", people: [["Persona Ficticia Uno", "Promotor", "pficticia1", "81 0000 0001"]] },
+      { zone: "Sur", states: "Oaxaca", people: [] },
+    ],
+    nacionales: [["Persona Ficticia Dos", "Gerente nacional", "pficticia2", "55 0000 0002"]],
+  } as const;
+
+  it("kiron_api reemplaza zonas y personas en orden; el resultado es el mismo que en memoria", async () => {
+    const antes = await memoryRepo.reps();
+    await t.pg.exec("set role kiron_api");
+    try {
+      const pg = pgRepo(t.db);
+      await pg.saveReps(structuredClone(NUEVOS) as never);
+      expect(await pg.reps()).toEqual(NUEVOS);
+      await pg.saveReps(antes);
+      expect(await pg.reps()).toEqual(antes);
+    } finally {
+      await t.pg.exec("reset role");
+    }
+  });
+
+  it("PUT /api/admin/representantes guarda, lo ve la página pública y valida los datos", async () => {
+    const r = await admin.put("/representantes", NUEVOS);
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual(NUEVOS);
+    expect((await get("/api/representantes")).body).toEqual(NUEVOS);
+    const mal = (cambio: object) => admin.put("/representantes", { ...NUEVOS, ...cambio });
+    expect((await mal({ nacionales: [["", "", "x", "55 0000 0002"]] })).status).toBe(400);
+    expect((await mal({ nacionales: [["Nombre", "", "con espacio", "55 0000 0002"]] })).status).toBe(400);
+    expect((await mal({ nacionales: [["Nombre", "", "usuario", "55 0000 00"]] })).status).toBe(400);
+    expect((await mal({ zonas: [NUEVOS.zonas[0], { ...NUEVOS.zonas[1], zone: "norte" }] })).status).toBe(400);
+    expect((await call("PUT", "/api/admin/representantes", { role: "mvz", body: NUEVOS })).status).toBe(403);
+  });
+});
+

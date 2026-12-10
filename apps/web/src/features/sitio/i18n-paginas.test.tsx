@@ -72,3 +72,23 @@ describe("sitio público en inglés", () => {
     expect(getMissing()).toEqual([]);
   });
 });
+
+describe("Representantes", () => {
+  it("filtra por estado sin importar acentos y ofrece el contacto nacional si no hay zona", async () => {
+    mockFetch(CATALOG);
+    session.setLang("en");
+    clearMissing();
+    renderApp("/representantes");
+    await screen.findByText("Persona Ejemplo");
+    const buscar = screen.getByPlaceholderText("Search your state");
+    fireEvent.change(buscar, { target: { value: "nuevo leon" } });
+    expect(screen.getByText("Persona Ejemplo")).toBeTruthy();
+    fireEvent.change(buscar, { target: { value: "Jalisco" } });
+    expect(screen.queryByText("Persona Ejemplo")).toBeNull();
+    expect(screen.getByText(/couldn't find a zone for that state/)).toBeTruthy();
+    expect(screen.getByText("Contacto Ejemplo")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "View all zones" }));
+    expect(screen.getByText("Persona Ejemplo")).toBeTruthy();
+    expect(getMissing()).toEqual([]);
+  });
+});
