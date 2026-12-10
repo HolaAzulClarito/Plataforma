@@ -1,7 +1,7 @@
 /* Todos los textos fijos del administrador tienen traducción al inglés (pantallas y modales principales). */
 import { act, fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { AdminWebinarList, AutomationList, CertTemplateDetail, GradebookRow, Group, StudentRow, AttemptRow, AcademyReport, ExamConfigRow, PageList } from "@kiron/shared";
+import type { AdminWebinarList, AutomationList, CertTemplateDetail, GradebookRow, StudentDetail, StudentRow, AttemptRow, AcademyReport, ExamConfigRow, PageList } from "@kiron/shared";
 import { EXAM_DEFAULTS, expandProduct, type AdminProductList } from "@kiron/shared";
 import { PRODUCTS } from "../../test/fixtures";
 import { clearMissing, getMissing } from "../../i18n";
@@ -12,7 +12,7 @@ import { COURSE_LIST, DASHBOARD, editorServer, enrollments, mockAdmin, requests,
 const settle = () => act(() => new Promise((r) => setTimeout(r, 60)));
 
 const VARS = { nombre: { x: 50, y: 41, size: 40, on: true }, curso: { x: 50, y: 58, size: 19, on: true }, fecha: { x: 22, y: 84, size: 13, on: true }, folio: { x: 50, y: 84, size: 13, on: true }, qr: { x: 85, y: 81, size: 84, on: true } };
-const TPL: CertTemplateDetail = { id: "c1", nombre: "Plantilla general", estado: "published", cursos: ["oftalmologia"], vars: VARS, imagen: null };
+const TPL: CertTemplateDetail = { id: "c1", nombre: "Plantilla general", estado: "published", orientacion: "horizontal", cursos: ["oftalmologia"], vars: VARS, imagen: null };
 
 const srv = editorServer();
 srv.routes["/api/admin/editor/cursos"]!("POST", {
@@ -46,11 +46,19 @@ const API = {
   "/api/admin/paginas": [{ id: 1, titulo: "Inicio", url: "/", estado: "Publicada", edicion: "30/10/2026", bloques: ["Héroe"], seo: { titulo: "Inicio · Kirón", descripcion: "Laboratorio veterinario mexicano", idioma: "es" } }] satisfies PageList,
   "/api/admin/inscripciones": enrollments(),
   "/api/admin/academia/alumnos": [{ nombre: "MVZ Paola Ruiz", correo: "paola.ruiz@correo-ejemplo.mx", registro: "02/02/2025", cursos: 2 }] satisfies StudentRow[],
-  "/api/admin/academia/grupos": [{ id: 1, nombre: "Equipo clínico Bajío", total: 4, curso: "oftalmologia", vence: "31/01/2027", avance: 40, miembros: [] }] satisfies Group[],
   "/api/admin/academia/calificaciones": [
     { u: "MVZ Paola Ruiz", correo: "p@x.mx", s: "oftalmologia", titulo: "Bloque 1", avance: 100, nota: 9.5, intentosUsados: 1, intentosMax: 2, ultimoAcceso: "10/11/2026", estado: "Aprobado" },
     { u: "MVZ Jorge", correo: "j@x.mx", s: "oftalmologia", titulo: "Bloque 1", avance: 10, nota: null, intentosUsados: 0, intentosMax: null, ultimoAcceso: "10/10/2026", estado: "Inactivo" },
   ] satisfies GradebookRow[],
+  "/api/admin/academia/alumnos/detalle": {
+    nombre: "MVZ Paola Ruiz",
+    correo: "paola.ruiz@correo-ejemplo.mx",
+    registro: "02/02/2025",
+    cursos: [
+      { s: "oftalmologia", titulo: "Bloque 1", inscripcion: "approved", inscrito: "03/02/2025", avance: 100, nota: 9.5, estado: "Aprobado", intentosMax: 2, ultimoAcceso: "10/11/2026", folio: "KI-2026-000123", intentos: [{ id: 1, n: 1, f: "10/11/2026", nota: 9.5, ok: true, enCurso: false }] },
+      { s: "odontologia", titulo: "Odontología", inscripcion: "pending", inscrito: "25/11/2026", avance: null, nota: null, estado: null, intentosMax: null, ultimoAcceso: null, folio: null, intentos: [] },
+    ],
+  } satisfies StudentDetail,
   "/api/admin/academia/intentos": [{ id: 1, u: "MVZ Paola Ruiz", s: "oftalmologia", titulo: "Bloque 1", n: 1, f: "10/11/2026", nota: 9.5, ok: true, t: 1610, conDetalle: false }] satisfies AttemptRow[],
   "/api/admin/academia/examenes": [{ slug: "oftalmologia", titulo: "Bloque 1", config: EXAM_DEFAULTS }] satisfies ExamConfigRow[],
   "/api/admin/academia/solicitudes": requests(),
@@ -119,6 +127,18 @@ describe("textos del administrador en inglés", () => {
     fireEvent.click(await screen.findByRole("button", { name: "New course" }));
     await settle();
     /* El alta de webinars ya no es modal: es la página /admin/webinars/nuevo (en ROUTES). */
+    expect(getMissing()).toEqual([]);
+  });
+
+  it("detalle del alumno sin textos sin traducir", async () => {
+    mockAdmin(API);
+    session.login("admin");
+    session.setLang("en");
+    clearMissing();
+    renderApp("/admin/academia/alumnos");
+    fireEvent.click(await screen.findByRole("button", { name: "View student · MVZ Paola Ruiz" }));
+    await screen.findByText("General information");
+    await settle();
     expect(getMissing()).toEqual([]);
   });
 });

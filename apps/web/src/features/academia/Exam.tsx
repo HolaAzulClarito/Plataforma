@@ -63,13 +63,13 @@ export function NoAttempts({ slug, st, onDone }: { slug: string; st: ExamStatus;
       <h3 style={{ textAlign: "center", margin: "8px 0" }}>{t(settled ? "Tu calificación final ya quedó definida" : "Agotaste tus intentos")}</h3>
       {settled ? (
         <p style={{ textAlign: "center", color: "var(--muted)" }}>
-          {t(st.motivo)} {t("Sin aprobar el examen final no se emite la constancia.")}
+          {t(st.motivo)} {t("Sin aprobar el examen final no se emite el certificado.")}
         </p>
       ) : (
         <p style={{ textAlign: "center", color: "var(--muted)" }}>
           {t(`Usaste ${st.intentosUsados} de ${st.intentosMax ?? st.intentosUsados} intentos.`)}{" "}
           {t(
-            "Terminaste las lecciones, pero sin aprobar el examen no se emite la constancia. Para presentar otra vez, la administración tiene que autorizar un intento adicional.",
+            "Terminaste las lecciones, pero sin aprobar el examen no se emite el certificado. Para presentar otra vez, la administración tiene que autorizar un intento adicional.",
           )}
         </p>
       )}
@@ -147,7 +147,7 @@ function ExamIntro({ slug, st, onStart }: { slug: string; st: ExamStatus; onStar
         <span>
           {t("El intento cuenta desde que lo inicias.")}{" "}
           {config.tiempo ? t("Si se acaba el tiempo, tus respuestas se envían solas.") : null}{" "}
-          {t("La constancia se emite al terminar todas las lecciones y aprobar el examen final.")}
+          {t("El certificado se emite al terminar todas las lecciones y aprobar el examen final.")}
         </span>
       </div>
       <button className="btn btn-accent btn-block" type="button" onClick={start} disabled={busy}>
@@ -407,7 +407,7 @@ export function ExamResultView({ r, max }: { r: ExamResult; max: number | null }
         <div className="notice" style={{ marginTop: 14 }}>
           <Icon name="award" />
           <span>
-            {t("Terminaste el curso. Tu constancia ya está en tu panel")}
+            {t("Terminaste el curso. Tu certificado ya está en tu panel")}
             {r.puntos ? ` · ${t(`+${r.puntos} puntos`)}` : ""}.
           </span>
         </div>
@@ -417,8 +417,8 @@ export function ExamResultView({ r, max }: { r: ExamResult; max: number | null }
           <span>
             {t(
               left !== null && left <= 0
-                ? "Agotaste tus intentos. Sin aprobar el examen no se emite la constancia; puedes pedir un intento adicional desde el examen."
-                : "Sin aprobar el examen no se emite la constancia. Puedes volver a presentarlo.",
+                ? "Agotaste tus intentos. Sin aprobar el examen no se emite el certificado; puedes pedir un intento adicional desde el examen."
+                : "Sin aprobar el examen no se emite el certificado. Puedes volver a presentarlo.",
             )}
           </span>
         </div>

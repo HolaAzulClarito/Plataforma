@@ -138,7 +138,7 @@ export function HeroCarousel({ product, webinar, course, children }: { product?:
             <h2 className="h-xl" style={{ marginTop: 22 }}>
               {t("Diplomado Integral en Especialidades Clínicas Veterinarias")}
             </h2>
-            <p className="lead">{t("Estudia a tu ritmo, presenta el examen de cada bloque y descarga tu constancia desde tu panel.")}</p>
+            <p className="lead">{t("Estudia a tu ritmo, presenta el examen de cada bloque y descarga tu certificado desde tu panel.")}</p>
             <div className="hc-ctas">
               <Link className="btn btn-accent" to="/academia?tab=diplomados">
                 {t("Ver diplomados")} <Icon name="arrow-right" />

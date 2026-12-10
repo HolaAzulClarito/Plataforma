@@ -33,7 +33,7 @@ type Tab = "" | "cursos" | "constancias" | "club" | "perfil";
 const TABS: Array<[Tab, IconName, string]> = [
   ["", "layout-dashboard", "Inicio"],
   ["cursos", "graduation-cap", "Mis cursos"],
-  ["constancias", "award", "Constancias"],
+  ["constancias", "award", "Certificados"],
   ["club", "gift", "Club"],
 ];
 /* Solo con sesión real. */
@@ -155,7 +155,7 @@ function Inicio() {
           <span className="qi">
             <Icon name="award" />
           </span>
-          <b>{certs.data ? t(`${certs.data.length} constancias`) : "—"}</b>
+          <b>{certs.data ? t(`${certs.data.length} certificados`) : "—"}</b>
           <small>{t("Descárgalas o compártelas")}</small>
         </Link>
         <Link className="qa rv" to="/panel/club">
@@ -276,7 +276,7 @@ function MisCursos() {
               <small style={{ color: "var(--muted)" }}>{t(`${c.pct}% completado`)}</small>
               {c.constancia ? (
                 <span className="badge badge-ok" style={{ alignSelf: "flex-start" }}>
-                  <Icon name="award" /> {t("Constancia emitida")}
+                  <Icon name="award" /> {t("Certificado emitido")}
                 </span>
               ) : (
                 <span className="link-arrow" style={{ fontSize: 14 }}>
@@ -290,7 +290,7 @@ function MisCursos() {
       <h3 style={{ margin: "32px 0 6px", fontSize: 22 }}>{t("Calificaciones e intentos")}</h3>
       <p className="sub" style={{ marginBottom: 14 }}>
         {t(
-          "Ves la calificación final del examen de cada curso. La constancia se emite solo con todas las lecciones terminadas y el examen final aprobado.",
+          "Ves la calificación final del examen de cada curso. El certificado se emite solo con todas las lecciones terminadas y el examen final aprobado.",
         )}
       </p>
       <div className="tbl-wrap">
@@ -329,7 +329,7 @@ function MisCursos() {
           <Icon name="award" />
         </span>
         <div>
-          <b>{t("Mis constancias")}</b>
+          <b>{t("Mis certificados")}</b>
           <small>{t("De cursos, diplomados y webinars")}</small>
         </div>
         <span className="end">
@@ -356,19 +356,19 @@ function MisConstancias() {
     <>
       <div className="main-head">
         <div>
-          <h1>{t("Mis constancias")}</h1>
+          <h1>{t("Mis certificados")}</h1>
           <p>{t(esAuthReal() ? "De cursos, diplomados y webinars" : "De cursos, diplomados y webinars · datos de ejemplo")}</p>
         </div>
         <Link className="btn btn-ghost" to={`/verificar/${SAMPLE_FOLIO}`}>
-          <Icon name="qr-code" /> {t("Verificar una constancia")}
+          <Icon name="qr-code" /> {t("Verificar un certificado")}
         </Link>
       </div>
       <div className="notice" style={{ marginBottom: 18 }}>
         <Icon name="shield-check" />
-        <span>{t("Una constancia emitida se queda en tu cuenta. Puedes descargarla y verificarla con su folio aunque el curso cambie o deje de estar publicado.")}</span>
+        <span>{t("Un certificado emitido se queda en tu cuenta. Puedes descargarlo y verificarlo con su folio aunque el curso cambie o deje de estar publicado.")}</span>
       </div>
       <ApiStatus loading={r.loading && !r.data} error={r.error} onRetry={r.refetch} />
-      {r.data && !r.data.length ? <p style={{ color: "var(--muted)" }}>{t("Todavía no tienes constancias.")}</p> : null}
+      {r.data && !r.data.length ? <p style={{ color: "var(--muted)" }}>{t("Todavía no tienes certificados.")}</p> : null}
       {r.data?.length ? (
         <div className="tbl-wrap">
           <table className="tbl">
@@ -407,7 +407,7 @@ function MisConstancias() {
           </table>
         </div>
       ) : null}
-      <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 10 }}>{t("Las constancias anteriores conservan su folio y su enlace de verificación original.")}</p>
+      <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 10 }}>{t("Los certificados anteriores conservan su folio y su enlace de verificación original.")}</p>
     </>
   );
 }

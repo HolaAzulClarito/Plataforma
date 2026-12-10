@@ -39,7 +39,7 @@ export function AjustesTab() {
               <b>{t("Modo de finalización")}</b>
               <small>
                 {t(
-                  "Siempre estricto. La constancia se emite solo si el alumno vio todas las lecciones al 100 % y aprobó el examen final. Si termina las lecciones y reprueba el examen, no hay constancia.",
+                  "Siempre estricto. El certificado se emite solo si el alumno vio todas las lecciones al 100 % y aprobó el examen final. Si termina las lecciones y reprueba el examen, no hay certificado.",
                 )}
               </small>
             </div>

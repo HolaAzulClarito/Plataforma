@@ -75,7 +75,7 @@ describe("inscripciones", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancelar · MVZ Paola Ruiz · Temas selectos de odontología" }));
     await waitFor(() => expect(sent(calls, "PATCH", "/api/admin/inscripciones/8")).toEqual([{ estado: "cancelled" }]));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Cancelar · MVZ Paola Ruiz · Temas selectos de odontología" })).toBeNull());
-    expect(toastText()).toBe("Inscripción cancelada. El alumno pierde el acceso; sus constancias se conservan.");
+    expect(toastText()).toBe("Inscripción cancelada. El alumno pierde el acceso; sus certificados se conservan.");
   });
 
   it("las acciones en lote envían los ids seleccionados", async () => {
@@ -89,43 +89,78 @@ describe("inscripciones", () => {
   });
 });
 
-describe("alumnos: inscripción manual", () => {
+describe("alumnos e inscripción manual", () => {
   const ALUMNOS = [
     { nombre: "MVZ Paola Ruiz", correo: "paola.ruiz@correo-ejemplo.mx", registro: "02/02/2025", cursos: 2 },
     { nombre: "Dr. Andrés Salinas", correo: "andres.salinas@correo-ejemplo.mx", registro: "10/11/2026", cursos: 1 },
   ];
+  const DETALLE = {
+    nombre: "MVZ Paola Ruiz",
+    correo: "paola.ruiz@correo-ejemplo.mx",
+    registro: "02/02/2025",
+    cursos: [
+      {
+        s: "odontologia",
+        titulo: "Temas selectos de odontología",
+        inscripcion: "approved",
+        inscrito: "03/02/2025",
+        avance: 80,
+        nota: 9.2,
+        estado: "Aprobado",
+        intentosMax: 3,
+        ultimoAcceso: "20/11/2026",
+        folio: "KI-2026-000123",
+        intentos: [
+          { id: 1, n: 1, f: "10/11/2026", nota: 5.4, ok: false, enCurso: false },
+          { id: 2, n: 2, f: "12/11/2026", nota: 9.2, ok: true, enCurso: false },
+        ],
+      },
+      { s: "oftalmologia", titulo: "Bloque 1 · Oftalmología y otitis", inscripcion: "pending", inscrito: "25/11/2026", avance: null, nota: null, estado: null, intentosMax: null, ultimoAcceso: null, folio: null, intentos: [] },
+    ],
+  };
   const routes = {
     ...BASE,
     "/api/admin/academia/alumnos": ALUMNOS,
-    "/api/admin/academia/grupos": [],
-    "/api/admin/inscripciones": (_m: string, b: unknown) => ({ inscritas: (b as { correos: string[] }).correos.map((c, i) => ({ id: i + 1, u: c, s: "odontologia", st: "approved", f: "26/11/2026", por: "Equipo Kirón" })) }),
+    "/api/admin/academia/alumnos/detalle": DETALLE,
+    "/api/admin/inscripciones": (m: string, b: unknown) =>
+      m === "POST"
+        ? { inscritas: (b as { correos: string[] }).correos.map((c, i) => ({ id: i + 1, u: c, s: "odontologia", st: "approved", f: "26/11/2026", por: "Equipo Kirón" })) }
+        : enrollments(),
   };
 
-  it("ya no muestra Inscripción rápida ni crear grupos, y ofrece Inscripción manual arriba", async () => {
+  it("Alumnos ya no tiene grupos, inscripción masiva ni inscripción manual", async () => {
     mockAdmin(routes);
     renderApp("/admin/academia/alumnos");
-    expect(await screen.findByRole("button", { name: "Inscripción manual" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Inscripción rápida" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Nuevo grupo" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Crear grupo/ })).toBeNull();
+    expect(await screen.findByRole("button", { name: "Ver alumno · MVZ Paola Ruiz" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Alumnos" })).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("button", { name: "Inscripción manual" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Inscribir a un curso/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Inscribir seleccionados" })).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Inscripción masiva" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Grupos" })).toBeNull();
   });
 
-  it("inscribe a los alumnos seleccionados en la tabla al curso elegido", async () => {
+  it("Ver alumno muestra datos generales, cursos, avance, calificación e intentos", async () => {
     const calls = mockAdmin(routes);
     renderApp("/admin/academia/alumnos");
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Seleccionar · MVZ Paola Ruiz" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Seleccionar · Dr. Andrés Salinas" }));
-    fireEvent.change(screen.getByLabelText("Curso o diplomado", { selector: "#seC" }), { target: { value: "odontologia" } });
-    fireEvent.click(screen.getByRole("button", { name: "Inscribir seleccionados" }));
-    await waitFor(() =>
-      expect(sent(calls, "POST", "/api/admin/inscripciones")).toEqual([{ curso: "odontologia", correos: ["paola.ruiz@correo-ejemplo.mx", "andres.salinas@correo-ejemplo.mx"] }]),
-    );
-    await waitFor(() => expect(toastText()).toBe("2 alumnos inscritos. Ya ven el curso en su panel."));
+    fireEvent.click(await screen.findByRole("button", { name: "Ver alumno · MVZ Paola Ruiz" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("Temas selectos de odontología")).toBeInTheDocument();
+    expect(calls.some((c) => c.url.includes("/api/admin/academia/alumnos/detalle?correo=paola.ruiz%40correo-ejemplo.mx"))).toBe(true);
+    expect(within(dialog).getByText("Datos generales")).toBeInTheDocument();
+    expect(within(dialog).getByText("02/02/2025")).toBeInTheDocument();
+    expect(within(dialog).getByText("Folio KI-2026-000123")).toBeInTheDocument();
+    expect(within(dialog).getByText("2 de 3")).toBeInTheDocument();
+    const intentos = within(dialog).getByRole("table", { name: "Historial de intentos · Temas selectos de odontología" });
+    expect(within(intentos).getAllByRole("row")).toHaveLength(3);
+    expect(within(intentos).getByText("No aprobado")).toBeInTheDocument();
+    expect(within(dialog).getByText("Pendiente")).toBeInTheDocument();
   });
 
-  it("abre el modal de Inscripción manual desde arriba, busca estudiante e inscribe", async () => {
+  it("Inscripciones abre el modal de Inscripción manual, busca estudiante e inscribe", async () => {
     const calls = mockAdmin(routes);
-    renderApp("/admin/academia/alumnos");
+    renderApp("/admin/academia/inscripciones");
     fireEvent.click(await screen.findByRole("button", { name: "Inscripción manual" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText("Curso"), { target: { value: "odontologia" } });

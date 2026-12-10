@@ -159,7 +159,7 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Perfil completo": "Profile complete",
   "Perfil incompleto": "Profile incomplete",
   "Mantén tus datos al día.": "Keep your details up to date.",
-  "Completa tu perfil para continuar. Tu nombre aparece en tus constancias.": "Complete your profile to continue. Your name appears on your certificates.",
+  "Completa tu perfil para continuar. Tu nombre aparece en tus certificados.": "Complete your profile to continue. Your name appears on your certificates.",
   "Nombre completo": "Full name",
   "Opcional. Solo dígitos, hasta 8.": "Optional. Digits only, up to 8.",
   "Selecciona una opción": "Select an option",

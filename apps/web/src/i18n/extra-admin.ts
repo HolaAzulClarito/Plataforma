@@ -72,17 +72,26 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Informativo": "For reference",
   "Secciones de la academia": "Academy sections",
 
-  // Alumnos y grupos
-  "CSV con las columnas de la plantilla": "CSV with the template columns",
+  // Alumnos: tabla y detalle del alumno (09/12/2026)
   "vista previa": "preview",
-  "No encontramos alumnos válidos en el archivo.": "We couldn't find valid students in the file.",
-  "Filas sin nombre o correo válido (se omiten)": "Rows without a valid name or email (skipped)",
-  "Agregar al grupo": "Add to group",
-  "Sin grupo": "No group",
-  "Importar alumnos": "Import students",
-  "Por ahora importa la lista en CSV: en Excel, Guardar como, CSV UTF-8.": "For now, import the list as CSV: in Excel, Save as, CSV UTF-8.",
-  "vence": "due",
-  "alumnos agregados. Recibieron su acceso por correo.": "students added. They received their access by email.",
+  "Inscripción manual": "Manual enrollment",
+  "Ver alumno": "View student",
+  "Detalle del alumno": "Student details",
+  "Datos generales": "General information",
+  "Cursos, avance y calificaciones": "Courses, progress and grades",
+  "Inscripción": "Enrollment",
+  "Sin emitir": "Not issued",
+  "Historial de intentos": "Attempt history",
+  "Todavía no presenta el examen final.": "Hasn't taken the final exam yet.",
+  "Todavía no tiene cursos inscritos.": "Not enrolled in any course yet.",
+
+  // Plantillas: orientación de la hoja (09/12/2026)
+  "Orientación": "Orientation",
+  "Horizontal": "Landscape",
+  "Vertical": "Portrait",
+  "JPG o PNG vertical, hasta 3 MB": "Portrait JPG or PNG, up to 3 MB",
+  "Certificado en horizontal": "Certificate set to landscape",
+  "Certificado en vertical": "Certificate set to portrait",
 
   // Calificaciones, intentos y exámenes
   "historial": "history",
@@ -102,7 +111,7 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Inscripción aprobada": "Enrollment approved",
   "Inscripción pendiente": "Enrollment pending",
   "Inscripción cancelada": "Enrollment cancelled",
-  "Constancia emitida": "Certificate issued",
+  "Certificado emitido": "Certificate issued",
 
   // Constancias
   "Mover": "Move",
@@ -396,12 +405,6 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "La lección se marca al terminar el video o con la casilla «Visto»": "The lesson is marked when the video ends or with the “Watched” box",
   "La lección se completa al reproducir el 100 % del video o cuando el alumno marca la casilla «Visto». Las lecciones sin video aparecen como «Grabación disponible próximamente».":
     "The lesson is completed when 100% of the video is played or when the student ticks the “Watched” box. Lessons without a video show as “Recording available soon”.",
-  // Alumnos: inscripción rápida (09/12/2026)
-  "Inscripción rápida": "Quick enrollment",
-  "Pega los correos de los alumnos y asígnalos a un curso de una vez": "Paste the students' emails and assign them to a course in one go",
-  "Correos": "Emails",
-  "Uno por línea, o separados por comas. Puedes pegar una columna de Excel.": "One per line, or separated by commas. You can paste a column from Excel.",
-  "Inscribir seleccionados": "Enroll selected",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */
@@ -423,7 +426,8 @@ export const I18N_EXTRA_ADMIN_RX: ReadonlyArray<readonly [string, string]> = [
   ["^Lección (\\d+)$", "Lesson $1"],
   ["^Pregunta (\\d+)$", "Question $1"],
   ["^Inscripción (aprobada|pendiente|cancelada)$", "Enrollment $1"],
-  ["^Constancia emitida$", "Certificate issued"],
+  ["^Certificado emitido$", "Certificate issued"],
+  ["^Certificado emitido · folio (.+)$", "Certificate issued · number $1"],
   ["^folio (KI-\\d{4}-\\d{6})$", "number $1"],
   ["^Último acceso: (.+)$", "Last access: $1"],
   /* Pendientes del editor (editorIssues): "<lección>: falta …" y "<examen>: la pregunta N …". */

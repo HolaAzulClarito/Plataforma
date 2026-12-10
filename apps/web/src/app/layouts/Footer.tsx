@@ -57,9 +57,9 @@ export function Footer() {
               {t("Club MVZ")}
             </GatedLink>
             <GatedLink role="mvz" to="/panel/constancias">
-              {t("Mis constancias")}
+              {t("Mis certificados")}
             </GatedLink>
-            <Link to={`/verificar/${SAMPLE_FOLIO}`}>{t("Verificar constancia")}</Link>
+            <Link to={`/verificar/${SAMPLE_FOLIO}`}>{t("Verificar certificado")}</Link>
           </div>
           <div>
             <h5>{t("Quiero ser distribuidor")}</h5>

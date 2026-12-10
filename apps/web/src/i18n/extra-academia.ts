@@ -33,12 +33,12 @@ export const I18N_EXTRA_ACADEMIA: Readonly<Record<string, string>> = {
   "completada": "completed",
   "Avance del video": "Video progress",
   "Continuar examen final": "Continue final exam",
-  "Terminaste las lecciones, pero sin aprobar el examen no se emite la constancia. Para presentar otra vez, la administración tiene que autorizar un intento adicional.":
+  "Terminaste las lecciones, pero sin aprobar el examen no se emite el certificado. Para presentar otra vez, la administración tiene que autorizar un intento adicional.":
     "You finished the lessons, but no certificate is issued without passing the exam. To take it again, the admin team has to approve an extra attempt.",
   "Tu solicitud anterior fue rechazada. Puedes enviar otra.": "Your previous request was declined. You can send another one.",
   "El intento cuenta desde que lo inicias.": "The attempt counts from the moment you start it.",
   "Si se acaba el tiempo, tus respuestas se envían solas.": "If time runs out, your answers are submitted automatically.",
-  "La constancia se emite al terminar todas las lecciones y aprobar el examen final.": "The certificate is issued when you finish all lessons and pass the final exam.",
+  "El certificado se emite al terminar todas las lecciones y aprobar el examen final.": "The certificate is issued when you finish all lessons and pass the final exam.",
   "Iniciar examen": "Start exam",
   "Se acabó el tiempo. Enviamos tus respuestas.": "Time is up. We submitted your answers.",
   "Tiempo restante": "Time left",
@@ -47,9 +47,9 @@ export const I18N_EXTRA_ACADEMIA: Readonly<Record<string, string>> = {
   "No pudimos enviar la solicitud": "We couldn't send the request",
   "No pudimos iniciar el examen": "We couldn't start the exam",
   "No pudimos enviar tus respuestas": "We couldn't submit your answers",
-  "No pudimos abrir la constancia": "We couldn't open the certificate",
+  "No pudimos abrir el certificado": "We couldn't open the certificate",
   "Tu calificación final ya quedó definida": "Your final grade is already settled",
-  "Sin aprobar el examen final no se emite la constancia.": "No certificate is issued without passing the final exam.",
+  "Sin aprobar el examen final no se emite el certificado.": "No certificate is issued without passing the final exam.",
   "El examen final todavía no tiene preguntas": "The final exam has no questions yet",
   "Vista de administrador: el examen final se revisa desde el editor del curso": "Admin view: the final exam is reviewed from the course editor",
   ...gradeRuleReasons(),
@@ -69,9 +69,9 @@ export const I18N_EXTRA_ACADEMIA: Readonly<Record<string, string>> = {
   "Explora la academia": "Explore the academy",
   "Enviada el": "Sent on",
   "Todavía no tienes cursos.": "You don't have any courses yet.",
-  "Ves la calificación final del examen de cada curso. La constancia se emite solo con todas las lecciones terminadas y el examen final aprobado.":
+  "Ves la calificación final del examen de cada curso. El certificado se emite solo con todas las lecciones terminadas y el examen final aprobado.":
     "You see the final exam grade for each course. The certificate is issued only when all lessons are finished and the final exam is passed.",
-  "Todavía no tienes constancias.": "You don't have any certificates yet.",
+  "Todavía no tienes certificados.": "You don't have any certificates yet.",
   "Todavía no está disponible: no se suben archivos ni se suman puntos en esta versión.": "Not available yet: no files are uploaded and no points are added in this version.",
   "No pudimos hacer el canje": "We couldn't complete the redemption",
 
@@ -87,9 +87,9 @@ export const I18N_EXTRA_ACADEMIA: Readonly<Record<string, string>> = {
   "Grabación disponible próximamente": "Recording available soon",
   "Visto": "Watched",
   "Lección marcada como vista": "Lesson marked as watched",
-  "Terminaste el curso. Tu constancia ya está en tu panel.": "You finished the course. Your certificate is in your dashboard.",
+  "Terminaste el curso. Tu certificado ya está en tu panel.": "You finished the course. Your certificate is in your dashboard.",
   "Terminaste todas las lecciones. Ya puedes presentar el examen final.": "You finished all the lessons. You can now take the final exam.",
-  "Puedes ver las lecciones en el orden que quieras. Cada una se marca como completada cuando el video llega al 100 % o cuando marcas la casilla «Visto». Las clases que todavía no tienen grabación aparecen como «Grabación disponible próximamente». Al terminar todas las lecciones se abre el examen final, y la constancia se emite solo si lo apruebas.":
+  "Puedes ver las lecciones en el orden que quieras. Cada una se marca como completada cuando el video llega al 100 % o cuando marcas la casilla «Visto». Las clases que todavía no tienen grabación aparecen como «Grabación disponible próximamente». Al terminar todas las lecciones se abre el examen final, y el certificado se emite solo si lo apruebas.":
     "You can watch the lessons in any order. Each one is marked as completed when the video reaches 100% or when you tick the “Watched” box. Classes that don't have a recording yet show as “Recording available soon”. When you finish all the lessons the final exam opens, and the certificate is issued only if you pass it.",
   "El examen final se abre cuando estén todas las grabaciones y termines todas las lecciones":
     "The final exam opens once all recordings are available and you finish every lesson",

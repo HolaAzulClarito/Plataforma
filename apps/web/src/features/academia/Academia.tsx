@@ -59,7 +59,7 @@ export function CourseCard({ c, enr }: { c: Course; enr?: Enrollment }) {
             </span>
           ) : null}
           <span>
-            <Icon name="qr-code" /> {t("Constancia")}
+            <Icon name="qr-code" /> {t("Certificado")}
           </span>
         </div>
         <div className="price">
@@ -119,7 +119,7 @@ export function AcademiaPage() {
         <div className="sec-head">
           <div>
             <span className="eyebrow">{t("Diplomados")}</span>
-            <h2 className="h-lg">{t("Diplomados por bloques, con examen y constancia")}</h2>
+            <h2 className="h-lg">{t("Diplomados por bloques, con examen y certificado")}</h2>
           </div>
         </div>
         {status}
@@ -179,7 +179,7 @@ export function AcademiaPage() {
       <PageHead
         eyebrow="Academia Kirón"
         title="Educación continua para el médico veterinario"
-        lead="Diplomados, cursos y webinars en vivo con constancia verificable. Todo en tu cuenta, desde el celular o la computadora."
+        lead="Diplomados, cursos y webinars en vivo con certificado verificable. Todo en tu cuenta, desde el celular o la computadora."
       />
       <div className="wrap" style={{ paddingTop: 28 }}>
         <nav className="atabs ac-tabs" aria-label={t("Secciones de la academia")}>

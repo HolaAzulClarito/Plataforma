@@ -80,6 +80,10 @@ label.icon-btn{cursor:pointer}
 .cert-courses{max-height:220px;overflow:auto;display:grid;gap:6px;padding-right:4px}
 .cert-courses .ce-chk{align-items:flex-start;font-size:13px;line-height:1.35}
 .cert-sheet{position:relative;container-type:inline-size;aspect-ratio:11/8.5;background:#fff;border:1px solid var(--border);border-radius:6px;overflow:hidden;user-select:none;box-shadow:var(--shadow-card)}
+.cert-sheet.cert-v{aspect-ratio:8.5/11}
+.cert-v .cert-base{padding-top:22cqw}
+.cert-ed .cert-v{max-width:520px;margin:0 auto}
+.modal .cert-v{max-width:420px;margin:0 auto}
 .cert-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cert-base{position:absolute;inset:3.5cqw;border:.35cqw solid var(--green-700);display:flex;flex-direction:column;align-items:center;padding-top:4cqw;color:var(--muted)}
 .cert-base img{height:7.5cqw;width:auto}

@@ -29,7 +29,7 @@ export function VerificarPage() {
 
   return (
     <>
-      <PageHead eyebrow="Verificación de constancias" title="Verifica una constancia" lead="Escanea el QR o escribe el folio que aparece en la constancia." />
+      <PageHead eyebrow="Verificación de certificados" title="Verifica un certificado" lead="Escanea el QR o escribe el folio que aparece en el certificado." />
       <section className="sec" style={{ paddingTop: 40 }}>
         <div className="wrap" style={{ maxWidth: 760 }}>
           <form className="search-big" role="search" onSubmit={submit}>
@@ -49,7 +49,7 @@ export function VerificarPage() {
               <div className="verify ok">
                 <Icon name="badge-check" />
                 <div>
-                  <b>{t("Constancia válida")}</b>
+                  <b>{t("Certificado válido")}</b>
                   <p>
                     {t("Folio")} {v.folio} · {t(KIND[v.tipo])} · {v.titulo} · {t("emitida el")} {v.fecha}
                     {/* H-024: si la cuenta se borró, el titular queda anonimizado y la constancia sigue siendo válida. */}
@@ -63,7 +63,7 @@ export function VerificarPage() {
                 <Icon name="triangle-alert" />
                 <div>
                   <b>{t("No encontramos ese folio")}</b>
-                  <p>{t("Revisa que tenga el formato KI-2026-000000. Las constancias migradas conservan su folio original.")}</p>
+                  <p>{t("Revisa que tenga el formato KI-2026-000000. Los certificados migrados conservan su folio original.")}</p>
                 </div>
               </div>
             ) : null}

@@ -28,7 +28,7 @@ export function ReportesTab() {
     ["Tasa de finalización", `${k.tasaFinalizacion} %`, "Terminaron / inscripciones aprobadas"],
     ["Calificación promedio", k.calificacionPromedio === null ? "—" : k.calificacionPromedio.toFixed(1), "Examen final"],
     ["Activos / inactivos", `${k.activos} / ${k.inactivos}`, "Según su última lección vista"],
-    ["Constancias emitidas", String(k.constancias), "Cursos y diplomados"],
+    ["Certificados emitidos", String(k.constancias), "Cursos y diplomados"],
   ];
   return (
     <>
@@ -91,7 +91,7 @@ export function ReportesTab() {
               <th scope="col">{t("Terminaron")}</th>
               <th scope="col">{t("Tasa de finalización")}</th>
               <th scope="col">{t("Calificación promedio")}</th>
-              <th scope="col">{t("Constancias emitidas")}</th>
+              <th scope="col">{t("Certificados emitidos")}</th>
             </tr>
           </thead>
           <tbody>

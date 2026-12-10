@@ -19,10 +19,10 @@ import { ReportesTab } from "./Reportes";
 export const ACADEMIA_TABS = [
   ["cursos", "book-open", "Cursos"],
   ["inscripciones", "badge-check", "Inscripciones"],
-  ["alumnos", "users", "Alumnos y grupos"],
+  ["alumnos", "users", "Alumnos"],
   ["calificaciones", "list-checks", "Calificaciones"],
   ["intentos", "history", "Intentos"],
-  ["constancias", "award", "Constancias"],
+  ["constancias", "award", "Certificados"],
   ["automatizaciones", "bell", "Automatizaciones"],
   ["reportes", "chart-column", "Reportes"],
   ["ajustes", "settings", "Ajustes"],
@@ -58,7 +58,7 @@ export function AcademiaAdmin({ tab }: { tab: AcademiaTab }) {
           <button type="button" className="btn btn-primary btn-sm" onClick={openCourseNew}>
             <Icon name="plus" /> {t("Nuevo curso")}
           </button>
-        ) : tab === "inscripciones" || tab === "alumnos" ? (
+        ) : tab === "inscripciones" ? (
           <button type="button" className="btn btn-primary btn-sm" onClick={() => openEnroll()}>
             <Icon name="plus" /> {t("Inscripción manual")}
           </button>

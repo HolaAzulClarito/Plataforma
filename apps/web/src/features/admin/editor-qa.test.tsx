@@ -106,7 +106,7 @@ describe("webinars: asistentes del historial de ejemplo (hallazgos 6 y 9)", () =
 describe("constancias: guardado pendiente al desmontar (hallazgo 13)", () => {
   it("al salir antes de que venza el retraso, envía la posición pendiente en vez de perderla", async () => {
     const VARS = { nombre: { x: 50, y: 41, size: 40, on: true }, curso: { x: 50, y: 58, size: 19, on: true }, fecha: { x: 22, y: 84, size: 13, on: true }, folio: { x: 50, y: 84, size: 13, on: true }, qr: { x: 85, y: 81, size: 84, on: true } };
-    const TPL = { id: "c1", nombre: "Plantilla general", estado: "published", cursos: ["oftalmologia"], vars: VARS, imagen: null };
+    const TPL = { id: "c1", nombre: "Plantilla general", estado: "published", orientacion: "horizontal", cursos: ["oftalmologia"], vars: VARS, imagen: null };
     const calls = mockAdmin({
       ...BASE,
       "/api/admin/academia/plantillas": [{ ...TPL, tieneImagen: false }],
@@ -118,6 +118,29 @@ describe("constancias: guardado pendiente al desmontar (hallazgo 13)", () => {
     expect(sent(calls, "PATCH", "/api/admin/academia/plantillas/c1")).toHaveLength(0);
     unmount();
     expect(sent(calls, "PATCH", "/api/admin/academia/plantillas/c1")).toEqual([{ vars: { nombre: { x: 50.5, y: 41, size: 40, on: true } } }]);
+  });
+});
+
+describe("constancias: orientación de la plantilla", () => {
+  it("el selector manda la orientación y la hoja cambia a vertical", async () => {
+    const VARS = { nombre: { x: 50, y: 41.5, size: 40, on: true }, curso: { x: 50, y: 58, size: 19, on: true }, fecha: { x: 22, y: 84, size: 13, on: true }, folio: { x: 50, y: 84, size: 13, on: true }, qr: { x: 85, y: 81, size: 84, on: true } };
+    let tpl = { id: "c1", nombre: "Plantilla general", estado: "published", orientacion: "horizontal", cursos: ["oftalmologia"], vars: VARS, imagen: null };
+    const calls = mockAdmin({
+      ...BASE,
+      "/api/admin/academia/plantillas": () => [{ ...tpl, tieneImagen: false }],
+      "/api/admin/academia/plantillas/c1": (m: string, b: unknown) => {
+        if (m === "PATCH") tpl = { ...tpl, ...(b as object) };
+        return tpl;
+      },
+    });
+    renderApp("/admin/academia/constancias");
+    const horizontal = await screen.findByRole("button", { name: "Horizontal" });
+    expect(horizontal).toHaveAttribute("aria-pressed", "true");
+    expect(document.getElementById("certCanvas")).toHaveAttribute("data-orientacion", "horizontal");
+    fireEvent.click(screen.getByRole("button", { name: "Vertical" }));
+    await waitFor(() => expect(sent(calls, "PATCH", "/api/admin/academia/plantillas/c1")).toEqual([{ orientacion: "vertical" }]));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Vertical" })).toHaveAttribute("aria-pressed", "true"));
+    expect(document.getElementById("certCanvas")).toHaveClass("cert-v");
   });
 });
 

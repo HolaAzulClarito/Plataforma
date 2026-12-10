@@ -96,6 +96,22 @@ describe("vista del curso", () => {
     await waitFor(() => expect(screen.getByText("1 de 2 lecciones", { exact: false })).toBeInTheDocument());
   });
 
+  it("con la constancia emitida muestra el folio y el enlace para verificar, sin código QR", async () => {
+    asMvz();
+    mockApi({
+      "/api/cursos/odontologia": detailOf(FREE),
+      "/api/me/inscripciones": [enrollment("odontologia", "approved")],
+      "/api/me/cursos/odontologia/progreso": {
+        ...progressOf("odontologia", [0, 1], 2, examStatus({ aprobado: true })),
+        constancia: { folio: "KI-2026-000777", tipo: "curso", ref: "odontologia", titulo: FREE.title, fecha: "26/11/2026", origen: "academia" },
+      },
+    });
+    renderApp("/academia/curso/odontologia");
+    expect(await screen.findByText("Folio KI-2026-000777")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Verificar en línea" })).toHaveAttribute("href", "/verificar/KI-2026-000777");
+    expect(screen.queryByRole("img", { name: "Código QR de ejemplo" })).toBeNull();
+  });
+
   it("una clase sin video se ve como Grabación disponible próximamente, sin reproductor ni casilla", async () => {
     asMvz();
     const p = progressOf("odontologia", []);
@@ -171,7 +187,7 @@ describe("examen final", () => {
     const status = await within(dialog).findByRole("status");
     expect(status).toHaveTextContent("10.0");
     expect(status).toHaveTextContent("Aprobado");
-    expect(within(dialog).getByText(/Tu constancia ya está en tu panel/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Tu certificado ya está en tu panel/)).toBeInTheDocument();
     expect(within(dialog).getByText("Solo se muestra tu calificación final.")).toBeInTheDocument();
     expect(posts(calls, "/api/me/cursos/odontologia/examen/intentos")).toEqual([
       { sesion: "s-1", respuestas: [{ i: 0, v: [0] }, { i: 2, v: [0, 2] }] },
@@ -197,7 +213,7 @@ describe("examen final", () => {
     expect(status).toHaveTextContent("5.0");
     expect(status).toHaveTextContent("No aprobado");
     expect(within(dialog).getByText("Intentos restantes").nextSibling).toHaveTextContent("2");
-    expect(within(dialog).getByText("Sin aprobar el examen no se emite la constancia. Puedes volver a presentarlo.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Sin aprobar el examen no se emite el certificado. Puedes volver a presentarlo.")).toBeInTheDocument();
     expect(within(dialog).getByText(/Correcta:/)).toBeInTheDocument();
   });
 
@@ -281,14 +297,14 @@ describe("verificación pública de constancias", () => {
   it("folio válido: muestra los datos que devuelve la API", async () => {
     mockApi({ "/api/constancias/KI-2026-001234": OK });
     renderApp("/verificar/KI-2026-001234");
-    expect(await screen.findByText("Constancia válida")).toBeInTheDocument();
+    expect(await screen.findByText("Certificado válido")).toBeInTheDocument();
     expect(screen.getByText(/Módulo 1 · Bases de la defensa/)).toHaveTextContent("emitida el 12/09/2026 a nombre de L. Méndez");
   });
 
   it("titular anonimizado (H-024): la constancia sigue válida y no muestra nombre", async () => {
     mockApi({ "/api/constancias/KI-2026-001234": { ...OK, titular: null } });
     renderApp("/verificar/KI-2026-001234");
-    expect(await screen.findByText("Constancia válida")).toBeInTheDocument();
+    expect(await screen.findByText("Certificado válido")).toBeInTheDocument();
     const p = screen.getByText(/Módulo 1 · Bases de la defensa/);
     expect(p).toHaveTextContent("emitida el 12/09/2026 · Titular anonimizado.");
     expect(p).not.toHaveTextContent("a nombre de");
@@ -299,7 +315,7 @@ describe("verificación pública de constancias", () => {
     mockApi({});
     renderApp("/verificar/KI-2026-999999");
     expect(await screen.findByText("No encontramos ese folio")).toBeInTheDocument();
-    expect(screen.queryByText("Constancia válida")).toBeNull();
+    expect(screen.queryByText("Certificado válido")).toBeNull();
   });
 
   it("el formulario navega al folio escrito en mayúsculas", async () => {
@@ -307,7 +323,7 @@ describe("verificación pública de constancias", () => {
     renderApp("/verificar");
     fireEvent.change(await screen.findByLabelText("Folio"), { target: { value: "ki-2026-001234" } });
     fireEvent.click(screen.getByRole("button", { name: "Verificar" }));
-    expect(await screen.findByText("Constancia válida")).toBeInTheDocument();
+    expect(await screen.findByText("Certificado válido")).toBeInTheDocument();
     expect(screen.getByTestId("location")).toHaveTextContent("/verificar/KI-2026-001234");
   });
 });

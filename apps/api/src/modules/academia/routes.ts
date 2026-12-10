@@ -1,23 +1,19 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { v } from "../../lib/http";
-import { DateRangeSchema, IdParam, isoDate, QuestionTypeSchema, required, slug, text } from "../../lib/schemas";
+import { DateRangeSchema, IdParam, QuestionTypeSchema, required, slug, text } from "../../lib/schemas";
 import { examConfigRows } from "../cursos/service";
 import {
   addBankQuestion,
-  assignGroup,
-  createGroup,
   getSettings,
-  groupDetail,
   history,
-  importStudents,
   listAutomations,
   listBank,
   listGradebook,
-  listGroups,
   listStudents,
   report,
   reportCsv,
+  studentDetail,
   updateAutomation,
   updateSettings,
 } from "./service";
@@ -41,14 +37,6 @@ const StudentsQuery = z.object({
   q: text(120).optional(),
 });
 
-const ImportBody = z.object({
-  grupo: z.number().int().min(1).optional(),
-  alumnos: z
-    .array(z.object({ nombre: required(120), correo: z.email().max(160) }))
-    .min(1)
-    .max(5000),
-});
-
 export const academiaAdmin = new Hono()
   .get("/academia/ajustes", async (c) => c.json(await getSettings()))
   .patch("/academia/ajustes", v("json", SettingsBody), async (c) => c.json(await updateSettings(c.req.valid("json"))))
@@ -59,14 +47,7 @@ export const academiaAdmin = new Hono()
     return c.json(await history(q.alumno, q.curso));
   })
   .get("/academia/alumnos", v("query", StudentsQuery), async (c) => c.json(await listStudents(c.req.valid("query"))))
-  .post("/academia/alumnos/importar", v("json", ImportBody), async (c) => c.json(await importStudents(c.req.valid("json"))))
-  .get("/academia/grupos", async (c) => c.json(await listGroups()))
-  .post("/academia/grupos", v("json", z.object({ nombre: required(120) })), async (c) => c.json(await createGroup(c.req.valid("json").nombre), 201))
-  .get("/academia/grupos/:id", v("param", IdParam), async (c) => c.json(await groupDetail(c.req.valid("param").id)))
-  .patch("/academia/grupos/:id", v("param", IdParam), v("json", z.object({ curso: slug, vence: isoDate })), async (c) => {
-    const b = c.req.valid("json");
-    return c.json(await assignGroup(c.req.valid("param").id, b.curso, b.vence));
-  })
+  .get("/academia/alumnos/detalle", v("query", z.object({ correo: z.email().max(160) })), async (c) => c.json(await studentDetail(c.req.valid("query").correo)))
   .get("/academia/banco", async (c) => c.json(await listBank()))
   .post("/academia/banco", v("json", z.object({ texto: required(600), tipo: QuestionTypeSchema, tema: required(80) })), async (c) => c.json(await addBankQuestion(c.req.valid("json")), 201))
   .get("/academia/automatizaciones", async (c) => c.json(await listAutomations()))

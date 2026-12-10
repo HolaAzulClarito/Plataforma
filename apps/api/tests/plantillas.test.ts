@@ -49,4 +49,20 @@ describe("Plantillas de constancia", () => {
     expect(d.body.plantilla).toMatchObject({ id: "c2", nombre: "Constancia de curso" });
     expect(d.body.plantilla.vars.nombre.x).toBe(50);
   });
+
+  it("orientación: nace horizontal, cambia a vertical y acomoda los datos solo si nadie los movió", async () => {
+    const n = await admin.post("/academia/plantillas", { nombre: "Vertical de prueba" });
+    expect(n.body.orientacion).toBe("horizontal");
+    const v = await admin.patch(`/academia/plantillas/${n.body.id}`, { orientacion: "vertical" });
+    expect(v.body.orientacion).toBe("vertical");
+    expect(v.body.vars.nombre).toMatchObject({ x: 50, y: 38.5, size: 34 });
+    expect(v.body.vars.qr).toMatchObject({ x: 50, y: 85 });
+    /* Con un dato movido a mano, volver a horizontal respeta las posiciones. */
+    await admin.patch(`/academia/plantillas/${n.body.id}`, { vars: { nombre: { y: 30 } } });
+    const h = await admin.patch(`/academia/plantillas/${n.body.id}`, { orientacion: "horizontal" });
+    expect(h.body.orientacion).toBe("horizontal");
+    expect(h.body.vars.nombre).toMatchObject({ x: 50, y: 30, size: 34 });
+    expect((await admin.patch(`/academia/plantillas/${n.body.id}`, { orientacion: "diagonal" })).status).toBe(400);
+    expect((await admin.get("/academia/plantillas/c1")).body.orientacion).toBe("horizontal");
+  });
 });

@@ -16,7 +16,7 @@ const TITLES: Record<string, string> = {
   representantes: "Representantes",
   webinar: "Webinar",
   farmacovigilancia: "Farmacovigilancia",
-  verificar: "Verificar constancia",
+  verificar: "Verificar certificado",
   legal: "Legal",
   restablecer: "Restablecer contraseña",
   confirmar: "Activar cuenta",

@@ -31,14 +31,15 @@ const openWindow = (): Window | null => {
   return w;
 };
 
-export function printDoc(title: string, body: string, t: TFunction, lang: string, win?: Window | null): boolean {
+/* `page` fija la orientación de la hoja al imprimir o guardar en PDF (tamaño carta). */
+export function printDoc(title: string, body: string, t: TFunction, lang: string, win?: Window | null, page?: "landscape" | "portrait"): boolean {
   const w = win ?? openWindow();
   if (!w) return false;
   w.document.open();
   const base = location.origin + "/";
   w.document.write(
     `<!doctype html><html lang="${lang === "en" ? "en" : "es-MX"}"><head><meta charset="utf-8"><title>${esc(title)}</title><base href="${base}">${styles()}` +
-      `<style>body{background:#fff;padding:0}.doc{max-width:760px;margin:0 auto;padding:48px 40px;font-size:14px}.doc h1{font-size:30px;margin:18px 0 6px}.doc .bar{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #b42318;padding-bottom:14px}.doc .foot{margin-top:40px;font-size:11.5px;color:#6b7065;border-top:1px solid #dfe2da;padding-top:12px}.noprint{position:fixed;right:20px;top:20px}@media print{.noprint{display:none}}</style></head>` +
+      `<style>body{background:#fff;padding:0}.doc{max-width:760px;margin:0 auto;padding:48px 40px;font-size:14px}.doc h1{font-size:30px;margin:18px 0 6px}.doc .bar{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #b42318;padding-bottom:14px}.doc .foot{margin-top:40px;font-size:11.5px;color:#6b7065;border-top:1px solid #dfe2da;padding-top:12px}.noprint{position:fixed;right:20px;top:20px}@media print{.noprint{display:none}}.doc .cert-v{max-width:540px;margin-left:auto;margin-right:auto}${page ? `@page{size:letter ${page}}` : ""}</style></head>` +
       `<body><div class="noprint"><button class="btn btn-primary" onclick="print()">${esc(t("Guardar como PDF o imprimir"))}</button></div>` +
       `<div class="doc"><div class="bar"><img src="/img/kiron-logo.png" style="height:52px" alt="Kirón"><span style="font:600 12px var(--f-body);color:#6b7065">${esc(t("Documento de ejemplo"))}</span></div>${body}` +
       `<div class="foot">${esc(t("Laboratorios Kirón México · kironmexico.com · Generado desde la plataforma"))} · ${todayMx()}</div></div></body></html>`,
@@ -48,7 +49,7 @@ export function printDoc(title: string, body: string, t: TFunction, lang: string
 }
 
 const certBase = (t: TFunction) =>
-  `<div class="cert-base"><img src="/img/kiron-logo.png" alt="Kirón"><b>${esc(t("CONSTANCIA"))}</b><span>${esc(t("Se otorga a"))}</span><i></i><em>${esc(t("por aprobar"))}</em></div>`;
+  `<div class="cert-base"><img src="/img/kiron-logo.png" alt="Kirón"><b>${esc(t("CERTIFICADO"))}</b><span>${esc(t("Se otorga a"))}</span><i></i><em>${esc(t("por aprobar"))}</em></div>`;
 
 /* Hoja de la plantilla: imagen base (o diseño por defecto) con las variables en su posición (certSheet del demo). */
 export function certSheetHtml(tpl: CertTemplate, imagen: string | null, d: CertificateDocument["datos"], t: TFunction): string {
@@ -61,7 +62,7 @@ export function certSheetHtml(tpl: CertTemplate, imagen: string | null, d: Certi
       return `<div class="cert-var ${k === "qr" ? "qr" : ""}" style="${style}">${inner}</div>`;
     })
     .join("");
-  return `<div class="cert-sheet">${bg}${vars}</div>`;
+  return `<div class="cert-sheet${tpl.orientacion === "vertical" ? " cert-v" : ""}" data-orientacion="${tpl.orientacion}">${bg}${vars}</div>`;
 }
 
 export function certificateHtml(doc: CertificateDocument, t: TFunction): string {
@@ -73,7 +74,7 @@ export function certificateHtml(doc: CertificateDocument, t: TFunction): string 
     );
   const webinar = c.tipo === "webinar";
   return (
-    `<div style="text-align:center;padding:30px 0"><p style="font:700 13px Montserrat;letter-spacing:.2em;color:#4d7404">${esc(t(webinar ? "CONSTANCIA DE ASISTENCIA" : "CONSTANCIA DE PARTICIPACIÓN Y APROBACIÓN"))}</p>` +
+    `<div style="text-align:center;padding:30px 0"><p style="font:700 13px Montserrat;letter-spacing:.2em;color:#4d7404">${esc(t(webinar ? "CONSTANCIA DE ASISTENCIA" : "CERTIFICADO DE PARTICIPACIÓN Y APROBACIÓN"))}</p>` +
     `<p style="margin-top:22px;color:#6b7065">${esc(t("Se otorga a"))}</p><h1 style="font-size:40px">${esc(datos.nombre)}</h1>` +
     `<p style="color:#6b7065">${esc(t(webinar ? "por asistir al webinar" : "por aprobar el curso"))}</p><h2 style="font-size:24px;margin-top:8px">${esc(datos.curso)}</h2>` +
     `<div style="display:flex;justify-content:center;align-items:center;gap:28px;margin-top:34px"><div>${qrSvg(datos.folio, 110)}</div>` +
@@ -89,10 +90,11 @@ export async function downloadCertificate(folio: string, t: TFunction, lang: str
   if (!w) return;
   try {
     const doc = await apiGet<CertificateDocument>(`/api/me/constancias/${encodeURIComponent(folio)}`);
-    printDoc(`${t("Constancia")} ${folio}`, certificateHtml(doc, t), t, lang, w);
+    const page = doc.plantilla?.orientacion === "vertical" ? "portrait" : "landscape";
+    printDoc(`${t("Certificado")} ${folio}`, certificateHtml(doc, t), t, lang, w, page);
   } catch (e) {
     w.close();
-    toast(e instanceof ApiError ? e.message : "No pudimos abrir la constancia");
+    toast(e instanceof ApiError ? e.message : "No pudimos abrir el certificado");
   }
 }
 

@@ -142,14 +142,14 @@ export function Legal() {
             <>
               {block("Responsable", "Laboratorios Kirón México. Razón social y domicilio: se toman del aviso vigente.")}
               {block("Datos que tratamos", "De médicos: nombre, correo, WhatsApp y cédula profesional.")}
-              {block("Finalidades", "Cuenta y verificación profesional, academia, webinars y constancias, Club MVZ y atención por el asistente de preguntas frecuentes.")}
+              {block("Finalidades", "Cuenta y verificación profesional, academia, webinars y certificados, Club MVZ y atención por el asistente de preguntas frecuentes.")}
               {block("Transferencias", "Proveedores de nube, transmisión de video y correo, conforme a la LFPDPPP.")}
               {block("Derechos ARCO", "Desde tu perfil puedes descargar o borrar tus datos. También puedes escribir a [correo de privacidad].")}
             </>
           ) : (
             <>
               {block("Uso del sitio", "El contenido técnico es de uso exclusivo del Médico Veterinario Zootecnista.")}
-              {block("Academia", "Inscripción a cursos, webinars y constancias.")}
+              {block("Academia", "Inscripción a cursos, webinars y certificados.")}
               {block("Club MVZ", "Reglas para sumar y canjear puntos.")}
             </>
           )}

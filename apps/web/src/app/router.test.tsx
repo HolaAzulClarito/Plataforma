@@ -69,7 +69,7 @@ describe("título del documento por sección", () => {
     expect(titleFor("/")).toBe("Laboratorios Kirón");
     expect(titleFor("/productos")).toBe("Productos · Laboratorios Kirón");
     expect(titleFor("/producto/x")).toBe("Producto · Laboratorios Kirón");
-    expect(titleFor("/verificar/KI-2026-001234")).toBe("Verificar constancia · Laboratorios Kirón");
+    expect(titleFor("/verificar/KI-2026-001234")).toBe("Verificar certificado · Laboratorios Kirón");
     expect(titleFor("/videoteca")).toBe("Laboratorios Kirón");
   });
 

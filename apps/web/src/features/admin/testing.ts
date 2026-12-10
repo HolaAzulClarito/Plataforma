@@ -50,7 +50,7 @@ export const DASHBOARD: Dashboard = {
   ejemplo: true,
   kpis: [
     { nombre: "Médicos activos esta semana", valor: "412", tendencia: "+18%" },
-    { nombre: "Constancias emitidas", valor: "214", tendencia: "+9%" },
+    { nombre: "Certificados emitidos", valor: "214", tendencia: "+9%" },
   ],
   asistentesPorMes: [
     { mes: "Sep", asistentes: 301 },

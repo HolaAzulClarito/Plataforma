@@ -144,10 +144,14 @@ export interface CertVar {
 
 export type CertVarKey = "nombre" | "curso" | "fecha" | "folio" | "qr";
 
+/* Orientación de la hoja de la constancia: horizontal (carta apaisada) o vertical. */
+export type CertOrientation = "horizontal" | "vertical";
+
 export interface CertTemplate {
   id: string;
   nombre: string;
   estado: "published" | "draft";
+  orientacion: CertOrientation;
   cursos: string[];
   vars: Record<CertVarKey, CertVar>;
 }
@@ -238,19 +242,6 @@ export interface AttemptRequest {
   s: string;
   estado: AttemptRequestState;
   f: string;
-}
-
-export interface Group {
-  id: number;
-  nombre: string;
-  /* Total de alumnos del grupo (los miembros listados son una muestra de ejemplo). */
-  total: number;
-  /* Slug del curso asignado ("" = sin asignar). */
-  curso: string;
-  /* Fecha límite DD/MM/AAAA ("" = sin fecha). */
-  vence: string;
-  avance: number;
-  miembros: string[];
 }
 
 export type EditorQuestionType = "om" | "vf" | "rm" | "rel" | "ab";

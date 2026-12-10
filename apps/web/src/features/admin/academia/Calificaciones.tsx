@@ -11,7 +11,7 @@ import { toast } from "../../../state/toasts";
 import { attTxt, downloadApiCsv, EmptyRow, FilterSelect, MiniProgress, qs, StateTag, useAdminApi } from "../common";
 import { useCourseOptions } from "./options";
 
-const GB_CLS: Record<GradebookState, string> = { Aprobado: "st-ok", Inactivo: "st-draft", "Sin intentos": "st-rev", "En curso": "st-draft" };
+export const GB_CLS: Record<GradebookState, string> = { Aprobado: "st-ok", Inactivo: "st-draft", "Sin intentos": "st-rev", "En curso": "st-draft" };
 const iconOf = (s: string): IconName => (s in ICONS ? (s as IconName) : "circle-dot");
 
 function History({ u, s, titulo }: { u: string; s: string; titulo: string }) {
@@ -140,7 +140,7 @@ export function CalificacionesTab() {
         </table>
       </div>
       <Notice style={{ marginTop: 16 }}>
-        {t("El libro de calificaciones se llena solo: cada lección vista, cada intento de examen y cada constancia queda en el historial del alumno.")}
+        {t("El libro de calificaciones se llena solo: cada lección vista, cada intento de examen y cada certificado queda en el historial del alumno.")}
       </Notice>
     </>
   );

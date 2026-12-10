@@ -19,7 +19,7 @@ import {
   type LessonProgressResult,
   type LessonState,
 } from "@kiron/shared";
-import { ApiStatus, Icon, PageHead, Price, QrCode } from "../../components";
+import { ApiStatus, Icon, PageHead, Price } from "../../components";
 import { useI18n, useT, type TFunction } from "../../i18n";
 import { ApiError, apiPost, useApi } from "../../lib/api";
 import { esAuthReal } from "../../lib/authMode";
@@ -101,7 +101,7 @@ function Unavailable() {
       <div className="wrap" style={{ padding: "10px 32px 90px", maxWidth: 820 }}>
         <div className="notice">
           <Icon name="info" />
-          <span>{t("Este curso no está disponible por ahora. Si ya lo terminaste, tus constancias siguen en tu panel y se pueden verificar con su folio.")}</span>
+          <span>{t("Este curso no está disponible por ahora. Si ya lo terminaste, tus certificados siguen en tu panel y se pueden verificar con su folio.")}</span>
         </div>
         <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
           <Link className="btn btn-primary" to="/academia">
@@ -109,7 +109,7 @@ function Unavailable() {
           </Link>
           {role === "mvz" ? (
             <Link className="btn btn-ghost" to="/panel/constancias">
-              <Icon name="award" /> {t("Mis constancias")}
+              <Icon name="award" /> {t("Mis certificados")}
             </Link>
           ) : null}
         </div>
@@ -267,7 +267,7 @@ function Landing({ d, enr, onChange }: { d: CourseDetail; enr?: Enrollment; onCh
         {cancelled ? (
           <div className="notice" style={{ margin: "8px 0 10px" }}>
             <Icon name="info" />
-            <span>{t("Tu inscripción a este curso está cancelada. Tus constancias emitidas se conservan.")}</span>
+            <span>{t("Tu inscripción a este curso está cancelada. Tus certificados emitidos se conservan.")}</span>
           </div>
         ) : null}
         <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "6px 0 16px" }}>{t("El equipo de Academia te contacta para confirmar tu inscripción.")}</p>
@@ -328,7 +328,7 @@ function Landing({ d, enr, onChange }: { d: CourseDetail; enr?: Enrollment; onCh
                   </span>
                 ) : null}
                 <span>
-                  <Icon name="qr-code" /> {t("Constancia con QR")}
+                  <Icon name="qr-code" /> {t("Certificado con QR")}
                 </span>
                 <span>
                   <Icon name="clock" /> {t("A tu ritmo")}
@@ -349,7 +349,7 @@ function Landing({ d, enr, onChange }: { d: CourseDetail; enr?: Enrollment; onCh
                   <Icon name="check" /> {t("Examen final al cierre del curso")}
                 </li>
                 <li>
-                  <Icon name="check" /> {t("Constancia verificable")}
+                  <Icon name="check" /> {t("Certificado verificable")}
                 </li>
               </ul>
             </div>
@@ -547,7 +547,7 @@ function LessonView({
     const prog = r.progreso;
     setSel(null);
     let msg: string;
-    if (prog.constancia) msg = "Video al 100 % · terminaste el curso. Tu constancia ya está en tu panel.";
+    if (prog.constancia) msg = "Video al 100 % · terminaste el curso. Tu certificado ya está en tu panel.";
     else if (prog.hechas >= prog.total) msg = "Video al 100 % · terminaste todas las lecciones. Ya puedes presentar el examen final.";
     else msg = `Video al 100 % · lección completada · +${r.puntos} puntos Club MVZ`;
     setLive(t(msg));
@@ -566,7 +566,7 @@ function LessonView({
       setSel(null);
       const prog = r.progreso;
       let msg: string;
-      if (prog.constancia) msg = "Terminaste el curso. Tu constancia ya está en tu panel.";
+      if (prog.constancia) msg = "Terminaste el curso. Tu certificado ya está en tu panel.";
       else if (prog.hechas >= prog.total) msg = "Terminaste todas las lecciones. Ya puedes presentar el examen final.";
       else msg = `Lección marcada como vista · +${r.puntos} puntos Club MVZ`;
       setLive(t(msg));
@@ -790,30 +790,26 @@ function LessonView({
             <p style={{ color: "var(--muted)", marginTop: 14 }}>
               {t(
                 L
-                  ? "Puedes ver las lecciones en el orden que quieras. Cada una se marca como completada cuando el video llega al 100 % o cuando marcas la casilla «Visto». Las clases que todavía no tienen grabación aparecen como «Grabación disponible próximamente». Al terminar todas las lecciones se abre el examen final, y la constancia se emite solo si lo apruebas."
-                  : "Este curso no tiene lecciones en video: al aprobar el examen final se emite tu constancia.",
+                  ? "Puedes ver las lecciones en el orden que quieras. Cada una se marca como completada cuando el video llega al 100 % o cuando marcas la casilla «Visto». Las clases que todavía no tienen grabación aparecen como «Grabación disponible próximamente». Al terminar todas las lecciones se abre el examen final, y el certificado se emite solo si lo apruebas."
+                  : "Este curso no tiene lecciones en video: al aprobar el examen final se emite tu certificado.",
               )}
             </p>
             <div className="two" style={{ gridTemplateColumns: "1fr 1fr" }}>
               <div className="panel">
-                <h3>{t("Tu constancia")}</h3>
+                <h3>{t("Tu certificado")}</h3>
                 <p className="sub">
-                  {t(finished ? "Emitida. Cualquiera puede verificarla con el QR." : "Se emite solo al terminar todas las lecciones y aprobar el examen final.")}
+                  {t(finished ? "Emitido. Cualquiera puede verificarlo en línea con el folio." : "Se emite solo al terminar todas las lecciones y aprobar el examen final.")}
                 </p>
-                <div style={{ display: "flex", gap: 16, alignItems: "center", marginTop: 16 }}>
-                  <div className={`qrbox ${folio ? "" : "dim"}`}>
-                    <QrCode seed={folio ?? slug} size={66} />
-                  </div>
-                  <div>
-                    <b style={{ color: "var(--web-navy)" }}>{folio ? `${t("Folio")} ${folio}` : t("Folio pendiente")}</b>
-                    <p style={{ fontSize: 13, color: "var(--muted)" }}>
-                      {folio ? <Link to={`/verificar/${folio}`}>{t("Verificar en línea")}</Link> : t("Disponible al terminar")}
-                    </p>
-                  </div>
+                {/* Sin QR en la vista del alumno (Kirón, 09/12/2026); el PDF lo conserva si la plantilla lo tiene activo. */}
+                <div style={{ marginTop: 16 }}>
+                  <b style={{ color: "var(--web-navy)" }}>{folio ? `${t("Folio")} ${folio}` : t("Folio pendiente")}</b>
+                  <p style={{ fontSize: 13, color: "var(--muted)" }}>
+                    {folio ? <Link to={`/verificar/${folio}`}>{t("Verificar en línea")}</Link> : t("Disponible al terminar")}
+                  </p>
                 </div>
                 {folio ? (
                   <button className="btn btn-ghost btn-sm" type="button" style={{ marginTop: 14 }} onClick={() => void downloadCertificate(folio, t, lang)}>
-                    <Icon name="download" /> {t("Descargar constancia")}
+                    <Icon name="download" /> {t("Descargar certificado")}
                   </button>
                 ) : null}
               </div>

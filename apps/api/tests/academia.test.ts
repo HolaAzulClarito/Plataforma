@@ -41,33 +41,30 @@ describe("Academia (administración)", () => {
     expect((await admin.get("/academia/calificaciones/historial?alumno=Nadie&curso=inmunologia")).status).toBe(404);
   });
 
-  it("alumnos: filtros, orden e importación sin repetidos", async () => {
+  it("alumnos: filtros y orden", async () => {
     const all = (await admin.get("/academia/alumnos")).body;
     expect(all).toHaveLength(13);
     expect(all[0].registro).toBe("21/11/2026");
     expect((await admin.get("/academia/alumnos?orden=nombre")).body[0].nombre).toBe("MVZ Ana Lucía Torres");
     expect((await admin.get("/academia/alumnos?curso=oftalmologia")).body).toHaveLength(4);
-    const imp = await admin.post("/academia/alumnos/importar", {
-      grupo: 3,
-      alumnos: [
-        { nombre: "MVZ Alumno Nuevo", correo: "alumno.nuevo@correo-ejemplo.mx" },
-        { nombre: "MVZ Paola Ruiz", correo: "PAOLA.RUIZ@correo-ejemplo.mx" },
-      ],
-    });
-    expect(imp.body).toEqual({ agregados: 1, repetidos: 1 });
-    expect((await admin.get("/academia/grupos/3")).body.total).toBe(10);
-    expect((await admin.post("/academia/alumnos/importar", { alumnos: [{ nombre: "X", correo: "mal" }] })).status).toBe(400);
   });
 
-  it("grupos: crear, asignar curso con fecha límite y ver detalle", async () => {
-    const g = await admin.post("/academia/grupos", { nombre: "Clínica de ejemplo" });
-    expect(g.status).toBe(201);
-    const a = await admin.patch(`/academia/grupos/${g.body.id}`, { curso: "kiroftal-2", vence: "2027-01-31" });
-    expect(a.body).toMatchObject({ curso: "kiroftal-2", vence: "31/01/2027" });
-    expect((await admin.patch(`/academia/grupos/${g.body.id}`, { curso: "kiroftal-2", vence: "2027-02-31" })).status).toBe(400);
-    const d = await admin.get("/academia/grupos/3");
-    expect(d.body.alumnos.map((x: { u: string }) => x.u)).toContain("MVZ Paola Ruiz");
-    expect((await admin.get("/academia/grupos/99")).status).toBe(404);
+  it("detalle del alumno: datos, cursos, avance, calificación e intentos", async () => {
+    const d = await admin.get("/academia/alumnos/detalle?correo=DIEGO.HERRERA%40correo-ejemplo.mx");
+    expect(d.status).toBe(200);
+    expect(d.body).toMatchObject({ nombre: "MVZ Diego Herrera", correo: "diego.herrera@correo-ejemplo.mx", registro: "07/01/2026" });
+    const inm = d.body.cursos.find((c: { s: string }) => c.s === "inmunologia");
+    expect(inm).toMatchObject({ inscripcion: "approved", estado: "Aprobado" });
+    expect(inm.avance).toBeGreaterThan(0);
+    expect(inm.folio).toMatch(/^KI-/);
+    expect(inm.intentos.map((x: { n: number; nota: number; ok: boolean }) => [x.n, x.nota, x.ok]).at(-1)).toEqual([2, 8.7, true]);
+    expect((await admin.get("/academia/alumnos/detalle?correo=nadie%40correo-ejemplo.mx")).status).toBe(404);
+    expect((await admin.get("/academia/alumnos/detalle?correo=mal")).status).toBe(400);
+  });
+
+  it("ya no existen grupos ni importación de alumnos", async () => {
+    expect((await admin.get("/academia/grupos")).status).toBe(404);
+    expect((await admin.post("/academia/alumnos/importar", { alumnos: [{ nombre: "X", correo: "x@correo-ejemplo.mx" }] })).status).toBe(404);
   });
 
   it("banco de preguntas y automatizaciones", async () => {

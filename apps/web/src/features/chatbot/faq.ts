@@ -21,7 +21,7 @@ export const FAQ: readonly FaqEntry[] = [
   },
   {
     keys: ["constancia", "certific", "qr", "folio"],
-    es: "Sí. Al aprobar el examen final se emite tu constancia con folio y código QR. Cualquiera puede verificarla en la página Verificar constancia.",
+    es: "Sí. Al aprobar el examen final se emite tu certificado con folio y código QR. Cualquiera puede verificarlo en la página Verificar certificado.",
     en: "Yes. When you pass the final exam you get a certificate with a number and a QR code. Anyone can check it on the Verify certificate page.",
   },
   {
@@ -47,7 +47,7 @@ export const FAQ: readonly FaqEntry[] = [
 ];
 
 export const FAQ_SUGGESTIONS: Record<Lang, readonly string[]> = {
-  es: ["¿Cómo me inscribo a un curso?", "¿Los cursos tienen constancia?", "¿Cómo entro al webinar?", "¿Cómo gano puntos?", "¿Qué pasa si repruebo el examen?"],
+  es: ["¿Cómo me inscribo a un curso?", "¿Los cursos tienen certificado?", "¿Cómo entro al webinar?", "¿Cómo gano puntos?", "¿Qué pasa si repruebo el examen?"],
   en: ["How do I enroll in a course?", "Do courses include a certificate?", "How do I join the webinar?", "How do I earn points?", "What if I fail the exam?"],
 };
 
