@@ -1,7 +1,7 @@
 [
   {
     "id": "c1",
-    "nombre": "Constancia de diplomado",
+    "nombre": "Certificado de diplomado",
     "estado": "published",
     "orientacion": "horizontal",
     "cursos": [
@@ -48,7 +48,7 @@
   },
   {
     "id": "c2",
-    "nombre": "Constancia de curso",
+    "nombre": "Certificado de curso",
     "estado": "published",
     "orientacion": "horizontal",
     "cursos": [
