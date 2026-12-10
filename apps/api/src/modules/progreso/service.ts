@@ -28,7 +28,7 @@ const progressOf = (r: CourseRef, u: string): CourseProgress => {
   const cert = certificateFor(u, s);
   return {
     slug: s,
-    lecciones: lessonInfo(r).map((l) => ({ ...l, hecha: p.done.includes(l.i), visto: p.visto[l.i] ?? 0 })),
+    lecciones: lessonInfo(r, true).map((l) => ({ ...l, hecha: p.done.includes(l.i), visto: p.visto[l.i] ?? 0 })),
     modulos: modulesOf(r),
     hechas: p.done.length,
     total: lessonsOf(r),

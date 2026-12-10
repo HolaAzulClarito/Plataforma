@@ -228,6 +228,7 @@ function Landing({ d, enr, onChange }: { d: CourseDetail; enr?: Enrollment; onCh
   const rewards = useApi<ClubReward[]>(c.price ? "/api/club/premios" : null).data;
   const reward = rewards?.find((r) => r.id === c.slug);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<"info" | "temario" | "resenas">(d.descripcion ? "info" : "temario");
   const mods = d.modulos.length;
 
   const enroll = () =>
@@ -294,96 +295,80 @@ function Landing({ d, enr, onChange }: { d: CourseDetail; enr?: Enrollment; onCh
   const syllabusGated = !d.temario && !role;
   return (
     <>
-      <section className={`course-hero tone-${c.tone}`}>
-        <div className="cbg" />
+      <section className="cl-hero">
         <div className="wrap">
-          <nav className="crumbs light" aria-label={t("Ruta")}>
-            <Link to="/academia">{t("Academia")}</Link>
-            <Icon name="chevron-right" />
-            <span>{c.cat}</span>
-          </nav>
-          <div className="course-hero-grid">
-            <div>
-              <span className="ccat">{c.cat}</span>
-              <h1 className="h-lg" style={{ color: "#fff", marginTop: 16 }}>
-                {c.title}
-              </h1>
-              <div className="cmeta light" style={{ marginTop: 18 }}>
-                {c.lessons > 1 ? (
-                  <span>
-                    <Icon name="book-open" /> {t(`${c.lessons - 1} lecciones`)}
-                  </span>
-                ) : null}
-                {mods > 1 ? (
-                  <span>
-                    <Icon name="layers" /> {t(`${mods} módulos`)}
-                  </span>
-                ) : null}
+          <div className="cl-hero-in">
+            <nav className="crumbs" aria-label={t("Ruta")}>
+              <Link to="/academia">{t("Academia")}</Link>
+              <Icon name="chevron-right" />
+              <span>{c.cat}</span>
+            </nav>
+            <h1 className="h-lg" style={{ marginTop: 14, color: "var(--web-navy)" }}>
+              {c.title}
+            </h1>
+            <div className="cmeta" style={{ marginTop: 16 }}>
+              {d.instructor ? (
                 <span>
-                  <Icon name="list-checks" /> {t("Examen final")}
+                  <Icon name="user" /> {t("Por")} {d.instructor}
                 </span>
-                {c.reviews ? (
-                  <span>
-                    <Icon name="star" className="star" /> {c.rating.toFixed(1)} · {t(`${c.reviews} calificaciones`)}
-                  </span>
-                ) : null}
+              ) : null}
+              {c.reviews ? (
                 <span>
-                  <Icon name="qr-code" /> {t("Certificado con QR")}
+                  <Icon name="star" className="star" /> {c.rating.toFixed(1)} · {t(`${c.reviews} calificaciones`)}
                 </span>
-                <span>
-                  <Icon name="clock" /> {t("A tu ritmo")}
-                </span>
-              </div>
-            </div>
-            <div className="buy-card">
-              <div className="price">{c.price ? <Price amount={c.price} was={c.was} /> : <span className="free">{t("GRATUITO")}</span>}</div>
-              {buy}
-              <ul className="incl">
-                <li>
-                  <Icon name="check" /> {t("Acceso al confirmar tu inscripción")}
-                </li>
-                <li>
-                  <Icon name="check" /> {t("Avance sincronizado en todos tus dispositivos")}
-                </li>
-                <li>
-                  <Icon name="check" /> {t("Examen final al cierre del curso")}
-                </li>
-                <li>
-                  <Icon name="check" /> {t("Certificado verificable")}
-                </li>
-              </ul>
+              ) : null}
+              <span>
+                <Icon name="clock" /> {t("A tu ritmo")}
+              </span>
             </div>
           </div>
         </div>
       </section>
-      {syllabusGated ? (
-        <section className="sec">
-          <div className="wrap" style={{ maxWidth: 820 }}>
-            <div className="notice">
-              <Icon name="lock" />
-              <span>{t("El temario completo se muestra al iniciar sesión o al inscribirte.")}</span>
-            </div>
+      <div className="wrap cl-grid">
+        <div>
+          <div className="cl-tabs" role="tablist" aria-label={t("Secciones del curso")}>
+            <button type="button" role="tab" aria-selected={tab === "info"} className={tab === "info" ? "on" : ""} onClick={() => setTab("info")}>
+              {t("Información del curso")}
+            </button>
+            <button type="button" role="tab" aria-selected={tab === "temario"} className={tab === "temario" ? "on" : ""} onClick={() => setTab("temario")}>
+              {t("Temario")}
+            </button>
+            <button type="button" role="tab" aria-selected={tab === "resenas"} className={tab === "resenas" ? "on" : ""} onClick={() => setTab("resenas")}>
+              {t("Reseñas")}
+            </button>
           </div>
-        </section>
-      ) : (
-        <section className="sec">
-          <div className="wrap two" style={{ gridTemplateColumns: "1.3fr 1fr", margin: 0 }}>
-            <div>
-              <h2 className="h-md">{t("Lo que vas a ver")}</h2>
-              {d.descripcion ? <p style={{ color: "var(--muted)", marginTop: 10, whiteSpace: "pre-line" }}>{d.descripcion.replace(/<[^>]*>/g, "")}</p> : null}
-              {d.temario ? (
-                <>
-                  <p style={{ color: "var(--muted)", marginTop: 10 }}>
-                    {t(`${d.temario.length} lecciones en video y un examen final de ${d.examen.preguntas} preguntas (mínimo ${d.examen.aprobatoria} %).`)}
-                  </p>
-                  <div className="syllabus" style={{ marginTop: 20 }}>
-                    <SyllabusSummary temario={d.temario} modulos={d.modulos} />
-                  </div>
-                </>
-              ) : (
-                <p style={{ color: "var(--muted)", marginTop: 10 }}>{t("El temario completo se muestra al inscribirte.")}</p>
-              )}
-            </div>
+          {tab === "info" ? (
+            d.descripcion ? (
+              <div className="ce-desc-html" style={{ color: "var(--muted)" }} dangerouslySetInnerHTML={{ __html: d.descripcion }} />
+            ) : (
+              <div className="panel">
+                <h2 className="h-md">{t("Lo que vas a ver")}</h2>
+                <p style={{ color: "var(--muted)", marginTop: 10 }}>
+                  {d.temario
+                    ? t(`${d.temario.length} lecciones en video y un examen final de ${d.examen.preguntas} preguntas (mínimo ${d.examen.aprobatoria} %).`)
+                    : t("El temario completo se muestra al inscribirte.")}
+                </p>
+              </div>
+            )
+          ) : tab === "temario" ? (
+            syllabusGated ? (
+              <div className="notice">
+                <Icon name="lock" />
+                <span>{t("El temario completo se muestra al iniciar sesión o al inscribirte.")}</span>
+              </div>
+            ) : d.temario ? (
+              <>
+                <p style={{ color: "var(--muted)", marginBottom: 14 }}>
+                  {t(`${d.temario.length} lecciones en video y un examen final de ${d.examen.preguntas} preguntas (mínimo ${d.examen.aprobatoria} %).`)}
+                </p>
+                <div className="syllabus">
+                  <SyllabusSummary temario={d.temario} modulos={d.modulos} />
+                </div>
+              </>
+            ) : (
+              <p style={{ color: "var(--muted)" }}>{t("El temario completo se muestra al inscribirte.")}</p>
+            )
+          ) : (
             <div className="panel">
               <h3>{t("Opiniones de alumnos")}</h3>
               {c.reviews ? (
@@ -398,9 +383,59 @@ function Landing({ d, enr, onChange }: { d: CourseDetail; enr?: Enrollment; onCh
               )}
               <p style={{ fontSize: 13.5, color: "var(--muted)", marginTop: 10 }}>{t("Las reseñas escritas se migran desde Tutor LMS con el nombre del alumno abreviado.")}</p>
             </div>
+          )}
+        </div>
+        <aside className="cl-side">
+          {c.img ? (
+            <img
+              src={c.img}
+              alt={c.title}
+              style={{ width: "100%", height: "auto", maxHeight: 340, objectFit: "contain", borderRadius: 10, background: "var(--surface-alt)", marginBottom: 16 }}
+              onError={(e) => e.currentTarget.remove()}
+            />
+          ) : null}
+          <h4 style={{ margin: "0 0 6px", fontSize: 15, color: "var(--web-navy)" }}>{t("El curso incluye:")}</h4>
+          <div className="cl-inc">
+            <div className="cl-inc-row">
+              <span>
+                <Icon name="award" /> {t("Precio")}
+              </span>
+              <b>{c.price ? <Price amount={c.price} was={c.was} /> : <span className="free">{t("GRATUITO")}</span>}</b>
+            </div>
+            {d.instructor ? (
+              <div className="cl-inc-row">
+                <span>
+                  <Icon name="user" /> {t("Instructor")}
+                </span>
+                <b>{d.instructor}</b>
+              </div>
+            ) : null}
+            {c.lessons > 1 ? (
+              <div className="cl-inc-row">
+                <span>
+                  <Icon name="book-open" /> {t("Lecciones")}
+                </span>
+                <b>{c.lessons - 1}</b>
+              </div>
+            ) : null}
+            {mods > 1 ? (
+              <div className="cl-inc-row">
+                <span>
+                  <Icon name="layers" /> {t("Módulos")}
+                </span>
+                <b>{mods}</b>
+              </div>
+            ) : null}
+            <div className="cl-inc-row" style={{ borderBottom: 0 }}>
+              <span>
+                <Icon name="qr-code" /> {t("Certificado")}
+              </span>
+              <b>{t("Verificable con QR")}</b>
+            </div>
           </div>
-        </section>
-      )}
+          {buy}
+        </aside>
+      </div>
     </>
   );
 }
@@ -554,28 +589,6 @@ function LessonView({
     toast(msg);
   };
 
-  /* Casilla "Visto" (ADR-010): el alumno marca la lección como completada. Solo marca; no se desmarca. */
-  const markSeen = async (i: number) => {
-    if (!onProgress) return;
-    stop();
-    try {
-      const r = await apiPost<LessonProgressResult>(`/api/me/cursos/${slug}/lecciones/${i}/visto`, {});
-      onProgress(r.progreso);
-      if (!r.nueva) return;
-      refreshMe();
-      setSel(null);
-      const prog = r.progreso;
-      let msg: string;
-      if (prog.constancia) msg = "Terminaste el curso. Tu certificado ya está en tu panel.";
-      else if (prog.hechas >= prog.total) msg = "Terminaste todas las lecciones. Ya puedes presentar el examen final.";
-      else msg = `Lección marcada como vista · +${r.puntos} puntos Club MVZ`;
-      setLive(t(msg));
-      toast(msg);
-    } catch (e) {
-      toast(e instanceof ApiError ? e.message : "No pudimos guardar tu avance");
-    }
-  };
-
   /* Reproductor simulado (APP.watch): el video avanza rápido y reporta el avance a la API (50 % y 100 %).
      En la plataforma lo reporta el reproductor de Bunny cada 15 s. */
   const watch = () => {
@@ -650,15 +663,47 @@ function LessonView({
       </span>
     );
   else if (drip) lessonAction = null;
-  else
-    lessonAction = (
-      <label className="seen-check">
-        <input type="checkbox" checked={false} disabled={adminPrev} onChange={() => void markSeen(cur)} />
-        <span>{t("Visto")}</span>
-      </label>
-    );
+  else lessonAction = null;
 
   const tot = toSecs(lesson?.duracion ?? "10:00");
+  const bunny = !finished && !viewExam && !drip && !pending && lesson?.video?.lib && lesson?.video?.vid ? lesson.video : null;
+
+  /* Bunny Stream (iframe.mediadelivery.net) envía eventos player.js por postMessage para reportar avance automático. */
+  useEffect(() => {
+    if (!bunny || adminPrev || lesson?.hecha) return;
+    let halfSent = (lesson?.visto ?? 0) >= 50;
+    let doneSent = false;
+    const onMsg = (ev: MessageEvent) => {
+      if (!String(ev.origin).includes("mediadelivery.net")) return;
+      let msg: { event?: string; value?: { seconds?: number; duration?: number } } | null = null;
+      if (typeof ev.data === "string") {
+        try {
+          msg = JSON.parse(ev.data) as { event?: string; value?: { seconds?: number; duration?: number } };
+        } catch {
+          return;
+        }
+      } else if (ev.data && typeof ev.data === "object") {
+        msg = ev.data as { event?: string; value?: { seconds?: number; duration?: number } };
+      }
+      if (!msg) return;
+      if (msg.event === "ended" && !doneSent) {
+        doneSent = true;
+        void finish(cur);
+      } else if (msg.event === "timeupdate" && msg.value?.duration) {
+        const ratio = (msg.value.seconds ?? 0) / msg.value.duration;
+        if (!halfSent && ratio >= 0.5) {
+          halfSent = true;
+          void report(cur, 50);
+        }
+        if (!doneSent && ratio >= 0.98) {
+          doneSent = true;
+          void finish(cur);
+        }
+      }
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, [bunny?.lib, bunny?.vid, cur, adminPrev, lesson?.hecha]);
   const pbody = finished ? (
     <div className="kstage">
       <span className="kplate">
@@ -681,6 +726,15 @@ function LessonView({
       <Icon name="clock" />
       <b>{t("Grabación disponible próximamente")}</b>
     </div>
+  ) : bunny ? (
+    <iframe
+      src={`https://iframe.mediadelivery.net/embed/${encodeURIComponent(bunny.lib)}/${encodeURIComponent(bunny.vid)}?autoplay=false&preload=false&responsive=true`}
+      title={t("Reproductor de Bunny Stream")}
+      loading="lazy"
+      allow="accelerometer;gyroscope;encrypted-media;picture-in-picture"
+      allowFullScreen
+      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
+    />
   ) : playing ? (
     <div className="kstage">
       <span className="kplate">
@@ -790,7 +844,7 @@ function LessonView({
             <p style={{ color: "var(--muted)", marginTop: 14 }}>
               {t(
                 L
-                  ? "Puedes ver las lecciones en el orden que quieras. Cada una se marca como completada cuando el video llega al 100 % o cuando marcas la casilla «Visto». Las clases que todavía no tienen grabación aparecen como «Grabación disponible próximamente». Al terminar todas las lecciones se abre el examen final, y el certificado se emite solo si lo apruebas."
+                  ? "Puedes ver las lecciones en el orden que quieras. Cada una se marca como completada automáticamente cuando ves el video al 100 %. Las clases que todavía no tienen grabación aparecen como «Grabación disponible próximamente». Al terminar todas las lecciones se abre el examen final, y el certificado se emite solo si lo apruebas."
                   : "Este curso no tiene lecciones en video: al aprobar el examen final se emite tu certificado.",
               )}
             </p>
@@ -816,37 +870,68 @@ function LessonView({
               <div className="panel">
                 <h3>{t("Archivos de la lección")}</h3>
                 <p className="sub">{t("Ejercicios y documentación de la clase")}</p>
-                <button className="list-row as-btn" type="button" onClick={() => printMaterial(c.title, Number(fileN), t, lang)}>
-                  <span className="lr-ico">
-                    <Icon name="file-text" />
-                  </span>
-                  <div>
-                    <b>{t(`Presentación de la lección ${fileN}`)}</b>
-                    <small>{t("PDF · se abre para imprimir o guardar")}</small>
-                  </div>
-                  <span className="end">
-                    <Icon name="download" />
-                  </span>
-                </button>
-                <button className="list-row as-btn" type="button" onClick={() => toast("Descarga con enlace firmado de corta duración")}>
-                  <span className="lr-ico">
-                    <Icon name="file-spreadsheet" />
-                  </span>
-                  <div>
-                    <b>{t(`Ejercicios de la lección ${fileN}`)}</b>
-                    <small>{t("ZIP · ejemplo")}</small>
-                  </div>
-                  <span className="end">
-                    <Icon name="download" />
-                  </span>
-                </button>
+                {lesson?.adjuntos?.length ? (
+                  lesson.adjuntos.map((a) => (
+                    <a
+                      key={a.key}
+                      href={a.key.startsWith("http") ? a.key : undefined}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download={a.nombre}
+                      className="list-row as-btn"
+                      style={{ textDecoration: "none", color: "inherit" }}
+                    >
+                      <span className="lr-ico">
+                        <Icon name="file-text" />
+                      </span>
+                      <div>
+                        <b>{a.nombre}</b>
+                        <small>{a.tam > 1048576 ? `${(a.tam / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(a.tam / 1024))} KB`}</small>
+                      </div>
+                      <span className="end">
+                        <Icon name="download" />
+                      </span>
+                    </a>
+                  ))
+                ) : lesson?.video ? (
+                  <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 10 }}>{t("Esta lección no tiene archivos adjuntos.")}</p>
+                ) : (
+                  <>
+                    <button className="list-row as-btn" type="button" onClick={() => printMaterial(c.title, Number(fileN), t, lang)}>
+                      <span className="lr-ico">
+                        <Icon name="file-text" />
+                      </span>
+                      <div>
+                        <b>{t(`Presentación de la lección ${fileN}`)}</b>
+                        <small>{t("PDF · se abre para imprimir o guardar")}</small>
+                      </div>
+                      <span className="end">
+                        <Icon name="download" />
+                      </span>
+                    </button>
+                    <button className="list-row as-btn" type="button" onClick={() => toast("Descarga con enlace firmado de corta duración")}>
+                      <span className="lr-ico">
+                        <Icon name="file-spreadsheet" />
+                      </span>
+                      <div>
+                        <b>{t(`Ejercicios de la lección ${fileN}`)}</b>
+                        <small>{t("ZIP · ejemplo")}</small>
+                      </div>
+                      <span className="end">
+                        <Icon name="download" />
+                      </span>
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>
-          <aside className="syllabus rv" aria-label={t("Temario")}>
+          <aside className="syllabus rv" data-lenis-prevent aria-label={t("Temario")}>
             <div className="sh">
               <b style={{ color: "var(--web-navy)" }}>{t("Temario")}</b>
-              <p style={{ fontSize: 13, color: "var(--muted)", margin: "4px 0 10px" }}>{t("Títulos de ejemplo · duración de cada video")}</p>
+              <p style={{ fontSize: 13, color: "var(--muted)", margin: "4px 0 10px" }}>
+                {L ? t(`${hechas} de ${L} lecciones`) : t("Examen final")}
+              </p>
               <div className="progress">
                 <i style={{ width: `${pct}%` }} />
               </div>

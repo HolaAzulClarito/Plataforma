@@ -168,7 +168,7 @@ describe("documento y verificación", () => {
   });
 });
 
-describe("diseños originales de Kirón (20261222000000_plantillas_constancia.sql)", () => {
+describe("diseños originales de Kirón (20261223000000_plantillas_constancia.sql)", () => {
   const conDisenos = { ...o, disenos: "https://almacen.ficticio.test/constancias" };
   const plantilla = (clave: string, tipo: "curso" | "webinar", ancho = 1275, alto = 1650) =>
     comoSuper(() =>

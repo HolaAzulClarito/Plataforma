@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Sube los diseños originales de las constancias de Kirón (decisión del 10/12/2026): imagen al bucket "constancias" y
- * fila en public.plantillas_constancia con la caja del nombre (20261222000000_plantillas_constancia.sql).
+ * fila en public.plantillas_constancia con la caja del nombre (20261223000000_plantillas_constancia.sql).
  *
  * Fuente: scripts/migracion/datos/plantillas-constancia-kiron.json, que escribe analizar-plantillas.py a partir de la
  * exportación de WordPress del 24/11/2026:

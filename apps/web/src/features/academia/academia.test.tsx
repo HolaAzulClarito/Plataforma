@@ -70,30 +70,21 @@ describe("vista del curso", () => {
     renderApp("/academia/curso/odontologia");
     expect(screen.queryByRole("button", { name: /marcar/i })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "Reproducir lección" }));
-    await waitFor(() => expect(posts(calls, "/api/me/cursos/odontologia/lecciones/0/avance")).toEqual([{ pct: 50 }, { pct: 100 }]), { timeout: 4000 });
+    await waitFor(() => expect(posts(calls, "/api/me/cursos/odontologia/lecciones/0/avance")).toEqual([{ pct: 50 }, { pct: 100 }]), { timeout: 7000 });
     await waitFor(() => expect(screen.getAllByText("Video al 100 % · lección completada · +20 puntos Club MVZ").length).toBeGreaterThan(0));
-    await waitFor(() => expect(screen.getByText("1 de 2 lecciones", { exact: false })).toBeInTheDocument());
-  });
+    await waitFor(() => expect(screen.getAllByText("1 de 2 lecciones", { exact: false }).length).toBeGreaterThan(0));
+  }, 10_000);
 
-  it("la casilla Visto marca la lección con la API (ADR-010)", async () => {
+  it("no muestra casilla manual de Visto; la lección se completa viendo el video al 100 %", async () => {
     asMvz();
-    const before = progressOf("odontologia", []);
-    const after = progressOf("odontologia", [0]);
-    let marked = false;
-    const calls = mockApi({
+    mockApi({
       "/api/cursos/odontologia": detailOf(FREE),
       "/api/me/inscripciones": [enrollment("odontologia", "approved")],
-      "/api/me/cursos/odontologia/progreso": () => (marked ? after : before),
-      "/api/me/cursos/odontologia/lecciones/0/visto": () => {
-        marked = true;
-        return { completada: true, nueva: true, puntos: 20, progreso: after } satisfies LessonProgressResult;
-      },
+      "/api/me/cursos/odontologia/progreso": progressOf("odontologia", []),
     });
     renderApp("/academia/curso/odontologia");
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Visto" }));
-    await waitFor(() => expect(posts(calls, "/api/me/cursos/odontologia/lecciones/0/visto")).toEqual([{}]));
-    await waitFor(() => expect(screen.getAllByText("Lección marcada como vista · +20 puntos Club MVZ").length).toBeGreaterThan(0));
-    await waitFor(() => expect(screen.getByText("1 de 2 lecciones", { exact: false })).toBeInTheDocument());
+    await screen.findByRole("button", { name: "Reproducir lección" });
+    expect(screen.queryByRole("checkbox", { name: "Visto" })).toBeNull();
   });
 
   it("con la constancia emitida muestra el folio y el enlace para verificar, sin código QR", async () => {

@@ -7,7 +7,7 @@
 .ce-back .ico{width:16px;height:16px}
 .ce-actions{display:flex;gap:10px;flex-wrap:wrap}
 .ce-grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start}
-.ce-out{position:sticky;top:96px;max-height:calc(100vh - 120px);overflow:auto;padding:18px}
+.ce-out{padding:18px}
 .ce-out h3{font-size:16px;margin:0 0 12px}
 .ce-mod{border-top:1px solid var(--border);padding:12px 0}
 .ce-mod:first-of-type{border-top:0;padding-top:0}

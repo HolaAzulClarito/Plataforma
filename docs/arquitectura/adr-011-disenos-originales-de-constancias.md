@@ -13,7 +13,7 @@ La exportación de WordPress del 24/11/2026 trae los diseños con que se emitier
 - **Cursos antiguos:** usaban diseños clásicos de Tutor Pro (`dhoritry`, `oftalmologia`, `parasitologia`) que viven en el plugin y no se exportaron. Son 630 constancias.
 
 ## Decisión
-1. **Tabla y bucket.** Los diseños viven en `public.plantillas_constancia` y la imagen en el bucket público `constancias` (migración `20261222000000`).
+1. **Tabla y bucket.** Los diseños viven en `public.plantillas_constancia` y la imagen en el bucket público `constancias` (migración `20261223000000`).
    - La tabla guarda la marca, la clave, la imagen y la caja del nombre: centro y ancho en % de la imagen, tamaño en unidades de una hoja de 880 de ancho, peso y color.
    - Las claves son `tutor_cb_<id>` para cursos (la misma que ya trae `constancias.plantilla`) y `webinar_<id de WordPress>` para webinars.
    - kiron_api solo lee; los scripts de migración escriben.

@@ -46,7 +46,7 @@ export async function porFolio(folio: string): Promise<FilaConstancia | null> {
   return c ?? null;
 }
 
-/* Diseño original de una constancia (20261222000000_plantillas_constancia.sql). */
+/* Diseño original de una constancia (20261223000000_plantillas_constancia.sql). */
 export interface FilaPlantilla {
   clave: string;
   nombre: string;

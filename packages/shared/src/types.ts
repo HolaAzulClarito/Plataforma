@@ -140,7 +140,7 @@ export interface CertVar {
   y: number;
   size: number;
   on: boolean;
-  /* Diseños originales de Kirón (20261222000000): ancho máximo del dato en % de la hoja (el nombre se achica para caber),
+  /* Diseños originales de Kirón (20261223000000): ancho máximo del dato en % de la hoja (el nombre se achica para caber),
      peso y color de la letra. Sin ellos, los valores del editor. */
   w?: number;
   peso?: number;

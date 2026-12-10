@@ -42,7 +42,8 @@ describe("Migraciones", () => {
       "20261219000000_admin_quitar_administrador.sql",
       "20261220000000_representantes_admin.sql",
       "20261221000000_admin_datos_acceso.sql",
-      "20261222000000_plantillas_constancia.sql",
+      "20261222000000_cursos.sql",
+      "20261223000000_plantillas_constancia.sql",
     ]);
   });
 
@@ -75,6 +76,7 @@ describe("Seguridad", () => {
       "select tablename, cmd, roles::text as roles from pg_policies where schemaname in ('public', 'legado') order by tablename, cmd",
     );
     expect(pol.filter((p) => p.cmd === "SELECT").map((p) => p.tablename)).toEqual([
+      "academia_cursos",
       "categorias",
       "constancias",
       "constancias_cursos",
@@ -92,6 +94,9 @@ describe("Seguridad", () => {
       "zonas_representacion",
     ]);
     expect(pol.filter((p) => p.cmd !== "SELECT").map((p) => `${p.tablename}:${p.cmd}`)).toEqual([
+      "academia_cursos:DELETE",
+      "academia_cursos:INSERT",
+      "academia_cursos:UPDATE",
       "intentos_login:INSERT",
       "perfiles:UPDATE",
       "productos:DELETE",

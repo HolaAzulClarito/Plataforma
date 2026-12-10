@@ -266,6 +266,7 @@ function MisCursos() {
             <div className={`ccover tone-${c.course.tone}`}>
               <div className="cbg" />
               <Icon name="heart-pulse" className="cico" />
+              {c.course.img ? <img className="cimg" src={c.course.img} alt="" loading="lazy" onError={(e) => e.currentTarget.remove()} /> : null}
               <span className="ccat">{c.course.cat}</span>
             </div>
             <div className="cbody">

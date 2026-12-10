@@ -129,8 +129,41 @@ export function LessonEditor({ api, mi, li }: { api: EditorApi; mi: number; li: 
         <div className="ce-bh">
           <Icon name="video" />
           <b>{t("Video de la lección · Bunny Stream")}</b>
+          {l.video.lib ? (
+            <span className="ce-chip ok" style={{ marginLeft: "auto" }}>
+              <Icon name="circle-check" /> {t("Video vinculado a Bunny Stream")}
+            </span>
+          ) : null}
         </div>
         <div className="ce-bb">
+          {l.video.lib ? (
+            <div style={{ marginBottom: 14 }}>
+              <div style={{ position: "relative", aspectRatio: "16/9", maxWidth: 560, background: "#000", borderRadius: 10, overflow: "hidden", marginBottom: 10 }}>
+                <iframe
+                  src={`https://iframe.mediadelivery.net/embed/${encodeURIComponent(l.video.lib)}/${encodeURIComponent(l.video.vid)}?autoplay=false&preload=false&responsive=true`}
+                  title={t("Reproductor de Bunny Stream")}
+                  loading="lazy"
+                  allow="accelerometer;gyroscope;encrypted-media;picture-in-picture"
+                  allowFullScreen
+                  style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
+                />
+              </div>
+              <div className="ce-chips">
+                <span className="ce-chip ok">
+                  <Icon name="circle-check" /> <span>{t("Librería")}</span> <b>{l.video.lib}</b>
+                </span>
+                <span className="ce-chip ok">
+                  <span>{t("Video")}</span> <b>{l.video.vid}</b>
+                </span>
+                <button type="button" className="mini" onClick={() => openModal({ title: "Prueba del reproductor", content: <PlayerTest lib={l.video.lib} vid={l.video.vid} /> })}>
+                  <Icon name="play" /> {t("Probar reproductor")}
+                </button>
+                <button type="button" className="mini" disabled={busy} onClick={() => void save({ video: "" }, "Video quitado")}>
+                  <AIcon name="trash" /> {t("Quitar video")}
+                </button>
+              </div>
+            </div>
+          ) : null}
           <div className="form-row">
             <label className="l" htmlFor="ceV">
               {t("Código de inserción, URL del reproductor o «librería/ID»")}
@@ -138,28 +171,16 @@ export function LessonEditor({ api, mi, li }: { api: EditorApi; mi: number; li: 
             <textarea
               className="input ce-code"
               id="ceV"
-              rows={3}
-              placeholder='<iframe src="https://iframe.mediadelivery.net/embed/123456/xxxxxxxx-xxxx-..."></iframe>'
+              rows={l.video.lib ? 2 : 3}
+              placeholder={l.video.lib ? `${l.video.lib}/${l.video.vid}` : '<iframe src="https://iframe.mediadelivery.net/embed/123456/xxxxxxxx-xxxx-..."></iframe>'}
               value={video}
               onChange={(e) => setVideo(e.target.value)}
               onBlur={saveVideo}
             />
           </div>
-          {l.video.lib ? (
-            <div className="ce-chips">
-              <span className="ce-chip ok">
-                <Icon name="circle-check" /> <span>{t("Librería")}</span> <b>{l.video.lib}</b>
-              </span>
-              <span className="ce-chip ok">
-                <span>{t("Video")}</span> <b>{l.video.vid.slice(0, 8)}…</b>
-              </span>
-              <button type="button" className="mini" onClick={() => openModal({ title: "Prueba del reproductor", content: <PlayerTest lib={l.video.lib} vid={l.video.vid} /> })}>
-                <Icon name="play" /> {t("Probar reproductor")}
-              </button>
-            </div>
-          ) : (
+          {!l.video.lib ? (
             <p className="ce-hint">{t("Copia el código desde Bunny: Stream, tu librería, el video y Embed. Solo guardamos la librería y el ID; nunca el script.")}</p>
-          )}
+          ) : null}
           <div className="grid2" style={{ marginTop: 14 }}>
             <div className="form-row">
               <label className="l" htmlFor="ceD">

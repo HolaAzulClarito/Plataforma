@@ -7,7 +7,7 @@ const Kind = z.enum(["Curso", "Diplomado"]);
 const Level = z.enum(["Todos los niveles", "Básico", "Intermedio", "Avanzado"]);
 const Cover = imageDataUrl(["jpeg", "png", "webp"], 2 * 1024 * 1024);
 
-export const CourseParam = z.object({ id: z.string().regex(/^[a-f0-9]{1,20}$/) });
+export const CourseParam = z.object({ id: z.string().regex(/^[a-z0-9-]+$/).max(40) });
 export const ModuleParam = CourseParam.extend({ mi: z.coerce.number().int().min(0).max(MAX_MODULES - 1) });
 export const LessonParam = ModuleParam.extend({ li: z.coerce.number().int().min(0).max(MAX_LESSONS_PER_MODULE - 1) });
 export const AttachmentParam = LessonParam.extend({ k: z.coerce.number().int().min(0).max(99) });
