@@ -18,7 +18,7 @@
 .hero-chips button:hover{background:rgba(255,255,255,.14)}
 .hero-stats{position:absolute;left:0;right:0;bottom:0;z-index:3;border-top:1px solid rgba(255,255,255,.1);background:var(--surface-alt)}
 .hero-stats .wrap{display:grid;grid-template-columns:repeat(4,1fr);padding-top:20px;padding-bottom:22px}
-.stat b{display:block;font:800 30px/1 var(--f-camp);color:#fff;letter-spacing:-.02em}
+.stat b{display:block;font:600 30px/1 var(--f-camp);color:#fff}
 .stat span{font-size:13px;color:#c5c9bf}
 
 /* Secciones */
@@ -52,7 +52,7 @@
 .tile.abyss{background:var(--abyss);border-color:var(--abyss)}
 .tile.abyss h3{color:#fff}.tile.abyss p{color:#c5c9bf}.tile.abyss .ti{background:rgba(161,220,40,.12);color:var(--cyan)}
 .c2{grid-column:span 2}.c3{grid-column:span 3}.c4{grid-column:span 4}.r2{grid-row:span 2}
-.tile .big-num{font:800 64px/1 var(--f-camp);color:var(--pp-navy);letter-spacing:-.03em}
+.tile .big-num{font:600 64px/1 var(--f-camp);color:var(--pp-navy)}
 .tile.navy .big-num,.tile.abyss .big-num{color:#fff}
 .tile .deco{position:absolute;right:-30px;bottom:-30px;width:180px;opacity:.08}
 
@@ -107,7 +107,7 @@
 .pdp-info{display:flex;flex-direction:column}
 .pdp-badges{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pdp-sku{font:600 12px var(--f-body);color:var(--muted);padding:4px 10px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--surface-alt);letter-spacing:.03em}
-.pdp h1{font-size:clamp(32px,3.8vw,46px);line-height:1.05;letter-spacing:-.02em;text-transform:uppercase;margin:14px 0 12px;color:var(--web-navy)}
+.pdp h1{font-size:clamp(32px,3.8vw,46px);line-height:1.05;text-transform:uppercase;margin:14px 0 12px;color:var(--web-navy)}
 .pdp .active{display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:600;color:var(--web-blue);margin:0 0 8px}
 .pdp .active .ico{width:17px;height:17px;flex-shrink:0}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin:22px 0 24px;box-shadow:0 1px 3px rgba(0,0,0,.03)}

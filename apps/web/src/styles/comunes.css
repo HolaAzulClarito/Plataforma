@@ -12,7 +12,7 @@
 /* Footer */
 .ftr{background:var(--web-navy);color:#dfe2da;padding:72px 0 0}
 .ftr-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:40px}
-.ftr h5{font:800 14px/2.4 var(--f-camp);text-transform:uppercase;color:#fff;margin:0 0 8px;letter-spacing:.04em}
+.ftr h5{font:700 14px/2.4 var(--f-camp);text-transform:uppercase;color:#fff;margin:0 0 8px;letter-spacing:.04em}
 .ftr a{color:#dfe2da;display:block;padding:4px 0;font-size:14px}
 .ftr a:hover{color:#fff}
 .ftr .pill{background:#fff;border-radius:14px;padding:10px 14px;display:inline-block;margin-bottom:18px}

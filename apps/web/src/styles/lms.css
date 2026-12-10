@@ -55,7 +55,7 @@ fieldset.q.hid{display:none}
 .ex-nav [hidden]{display:none}
 .res-big{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 0 16px}
 .res-big small{color:var(--muted);font-size:13px}
-.res-big b{font:800 56px/1 var(--f-display);color:var(--ink)}
+.res-big b{font:600 56px/1 var(--f-display);color:var(--ink)}
 .rows.rows-light{margin-top:6px}
 .q-res{display:grid;gap:8px;margin-top:14px}
 .q-res>div{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);border-radius:10px;padding:10px 12px}

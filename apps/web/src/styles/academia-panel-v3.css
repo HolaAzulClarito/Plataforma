@@ -8,7 +8,7 @@
 .pmock-body{padding:26px}
 .pm-hi{font:700 22px/1.2 var(--f-display);color:var(--web-navy);margin:0 0 16px}
 .pm-live{border-radius:16px;background:var(--green-900);color:#fff;padding:22px;display:flex;flex-direction:column;gap:6px}
-.pm-live b{font:800 22px/1.15 var(--f-camp)}
+.pm-live b{font:600 22px/1.15 var(--f-camp)}
 .pm-live small{color:#dfe2da;font-size:13px}
 .pm-badge{display:inline-flex;align-items:center;gap:8px;font:700 11px var(--f-display);letter-spacing:.14em;color:#fff;background:rgba(180,35,24,.9);border-radius:50px;padding:5px 12px;align-self:flex-start}
 .pm-badge i,.lr-live i{width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1.4s infinite}
@@ -18,11 +18,11 @@
 .pm-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
 .pm-row div{border:1px solid var(--border);border-radius:14px;padding:12px 14px}
 .pm-row small{display:block;font-size:12px;color:var(--muted)}
-.pm-row b{font:800 22px var(--f-camp);color:var(--web-navy)}
+.pm-row b{font:600 22px var(--f-camp);color:var(--web-navy)}
 .nw-note{display:flex;gap:8px;align-items:flex-start;margin-top:18px;font-size:13px;color:#dfe2da}
 .nw-note .ico{width:16px;height:16px;flex-shrink:0;margin-top:2px}
 .live-card{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;background:var(--green-900);border:0;color:#dfe2da;padding:30px}
-.live-card h2{color:#fff;font:800 30px/1.1 var(--f-camp);margin:14px 0 6px}
+.live-card h2{color:#fff;font:600 30px/1.1 var(--f-camp);margin:14px 0 6px}
 .live-card .lc-note{font-size:13px;color:#dfe2da;margin-top:12px}
 .live-card .pp-date{transform:scale(.9)}
 .invoice-box{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-top:16px;padding:16px;border:1px dashed var(--border-strong);border-radius:14px;flex-wrap:wrap}
