@@ -27,6 +27,7 @@ import { db } from "../../store";
 import { hoyIso, hoyMx } from "../../lib/clock";
 import { badRequest, conflict, notFound } from "../../lib/http";
 import { sanitizeHtml } from "../../lib/sanitize";
+import { saveDbCourse, syncDbCourses } from "../cursos/repository";
 import { catalogDate } from "../cursos/service";
 
 export const MAX_MODULES = 12;
@@ -48,7 +49,10 @@ export const newQuestion = (tipo: EditorQuestionType): EditorQuestion => ({
   modelo: "",
 });
 
-const detail = (c: EditorCourse): EditorCourseDetail => ({ curso: c, pendientes: editorIssues(c) });
+const detail = async (c: EditorCourse): Promise<EditorCourseDetail> => {
+  await saveDbCourse(c);
+  return { curso: c, pendientes: editorIssues(c) };
+};
 
 const courseOf = (id: string): EditorCourse => {
   const c = db().editor.find((x) => x.id === id);
@@ -111,9 +115,16 @@ const checkPrices = (precio: number, regular: number) => {
   if (precio > regular && regular > 0) throw badRequest("El precio de oferta no puede ser mayor que el regular");
 };
 
-export const listEditorCourses = async (): Promise<EditorCourse[]> => db().editor;
+export const listEditorCourses = async (): Promise<EditorCourse[]> => {
+  await syncDbCourses();
+  return db().editor;
+};
 
-export const getEditorCourse = async (id: string): Promise<EditorCourseDetail> => detail(courseOf(id));
+export const getEditorCourse = async (id: string): Promise<EditorCourseDetail> => {
+  await syncDbCourses();
+  const c = courseOf(id);
+  return { curso: c, pendientes: editorIssues(c) };
+};
 
 export const createEditorCourse = async (b: EditorCourseCreateRequest): Promise<EditorCourseDetail> => {
   checkPrices(b.precio, b.precioRegular);
@@ -154,8 +165,9 @@ const fromQuestion = (q: Question): EditorQuestion =>
   normalizeQuestion({ ...newQuestion(q.t), texto: q.q, opciones: q.t === "vf" ? [] : [...q.o], correctas: [...q.c] });
 
 export const convertCatalogCourse = async (slug: string): Promise<EditorCourseDetail> => {
+  await syncDbCourses();
   const ya = db().editor.find((x) => x.slug === slug);
-  if (ya) return detail(ya);
+  if (ya) return { curso: ya, pendientes: editorIssues(ya) };
   const k = db().cursos.findIndex((x) => x.slug === slug);
   const c = db().cursos[k];
   if (!c) throw notFound("Curso no encontrado");

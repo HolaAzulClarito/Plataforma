@@ -30,7 +30,7 @@ import {
 import { db } from "../../store";
 import { hoyIso } from "../../lib/clock";
 import { badRequest, forbidden, notFound } from "../../lib/http";
-import { getCachedDbCourses, syncDbCourses } from "./repository";
+import { getCachedDbCourses, saveDbCourse, syncDbCourses } from "./repository";
 
 export interface CourseRef {
   course: Course;
@@ -263,12 +263,14 @@ const validateSchedule = (estado: CourseState, fecha: string | undefined) => {
 };
 
 export const setCatalogState = async (slug: string, estado: CourseState, fecha?: string): Promise<AdminCourseRow> => {
+  await syncDbCourses();
   const r = getCourse(slug);
   validateSchedule(estado, fecha);
   if (r.editor) {
     if ((estado === "publicado" || estado === "programado") && editorIssues(r.editor).length) throw badRequest("El curso tiene pendientes; revísalo en el editor");
     r.editor.estado = estado;
     r.editor.fechaProg = estado === "programado" ? fecha! : "";
+    await saveDbCourse(r.editor);
   } else {
     db().estados[slug] = { estado, fecha: estado === "programado" ? fecha! : "" };
   }
@@ -316,7 +318,9 @@ export const putExamConfig = async (slug: string, cfg: ExamConfig): Promise<Exam
   await syncDbCourses();
   const r = getCourse(slug);
   if (db().ajustes.ocultar && cfg.retro === "revelar") throw badRequest("Con el ajuste Ocultar activo no se pueden revelar las respuestas");
-  return setExamConfig(r, cfg);
+  const out = setExamConfig(r, cfg);
+  if (r.editor) await saveDbCourse(r.editor);
+  return out;
 };
 
 export const examConfigRows = async () => {
