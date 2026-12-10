@@ -10,11 +10,13 @@
 import type { Course, CourseModule, CourseState, EditorCourse, EditorLesson, EditorQuestion, ExamConfig, GradeCalc, Question, AnswerResult } from "./types";
 
 export const EXAM_DEFAULTS: ExamConfig = {
+  habilitado: true,
   aprobatoria: 80,
   intentos: 1,
   tiempo: 30,
   maxPreg: 0,
   desbloqueo: "",
+  cierre: "",
   layout: "todas",
   orden: "aleatorio",
   lcAbierta: 2000,

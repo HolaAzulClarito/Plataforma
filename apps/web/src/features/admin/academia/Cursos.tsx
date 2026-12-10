@@ -43,16 +43,14 @@ const rowHref = (r: AdminCourseRow) => (r.nuevo ? editorHref(r) : `/academia/cur
 export function CursosTab() {
   const t = useT();
   const [st, setSt] = useState<CourseStateFilter>("todos");
-  const [cat, setCat] = useState("");
   const [rango, setRango] = useState<DateRange>("");
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [bulk, setBulk] = useState("publicar");
   const all = useAdminApi<AdminCourseList>("/admin/cursos");
-  const { data, loading, error, refetch } = useAdminApi<AdminCourseList>("/admin/cursos" + qs({ estado: st, cat, q, rango }));
+  const { data, loading, error, refetch } = useAdminApi<AdminCourseList>("/admin/cursos" + qs({ estado: st, q, rango }));
   const { busy, run } = useAction();
   const rows = data?.items ?? [];
-  const cats = [...new Set((all.data?.items ?? []).map((r) => r.cat).filter(Boolean))];
   /* Cambiar un filtro limpia la selección, como el demo. */
   const filter = (fn: () => void) => {
     fn();
@@ -95,7 +93,6 @@ export function CursosTab() {
         ))}
       </div>
       <div className="tool-row">
-        <FilterSelect id="cf1" label="Categoría" value={cat} options={[["", "Todas"], ...cats.map((x): [string, string] => [x, x])]} onChange={(v) => filter(() => setCat(v))} />
         <FilterSelect id="cf2" label="Fecha" value={rango} options={FECHAS} onChange={(v) => filter(() => setRango(v as DateRange))} />
         <span className="grow" />
         <SearchBox value={q} placeholder="Buscar curso" onSearch={(v) => filter(() => setQ(v))} />
@@ -155,7 +152,7 @@ export function CursosTab() {
                     <b>{r.titulo}</b>
                   </Link>
                   <small style={{ display: "block", color: "var(--muted)" }}>
-                    {r.cat ? t(r.cat) : "—"} · {r.autor ? r.autor : t("Autor sin capturar")}
+                    {r.autor ? r.autor : t("Autor sin capturar")}
                   </small>
                 </td>
                 <td>{r.temas}</td>

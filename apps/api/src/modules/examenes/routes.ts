@@ -3,7 +3,7 @@ import { z } from "zod";
 import { usuarioActual } from "../../lib/usuario";
 import { v } from "../../lib/http";
 import { DateRangeSchema, IdParam, slug, SlugParam, text } from "../../lib/schemas";
-import { attemptDetail, getExamStatus, listAttempts, listRequests, requestExtraAttempt, resolveRequest, startExam, submitExam } from "./service";
+import { attemptDetail, deleteAttempt, getExamStatus, listAttempts, listRequests, requestExtraAttempt, resolveRequest, startExam, submitExam } from "./service";
 
 
 const SubmitBody = z.object({
@@ -30,4 +30,8 @@ export const examenesAdmin = new Hono()
     c.json(await resolveRequest(c.req.valid("param").id, c.req.valid("json").accion === "autorizar")),
   )
   .get("/academia/intentos", v("query", AttemptsQuery), async (c) => c.json(await listAttempts(c.req.valid("query"))))
-  .get("/academia/intentos/:id", v("param", IdParam), async (c) => c.json(await attemptDetail(c.req.valid("param").id)));
+  .get("/academia/intentos/:id", v("param", IdParam), async (c) => c.json(await attemptDetail(c.req.valid("param").id)))
+  .delete("/academia/intentos/:id", v("param", IdParam), async (c) => {
+    await deleteAttempt(c.req.valid("param").id);
+    return c.body(null, 204);
+  });

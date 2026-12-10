@@ -12,7 +12,6 @@ import { CalificacionesTab } from "./Calificaciones";
 import { ConstanciasTab } from "./Constancias";
 import { openCourseNew } from "../editor/CourseNew";
 import { CursosTab } from "./Cursos";
-import { ExamenesTab } from "./Examenes";
 import { InscripcionesTab, openEnroll } from "./Inscripciones";
 import { IntentosTab } from "./Intentos";
 import { ReportesTab } from "./Reportes";
@@ -23,7 +22,6 @@ export const ACADEMIA_TABS = [
   ["alumnos", "users", "Alumnos y grupos"],
   ["calificaciones", "list-checks", "Calificaciones"],
   ["intentos", "history", "Intentos"],
-  ["examenes", "clipboard-list", "Exámenes"],
   ["constancias", "award", "Constancias"],
   ["automatizaciones", "bell", "Automatizaciones"],
   ["reportes", "chart-column", "Reportes"],
@@ -40,7 +38,6 @@ const BODY: Record<AcademiaTab, () => ReactNode> = {
   alumnos: () => <AlumnosTab />,
   calificaciones: () => <CalificacionesTab />,
   intentos: () => <IntentosTab />,
-  examenes: () => <ExamenesTab />,
   constancias: () => <ConstanciasTab />,
   automatizaciones: () => <AutomatizacionesTab />,
   reportes: () => <ReportesTab />,

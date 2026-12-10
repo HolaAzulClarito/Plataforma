@@ -5,8 +5,9 @@ import { mmss, type AttemptDetail, type AttemptRow, type DateRange } from "@kiro
 import { Icon } from "../../../components/Icon";
 import { ApiStatus, Notice } from "../../../components/ui";
 import { useT } from "../../../i18n";
+import { apiDelete } from "../../../lib/api";
 import { openModal } from "../../../state/modal";
-import { EmptyRow, FECHAS, FilterSelect, qs, SearchBox, StateTag, useAdminApi } from "../common";
+import { confirmAction, EmptyRow, FECHAS, FilterSelect, qs, SearchBox, StateTag, useAction, useAdminApi } from "../common";
 import { useCourseOptions } from "./options";
 
 function AttemptView({ id }: { id: number }) {
@@ -69,7 +70,15 @@ export function IntentosTab() {
   const copts = useCourseOptions();
   const [f, setF] = useState<{ curso: string; q: string; rango: DateRange }>({ curso: "", q: "", rango: "" });
   const { data, loading, error, refetch } = useAdminApi<AttemptRow[]>("/admin/academia/intentos" + qs(f));
+  const { busy, run } = useAction();
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
+  const removeAttempt = (r: AttemptRow) =>
+    confirmAction({
+      title: "Borrar intento",
+      message: `${t("Se borrará el intento")} ${r.n} ${t("de")} «${r.u}» ${t("en")} «${r.titulo}». ${t("El estudiante podrá iniciar un nuevo examen.")}`,
+      confirm: "Borrar intento",
+      onConfirm: () => run(() => apiDelete(`/admin/academia/intentos/${r.id}`), "Intento borrado. El estudiante ya puede iniciar un nuevo examen."),
+    });
   return (
     <>
       <div className="tool-row">
@@ -119,6 +128,15 @@ export function IntentosTab() {
                     onClick={() => openModal({ title: `Intento ${r.n} · ${r.u}`, content: <AttemptView id={r.id} /> })}
                   >
                     <Icon name="eye" /> {t("Ver respuestas")}
+                  </button>{" "}
+                  <button
+                    type="button"
+                    className="mini danger"
+                    disabled={busy}
+                    aria-label={`${t("Borrar intento")} · ${r.u} · ${t("Intento")} ${r.n}`}
+                    onClick={() => removeAttempt(r)}
+                  >
+                    <Icon name="trash-2" /> {t("Borrar intento")}
                   </button>
                 </td>
               </tr>

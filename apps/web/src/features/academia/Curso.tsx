@@ -615,6 +615,7 @@ function LessonView({
   };
 
   const fLock = examen?.estado === "programado";
+  const exBlocked = examen?.estado === "bloqueado";
   let lessonAction;
   if (finished)
     lessonAction = (
@@ -626,6 +627,10 @@ function LessonView({
     lessonAction = fLock ? (
       <span className="badge badge-warn">
         <Icon name="lock" /> {t(`El examen final se abre el ${isoToMx(examen?.abreEl ?? "")}`)}
+      </span>
+    ) : exBlocked ? (
+      <span className="badge badge-warn">
+        <Icon name="lock" /> {t(examen?.motivo || "Examen final no disponible")}
       </span>
     ) : adminPrev ? null : (
       <button className="btn btn-accent btn-sm" type="button" onClick={() => examen && openExam(slug, examen, () => reload?.())}>
@@ -713,9 +718,17 @@ function LessonView({
   });
   rows.push(
     <button key="exam" type="button" className={`lrow mexam ${passed ? "done" : ""} ${viewExam && !passed ? "cur" : ""}`} onClick={() => goLesson(L)}>
-      <span className="st">{passed ? <Icon name="check" /> : allL ? <Icon name="list-checks" /> : <Icon name="lock" />}</span>
+      <span className="st">{passed ? <Icon name="check" /> : allL && !exBlocked ? <Icon name="list-checks" /> : <Icon name="lock" />}</span>
       {t("Examen final")}
-      <span className="d">{passed && examen?.notaFinal != null ? examen.notaFinal.toFixed(1) : t("Examen")}</span>
+      <span className="d">
+        {passed && examen?.notaFinal != null
+          ? examen.notaFinal.toFixed(1)
+          : examen?.config.habilitado === false
+            ? t("Deshabilitado")
+            : examen?.estado === "programado" && examen.abreEl
+              ? isoToMx(examen.abreEl)
+              : t("Examen")}
+      </span>
     </button>,
   );
 
@@ -770,8 +783,9 @@ function LessonView({
               <i style={{ width: `${pct}%` }} />
             </div>
             <p style={{ fontSize: 13, color: "var(--muted)" }}>
-              {L ? `${t(`${hechas} de ${L} lecciones`)} · ` : ""}
+              <b>{pct}%</b> · {L ? `${t(`${hechas} de ${L} lecciones`)} · ` : ""}
               {t(passed ? "examen final aprobado" : "examen final pendiente")}
+              {!finished ? ` (${t("obligatorio ver el contenido y aprobar el examen")})` : ""}
             </p>
             <p style={{ color: "var(--muted)", marginTop: 14 }}>
               {t(

@@ -123,18 +123,6 @@ export function BasicsForm({ api, onSaved }: { api: EditorApi; onSaved: (d: Edit
           </select>
         </div>
         <div className="form-row">
-          <label className="l" htmlFor="bCa">{t("Categoría")}</label>
-          <select className="input" id="bCa" value={f.categoria} onChange={set("categoria")}>
-            {cats.map((x) => (
-              <option key={x} value={x}>
-                {t(x)}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-      <div className="grid2">
-        <div className="form-row">
           <label className="l" htmlFor="bNi">{t("Nivel de dificultad")}</label>
           <select className="input" id="bNi" value={f.nivel} onChange={set("nivel")}>
             {NIVELES.map((x) => (
@@ -144,10 +132,10 @@ export function BasicsForm({ api, onSaved }: { api: EditorApi; onSaved: (d: Edit
             ))}
           </select>
         </div>
-        <div className="form-row">
-          <label className="l" htmlFor="bAu">{t("Autor o ponente (solo se muestra; no da permisos)")}</label>
-          <input className="input" id="bAu" maxLength={120} value={f.instructor} onChange={set("instructor")} />
-        </div>
+      </div>
+      <div className="form-row">
+        <label className="l" htmlFor="bAu">{t("Autor o ponente (solo se muestra; no da permisos)")}</label>
+        <input className="input" id="bAu" maxLength={120} value={f.instructor} onChange={set("instructor")} />
       </div>
       <div className="grid2">
         <div className="form-row">

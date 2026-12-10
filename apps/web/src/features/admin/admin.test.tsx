@@ -138,25 +138,27 @@ describe("alumnos: inscripción manual", () => {
   });
 });
 
-describe("exámenes", () => {
-  it("autoriza un intento adicional", async () => {
-    let reqs = requests();
+describe("intentos y módulo de exámenes", () => {
+  it("ya no muestra la pestaña Exámenes y permite borrar un intento para iniciar un nuevo examen", async () => {
+    let list = [
+      { id: 12, u: "Dr. Andrés Salinas", s: "oftalmologia", titulo: "Oftalmología", n: 1, f: "09/12/2026", nota: 6.0, ok: false, t: 310, conDetalle: true },
+    ];
     const calls = mockAdmin({
       ...BASE,
-      "/api/admin/academia/examenes": [],
-      "/api/admin/academia/ajustes": SETTINGS,
-      "/api/admin/academia/banco": [],
-      "/api/admin/academia/solicitudes": () => reqs,
-      "/api/admin/academia/solicitudes/3": (m: string) => {
-        if (m === "POST") reqs = reqs.map((r) => ({ ...r, estado: "autorizado" }));
-        return reqs[0];
+      "/api/admin/academia/intentos": () => list,
+      "/api/admin/academia/intentos/12": (m: string) => {
+        if (m === "DELETE") list = [];
+        return null;
       },
     });
-    renderApp("/admin/academia/examenes");
-    fireEvent.click(await screen.findByRole("button", { name: "Autorizar · Dr. Andrés Salinas" }));
-    await waitFor(() => expect(sent(calls, "POST", "/api/admin/academia/solicitudes/3")).toEqual([{ accion: "autorizar" }]));
-    expect(await screen.findByText("Autorizado")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Rechazar · Dr. Andrés Salinas" })).toBeNull();
+    renderApp("/admin/academia/intentos");
+    expect(await screen.findByText("Dr. Andrés Salinas")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Exámenes" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Borrar intento · Dr. Andrés Salinas · Intento 1" }));
+    const dialog = await screen.findByRole("dialog", { name: "Borrar intento" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Borrar intento" }));
+    await waitFor(() => expect(calls.some((c) => c.init?.method === "DELETE" && c.url === "/api/admin/academia/intentos/12")).toBe(true));
+    await waitFor(() => expect(screen.queryByText("Dr. Andrés Salinas")).toBeNull());
   });
 });
 
@@ -225,19 +227,19 @@ describe("editor de cursos", () => {
     const calls = mockAdmin({ ...BASE, "/api/admin/academia/ajustes": SETTINGS, ...srv.routes });
     renderApp("/admin/academia/cursos");
 
-    /* 1. Nuevo curso: un módulo con una lección. */
+    /* 1. Nuevo curso: total de módulos programados (1 módulo, 1 lección) sin categorías. */
     fireEvent.click(await screen.findByRole("button", { name: "Nuevo curso" }));
     const dialog = await screen.findByRole("dialog", { name: "Nuevo curso" });
+    expect(within(dialog).queryByLabelText("Categoría")).toBeNull();
     fireEvent.change(within(dialog).getByLabelText("Título en español"), { target: { value: "Curso de prueba" } });
     fireEvent.change(within(dialog).getByLabelText("Título en inglés"), { target: { value: "Test course" } });
     fireEvent.change(within(dialog).getByLabelText("Autor o ponente (solo se muestra)"), { target: { value: "MVZ Ejemplo" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Quitar módulo 2" }));
-    fireEvent.change(within(dialog).getByLabelText("Módulo 1"), { target: { value: "Introducción" } });
-    fireEvent.change(within(dialog).getByLabelText("Lecciones"), { target: { value: "1" } });
+    fireEvent.change(within(dialog).getByLabelText("Total de módulos programados"), { target: { value: "1" } });
+    fireEvent.change(within(dialog).getByLabelText("Lecciones iniciales por módulo (0 = Próximamente)"), { target: { value: "1" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Crear curso y abrir el editor" }));
     await waitFor(() => expect(where()).toBe("/admin/academia/editor/abc123/0/0"));
     const created = sent(calls, "POST", "/api/admin/editor/cursos")[0] as { modulos: unknown; precio: number };
-    expect(created.modulos).toEqual([{ nombre: "Introducción", lecciones: 1 }]);
+    expect(created.modulos).toEqual([{ nombre: "Módulo 1", lecciones: 1 }]);
     expect(created.precio).toBe(0);
 
     /* 2. Lección: video de Bunny y duración. */

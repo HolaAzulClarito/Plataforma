@@ -54,28 +54,19 @@ describe("editor: 409 al publicar", () => {
   });
 });
 
-describe("editor: borrar módulo", () => {
-  it("pide confirmación y llama a DELETE /modulos/:mi", async () => {
+describe("editor: módulos programados sin creación manual", () => {
+  it("no muestra botón de agregar/borrar módulos y permite programar fechas y estado del examen", async () => {
     const srv = editorServer();
-    srv.routes["/api/admin/editor/cursos/abc123/modulos/1"] = (m) => {
-      if (m === "DELETE") srv.get()!.modulos.splice(1, 1);
-      return { curso: srv.get(), pendientes: editorIssues(srv.get()!) };
-    };
     const calls = mockAdmin({ ...BASE, ...srv.routes });
     srv.routes["/api/admin/editor/cursos"]!("POST", NEW);
-    renderApp("/admin/academia/editor/abc123/0/0");
-    fireEvent.click(await screen.findByRole("button", { name: "Borrar módulo 2" }));
-    const dialog = await screen.findByRole("dialog", { name: "Borrar módulo" });
-    expect(within(dialog).getByText(/No se puede deshacer/)).toBeInTheDocument();
-    /* Cancelar no borra. */
-    fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
-    expect(sent(calls, "DELETE", "/api/admin/editor/cursos/abc123/modulos/1")).toHaveLength(0);
-    fireEvent.click(screen.getByRole("button", { name: "Borrar módulo 2" }));
-    fireEvent.click(within(await screen.findByRole("dialog", { name: "Borrar módulo" })).getByRole("button", { name: /Borrar módulo/ }));
-    await waitFor(() => expect(sent(calls, "DELETE", "/api/admin/editor/cursos/abc123/modulos/1")).toHaveLength(1));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Borrar módulo 2" })).toBeNull());
-    /* Con un solo módulo el botón queda deshabilitado. */
-    expect(screen.getByRole("button", { name: "Borrar módulo 1" })).toBeDisabled();
+    renderApp("/admin/academia/editor/abc123/examen/0");
+    expect(await screen.findByRole("switch", { name: "Habilitar examen" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByRole("button", { name: /Agregar módulo/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Borrar módulo/ })).toBeNull();
+    fireEvent.click(screen.getByRole("switch", { name: "Habilitar examen" }));
+    await waitFor(() => expect(sent(calls, "PATCH", "/api/admin/editor/cursos/abc123/examen")).toEqual([{ habilitado: false }]));
+    fireEvent.change(screen.getByLabelText("Se cierra el"), { target: { value: "2027-02-28" } });
+    await waitFor(() => expect(sent(calls, "PATCH", "/api/admin/editor/cursos/abc123/examen").at(-1)).toEqual({ cierre: "2027-02-28" }));
   });
 });
 

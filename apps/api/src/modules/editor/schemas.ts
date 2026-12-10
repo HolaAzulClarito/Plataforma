@@ -17,13 +17,13 @@ export const CreateBody = z.object({
   titulo: required(140),
   tituloEn: required(140),
   tipo: Kind,
-  categoria: required(120),
+  categoria: text(120).default("Curso independiente"),
   instructor: required(120),
   nivel: Level,
   precioRegular: price,
   precio: price,
   modulos: z
-    .array(z.object({ nombre: required(120), lecciones: z.number().int().min(1).max(MAX_LESSONS_PER_MODULE) }))
+    .array(z.object({ nombre: required(120), lecciones: z.number().int().min(0).max(MAX_LESSONS_PER_MODULE) }))
     .min(1)
     .max(MAX_MODULES),
   portada: Cover.nullish(),

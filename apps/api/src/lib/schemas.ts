@@ -36,11 +36,13 @@ export const imageDataUrl = (mimes: readonly string[], maxBytes: number) =>
     .refine((s) => Math.floor(((s.length - s.indexOf(",") - 1) * 3) / 4) <= maxBytes, "La imagen pesa demasiado");
 
 export const ExamConfigSchema = z.object({
+  habilitado: z.boolean().optional(),
   aprobatoria: z.number().int().min(1).max(100),
   intentos: z.number().int().min(0).max(20),
   tiempo: z.number().int().min(0).max(300),
   maxPreg: z.number().int().min(0).max(200),
   desbloqueo: optionalIsoDate,
+  cierre: optionalIsoDate.optional(),
   layout: z.enum(["una", "todas"]),
   orden: z.enum(["aleatorio", "fijo"]),
   lcAbierta: z.number().int().min(100).max(10000),
