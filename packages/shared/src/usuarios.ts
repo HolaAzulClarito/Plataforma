@@ -62,15 +62,19 @@ export interface UsuarioEdicion {
   nivel: NivelAcademico;
 }
 
-/* POST /api/admin/usuarios/administradores. Si el correo no tiene cuenta, se crea y se le manda el correo para crear su
-   contraseña; si es de un médico, se le da el rol de administrador. */
+/* POST /api/admin/usuarios/administradores. Como un registro normal: si el correo no tiene cuenta, se crea con esa
+   contraseña (obligatoria en ese caso); si ya está registrado, se le dan permisos de administrador y conserva la suya. */
 export interface AltaAdministrador {
   nombre: string;
   correo: string;
+  password?: string;
 }
 export type ResultadoAltaAdmin = "creado" | "promovido" | "ya_era_admin";
 export interface AltaAdministradorRespuesta {
   resultado: ResultadoAltaAdmin;
-  /* Se mandó el correo para crear la contraseña (cuenta nueva). */
-  correoEnviado: boolean;
+}
+
+/* DELETE /api/admin/usuarios/:id. cuentaBorrada: también se borró la cuenta (no le quedaban perfiles en otras marcas). */
+export interface EliminarUsuarioRespuesta {
+  cuentaBorrada: boolean;
 }

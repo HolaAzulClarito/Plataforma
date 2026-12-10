@@ -153,8 +153,9 @@ describe("textos del administrador en inglés", () => {
     session.setLang("en");
     clearMissing();
     renderApp("/admin/medicos");
-    fireEvent.click(await screen.findByRole("button", { name: "View user · Ana Ficticia" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit · Ana Ficticia" }));
     await screen.findByText("Edit details");
+    expect(screen.getByRole("button", { name: /Make administrator/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Send password reset email/ }));
     await screen.findByText(/An email will be sent to ana@ficticio.test/);
     await settle();
@@ -169,7 +170,9 @@ describe("textos del administrador en inglés", () => {
     renderApp("/admin/medicos");
     fireEvent.click(await screen.findByRole("tab", { name: /Administrators/ }));
     fireEvent.click(await screen.findByRole("button", { name: /Add administrator/ }));
-    await screen.findByText(/If the email has no account/);
+    await screen.findByText(/Registered like any user/);
+    expect(screen.getByLabelText("Password")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Delete · / }).length).toBeGreaterThan(0);
     await settle();
     expect(getMissing()).toEqual([]);
   });

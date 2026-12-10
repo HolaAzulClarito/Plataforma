@@ -10,6 +10,7 @@ import {
   USUARIOS_POR_PAGINA,
   type AltaAdministrador,
   type AltaAdministradorRespuesta,
+  type EliminarUsuarioRespuesta,
   type EstadoUsuario,
   type NivelAcademico,
   type UsuarioDetalle,
@@ -31,8 +32,10 @@ export interface OpcionesUsuarios {
   marca?: Marca;
   /* Manda el correo para restablecer la contraseña (por defecto, el de /api/auth/recuperar). */
   recuperar?: (email: string) => Promise<void>;
-  /* Crea una cuenta confirmada y sin contraseña en Supabase Auth (alta de administradores). */
-  crearCuenta?: (email: string) => Promise<{ ok: true } | { ok: false; yaExiste: boolean }>;
+  /* Crea una cuenta confirmada con esa contraseña en Supabase Auth (alta de administradores). */
+  crearCuenta?: (email: string, password: string) => Promise<{ ok: true } | { ok: false; yaExiste: boolean; politica?: boolean }>;
+  /* Borra la cuenta de Supabase Auth (cuando ya no le quedan perfiles). */
+  borrarCuenta?: (cuentaId: string) => Promise<boolean>;
 }
 
 export interface FiltroUsuarios {
@@ -247,18 +250,27 @@ export async function restablecerUsuario(cuentaId: string, o: OpcionesUsuarios =
   await o.recuperar(u.correo);
 }
 
-/* Alta de administradores. Con Supabase: si el correo no tiene cuenta, la crea (confirmada y sin contraseña) y le manda
-   el correo para crear su contraseña; si ya es médico, lo promueve. El rol lo asigna public.admin_alta_administrador. */
+/* Alta de administradores, como un registro normal. Con Supabase: si el correo no tiene cuenta, la crea confirmada con la
+   contraseña que da el administrador; si ya está registrado, le da permisos de administrador y conserva su contraseña.
+   El rol lo asigna public.admin_alta_administrador. */
 export const ALTA_SIN_SERVICIO = "No se pudo crear la cuenta. Intenta de nuevo en unos minutos.";
+export const ALTA_SIN_PASSWORD = "Ese correo no tiene cuenta: escribe una contraseña para crearla.";
+export const NO_ELIMINARSE = "No puedes eliminar tu propia cuenta.";
+export const ULTIMO_ADMIN = "No se puede eliminar al único administrador.";
+export const ELIMINAR_SIN_SERVICIO = "No se pudo eliminar la cuenta. Intenta de nuevo en unos minutos.";
 
 export async function altaAdministrador(datos: AltaAdministrador, o: OpcionesUsuarios = {}): Promise<AltaAdministradorRespuesta> {
   const correo = datos.correo.trim().toLowerCase();
   if (!usarBase(o)) {
     const l = listaAdminsDemo();
-    if (l.some((a) => a.correo === correo)) return { resultado: "ya_era_admin", correoEnviado: false };
-    const alumno = db().alumnos.find((a) => a.correo.toLowerCase() === correo);
+    if (l.some((a) => a.correo === correo)) return { resultado: "ya_era_admin" };
+    const alumnos = db().alumnos;
+    const i = alumnos.findIndex((a) => a.correo.toLowerCase() === correo);
+    if (i < 0 && !datos.password) throw new HttpError(400, ALTA_SIN_PASSWORD, { campos: ["password"] });
+    /* En demo, al promoverlo deja la lista de usuarios y pasa a la de administradores. */
+    const [alumno] = i >= 0 ? alumnos.splice(i, 1) : [];
     l.push({ nombre: alumno?.nombre ?? datos.nombre, correo });
-    return { resultado: alumno ? "promovido" : "creado", correoEnviado: false };
+    return { resultado: alumno ? "promovido" : "creado" };
   }
   const marca = marcaDe(o);
   const alta = async () =>
@@ -268,18 +280,38 @@ export async function altaAdministrador(datos: AltaAdministrador, o: OpcionesUsu
       )
     )[0]?.r;
   let r = await alta();
-  let nueva = false;
   if (r === "sin_cuenta") {
-    const c = o.crearCuenta ? await o.crearCuenta(correo) : { ok: false as const, yaExiste: false };
+    if (!datos.password) throw new HttpError(400, ALTA_SIN_PASSWORD, { campos: ["password"] });
+    const c = o.crearCuenta ? await o.crearCuenta(correo, datos.password) : { ok: false as const, yaExiste: false };
+    if (!c.ok && "politica" in c && c.politica) throw new HttpError(400, "La contraseña no cumple la política de seguridad.", { campos: ["password"] });
     if (!c.ok && !c.yaExiste) throw new HttpError(503, ALTA_SIN_SERVICIO);
-    nueva = c.ok;
     r = await alta();
   }
   if (r !== "creado" && r !== "promovido" && r !== "ya_era_admin") throw new HttpError(503, ALTA_SIN_SERVICIO);
-  let correoEnviado = false;
-  if (nueva && o.recuperar) {
-    await o.recuperar(correo);
-    correoEnviado = true;
+  return { resultado: r };
+}
+
+/* Elimina a un usuario o administrador de la marca. Nadie se elimina a sí mismo ni al último administrador. Con Supabase
+   borra el perfil de la marca y, si no le quedan perfiles en otras marcas, la cuenta (H-024 conserva los certificados). */
+export async function eliminarUsuario(cuentaId: string, quien: string | null, o: OpcionesUsuarios = {}): Promise<EliminarUsuarioRespuesta> {
+  if (quien && quien === cuentaId) throw new HttpError(409, NO_ELIMINARSE);
+  const u = await detalleUsuario(cuentaId, o);
+  if (u.rol === "admin") {
+    const { resumen } = await listarUsuarios({ estado: "admin" }, o);
+    if (resumen.admins <= 1) throw new HttpError(409, ULTIMO_ADMIN);
   }
-  return { resultado: r, correoEnviado };
+  if (!usarBase(o)) {
+    const m = /^demo-(a?)(\d+)$/.exec(cuentaId)!;
+    (m[1] ? listaAdminsDemo() : db().alumnos).splice(Number(m[2]) - 1, 1);
+    return { cuentaBorrada: true };
+  }
+  const [r] = await withDb(async (base) =>
+    filas<{ quedan: number | null }>(await base.execute(sql`select public.admin_eliminar_perfil(${marcaDe(o)}::text, ${cuentaId}::uuid) as quedan`)),
+  );
+  if (r?.quedan === null || r?.quedan === undefined) throw notFound("Usuario no encontrado");
+  if (Number(r.quedan) > 0) return { cuentaBorrada: false };
+  /* El perfil ya se borró; si la cuenta no se puede borrar ahora, se queda sin perfil y no puede entrar al panel. */
+  const ok = o.borrarCuenta ? await o.borrarCuenta(cuentaId) : false;
+  if (!ok) throw new HttpError(503, ELIMINAR_SIN_SERVICIO);
+  return { cuentaBorrada: true };
 }

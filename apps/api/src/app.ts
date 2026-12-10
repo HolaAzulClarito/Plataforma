@@ -65,16 +65,26 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     persistente: () => real && hasDatabase(),
     marca: e.MARCA,
     recuperar: (email) => recuperarPassword(email, { marca: e.MARCA, adminSin2fa, ...deps.auth }),
-    /* Alta de administradores: cuenta confirmada y sin contraseña; la crea con el correo de restablecimiento. */
-    crearCuenta: async (email) => {
+    /* Alta de administradores: cuenta confirmada con la contraseña que da el administrador. */
+    crearCuenta: async (email, password) => {
       const admin = getSupabaseAdmin();
       if (!admin) return { ok: false, yaExiste: false };
       try {
-        const { error } = await admin.auth.admin.createUser({ email, email_confirm: true, app_metadata: { origen: "plataforma", alta: "admin" } });
+        const { error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { origen: "plataforma", alta: "admin" } });
         if (!error) return { ok: true };
+        if (error.code === "weak_password") return { ok: false, yaExiste: false, politica: true };
         return { ok: false, yaExiste: error.code === "email_exists" || error.status === 422 };
       } catch {
         return { ok: false, yaExiste: false };
+      }
+    },
+    borrarCuenta: async (id) => {
+      const admin = getSupabaseAdmin();
+      if (!admin) return false;
+      try {
+        return !(await admin.auth.admin.deleteUser(id)).error;
+      } catch {
+        return false;
       }
     },
     ...deps.usuarios,
