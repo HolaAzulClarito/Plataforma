@@ -3,7 +3,7 @@
    Con VITE_AUTH_MODE=supabase el nombre sale de la sesión real y existe /panel/perfil (MiPerfil.tsx); en demo, el
    médico de ejemplo y /panel/perfil cae en Inicio, como cualquier subruta desconocida. */
 import { useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import {
   DEMO_USER,
   type CertificateSummary,
@@ -107,10 +107,34 @@ export function PanelPage() {
   );
 }
 
+/* ---------------- Barra superior: Mis certificados arriba a la izquierda (10/12/2026) ---------------- */
+
+function BarraPanel({ certificados }: { certificados?: number }) {
+  const t = useT();
+  return (
+    <div className="pn-barra">
+      <Link className="btn btn-primary btn-sm" to="/panel/constancias">
+        <Icon name="award" /> {t("Mis certificados")}
+        {certificados ? <span className="pn-cuenta">{fmt(certificados)}</span> : null}
+      </Link>
+      <Link className="btn btn-ghost btn-sm" to="/academia">
+        <Icon name="book-open" /> {t("Explorar academia")}
+      </Link>
+    </div>
+  );
+}
+
+/* Saludo según la hora del centro de México. */
+const saludoDeHora = (): string => {
+  const h = Number(new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", hour: "numeric", hourCycle: "h23" }).format(new Date()));
+  return h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches";
+};
+
 /* ---------------- Inicio ---------------- */
 
 function Inicio() {
   const t = useT();
+  const { lang } = useI18n();
   const { saludo } = useQuien();
   const cursos = useApi<MyCoursesResponse>("/api/me/cursos");
   const certs = useApi<CertificateSummary[]>("/api/me/constancias");
@@ -127,23 +151,21 @@ function Inicio() {
           .sort((a, b) => a.puntos - b.puntos)
           .find((r) => r.puntos > saldo);
   const err = cursos.error ?? certs.error ?? pts.error;
+  const recientes = (certs.data ?? []).slice(0, 4);
   return (
     <>
+      <BarraPanel certificados={certs.data?.length} />
       <div className="main-head">
         <div>
           <h1>
-            {t("Buenas tardes")}
+            {t(saludoDeHora())}
             {saludo ? `, ${saludo}` : ""}
           </h1>
           <p>{t(esAuthReal() ? "Tus cursos, los próximos webinars y tus puntos" : "Tus cursos, los próximos webinars y tus puntos · datos de ejemplo")}</p>
         </div>
-        <Link className="btn btn-ghost" to="/academia">
-          <Icon name="book-open" /> {t("Explorar academia")}
-        </Link>
       </div>
-      <WebinarCarousel />
       {err ? <ApiStatus loading={false} error={err} onRetry={() => (cursos.refetch(), certs.refetch(), pts.refetch())} /> : null}
-      <div className="dash" style={{ marginTop: 18 }}>
+      <div className="dash">
         <Link className="qa prime rv" to="/panel/cursos">
           <span className="qi">
             <Icon name="graduation-cap" />
@@ -173,31 +195,77 @@ function Inicio() {
           <small>{next ? next.nombre : t("Revisa tus canjes")}</small>
         </Link>
       </div>
-      <div className="panel rv" style={{ marginTop: 18 }}>
-        <h3>{t("Continúa aprendiendo")}</h3>
-        <p className="sub">{t("Toca un curso para retomarlo")}</p>
-        <ApiStatus loading={cursos.loading && !cursos.data} error={null} />
-        {cursos.data && !active.length ? (
-          <p style={{ color: "var(--muted)" }}>
-            {t("No tienes cursos en curso.")} <Link to="/academia">{t("Explora la academia")}</Link>.
-          </p>
-        ) : null}
-        {active.map((c) => (
-          <Link key={c.course.slug} className="list-row" to={`/academia/curso/${c.course.slug}`}>
-            <span className="lr-ico">
-              <Icon name="book-open" />
-            </span>
+      <div className="pn-cols">
+        <div className="panel rv">
+          <div className="pn-panel-head">
             <div>
-              <b>{c.course.title}</b>
-              <small>{t(`${c.pct}% completado`)}</small>
+              <h3>{t("Continúa aprendiendo")}</h3>
+              <p className="sub">{t("Toca un curso para retomarlo")}</p>
             </div>
-            <span className="end">
-              <span className="link-arrow">
-                {t("Continuar")} <Icon name="arrow-right" />
+            <Link className="link-arrow" to="/panel/cursos">
+              {t("Mis cursos")} <Icon name="arrow-right" />
+            </Link>
+          </div>
+          <ApiStatus loading={cursos.loading && !cursos.data} error={null} />
+          {cursos.data && !active.length ? (
+            <p className="pn-vacio">
+              {t("No tienes cursos en curso.")} <Link to="/academia">{t("Explora la academia")}</Link>.
+            </p>
+          ) : null}
+          {active.map((c) => (
+            <Link key={c.course.slug} className="list-row pn-curso" to={`/academia/curso/${c.course.slug}`}>
+              <span className="lr-ico">
+                <Icon name="book-open" />
               </span>
-            </span>
-          </Link>
-        ))}
+              <div>
+                <b>{c.course.title}</b>
+                <div className="progress" role="progressbar" aria-label={t("Avance")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={c.pct}>
+                  <i style={{ width: `${c.pct}%` }} />
+                </div>
+                <small>{t(`${c.pct}% completado`)}</small>
+              </div>
+              <span className="end">
+                <span className="link-arrow">
+                  {t("Continuar")} <Icon name="arrow-right" />
+                </span>
+              </span>
+            </Link>
+          ))}
+        </div>
+        <div className="panel rv">
+          <div className="pn-panel-head">
+            <div>
+              <h3>{t("Certificados recientes")}</h3>
+              <p className="sub">{t("De cursos, diplomados y webinars")}</p>
+            </div>
+            <Link className="link-arrow" to="/panel/constancias">
+              {t("Ver todos")} <Icon name="arrow-right" />
+            </Link>
+          </div>
+          <ApiStatus loading={certs.loading && !certs.data} error={null} />
+          {certs.data && !recientes.length ? <p className="pn-vacio">{t("Todavía no tienes certificados.")}</p> : null}
+          {recientes.map((c) => (
+            <div className="list-row" key={c.folio}>
+              <span className="lr-ico">
+                <Icon name={c.tipo === "webinar" ? "video" : "award"} />
+              </span>
+              <div>
+                <b>{c.titulo}</b>
+                <small>
+                  {t(KIND[c.tipo])} · {c.fecha}
+                </small>
+              </div>
+              <span className="end">
+                <button className="btn btn-ghost btn-sm" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Descargar PDF")} ${c.folio}`}>
+                  <Icon name="download" /> PDF
+                </button>
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="pn-webinars">
+        <WebinarCarousel />
       </div>
     </>
   );
@@ -214,23 +282,33 @@ const EXAM_STATE: Record<ExamState, [string, string]> = {
   bloqueado: ["Bloqueado", "st-draft"],
 };
 
+type FiltroCursos = "curso" | "terminados" | "todos";
+
 function MisCursos() {
   const t = useT();
   const r = useApi<MyCoursesResponse>("/api/me/cursos");
+  const certs = useApi<CertificateSummary[]>("/api/me/constancias");
   const cursos = r.data?.cursos ?? [];
   const pend = r.data?.solicitudes ?? [];
   const titles = useApi<{ slug: string; title: string }[]>(pend.length ? "/api/cursos" : null).data;
   const titleOf = (s: string) => titles?.find((c) => c.slug === s)?.title ?? s;
+  const enCurso = cursos.filter((c) => !c.constancia);
+  const terminados = cursos.filter((c) => c.constancia);
+  const [filtro, setFiltro] = useState<FiltroCursos>("todos");
+  const visibles = filtro === "curso" ? enCurso : filtro === "terminados" ? terminados : cursos;
+  const FILTROS: Array<[FiltroCursos, string, number]> = [
+    ["todos", "Todos", cursos.length],
+    ["curso", "En curso", enCurso.length],
+    ["terminados", "Terminados", terminados.length],
+  ];
   return (
     <>
+      <BarraPanel certificados={certs.data?.length} />
       <div className="main-head">
         <div>
           <h1>{t("Mis cursos")}</h1>
-          <p>{t("Tu avance se guarda en cualquier dispositivo · datos de ejemplo")}</p>
+          <p>{t(esAuthReal() ? "Tu avance se guarda en cualquier dispositivo" : "Tu avance se guarda en cualquier dispositivo · datos de ejemplo")}</p>
         </div>
-        <Link className="btn btn-ghost" to="/academia">
-          {t("Explorar academia")}
-        </Link>
       </div>
       <ApiStatus loading={r.loading && !r.data} error={r.error} onRetry={r.refetch} />
       {pend.length ? (
@@ -260,85 +338,90 @@ function MisCursos() {
           {t("Todavía no tienes cursos.")} <Link to="/academia">{t("Explora la academia")}</Link>.
         </p>
       ) : null}
-      <div className="grid-p three">
-        {cursos.map((c) => (
-          <Link key={c.course.slug} className="ccard" to={`/academia/curso/${c.course.slug}`}>
-            <div className={`ccover tone-${c.course.tone}`}>
-              <div className="cbg" />
-              <Icon name="heart-pulse" className="cico" />
-              {c.course.img ? <img className="cimg" src={c.course.img} alt="" loading="lazy" onError={(e) => e.currentTarget.remove()} /> : null}
-              <span className="ccat">{c.course.cat}</span>
-            </div>
-            <div className="cbody">
-              <h3>{c.course.title}</h3>
-              <div className="progress" role="progressbar" aria-label={t("Avance")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={c.pct}>
-                <i style={{ width: `${c.pct}%` }} />
-              </div>
-              <small style={{ color: "var(--muted)" }}>{t(`${c.pct}% completado`)}</small>
-              {c.constancia ? (
-                <span className="badge badge-ok" style={{ alignSelf: "flex-start" }}>
-                  <Icon name="award" /> {t("Certificado emitido")}
-                </span>
-              ) : (
-                <span className="link-arrow" style={{ fontSize: 14 }}>
-                  {t("Continuar")} <Icon name="arrow-right" />
-                </span>
-              )}
-            </div>
-          </Link>
-        ))}
-      </div>
-      <h3 style={{ margin: "32px 0 6px", fontSize: 22 }}>{t("Calificaciones e intentos")}</h3>
-      <p className="sub" style={{ marginBottom: 14 }}>
-        {t(
-          "Ves la calificación final del examen de cada curso. El certificado se emite solo con todas las lecciones terminadas y el examen final aprobado.",
-        )}
-      </p>
-      <div className="tbl-wrap">
-        <table className="tbl">
-          <thead>
-            <tr>
-              <th scope="col">{t("Curso")}</th>
-              <th scope="col">{t("Lecciones")}</th>
-              <th scope="col">{t("Intentos del examen")}</th>
-              <th scope="col">{t("Calificación final")}</th>
-              <th scope="col">{t("Examen final")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {cursos.map((c) => {
-              const [label, cls] = EXAM_STATE[c.examen];
-              return (
-                <tr key={c.course.slug}>
-                  <td>
-                    <b style={{ color: "var(--web-navy)" }}>{c.course.title}</b>
-                  </td>
-                  <td className="nowrap">{t(`${c.hechas} de ${c.total}`)}</td>
-                  <td>{c.intentosMax === null ? t(`${c.intentosUsados} · sin límite`) : t(`${c.intentosUsados} de ${c.intentosMax}`)}</td>
-                  <td>{c.notaFinal !== null ? c.notaFinal.toFixed(1) : "—"}</td>
-                  <td>
-                    <span className={cx("state", cls)}>{t(label)}</span>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <Link className="panel list-row" style={{ marginTop: 28 }} to="/panel/constancias">
-        <span className="lr-ico">
-          <Icon name="award" />
-        </span>
-        <div>
-          <b>{t("Mis certificados")}</b>
-          <small>{t("De cursos, diplomados y webinars")}</small>
+      {cursos.length ? (
+        <div className="pn-pildoras" role="group" aria-label={t("Filtrar cursos")}>
+          {FILTROS.map(([k, label, n]) => (
+            <button key={k} type="button" className={cx("chip-t", filtro === k && "on")} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>
+              {t(label)} <b>{n}</b>
+            </button>
+          ))}
         </div>
-        <span className="end">
-          <span className="link-arrow">
-            {t("Ver todas")} <Icon name="arrow-right" />
-          </span>
-        </span>
-      </Link>
+      ) : null}
+      <div className="grid-p three">
+        {visibles.map((c) => {
+          const [label, cls] = EXAM_STATE[c.examen];
+          return (
+            <Link key={c.course.slug} className="ccard" to={`/academia/curso/${c.course.slug}`}>
+              <div className={`ccover tone-${c.course.tone}`}>
+                <div className="cbg" />
+                <Icon name="heart-pulse" className="cico" />
+                {c.course.img ? <img className="cimg" src={c.course.img} alt="" loading="lazy" onError={(e) => e.currentTarget.remove()} /> : null}
+                <span className="ccat">{c.course.cat}</span>
+              </div>
+              <div className="cbody">
+                <h3>{c.course.title}</h3>
+                <div className="progress" role="progressbar" aria-label={t("Avance")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={c.pct}>
+                  <i style={{ width: `${c.pct}%` }} />
+                </div>
+                <div className="pn-meta">
+                  <small>{t(`${c.pct}% completado`)}</small>
+                  <span className={cx("state", cls)}>{t(label)}</span>
+                </div>
+                {c.constancia ? (
+                  <span className="badge badge-ok" style={{ alignSelf: "flex-start" }}>
+                    <Icon name="award" /> {t("Certificado emitido")}
+                  </span>
+                ) : (
+                  <span className="link-arrow" style={{ fontSize: 14 }}>
+                    {t("Continuar")} <Icon name="arrow-right" />
+                  </span>
+                )}
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+      {cursos.length ? (
+        <>
+          <h3 style={{ margin: "32px 0 6px", fontSize: 22 }}>{t("Calificaciones e intentos")}</h3>
+          <p className="sub" style={{ marginBottom: 14 }}>
+            {t(
+              "Ves la calificación final del examen de cada curso. El certificado se emite solo con todas las lecciones terminadas y el examen final aprobado.",
+            )}
+          </p>
+          <div className="tbl-wrap">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th scope="col">{t("Curso")}</th>
+                  <th scope="col">{t("Lecciones")}</th>
+                  <th scope="col">{t("Intentos del examen")}</th>
+                  <th scope="col">{t("Calificación final")}</th>
+                  <th scope="col">{t("Examen final")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cursos.map((c) => {
+                  const [label, cls] = EXAM_STATE[c.examen];
+                  return (
+                    <tr key={c.course.slug}>
+                      <td>
+                        <b style={{ color: "var(--web-navy)" }}>{c.course.title}</b>
+                      </td>
+                      <td className="nowrap">{t(`${c.hechas} de ${c.total}`)}</td>
+                      <td>{c.intentosMax === null ? t(`${c.intentosUsados} · sin límite`) : t(`${c.intentosUsados} de ${c.intentosMax}`)}</td>
+                      <td>{c.notaFinal !== null ? c.notaFinal.toFixed(1) : "—"}</td>
+                      <td>
+                        <span className={cx("state", cls)}>{t(label)}</span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : null}
     </>
   );
 }
@@ -346,61 +429,23 @@ function MisCursos() {
 /* ---------------- Constancias ---------------- */
 
 const KIND = { curso: "Curso", diplomado: "Diplomado", webinar: "Webinar" } as const;
+type GrupoCert = "webinars" | "cursos";
 
-/* Una tabla por grupo: cursos y diplomados, y webinars (decisión del 10/12/2026). */
-function TablaConstancias({ titulo, icono, lista, vacio, conTipo }: { titulo: string; icono: IconName; lista: CertificateSummary[]; vacio: string; conTipo: boolean }) {
-  const t = useT();
-  const { lang } = useI18n();
-  return (
-    <section className="mc-grupo" aria-labelledby={`mc-${icono}`}>
-      <h2 id={`mc-${icono}`}>
-        <Icon name={icono} /> {t(titulo)} <span className="mc-n">{lista.length}</span>
-      </h2>
-      {lista.length ? (
-        <div className="tbl-wrap">
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th scope="col">{t(conTipo ? "Curso o diplomado" : "Webinar")}</th>
-                {conTipo ? <th scope="col">{t("Tipo")}</th> : null}
-                <th scope="col">{t("Fecha")}</th>
-                <th scope="col">{t("Folio")}</th>
-                <th scope="col">
-                  <span className="sr">{t("Descargar")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {lista.map((c) => (
-                <tr key={c.folio}>
-                  <td>{c.titulo}</td>
-                  {conTipo ? <td>{t(KIND[c.tipo])}</td> : null}
-                  <td className="nowrap">{c.fecha}</td>
-                  <td className="nowrap">
-                    <Link to={`/verificar/${c.folio}`}>{c.folio}</Link>
-                  </td>
-                  <td>
-                    <button className="btn btn-ghost btn-sm" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Descargar PDF")} ${c.folio}`}>
-                      <Icon name="download" /> PDF
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className="mc-vacio">{t(vacio)}</p>
-      )}
-    </section>
-  );
-}
-
+/* Dos píldoras: Webinars y Cursos (10/12/2026). Se abre en la que tiene certificados, primero webinars; ?tipo= la fija. */
 function MisConstancias() {
   const t = useT();
+  const { lang } = useI18n();
+  const [params, setParams] = useSearchParams();
   const r = useApi<CertificateSummary[]>("/api/me/constancias");
-  const cursos = r.data?.filter((c) => c.tipo !== "webinar") ?? [];
   const webinars = r.data?.filter((c) => c.tipo === "webinar") ?? [];
+  const cursos = r.data?.filter((c) => c.tipo !== "webinar") ?? [];
+  const pedido = params.get("tipo");
+  const grupo: GrupoCert = pedido === "cursos" || pedido === "webinars" ? pedido : !webinars.length && cursos.length ? "cursos" : "webinars";
+  const lista = grupo === "webinars" ? webinars : cursos;
+  const PILDORAS: Array<[GrupoCert, IconName, string, number]> = [
+    ["webinars", "video", "Webinars", webinars.length],
+    ["cursos", "graduation-cap", "Cursos", cursos.length],
+  ];
   return (
     <>
       <div className="main-head">
@@ -412,18 +457,63 @@ function MisConstancias() {
           <Icon name="qr-code" /> {t("Verificar un certificado")}
         </Link>
       </div>
-      <div className="notice" style={{ marginBottom: 18 }}>
-        <Icon name="shield-check" />
-        <span>{t("Un certificado emitido se queda en tu cuenta. Puedes descargarlo y verificarlo con su folio aunque el curso cambie o deje de estar publicado.")}</span>
-      </div>
       <ApiStatus loading={r.loading && !r.data} error={r.error} onRetry={r.refetch} />
       {r.data ? (
         <>
-          <TablaConstancias titulo="Cursos y diplomados" icono="graduation-cap" lista={cursos} vacio="Todavía no tienes certificados de cursos o diplomados." conTipo />
-          <TablaConstancias titulo="Webinars" icono="video" lista={webinars} vacio="Todavía no tienes constancias de webinars. Te llega al día siguiente de cada webinar al que te registres." conTipo={false} />
+          <div className="pn-pildoras" role="tablist" aria-label={t("Tipo de certificado")}>
+            {PILDORAS.map(([k, ic, label, n]) => (
+              <button key={k} type="button" role="tab" aria-selected={grupo === k} className={cx("chip-t", grupo === k && "on")} onClick={() => setParams({ tipo: k }, { replace: true })}>
+                <Icon name={ic} /> {t(label)} <b>{n}</b>
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel" aria-label={t(grupo === "webinars" ? "Webinars" : "Cursos")}>
+            {lista.length ? (
+              <div className="tbl-wrap">
+                <table className="tbl">
+                  <thead>
+                    <tr>
+                      <th scope="col">{t(grupo === "webinars" ? "Webinar" : "Curso o diplomado")}</th>
+                      {grupo === "cursos" ? <th scope="col">{t("Tipo")}</th> : null}
+                      <th scope="col">{t("Fecha")}</th>
+                      <th scope="col">{t("Folio")}</th>
+                      <th scope="col">
+                        <span className="sr">{t("Descargar")}</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lista.map((c) => (
+                      <tr key={c.folio}>
+                        <td>{c.titulo}</td>
+                        {grupo === "cursos" ? <td>{t(KIND[c.tipo])}</td> : null}
+                        <td className="nowrap">{c.fecha}</td>
+                        <td className="nowrap">
+                          <Link to={`/verificar/${c.folio}`}>{c.folio}</Link>
+                        </td>
+                        <td>
+                          <button className="btn btn-ghost btn-sm" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Descargar PDF")} ${c.folio}`}>
+                            <Icon name="download" /> PDF
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="pn-vacio">
+                {t(
+                  grupo === "webinars"
+                    ? "Todavía no tienes constancias de webinars. Te llega al día siguiente de cada webinar al que te registres."
+                    : "Todavía no tienes certificados de cursos o diplomados.",
+                )}
+              </p>
+            )}
+          </div>
         </>
       ) : null}
-      <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 10 }}>{t("Los certificados anteriores conservan su folio y su enlace de verificación original.")}</p>
+      <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 14 }}>{t("Los certificados anteriores conservan su folio y su enlace de verificación original.")}</p>
     </>
   );
 }

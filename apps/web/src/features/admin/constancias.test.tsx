@@ -135,7 +135,7 @@ describe("Constancias en el administrador", () => {
 });
 
 describe("certificados del médico", () => {
-  it("separa cursos y webinars, sin columna de origen", async () => {
+  it("dos píldoras, Webinars y Cursos, sin columna de origen ni aviso", async () => {
     act(() => session.login("mvz"));
     mockApi({
       "/api/me/constancias": [
@@ -144,12 +144,23 @@ describe("certificados del médico", () => {
       ],
     });
     renderApp("/panel/constancias");
-    const cursos = (await screen.findByRole("heading", { level: 2, name: /Cursos y diplomados/ })).closest("section")!;
-    const webinars = screen.getByRole("heading", { level: 2, name: /Webinars/ }).closest("section")!;
-    expect(within(cursos).getByText("Módulo 1")).toBeInTheDocument();
-    expect(within(cursos).queryByText("Gabapentina en neurología canina")).toBeNull();
-    expect(within(webinars).getByText("Gabapentina en neurología canina")).toBeInTheDocument();
+    const webinars = await screen.findByRole("tab", { name: /Webinars/ });
+    expect(webinars).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Gabapentina en neurología canina")).toBeInTheDocument();
+    expect(screen.queryByText("Módulo 1")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: /Cursos/ }));
+    expect(await screen.findByText("Módulo 1")).toBeInTheDocument();
+    expect(screen.queryByText("Gabapentina en neurología canina")).toBeNull();
+    expect(screen.getByTestId("location")).toHaveTextContent("/panel/constancias?tipo=cursos");
     expect(screen.queryByText("Origen")).toBeNull();
-    expect(screen.queryByText("Migrada de Tutor LMS")).toBeNull();
+    expect(screen.queryByText(/Un certificado emitido se queda en tu cuenta/)).toBeNull();
+  });
+
+  it("mis cursos: Mis certificados arriba a la izquierda", async () => {
+    act(() => session.login("mvz"));
+    mockApi({ "/api/me/constancias": [] });
+    renderApp("/panel/cursos");
+    const boton = await screen.findByRole("link", { name: /Mis certificados/ });
+    expect(boton.closest(".pn-barra")).not.toBeNull();
   });
 });

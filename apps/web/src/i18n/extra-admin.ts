@@ -574,6 +574,15 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Todavía no tienes certificados de cursos o diplomados.": "You don't have course or diploma program certificates yet.",
   "Todavía no tienes constancias de webinars. Te llega al día siguiente de cada webinar al que te registres.":
     "You don't have webinar certificates yet. You'll get one the day after each webinar you register for.",
+  // Panel del médico (10/12/2026)
+  "Buenos días": "Good morning",
+  "Buenas noches": "Good evening",
+  "Certificados recientes": "Recent certificates",
+  "Ver todos": "View all",
+  "Terminados": "Completed",
+  "Filtrar cursos": "Filter courses",
+  "Tipo de certificado": "Certificate type",
+  "Tu avance se guarda en cualquier dispositivo": "Your progress is saved on any device",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */
