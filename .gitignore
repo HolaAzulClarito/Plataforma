@@ -13,6 +13,10 @@ Thumbs.db
 YDRAY-png/
 YDRAY-Mockups/
 webp-productos/
+Kiron_Cursos_TutorLMS_09-12-2026/
+Kiron_Fichas_Tecnicas_09-12-2026/
+Kiron_Productos_09-12-2026.csv
+supabase/.temp/
 # Muestras ficticias de migración: el generador se niega a escribir dentro del repo; esto es solo un respaldo.
 contrasenas-de-prueba*.csv
 muestra-ficticia*/

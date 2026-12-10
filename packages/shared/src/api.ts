@@ -183,6 +183,10 @@ export interface LessonInfo {
   bloqueadaHasta: string;
   /* true = todavía no tiene video: "Grabación disponible próximamente" (ADR-010). No se puede completar. */
   pendiente: boolean;
+  /* Video de Bunny Stream (solo en progreso del alumno inscrito o vista previa del administrador). */
+  video?: { lib: string; vid: string } | null;
+  /* Adjuntos de la lección (solo en progreso del alumno inscrito o vista previa). */
+  adjuntos?: { nombre: string; tam: number; key: string }[];
 }
 
 export interface CourseDetail {
@@ -658,6 +662,7 @@ export interface AdminCourseRow {
   /* Fecha ISO de publicación programada. */
   fechaProg: string;
   nuevo: boolean;
+  img?: string | null;
 }
 
 export interface AdminCourseList {

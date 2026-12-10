@@ -30,6 +30,7 @@ import {
 import { db } from "../../store";
 import { hoyIso } from "../../lib/clock";
 import { badRequest, forbidden, notFound } from "../../lib/http";
+import { getCachedDbCourses, saveDbCourse, syncDbCourses } from "./repository";
 
 export interface CourseRef {
   course: Course;
@@ -68,9 +69,18 @@ const refOfEditor = (e: EditorCourse): CourseRef => ({
   fechaProg: e.fechaProg,
 });
 
-export const allCourses = (): CourseRef[] => [...db().editor.map(refOfEditor), ...db().cursos.map(refOfCatalog)];
+export const allCourses = (): CourseRef[] => {
+  const fromDb = getCachedDbCourses();
+  if (fromDb) return fromDb.map(refOfEditor);
+  return [...db().editor.map(refOfEditor), ...db().cursos.map(refOfCatalog)];
+};
 
 export const findCourse = (slug: string): CourseRef | undefined => {
+  const fromDb = getCachedDbCourses();
+  if (fromDb) {
+    const found = fromDb.find((x) => x.slug === slug);
+    return found ? refOfEditor(found) : undefined;
+  }
   const c = db().cursos.find((x) => x.slug === slug);
   if (c) return refOfCatalog(c);
   const e = db().editor.find((x) => x.slug === slug);
@@ -119,7 +129,7 @@ export const lessonLockedUntil = (r: CourseRef, i: number): string => {
   return dripDate(db().drip[r.course.slug], r.course, i, hoyIso());
 };
 
-export const lessonInfo = (r: CourseRef): LessonInfo[] => {
+export const lessonInfo = (r: CourseRef, withVideo = false): LessonInfo[] => {
   const mods = modulesOf(r);
   const ed = r.editor ? editorLessons(r.editor) : null;
   return Array.from({ length: lessonsOf(r) }, (_, i) => ({
@@ -129,6 +139,8 @@ export const lessonInfo = (r: CourseRef): LessonInfo[] => {
     duracion: ed ? (ed[i]?.dur ?? "") : lessonDuration(r.course.slug, i),
     bloqueadaHasta: lessonLockedUntil(r, i),
     pendiente: lessonPending(r, i),
+    ...(withVideo && ed?.[i]?.video.lib && ed?.[i]?.video.vid ? { video: ed[i]!.video } : {}),
+    ...(withVideo && ed?.[i]?.adjuntos?.length ? { adjuntos: ed[i]!.adjuntos } : {}),
   }));
 };
 
@@ -153,12 +165,15 @@ export const hasPublishedTemplate = (slug: string): boolean =>
 
 /* ---------- Público ---------- */
 
-export const listPublicCourses = async (todos: boolean): Promise<Course[]> =>
-  allCourses()
+export const listPublicCourses = async (todos: boolean): Promise<Course[]> => {
+  await syncDbCourses();
+  return allCourses()
     .filter((r) => todos || isVisible(r))
     .map((r) => r.course);
+};
 
 export const courseDetail = async (slug: string, opts: { admin: boolean; withSession: boolean; full?: boolean }): Promise<CourseDetail> => {
+  await syncDbCourses();
   const r = getCourse(slug);
   if (!isVisible(r) && !opts.admin) throw notFound("Curso no disponible");
   const g = db().ajustes;
@@ -170,7 +185,7 @@ export const courseDetail = async (slug: string, opts: { admin: boolean; withSes
     tipo: courseKind(r),
     origen: r.origen,
     modulos: modulesOf(r),
-    temario: showSyllabus ? lessonInfo(r) : null,
+    temario: showSyllabus ? lessonInfo(r, !!opts.full) : null,
     instructor: r.editor?.instructor ?? "",
     descripcion: r.editor?.descripcion ?? "",
     examen: { preguntas: config.maxPreg ? Math.min(config.maxPreg, preguntas.length) : preguntas.length, aprobatoria: config.aprobatoria, intentos: config.intentos, tiempo: config.tiempo, desbloqueo: config.desbloqueo },
@@ -203,6 +218,7 @@ const rowOf = (r: CourseRef): AdminCourseRow =>
         estado: r.estado,
         fechaProg: r.fechaProg,
         nuevo: true,
+        img: r.course.img ?? null,
       }
     : {
         key: "s:" + r.course.slug,
@@ -218,6 +234,7 @@ const rowOf = (r: CourseRef): AdminCourseRow =>
         estado: r.estado,
         fechaProg: r.fechaProg,
         nuevo: false,
+        img: r.course.img ?? null,
       };
 
 export interface AdminCourseFilter {
@@ -228,6 +245,7 @@ export interface AdminCourseFilter {
 }
 
 export const adminCourseList = async (f: AdminCourseFilter): Promise<AdminCourseList> => {
+  await syncDbCourses();
   const all = allCourses().map(rowOf);
   const st = f.estado ?? "todos";
   const items = all.filter(
@@ -249,12 +267,14 @@ const validateSchedule = (estado: CourseState, fecha: string | undefined) => {
 };
 
 export const setCatalogState = async (slug: string, estado: CourseState, fecha?: string): Promise<AdminCourseRow> => {
+  await syncDbCourses();
   const r = getCourse(slug);
   validateSchedule(estado, fecha);
   if (r.editor) {
     if ((estado === "publicado" || estado === "programado") && editorIssues(r.editor).length) throw badRequest("El curso tiene pendientes; revísalo en el editor");
     r.editor.estado = estado;
     r.editor.fechaProg = estado === "programado" ? fecha! : "";
+    await saveDbCourse(r.editor);
   } else {
     db().estados[slug] = { estado, fecha: estado === "programado" ? fecha! : "" };
   }
@@ -293,14 +313,22 @@ export const adminPreview = async (slug: string): Promise<CourseDetail> => {
   return courseDetail(slug, { admin: true, withSession: true, full: true });
 };
 
-export const getExamConfig = async (slug: string): Promise<ExamConfig> => examOf(getCourse(slug)).config;
-
-export const putExamConfig = async (slug: string, cfg: ExamConfig): Promise<ExamConfig> => {
-  const r = getCourse(slug);
-  if (db().ajustes.ocultar && cfg.retro === "revelar") throw badRequest("Con el ajuste Ocultar activo no se pueden revelar las respuestas");
-  return setExamConfig(r, cfg);
+export const getExamConfig = async (slug: string): Promise<ExamConfig> => {
+  await syncDbCourses();
+  return examOf(getCourse(slug)).config;
 };
 
-export const examConfigRows = async () =>
-  allCourses().map((r) => ({ slug: r.course.slug, titulo: r.course.title, config: examOf(r).config }));
+export const putExamConfig = async (slug: string, cfg: ExamConfig): Promise<ExamConfig> => {
+  await syncDbCourses();
+  const r = getCourse(slug);
+  if (db().ajustes.ocultar && cfg.retro === "revelar") throw badRequest("Con el ajuste Ocultar activo no se pueden revelar las respuestas");
+  const out = setExamConfig(r, cfg);
+  if (r.editor) await saveDbCourse(r.editor);
+  return out;
+};
+
+export const examConfigRows = async () => {
+  await syncDbCourses();
+  return allCourses().map((r) => ({ slug: r.course.slug, titulo: r.course.title, config: examOf(r).config }));
+};
 

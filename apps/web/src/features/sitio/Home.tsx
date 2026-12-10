@@ -1,7 +1,9 @@
 /* Inicio (home() del demo): carrusel, búsqueda, estadísticas, showcase del panel, destacados, categorías,
    próximo webinar, bento, presencia internacional y CTA. */
+import { useState } from "react";
 import { Link } from "react-router";
 import { averageRating, DEMO_USER, type NextWebinar as NextWebinarData } from "@kiron/shared";
+import { CourseCard } from "../../components/CourseCard";
 import { Icon, type IconName } from "../../components/Icon";
 import { ProductCard } from "../../components/ProductCard";
 import { ApiStatus, ExtLink } from "../../components/ui";
@@ -28,8 +30,14 @@ export function Home() {
   const reps = useRepresentantes();
   const cursos = useCursos();
   const webinar = useWebinarProximo();
+  const [coursePage, setCoursePage] = useState(0);
 
   const all = productos.data ?? [];
+  const allCourses = cursos.data ?? [];
+  const PAGE_SIZE = 12;
+  const coursePages = Math.max(1, Math.ceil(allCourses.length / PAGE_SIZE));
+  const safeCoursePage = Math.min(coursePage, coursePages - 1);
+  const visibleCourses = allCourses.slice(safeCoursePage * PAGE_SIZE, (safeCoursePage + 1) * PAGE_SIZE);
   const heroProduct = all.find((p) => p.slug === HERO_PRODUCT_SLUG) ?? all.find((p) => p.featured);
   const featured = all.filter((p) => p.featured);
   const avg = cursos.data ? averageRating(cursos.data) : null;
@@ -118,6 +126,35 @@ export function Home() {
               </Link>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="sec">
+        <div className="wrap">
+          <div className="sec-head">
+            <div>
+              <span className="eyebrow">{t("Academia")}</span>
+              <h2 className="h-lg">{t("Cursos y diplomados")}</h2>
+            </div>
+            <Link className="btn btn-ghost" to="/academia">
+              {t("Ver academia")} <Icon name="arrow-right" />
+            </Link>
+          </div>
+          <ApiStatus loading={cursos.loading && !cursos.data} error={cursos.error} onRetry={cursos.refetch} />
+          <div className="grid-p three">
+            {visibleCourses.map((c) => (
+              <CourseCard key={c.slug} c={c} />
+            ))}
+          </div>
+          {coursePages > 1 ? (
+            <div className="pills" role="group" aria-label={t("Páginas de cursos")} style={{ marginTop: 28, justifyContent: "center" }}>
+              {Array.from({ length: coursePages }, (_, idx) => (
+                <button key={idx} type="button" className={safeCoursePage === idx ? "on" : ""} aria-pressed={safeCoursePage === idx} onClick={() => setCoursePage(idx)}>
+                  {t(`Página ${idx + 1}`)}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
       </section>
 

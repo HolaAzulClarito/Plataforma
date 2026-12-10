@@ -3,7 +3,7 @@
    ni aplica migraciones: si cambias una tabla, cambia primero el SQL y luego este espejo.
    tests/db-esquema.test.ts compara ambos para detectar diferencias.
    Solo se reflejan las tablas que la API usa o usará en la Etapa 2; el resto del esquema legado lo leen los scripts. */
-import { bigint, boolean, check, date, integer, pgSchema, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, date, doublePrecision, integer, jsonb, pgSchema, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { NIVELES_ACADEMICOS, type Role } from "@kiron/shared";
 
@@ -158,3 +158,33 @@ export const mapaCursos = legado.table(
   },
   (t) => [primaryKey({ columns: [t.marca, t.cursoWpId] })],
 );
+
+/* ---------- Cursos completos (20261216000000_cursos.sql) ---------- */
+export const academiaCursos = pgTable("academia_cursos", {
+  id: text("id").primaryKey(),
+  marca: text("marca", { enum: ["kiron", "petspharma", "vetspharma"] })
+    .notNull()
+    .references(() => marcas.id),
+  wpId: bigint("wp_id", { mode: "number" }),
+  slug: text("slug").notNull(),
+  titulo: text("titulo").notNull(),
+  tituloEn: text("titulo_en").notNull().default(""),
+  tipo: text("tipo", { enum: ["Curso", "Diplomado"] }).notNull(),
+  categoria: text("categoria").notNull(),
+  instructor: text("instructor").notNull().default(""),
+  nivel: text("nivel").notNull().default(""),
+  precioRegular: integer("precio_regular").notNull().default(0),
+  precio: integer("precio").notNull().default(0),
+  estado: text("estado", { enum: ["publicado", "borrador", "programado", "privado", "papelera"] }).notNull(),
+  fecha: text("fecha").notNull(),
+  fechaProg: text("fecha_prog").notNull().default(""),
+  descripcion: text("descripcion").notNull().default(""),
+  portada: text("portada"),
+  modulos: jsonb("modulos").notNull().default([]),
+  examen: jsonb("examen").notNull(),
+  rating: doublePrecision("rating").notNull().default(0),
+  reviews: integer("reviews").notNull().default(0),
+  tone: text("tone").notNull().default("a"),
+  creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
+});
