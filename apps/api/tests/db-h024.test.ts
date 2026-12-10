@@ -194,13 +194,14 @@ describe("H-024: borrar un perfil", () => {
 });
 
 describe("H-024: estructura", () => {
-  it("ninguna llave hacia auth.users borra en cascada, salvo perfiles", async () => {
+  it("ninguna llave hacia auth.users borra en cascada, salvo perfiles y la academia de la persona", async () => {
     t = await createTestDb();
     const fks = await q<{ tabla: string; accion: string }>(
       `select conrelid::regclass::text as tabla, confdeltype::text as accion from pg_constraint
         where contype = 'f' and confrelid = 'auth.users'::regclass order by 1`,
     );
     expect(fks).toEqual([
+      { tabla: "academia_registros", accion: "c" }, // cascade: avance, intentos y puntos de la persona (ADR-012); la constancia se conserva
       { tabla: "constancias", accion: "n" }, // set null: la constancia sobrevive a la cuenta (20261207000000)
       { tabla: "legado.usuarios", accion: "n" }, // set null
       { tabla: "perfiles", accion: "c" }, // cascade: datos personales del perfil
