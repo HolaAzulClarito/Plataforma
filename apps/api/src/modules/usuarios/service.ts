@@ -23,6 +23,7 @@ import { env, type Env } from "../../env";
 import { withDb } from "../../lib/db";
 import { HttpError, notFound } from "../../lib/http";
 import { db } from "../../store";
+import { borrarAcademiaDeCuenta } from "../academia/persistencia";
 
 type Marca = Env["MARCA"];
 
@@ -325,6 +326,8 @@ export async function eliminarUsuario(cuentaId: string, quien: string | null, o:
     filas<{ quedan: number | null }>(await base.execute(sql`select public.admin_eliminar_perfil(${marcaDe(o)}::text, ${cuentaId}::uuid) as quedan`)),
   );
   if (r?.quedan === null || r?.quedan === undefined) throw notFound("Usuario no encontrado");
+  /* Inscripciones, avance, intentos y puntos de esta marca (ADR-012). */
+  await borrarAcademiaDeCuenta(cuentaId);
   if (Number(r.quedan) > 0) return { cuentaBorrada: false };
   /* El perfil ya se borró; si la cuenta no se puede borrar ahora, se queda sin perfil y no puede entrar al panel. */
   const ok = o.borrarCuenta ? await o.borrarCuenta(cuentaId) : false;
