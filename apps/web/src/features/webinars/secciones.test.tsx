@@ -73,7 +73,7 @@ describe("academia: webinars", () => {
     expect(calls.some((c) => c.url.includes("/api/me/grabaciones"))).toBe(false);
   });
 
-  it("anteriores: cada grabación lleva a su página con el video, sin Acerca del webinar ni Detalles del evento", async () => {
+  it("anteriores: cada grabación lleva a su página solo con el video, sin recuadros debajo", async () => {
     act(() => session.login("mvz"));
     mockFetch({ ...CATALOG, "/api/webinars": [GRAB], "/api/me/inscripciones": [], "/api/me/grabaciones": [GRAB], "/api/me/webinars/dermatitis": { registrado: false } });
     renderApp("/academia?tab=webinars");
@@ -83,7 +83,8 @@ describe("academia: webinars", () => {
     const video = await screen.findByTitle("Grabación del webinar: Dermatitis atópica");
     expect(video).toHaveAttribute("src", expect.stringContaining("youtube-nocookie.com/embed/zyxwvutsrqp"));
     expect(screen.getByRole("heading", { level: 1, name: "Dermatitis atópica" })).toBeInTheDocument();
-    expect(screen.getByText("Grabación disponible")).toBeInTheDocument();
+    expect(screen.queryByText("Grabación disponible")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Ver más grabaciones" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Acerca del webinar" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Detalles del evento" })).toBeNull();
     expect(screen.queryByText("Transmisión exclusiva para médicos veterinarios")).toBeNull();
