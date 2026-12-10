@@ -31,7 +31,7 @@
 .atabs button{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;padding:10px 16px;border-radius:var(--r-pill);border:1px solid var(--border);background:#fff;color:var(--web-navy);font:600 14px var(--f-body);cursor:pointer}
 .atabs button .ico{width:16px;height:16px}
 .atabs button.on{background:var(--pp-navy);border-color:var(--pp-navy);color:#fff}
-.usr-n{background:var(--web-ice,#f7f8f5);color:var(--web-navy);font:700 12px var(--f-body);border-radius:50px;padding:2px 8px}
+.usr-n{background:var(--web-ice,#F0F4F5);color:var(--web-navy);font:700 12px var(--f-body);border-radius:50px;padding:2px 8px}
 .atabs button.on .usr-n{background:rgba(255,255,255,.18);color:#fff}
 /* Representantes (/admin/representantes) */
 .rep-zona{margin-bottom:18px}

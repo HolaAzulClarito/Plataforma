@@ -67,7 +67,7 @@
   .filters h4,.filters .notice{display:none}
   .filters label{flex:none;border:1px solid var(--border);border-radius:50px;padding:8px 14px;background:#fff;white-space:nowrap}
   .filters label:has(input:checked){background:var(--pp-navy);border-color:var(--pp-navy);color:#fff}
-  .filters label:has(input:checked) .count{color:#dfe2da}
+  .filters label:has(input:checked) .count{color:#E5E5E5}
   .filters input[type=radio]{display:none}
 }
 
