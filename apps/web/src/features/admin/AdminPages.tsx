@@ -1,9 +1,10 @@
 /* Páginas del administrador (rol admin), dentro de AdminShell. Fuente legacy: admin(), adminShell(), adminAcademia(t),
    ceView() y las acciones APP.* del demo v2.4.1. Rutas: /admin/*, /admin/academia/:tab y
    /admin/academia/editor/:ci/:mi/:li (ci = id del curso en el editor; mi = módulo, "datos" o "examen"). */
-import { useParams } from "react-router";
+import { Navigate, useParams } from "react-router";
 import { AcademiaAdmin, isAcademiaTab } from "./academia/Academia";
 import { ClubPage } from "./Club";
+import { ConstanciasPage, leerRutaConstancias, rutaConstancias } from "./constancias/Constancias";
 import { EditorView } from "./editor/Editor";
 import { PaginasPage } from "./Paginas";
 import { ProductoEditorPage } from "./productos/ProductoEditor";
@@ -36,6 +37,15 @@ export function AdminPage() {
       </AdminShell>
     );
   }
+  /* /admin/constancias[/cursos|webinars[/disenos]] */
+  if (sub === "constancias") {
+    const { grupo, vista } = leerRutaConstancias(parts);
+    return (
+      <AdminShell section="constancias">
+        <ConstanciasPage grupo={grupo} vista={vista} />
+      </AdminShell>
+    );
+  }
   if (sub === "academia")
     return (
       <AdminShell section="academia">
@@ -52,6 +62,8 @@ export function AdminPage() {
 
 export function AdminAcademiaPage() {
   const { tab = "cursos" } = useParams();
+  /* Las constancias tienen su propia sección (10/12/2026); la pestaña anterior de Academia lleva ahí. */
+  if (tab === "constancias" || tab === "plantillas") return <Navigate to={rutaConstancias("cursos", "disenos")} replace />;
   return (
     <AdminShell section="academia">
       <AcademiaAdmin key={tab} tab={isAcademiaTab(tab) ? tab : "cursos"} />

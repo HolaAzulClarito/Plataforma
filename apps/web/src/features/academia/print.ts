@@ -116,20 +116,33 @@ export function certificateHtml(doc: CertificateDocument, t: TFunction): string 
   );
 }
 
+/* Abre un documento de constancia para imprimir o guardar en PDF: el diseño original a página completa o la hoja de la
+   plantilla. */
+function abrirConstancia(doc: CertificateDocument, t: TFunction, lang: string, w: Window): void {
+  const folio = doc.datos.folio;
+  const page = doc.plantilla?.orientacion === "vertical" ? "portrait" : "landscape";
+  if (esDisenoOriginal(doc)) printDoc(`${t("Certificado")} ${folio}`, certificadoOriginalHtml(doc, t), t, lang, w, page, true);
+  else printDoc(`${t("Certificado")} ${folio}`, certificateHtml(doc, t), t, lang, w, page);
+}
+
 /* Constancia del médico (APP.certificate): la pide a la API y abre el documento para imprimir o guardar en PDF.
-   La ventana se abre antes de la llamada para que el navegador no la bloquee. */
-export async function downloadCertificate(folio: string, t: TFunction, lang: string): Promise<void> {
+   La ventana se abre antes de la llamada para que el navegador no la bloquee. base: /api/me/constancias (médico) o
+   /api/admin/constancias/folio (administrador, cualquier constancia). */
+export async function downloadCertificate(folio: string, t: TFunction, lang: string, base = "/api/me/constancias"): Promise<void> {
   const w = openWindow();
   if (!w) return;
   try {
-    const doc = await apiGet<CertificateDocument>(`/api/me/constancias/${encodeURIComponent(folio)}`);
-    const page = doc.plantilla?.orientacion === "vertical" ? "portrait" : "landscape";
-    if (esDisenoOriginal(doc)) printDoc(`${t("Certificado")} ${folio}`, certificadoOriginalHtml(doc, t), t, lang, w, page, true);
-    else printDoc(`${t("Certificado")} ${folio}`, certificateHtml(doc, t), t, lang, w, page);
+    abrirConstancia(await apiGet<CertificateDocument>(`${base}/${encodeURIComponent(folio)}`), t, lang, w);
   } catch (e) {
     w.close();
     toast(e instanceof ApiError ? e.message : "No pudimos abrir el certificado");
   }
+}
+
+/* Vista previa de impresión de un diseño con datos de ejemplo (administrador). */
+export function previewCertificate(doc: CertificateDocument, t: TFunction, lang: string): void {
+  const w = openWindow();
+  if (w) abrirConstancia(doc, t, lang, w);
 }
 
 /* Presentación de la lección (APP.material). */

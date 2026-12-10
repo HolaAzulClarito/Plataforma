@@ -161,6 +161,8 @@ export interface CertTemplate {
   vars: Record<CertVarKey, CertVar>;
   /* Ancho / alto de la imagen del diseño original: la hoja toma esa proporción para no deformarlo. */
   aspecto?: number;
+  /* Constancias de cursos (por omisión) o de webinars. En demo, `cursos` guarda los slugs de los webinars que lo usan. */
+  tipo?: "curso" | "webinar";
 }
 
 /* ---------- Webinars ---------- */

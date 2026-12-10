@@ -346,13 +346,61 @@ function MisCursos() {
 /* ---------------- Constancias ---------------- */
 
 const KIND = { curso: "Curso", diplomado: "Diplomado", webinar: "Webinar" } as const;
-/* Constancia de webinar: la recibe todo registrado al concluir, haya entrado o no (decisión del 08/12/2026). */
-const ORIGIN = { migrada: "Migrada de Tutor LMS", academia: "Emitida en la nueva academia", webinar: "Registro a webinar" } as const;
+
+/* Una tabla por grupo: cursos y diplomados, y webinars (decisión del 10/12/2026). */
+function TablaConstancias({ titulo, icono, lista, vacio, conTipo }: { titulo: string; icono: IconName; lista: CertificateSummary[]; vacio: string; conTipo: boolean }) {
+  const t = useT();
+  const { lang } = useI18n();
+  return (
+    <section className="mc-grupo" aria-labelledby={`mc-${icono}`}>
+      <h2 id={`mc-${icono}`}>
+        <Icon name={icono} /> {t(titulo)} <span className="mc-n">{lista.length}</span>
+      </h2>
+      {lista.length ? (
+        <div className="tbl-wrap">
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th scope="col">{t(conTipo ? "Curso o diplomado" : "Webinar")}</th>
+                {conTipo ? <th scope="col">{t("Tipo")}</th> : null}
+                <th scope="col">{t("Fecha")}</th>
+                <th scope="col">{t("Folio")}</th>
+                <th scope="col">
+                  <span className="sr">{t("Descargar")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {lista.map((c) => (
+                <tr key={c.folio}>
+                  <td>{c.titulo}</td>
+                  {conTipo ? <td>{t(KIND[c.tipo])}</td> : null}
+                  <td className="nowrap">{c.fecha}</td>
+                  <td className="nowrap">
+                    <Link to={`/verificar/${c.folio}`}>{c.folio}</Link>
+                  </td>
+                  <td>
+                    <button className="btn btn-ghost btn-sm" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Descargar PDF")} ${c.folio}`}>
+                      <Icon name="download" /> PDF
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="mc-vacio">{t(vacio)}</p>
+      )}
+    </section>
+  );
+}
 
 function MisConstancias() {
   const t = useT();
-  const { lang } = useI18n();
   const r = useApi<CertificateSummary[]>("/api/me/constancias");
+  const cursos = r.data?.filter((c) => c.tipo !== "webinar") ?? [];
+  const webinars = r.data?.filter((c) => c.tipo === "webinar") ?? [];
   return (
     <>
       <div className="main-head">
@@ -369,44 +417,11 @@ function MisConstancias() {
         <span>{t("Un certificado emitido se queda en tu cuenta. Puedes descargarlo y verificarlo con su folio aunque el curso cambie o deje de estar publicado.")}</span>
       </div>
       <ApiStatus loading={r.loading && !r.data} error={r.error} onRetry={r.refetch} />
-      {r.data && !r.data.length ? <p style={{ color: "var(--muted)" }}>{t("Todavía no tienes certificados.")}</p> : null}
-      {r.data?.length ? (
-        <div className="tbl-wrap">
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th scope="col">{t("Curso o webinar")}</th>
-                <th scope="col">{t("Tipo")}</th>
-                <th scope="col">{t("Fecha")}</th>
-                <th scope="col">{t("Folio")}</th>
-                <th scope="col">{t("Origen")}</th>
-                <th scope="col">
-                  <span className="sr">{t("Descargar")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {r.data.map((c) => (
-                <tr key={c.folio}>
-                  <td>{c.titulo}</td>
-                  <td>{t(KIND[c.tipo])}</td>
-                  <td>{c.fecha}</td>
-                  <td>
-                    <Link to={`/verificar/${c.folio}`}>{c.folio}</Link>
-                  </td>
-                  <td>
-                    <span className="badge badge-soft">{t(ORIGIN[c.origen])}</span>
-                  </td>
-                  <td>
-                    <button className="btn btn-ghost btn-sm" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Descargar PDF")} ${c.folio}`}>
-                      <Icon name="download" /> PDF
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {r.data ? (
+        <>
+          <TablaConstancias titulo="Cursos y diplomados" icono="graduation-cap" lista={cursos} vacio="Todavía no tienes certificados de cursos o diplomados." conTipo />
+          <TablaConstancias titulo="Webinars" icono="video" lista={webinars} vacio="Todavía no tienes constancias de webinars. Te llega al día siguiente de cada webinar al que te registres." conTipo={false} />
+        </>
       ) : null}
       <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 10 }}>{t("Los certificados anteriores conservan su folio y su enlace de verificación original.")}</p>
     </>

@@ -1,0 +1,249 @@
+/* Constancias en el administrador (decisión del 10/12/2026): emitidas y diseños, separados en cursos y diplomados, y
+   webinars. Las constancias solo se emiten por las reglas; aquí se consultan, se descargan y se manejan sus diseños
+   (subir, acomodar el nombre y asignar a cursos o webinars). Nunca se emiten ni se revocan a mano.
+   Dos fuentes con el mismo contrato:
+   - Supabase (sesión real + DATABASE_URL): admin-repository.ts y el bucket "constancias".
+   - Memoria (demo, ADR-003): db().constancias y db().plantillas (las plantillas con tipo "webinar" son de webinars). */
+import {
+  CAJA_NOMBRE_INICIAL,
+  CONSTANCIAS_POR_PAGINA,
+  tipoDisenoDe,
+  type CajaNombre,
+  type CertTemplate,
+  type ConstanciaAdminFila,
+  type ConstanciasAdminPagina,
+  type DisenoAlta,
+  type DisenoConstancia,
+  type DisenoEdicion,
+  type DisenoUsosRespuesta,
+  type GrupoConstancias,
+  type OpcionConstancia,
+} from "@kiron/shared";
+import { HttpError, notFound } from "../../lib/http";
+import { db } from "../../store";
+import { allCourses } from "../cursos/service";
+import { defaultVars } from "../plantillas/service";
+import { NEXT_SLUG } from "../webinars/service";
+import * as repo from "./admin-repository";
+import { almacenDisenosSupabase, claveNueva, leerDiseno, rutaDiseno, SIN_ALMACEN } from "./disenos-storage";
+import { baseDisenos, marcaDe, nombreTitular, usarBase, type OpcionesConstancias } from "./service";
+
+export interface FiltroEmitidas {
+  buscar?: string;
+  ref?: string;
+  pagina?: number;
+}
+
+const enGrupo = (g: GrupoConstancias, tipo: string) => (g === "webinars" ? tipo === "webinar" : tipo !== "webinar");
+const num = (v: unknown) => Number(v ?? 0);
+const redondear = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
+/* DD/MM/AAAA -> AAAAMMDD para ordenar. */
+const orden = (f: string) => f.split("/").reverse().join("");
+
+/* ---------- Emitidas ---------- */
+export async function listarEmitidas(g: GrupoConstancias, f: FiltroEmitidas, o: OpcionesConstancias = {}): Promise<ConstanciasAdminPagina> {
+  const pagina = Math.max(1, f.pagina ?? 1);
+  const desde = (pagina - 1) * CONSTANCIAS_POR_PAGINA;
+  const buscar = f.buscar?.trim() || null;
+  if (usarBase(o)) {
+    const lista = await repo.emitidas(marcaDe(o), g, buscar, f.ref || null, CONSTANCIAS_POR_PAGINA, desde);
+    return {
+      filas: lista.map((r) => ({ folio: r.folio, tipo: r.tipo, ref: r.ref, titulo: r.titulo, fecha: r.fecha, nombre: r.nombre, correo: r.correo, diseno: r.plantilla })),
+      total: num(lista[0]?.total),
+      pagina,
+      porPagina: CONSTANCIAS_POR_PAGINA,
+      demo: false,
+    };
+  }
+  const q = buscar?.toLowerCase() ?? null;
+  const todas: ConstanciaAdminFila[] = [];
+  for (const c of db().constancias) {
+    if (!enGrupo(g, c.tipo) || (f.ref && c.ref !== f.ref)) continue;
+    const nombre = await nombreTitular(c.u);
+    if (q && c.folio.toLowerCase() !== q && !(nombre ?? "").toLowerCase().includes(q)) continue;
+    todas.push({ folio: c.folio, tipo: c.tipo, ref: c.ref, titulo: c.titulo, fecha: c.fecha, nombre, correo: null, diseno: c.plantilla });
+  }
+  todas.sort((a, b) => orden(b.fecha).localeCompare(orden(a.fecha)) || b.folio.localeCompare(a.folio));
+  return { filas: todas.slice(desde, desde + CONSTANCIAS_POR_PAGINA), total: todas.length, pagina, porPagina: CONSTANCIAS_POR_PAGINA, demo: true };
+}
+
+/* ---------- Cursos o webinars asignables ---------- */
+const plantillasDe = (g: GrupoConstancias): CertTemplate[] => db().plantillas.filter((t) => (t.tipo ?? "curso") === tipoDisenoDe(g));
+
+export async function listarOpciones(g: GrupoConstancias, o: OpcionesConstancias = {}): Promise<OpcionConstancia[]> {
+  if (usarBase(o)) return (await repo.opciones(marcaDe(o), g)).map((r) => ({ ref: r.ref, titulo: r.titulo, emitidas: num(r.emitidas), diseno: r.diseno }));
+  const base: Array<{ ref: string; titulo: string }> =
+    g === "webinars"
+      ? [...db().webinarsNuevos, ...db().historial].filter((w) => w.slug !== NEXT_SLUG).map((w) => ({ ref: w.slug, titulo: w.titulo }))
+      : allCourses()
+          .filter((r) => r.estado !== "papelera")
+          .map((r) => ({ ref: r.course.slug, titulo: r.course.title }));
+  const mapa = new Map<string, OpcionConstancia>();
+  const tpls = plantillasDe(g);
+  const disenoDe = (ref: string) => tpls.find((t) => t.estado === "published" && t.cursos.includes(ref))?.id ?? null;
+  for (const b of base) if (!mapa.has(b.ref)) mapa.set(b.ref, { ...b, emitidas: 0, diseno: disenoDe(b.ref) });
+  for (const c of db().constancias) {
+    if (!enGrupo(g, c.tipo)) continue;
+    const m = mapa.get(c.ref) ?? { ref: c.ref, titulo: c.titulo, emitidas: 0, diseno: disenoDe(c.ref) };
+    m.emitidas++;
+    mapa.set(c.ref, m);
+  }
+  return [...mapa.values()].sort((a, b) => a.titulo.localeCompare(b.titulo, "es") || a.ref.localeCompare(b.ref));
+}
+
+/* ---------- Diseños ---------- */
+const usosDe = (clave: string, opts: OpcionConstancia[], porDiseno: Map<string, number>): OpcionConstancia[] =>
+  opts
+    .filter((x) => x.diseno === clave || porDiseno.has(`${clave}\u0000${x.ref}`))
+    .map((x) => ({ ...x, emitidas: porDiseno.get(`${clave}\u0000${x.ref}`) ?? 0 }));
+
+const demoADiseno = (t: CertTemplate, opts: OpcionConstancia[], porDiseno: Map<string, number>): DisenoConstancia => {
+  const v = t.vars.nombre;
+  const usos = usosDe(t.id, opts, porDiseno);
+  return {
+    clave: t.id,
+    nombre: t.nombre,
+    tipo: t.tipo ?? "curso",
+    imagen: db().imagenes[t.id] ?? null,
+    aspecto: t.aspecto ?? (t.orientacion === "vertical" ? 8.5 / 11 : 11 / 8.5),
+    caja: { x: v.x, y: v.y, w: v.w ?? CAJA_NOMBRE_INICIAL.w, tam: v.size, peso: v.peso ?? CAJA_NOMBRE_INICIAL.peso, color: v.color ?? CAJA_NOMBRE_INICIAL.color },
+    usos,
+    emitidas: usos.reduce((s, u) => s + u.emitidas, 0),
+  };
+};
+
+const filaADiseno = (d: repo.FilaDiseno, o: OpcionesConstancias, opts: OpcionConstancia[], porDiseno: Map<string, number>): DisenoConstancia => {
+  const base = baseDisenos(o);
+  const usos = usosDe(d.clave, opts, porDiseno);
+  return {
+    clave: d.clave,
+    nombre: d.nombre,
+    tipo: d.tipo,
+    imagen: base ? `${base}/${d.imagen_ruta}` : null,
+    aspecto: redondear(d.ancho / d.alto, 4),
+    caja: { x: num(d.nombre_x), y: num(d.nombre_y), w: num(d.nombre_ancho), tam: num(d.nombre_tam), peso: num(d.nombre_peso), color: d.nombre_color },
+    usos,
+    emitidas: usos.reduce((s, u) => s + u.emitidas, 0),
+  };
+};
+
+const usoDemo = (g: GrupoConstancias): Map<string, number> => {
+  const m = new Map<string, number>();
+  for (const c of db().constancias) if (c.plantilla && enGrupo(g, c.tipo)) m.set(`${c.plantilla}\u0000${c.ref}`, (m.get(`${c.plantilla}\u0000${c.ref}`) ?? 0) + 1);
+  return m;
+};
+
+export async function listarDisenos(g: GrupoConstancias, o: OpcionesConstancias = {}): Promise<DisenoConstancia[]> {
+  const opts = await listarOpciones(g, o);
+  if (!usarBase(o)) {
+    const uso = usoDemo(g);
+    return plantillasDe(g).map((t) => demoADiseno(t, opts, uso));
+  }
+  const marca = marcaDe(o);
+  const [filasD, uso] = await Promise.all([repo.disenos(marca, tipoDisenoDe(g)), repo.usoDisenos(marca, g)]);
+  const porDiseno = new Map(uso.map((u) => [`${u.plantilla}\u0000${u.ref}`, num(u.n)]));
+  return filasD.map((d) => filaADiseno(d, o, opts, porDiseno));
+}
+
+/* Diseño y su grupo; 404 si no existe en esta marca. */
+async function disenoCompleto(clave: string, o: OpcionesConstancias): Promise<DisenoConstancia> {
+  let tipo: "curso" | "webinar" | null;
+  if (usarBase(o)) tipo = (await repo.diseno(marcaDe(o), clave))?.tipo ?? null;
+  else tipo = db().plantillas.find((t) => t.id === clave)?.tipo ?? (db().plantillas.some((t) => t.id === clave) ? "curso" : null);
+  if (!tipo) throw notFound("Diseño no encontrado");
+  const d = (await listarDisenos(tipo === "webinar" ? "webinars" : "cursos", o)).find((x) => x.clave === clave);
+  if (!d) throw notFound("Diseño no encontrado");
+  return d;
+}
+
+export async function crearDiseno(g: GrupoConstancias, alta: DisenoAlta, o: OpcionesConstancias = {}): Promise<DisenoConstancia> {
+  const img = leerDiseno(alta.imagen);
+  const tipo = tipoDisenoDe(g);
+  if (!usarBase(o)) {
+    const s = db();
+    const n = s.plantillas.reduce((m, t) => Math.max(m, Number(/^c(\d+)$/.exec(t.id)?.[1] ?? 0)), 0) + 1;
+    const orientacion = alta.ancho >= alta.alto ? "horizontal" : "vertical";
+    const vars = defaultVars(orientacion);
+    const c = CAJA_NOMBRE_INICIAL;
+    const t: CertTemplate = {
+      id: `c${n}`,
+      nombre: alta.nombre,
+      estado: "published",
+      orientacion,
+      cursos: [],
+      tipo,
+      aspecto: redondear(alta.ancho / alta.alto, 4),
+      vars: {
+        nombre: { x: c.x, y: c.y, size: c.tam, on: true, w: c.w, peso: c.peso, color: c.color },
+        curso: { ...vars.curso, on: false },
+        fecha: { ...vars.fecha, on: false },
+        folio: { ...vars.folio, on: false },
+        qr: { ...vars.qr, on: false },
+      },
+    };
+    s.plantillas.push(t);
+    s.imagenes[t.id] = `data:${img.mime};base64,${Buffer.from(img.bytes).toString("base64")}`;
+    return disenoCompleto(t.id, o);
+  }
+  const almacen = o.almacenDisenos !== undefined ? o.almacenDisenos : almacenDisenosSupabase();
+  if (!almacen) throw new HttpError(503, SIN_ALMACEN);
+  const marca = marcaDe(o);
+  const clave = claveNueva();
+  const ruta = rutaDiseno(marca, clave, img.tipo);
+  await almacen.subir(ruta, img);
+  try {
+    await repo.altaDiseno(marca, { clave, nombre: alta.nombre, tipo, ruta, ancho: alta.ancho, alto: alta.alto });
+  } catch (e) {
+    await almacen.borrar(ruta);
+    throw e;
+  }
+  return disenoCompleto(clave, o);
+}
+
+export async function editarDiseno(clave: string, e: DisenoEdicion, o: OpcionesConstancias = {}): Promise<DisenoConstancia> {
+  const caja: Partial<CajaNombre> = e.caja ?? {};
+  if (usarBase(o)) {
+    if (!(await repo.editarDiseno(marcaDe(o), clave, e.nombre ?? null, caja))) throw notFound("Diseño no encontrado");
+    return disenoCompleto(clave, o);
+  }
+  const t = db().plantillas.find((x) => x.id === clave);
+  if (!t) throw notFound("Diseño no encontrado");
+  if (e.nombre !== undefined) t.nombre = e.nombre;
+  const v = t.vars.nombre;
+  t.vars.nombre = {
+    ...v,
+    on: true,
+    ...(caja.x !== undefined ? { x: caja.x } : {}),
+    ...(caja.y !== undefined ? { y: caja.y } : {}),
+    ...(caja.w !== undefined ? { w: caja.w } : {}),
+    ...(caja.tam !== undefined ? { size: caja.tam } : {}),
+    ...(caja.peso !== undefined ? { peso: caja.peso } : {}),
+    ...(caja.color !== undefined ? { color: caja.color } : {}),
+  };
+  return disenoCompleto(clave, o);
+}
+
+/* refs: cursos o webinars que quedan con este diseño (uno por curso o webinar: se quita de los demás diseños). Las
+   constancias ya emitidas de esos cursos o webinars sin diseño lo toman; las que tenían uno lo conservan. */
+export async function asignarDiseno(clave: string, refs: string[], o: OpcionesConstancias = {}): Promise<DisenoUsosRespuesta> {
+  const actual = await disenoCompleto(clave, o);
+  const g: GrupoConstancias = actual.tipo === "webinar" ? "webinars" : "cursos";
+  const validos = new Set((await listarOpciones(g, o)).map((x) => x.ref));
+  const lista = [...new Set(refs)];
+  if (lista.some((r) => !validos.has(r))) throw notFound(g === "webinars" ? "Alguno de los webinars no existe" : "Alguno de los cursos no existe");
+  let actualizadas: number;
+  if (usarBase(o)) actualizadas = await repo.asignar(marcaDe(o), g, clave, lista);
+  else {
+    const t = db().plantillas.find((x) => x.id === clave)!;
+    for (const otra of plantillasDe(g)) if (otra.id !== clave) otra.cursos = otra.cursos.filter((r) => !lista.includes(r));
+    t.cursos = lista;
+    t.estado = "published";
+    actualizadas = 0;
+    for (const c of db().constancias)
+      if (!c.plantilla && enGrupo(g, c.tipo) && lista.includes(c.ref)) {
+        c.plantilla = clave;
+        actualizadas++;
+      }
+  }
+  return { diseno: await disenoCompleto(clave, o), actualizadas };
+}

@@ -240,3 +240,61 @@
 .stu-curso-h b{color:var(--web-navy)}
 .stu-curso .sub{margin-top:2px}
 .stu-curso .tbl-wrap{margin-top:8px}
+
+/* Constancias (sección del administrador, 10/12/2026): emitidas y diseños por cursos y webinars. */
+.cs-head{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:0 0 18px}
+.cs-head .seg{flex:none}
+.cs-head .seg button{flex:none;height:auto}
+.cs-aviso{flex:1 1 320px;margin:0}
+.cs-sub{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.cs-folio{font-variant-numeric:tabular-nums;font-size:13px}
+a.mini{text-decoration:none}
+
+/* Hoja del diseño con el nombre encima (misma geometría que certSheetHtml). */
+.dz-hoja{position:relative;width:100%;margin:0 auto;container-type:inline-size;background:#fff;border:1px solid var(--border);border-radius:6px;overflow:hidden;user-select:none;box-shadow:var(--shadow-card)}
+.dz-hoja.mini{box-shadow:none;border-radius:4px}
+.dz-caja{position:absolute;transform:translate(-50%,-50%);display:flex;justify-content:center;white-space:nowrap;line-height:1.15;font-family:var(--f-display);text-align:center;pointer-events:none}
+.dz-hoja.edit .dz-caja{pointer-events:auto;cursor:grab;outline:1.5px dashed var(--focus);outline-offset:3px;border-radius:3px;background:rgba(0,93,130,.06);touch-action:none}
+.dz-hoja.edit .dz-caja:active{cursor:grabbing}
+.dz-hoja.edit .dz-caja:focus-visible{outline:2px solid var(--focus);outline-offset:4px}
+
+/* Galería */
+.dz-buscar{max-width:320px}
+.dz-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.dz-card{display:flex;flex-direction:column;gap:10px;width:100%;padding:10px;border:1px solid var(--border);border-radius:12px;background:#fff;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s;font:inherit;color:inherit}
+.dz-card:hover{border-color:var(--border-strong);box-shadow:var(--shadow-card)}
+.dz-card:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.dz-thumb{display:flex;align-items:center;justify-content:center;height:190px;padding:5px;background:var(--web-ice,#f7f8f5);border-radius:8px}
+.dz-card-b{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dz-card-b b{color:var(--web-navy);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dz-card-b small{color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dz-vacio{display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 20px;border:1.5px dashed var(--border);border-radius:14px;color:var(--muted);text-align:center}
+.dz-vacio b{color:var(--web-navy)}
+.dz-vacio p{margin:0}
+
+/* Editor */
+.dz-ed-head{margin-top:4px}
+.dz-ed-head .mini{margin-bottom:8px}
+.dz-rango .l{display:flex;justify-content:space-between;gap:8px}
+.dz-rango output{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+.dz-rango input[type=range]{width:100%}
+.dz-fila{display:grid;grid-template-columns:1fr 92px;gap:10px}
+.dz-color{padding:4px;height:42px;cursor:pointer}
+.dz-acciones{display:flex;gap:10px;justify-content:flex-end;margin:6px 0 18px}
+.dz-muestra{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+.dz-muestra .l{font:600 13px var(--f-body);color:var(--muted)}
+.dz-muestra .seg button{flex:none;height:auto}
+.dz-muestra .input{flex:1 1 220px}
+.dz-asignar{border-top:1px solid var(--border);padding-top:16px}
+.dz-lista{display:grid;gap:8px;max-height:280px;overflow:auto;padding:2px}
+.dz-lista .ce-chk{align-items:flex-start}
+.dz-lista .ce-chk small{display:block;color:var(--muted);font-size:12px}
+.dz-subida{display:grid;gap:8px;margin-bottom:14px}
+
+/* Panel del médico: certificados por grupo. */
+.mc-grupo{margin-bottom:24px}
+.mc-grupo h2{display:flex;align-items:center;gap:8px;font-size:18px;margin:0 0 10px}
+.mc-grupo h2 .ico{width:18px;height:18px}
+.mc-n{background:var(--web-ice,#f7f8f5);color:var(--web-navy);font:700 12px var(--f-body);border-radius:50px;padding:2px 8px}
+.mc-vacio{color:var(--muted);margin:0}
+@media (max-width:900px){.cert-ed{grid-template-columns:1fr}}

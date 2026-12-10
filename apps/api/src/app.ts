@@ -15,7 +15,8 @@ import type { OpcionesAuth } from "./modules/auth/service";
 import { academiaAdmin } from "./modules/academia/routes";
 import { catalogoAdmin, catalogoPublic } from "./modules/catalogo/routes";
 import { clubAdmin, clubMe, clubPublic } from "./modules/club/routes";
-import { constanciasMe, constanciasPublic } from "./modules/constancias/routes";
+import { constanciasAdmin, constanciasMe, constanciasPublic } from "./modules/constancias/routes";
+import type { OpcionesConstancias } from "./modules/constancias/service";
 import { cursosAdmin, cursosPublic } from "./modules/cursos/routes";
 import { demoPublic, demoReset } from "./modules/demo/routes";
 import { editorAdmin } from "./modules/editor/routes";
@@ -43,6 +44,8 @@ export interface DepsApp {
   /* Storage de flyers y URL de la web para los webinars. */
   webinars?: Partial<OpcionesWebinars>;
   usuarios?: Partial<OpcionesUsuarios>;
+  /* Storage de los diseños de constancia. */
+  constancias?: Partial<OpcionesConstancias>;
 }
 
 /* Prefijos: /api (público), /api/me (rol mvz) y /api/admin (rol admin). Ver packages/shared/src/api.ts.
@@ -104,6 +107,8 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     ...deps.usuarios,
   };
   const webinars: OpcionesWebinars = { asistenciaSimulada: !real, persistente: () => real && hasDatabase(), marca: e.MARCA, ...deps.webinars };
+  /* Administración de constancias: misma fuente que webinars y constancias del médico. */
+  const constancias: OpcionesConstancias = { persistente: webinars.persistente, marca: webinars.marca, ...deps.constancias };
 
   const base = new Hono<SesionVars>()
     .use("*", secureHeaders())
@@ -156,6 +161,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .route("/api/admin", examenesAdmin)
     .route("/api/admin", academiaAdmin)
     .route("/api/admin", plantillasAdmin)
+    .route("/api/admin", constanciasAdmin(constancias))
     .route("/api/admin", editorAdmin)
     .route("/api/admin", webinarsAdmin(webinars))
     .route("/api/admin", clubAdmin)
