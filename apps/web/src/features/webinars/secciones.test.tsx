@@ -73,7 +73,7 @@ describe("academia: webinars", () => {
     expect(calls.some((c) => c.url.includes("/api/me/grabaciones"))).toBe(false);
   });
 
-  it("anteriores: cada grabación lleva a su página, con el video y sus detalles", async () => {
+  it("anteriores: cada grabación lleva a su página con el video, sin Acerca del webinar ni Detalles del evento", async () => {
     act(() => session.login("mvz"));
     mockFetch({ ...CATALOG, "/api/webinars": [GRAB], "/api/me/inscripciones": [], "/api/me/grabaciones": [GRAB], "/api/me/webinars/dermatitis": { registrado: false } });
     renderApp("/academia?tab=webinars");
@@ -83,8 +83,10 @@ describe("academia: webinars", () => {
     const video = await screen.findByTitle("Grabación del webinar: Dermatitis atópica");
     expect(video).toHaveAttribute("src", expect.stringContaining("youtube-nocookie.com/embed/zyxwvutsrqp"));
     expect(screen.getByRole("heading", { level: 1, name: "Dermatitis atópica" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Acerca del webinar" })).toBeInTheDocument();
     expect(screen.getByText("Grabación disponible")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Acerca del webinar" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Detalles del evento" })).toBeNull();
+    expect(screen.queryByText("Transmisión exclusiva para médicos veterinarios")).toBeNull();
   });
 
   it("anteriores: sin sesión, la página de la grabación pide iniciar sesión y no muestra el video", async () => {
@@ -92,6 +94,8 @@ describe("academia: webinars", () => {
     renderApp("/webinar/dermatitis");
     expect(await screen.findByText("Grabación disponible con sesión iniciada")).toBeInTheDocument();
     expect(screen.queryByTitle(/Grabación del webinar/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Transmisión exclusiva para médicos veterinarios")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Acerca del webinar" })).toBeNull();
     expect(calls.some((c) => c.url.includes("grabaciones"))).toBe(false);
   });
 
