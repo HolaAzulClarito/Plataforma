@@ -65,7 +65,8 @@ export interface UsuarioEdicion {
 /* POST /api/admin/usuarios/administradores. Como un registro normal: si el correo no tiene cuenta, se crea con esa
    contraseña (obligatoria en ese caso); si ya está registrado, se le dan permisos de administrador y conserva la suya. */
 export interface AltaAdministrador {
-  nombre: string;
+  /* Opcional: el formulario pide solo correo y contraseña; el nombre se corrige después en Editar. */
+  nombre?: string;
   correo: string;
   password?: string;
 }

@@ -4,13 +4,14 @@
    PATCH  /usuarios/:id                   UsuarioEdicion -> UsuarioDetalle
    POST   /usuarios/:id/restablecer       -> 202 { ok } (manda el correo para restablecer la contraseña)
    POST   /usuarios/administradores       AltaAdministrador -> 201 AltaAdministradorRespuesta
+   POST   /usuarios/:id/quitar-admin      -> UsuarioDetalle (la cuenta pasa a médico)
    DELETE /usuarios/:id                   -> 200 EliminarUsuarioRespuesta (409: tu propia cuenta o el último admin) */
 import { Hono } from "hono";
 import { z } from "zod";
 import { CedulaSchema, EmailSchema, ESTADOS_USUARIO, PasswordNuevaSchema, NIVELES_ACADEMICOS, NIVELES_ELEGIBLES, NOMBRE_MAX } from "@kiron/shared";
 import { v } from "../../lib/http";
 import type { SesionVars } from "../../lib/session";
-import { altaAdministrador, detalleUsuario, editarUsuario, eliminarUsuario, listarUsuarios, restablecerUsuario, type OpcionesUsuarios } from "./service";
+import { altaAdministrador, detalleUsuario, editarUsuario, eliminarUsuario, listarUsuarios, quitarAdministrador, restablecerUsuario, type OpcionesUsuarios } from "./service";
 
 const UsuariosQuery = z.object({
   buscar: z.string().trim().max(120).optional(),
@@ -22,7 +23,7 @@ const UsuariosQuery = z.object({
 /* UUID de Supabase o id de demo (demo-N alumnos, demo-aN administradores). */
 const CuentaParam = z.object({ id: z.string().regex(/^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|demo-a?\d{1,6})$/i) });
 
-const AltaAdminBody = z.object({ nombre: z.string().trim().min(1).max(NOMBRE_MAX), correo: EmailSchema, password: PasswordNuevaSchema.optional() });
+const AltaAdminBody = z.object({ nombre: z.string().trim().min(1).max(NOMBRE_MAX).optional(), correo: EmailSchema, password: PasswordNuevaSchema.optional() });
 
 const EdicionBody = z.object({
   nombre: z.string().trim().min(1).max(NOMBRE_MAX),
@@ -39,6 +40,9 @@ export const usuariosAdmin = (o: OpcionesUsuarios = {}) =>
       const d = c.req.valid("json");
       return c.json(await editarUsuario(c.req.valid("param").id, { nombre: d.nombre, cedula: d.cedula ?? null, nivel: d.nivel }, o));
     })
+    .post("/usuarios/:id/quitar-admin", v("param", CuentaParam), async (c) =>
+      c.json(await quitarAdministrador(c.req.valid("param").id, c.get("sesion")?.cuentaId ?? null, o)),
+    )
     .delete("/usuarios/:id", v("param", CuentaParam), async (c) =>
       c.json(await eliminarUsuario(c.req.valid("param").id, c.get("sesion")?.cuentaId ?? null, o)),
     )

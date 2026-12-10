@@ -1,8 +1,9 @@
 /* Usuarios (/admin/medicos): dos vistas en píldoras, Usuarios (médicos, incluidos los migrados de WordPress) y
    Administradores. Con sesión real lee Supabase (GET /api/admin/usuarios); en demo, los alumnos de ejemplo. La lista carga
    todas las cuentas por lotes al bajar (sin páginas). Cada fila se edita (detalle: nombre, cédula, nivel y correo para
-   restablecer la contraseña) o se elimina (DELETE /usuarios/:id). En Administradores se agregan administradores como un
-   registro normal; si el correo ya está registrado, la cuenta sube a administrador (POST /usuarios/administradores).
+   restablecer la contraseña; a un médico se le da el rol de administrador y a un administrador se le quita) o se elimina
+   (DELETE /usuarios/:id). En Administradores se agregan con correo y contraseña, como un registro normal; si el correo ya
+   está registrado, la cuenta sube a administrador (POST /usuarios/administradores).
    La verificación de cédulas sigue con datos de ejemplo y solo se muestra en demo. */
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -109,6 +110,16 @@ function UserView({ id }: { id: string }) {
           (r) => ALTA_MSG[r.resultado],
         ),
     });
+  const quitarAdmin = (x: UsuarioDetalle) =>
+    confirmAction({
+      title: "Quitar rol de administrador",
+      message: t("{correo} dejará de tener acceso al administrador y pasará a la lista de usuarios. Conserva su cuenta y su contraseña.").replace("{correo}", x.correo),
+      confirm: "Quitar rol de administrador",
+      onConfirm: async () => {
+        const d = await run(() => apiPost<UsuarioDetalle>(`/admin/usuarios/${x.cuentaId}/quitar-admin`, {}), "Rol de administrador quitado");
+        if (d) setEditado(d);
+      },
+    });
   return (
     <div className="modal-b stu-detalle">
       <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
@@ -182,11 +193,15 @@ function UserView({ id }: { id: string }) {
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmar(true)}>
                 <Icon name="mail" /> {t("Enviar correo para restablecer contraseña")}
               </button>
-              {u.rol !== "admin" ? (
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => hacerAdmin(u)}>
+              {u.rol === "admin" ? (
+                <button type="button" className="btn btn-ghost btn-sm danger" disabled={busy} onClick={() => quitarAdmin(u)}>
+                  <Icon name="shield-check" /> {t("Quitar rol de administrador")}
+                </button>
+              ) : (
+                <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => hacerAdmin(u)}>
                   <Icon name="shield-check" /> {t("Hacer administrador")}
                 </button>
-              ) : null}
+              )}
             </div>
           )}
           <EditForm key={u.cuentaId} u={u} onSaved={setEditado} />
@@ -207,13 +222,12 @@ const ALTA_MSG: Record<AltaAdministradorRespuesta["resultado"], string> = {
 function AdminForm() {
   const t = useT();
   const { busy, run } = useAction();
-  const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
   const [password, setPassword] = useState("");
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const r = await run(
-      () => apiPost<AltaAdministradorRespuesta>("/admin/usuarios/administradores", { nombre, correo, ...(password ? { password } : {}) }),
+      () => apiPost<AltaAdministradorRespuesta>("/admin/usuarios/administradores", { correo, ...(password ? { password } : {}) }),
       (x) => ALTA_MSG[x.resultado],
     );
     if (r) closeModal();
@@ -223,12 +237,6 @@ function AdminForm() {
       <p className="sub" style={{ marginTop: 0, marginBottom: 16 }}>
         {t("Se registra como cualquier usuario. Si el correo ya está registrado, su cuenta pasa a ser de administrador y conserva su contraseña.")}
       </p>
-      <div className="form-row">
-        <label className="l" htmlFor="adN">
-          {t("Nombre")}
-        </label>
-        <input className="input" id="adN" value={nombre} maxLength={120} required autoComplete="off" onChange={(e) => setNombre(e.target.value)} />
-      </div>
       <div className="form-row">
         <label className="l" htmlFor="adC">
           {t("Correo")}
@@ -248,7 +256,7 @@ function AdminForm() {
         <button type="button" className="btn btn-ghost btn-sm" onClick={closeModal}>
           {t("Cancelar")}
         </button>
-        <button className="btn btn-primary btn-sm" type="submit" disabled={busy || !nombre.trim() || !correo.trim()}>
+        <button className="btn btn-primary btn-sm" type="submit" disabled={busy || !correo.trim()}>
           {t("Agregar administrador")}
         </button>
       </div>

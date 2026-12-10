@@ -419,6 +419,10 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Usuario eliminado": "User deleted",
   "Usuario eliminado de Kirón; su cuenta sigue activa en otra marca": "User removed from Kirón; their account remains active in another brand",
   "Hacer administrador": "Make administrator",
+  "Quitar rol de administrador": "Remove administrator role",
+  "{correo} dejará de tener acceso al administrador y pasará a la lista de usuarios. Conserva su cuenta y su contraseña.":
+    "{correo} will lose access to the admin panel and move to the users list. They keep their account and password.",
+  "Rol de administrador quitado": "Administrator role removed",
   "{correo} tendrá acceso al administrador. Conserva su contraseña.": "{correo} will have access to the admin panel. They keep their password.",
   "Mínimo 8 caracteres. No hace falta si el correo ya está registrado.": "At least 8 characters. Not needed if the email is already registered.",
   Nivel: "Level",

@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { setDbForTests } from "../src/lib/db";
 import { HttpError } from "../src/lib/http";
-import { altaAdministrador, ALTA_SIN_PASSWORD, ALTA_SIN_SERVICIO, detalleUsuario, eliminarUsuario, NO_ELIMINARSE, ULTIMO_ADMIN, editarUsuario, fechaMx, listarUsuarios, restablecerUsuario, type OpcionesUsuarios } from "../src/modules/usuarios/service";
+import { altaAdministrador, ALTA_SIN_PASSWORD, ALTA_SIN_SERVICIO, detalleUsuario, eliminarUsuario, NO_ELIMINARSE, NO_ERA_ADMIN, NO_QUITARSE, quitarAdministrador, ULTIMO_ADMIN, ULTIMO_ADMIN_ROL, editarUsuario, fechaMx, listarUsuarios, restablecerUsuario, type OpcionesUsuarios } from "../src/modules/usuarios/service";
 import { createTestDb, type TestDb } from "./db/pglite";
 import { admin, get, useDemo } from "./helpers";
 
@@ -108,6 +108,21 @@ describe("Alta de administradores con Supabase", () => {
   });
 });
 
+describe("Quitar el rol de administrador con Supabase", () => {
+  it("regresa al admin a la lista de usuarios con su contraseña; no se lo quita uno mismo ni al último; se puede volver a promover", async () => {
+    const nueva = (await listarUsuarios({ estado: "admin" }, o)).filas.find((a) => a.correo === "nueva.admin@ficticio.test")!.cuentaId;
+    await expect(quitarAdministrador(nueva, nueva, o)).rejects.toMatchObject({ status: 409, message: NO_QUITARSE });
+    await expect(quitarAdministrador(beto, ana, o)).rejects.toMatchObject({ status: 409, message: NO_ERA_ADMIN });
+    const d = await quitarAdministrador(nueva, ana, o);
+    expect(d.rol).toBe("mvz");
+    expect((await listarUsuarios({ estado: "medicos" }, o)).filas.map((f) => f.cuentaId)).toContain(nueva);
+    await expect(quitarAdministrador(ana, null, o)).rejects.toMatchObject({ status: 409, message: ULTIMO_ADMIN_ROL });
+    /* Ya tiene cuenta: vuelve a ser admin sin contraseña ni nombre. */
+    expect(await altaAdministrador({ correo: "nueva.admin@ficticio.test" }, o)).toEqual({ resultado: "promovido" });
+    expect(passwords.size).toBe(1);
+  });
+});
+
 describe("Eliminar usuarios con Supabase", () => {
   it("nadie se elimina a sí mismo; borra perfil y cuenta; con perfil en otra marca conserva la cuenta", async () => {
     await expect(eliminarUsuario(beto, beto, o)).rejects.toMatchObject({ status: 409, message: NO_ELIMINARSE });
@@ -165,6 +180,20 @@ describe("Rutas en demo", () => {
     const medicos = await admin.get<{ filas: { rol: string }[] }>("/usuarios?estado=medicos");
     expect(medicos.body.filas.every((f) => f.rol === "mvz")).toBe(true);
     expect((await admin.post("/usuarios/administradores", { nombre: "", correo: "no-es-correo" })).status).toBe(400);
+  });
+
+  it("agrega un administrador sin nombre y le quita el rol desde Editar", async () => {
+    expect((await admin.post("/usuarios/administradores", { correo: "sin.nombre@ficticio.test", password: "Clave-Ficticia-1" })).status).toBe(201);
+    const fila = (await admin.get<{ filas: { cuentaId: string; correo: string; nombre: string | null }[] }>("/usuarios?estado=admin")).body.filas.find(
+      (f) => f.correo === "sin.nombre@ficticio.test",
+    )!;
+    expect(fila.nombre).toBeNull();
+    const q = await admin.post<{ rol: string; correo: string }>(`/usuarios/${fila.cuentaId}/quitar-admin`, {});
+    expect(q.status).toBe(200);
+    expect(q.body).toMatchObject({ rol: "mvz", correo: "sin.nombre@ficticio.test" });
+    expect((await admin.get<{ filas: { correo: string }[] }>("/usuarios?estado=admin")).body.filas.map((f) => f.correo)).not.toContain("sin.nombre@ficticio.test");
+    expect((await admin.post("/usuarios/demo-a1/quitar-admin", {})).status).toBe(409);
+    expect((await admin.post("/usuarios/demo-1/quitar-admin", {})).status).toBe(409);
   });
 
   it("elimina usuarios y protege al último administrador", async () => {

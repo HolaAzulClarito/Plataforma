@@ -89,7 +89,7 @@ const aFila = (f: FilaBase): UsuarioFila => ({
 
 /* ---------- Demo ---------- */
 /* Administradores de demo, por instancia del store (resetStore los regresa al inicial). */
-const adminsDemo = new WeakMap<object, Array<{ nombre: string; correo: string }>>();
+const adminsDemo = new WeakMap<object, Array<{ nombre: string | null; correo: string }>>();
 const listaAdminsDemo = () => {
   const s = db();
   let l = adminsDemo.get(s);
@@ -258,6 +258,9 @@ export const ALTA_SIN_PASSWORD = "Ese correo no tiene cuenta: escribe una contra
 export const NO_ELIMINARSE = "No puedes eliminar tu propia cuenta.";
 export const ULTIMO_ADMIN = "No se puede eliminar al único administrador.";
 export const ELIMINAR_SIN_SERVICIO = "No se pudo eliminar la cuenta. Intenta de nuevo en unos minutos.";
+export const NO_QUITARSE = "No puedes quitarte a ti mismo el rol de administrador.";
+export const NO_ERA_ADMIN = "Esa cuenta no es administrador.";
+export const ULTIMO_ADMIN_ROL = "No se puede quitar el rol al único administrador.";
 
 export async function altaAdministrador(datos: AltaAdministrador, o: OpcionesUsuarios = {}): Promise<AltaAdministradorRespuesta> {
   const correo = datos.correo.trim().toLowerCase();
@@ -269,14 +272,14 @@ export async function altaAdministrador(datos: AltaAdministrador, o: OpcionesUsu
     if (i < 0 && !datos.password) throw new HttpError(400, ALTA_SIN_PASSWORD, { campos: ["password"] });
     /* En demo, al promoverlo deja la lista de usuarios y pasa a la de administradores. */
     const [alumno] = i >= 0 ? alumnos.splice(i, 1) : [];
-    l.push({ nombre: alumno?.nombre ?? datos.nombre, correo });
+    l.push({ nombre: alumno?.nombre ?? datos.nombre ?? null, correo });
     return { resultado: alumno ? "promovido" : "creado" };
   }
   const marca = marcaDe(o);
   const alta = async () =>
     (
       await withDb(async (base) =>
-        filas<{ r: string }>(await base.execute(sql`select public.admin_alta_administrador(${marca}::text, ${correo}::text, ${datos.nombre}::text) as r`)),
+        filas<{ r: string }>(await base.execute(sql`select public.admin_alta_administrador(${marca}::text, ${correo}::text, ${datos.nombre ?? null}::text) as r`)),
       )
     )[0]?.r;
   let r = await alta();
@@ -314,4 +317,27 @@ export async function eliminarUsuario(cuentaId: string, quien: string | null, o:
   const ok = o.borrarCuenta ? await o.borrarCuenta(cuentaId) : false;
   if (!ok) throw new HttpError(503, ELIMINAR_SIN_SERVICIO);
   return { cuentaBorrada: true };
+}
+
+/* Quita el rol de administrador: la cuenta vuelve a la lista de usuarios como médico, con sus datos y su contraseña.
+   Con Supabase lo hace public.admin_quitar_administrador, que también impide dejar la marca sin administradores. */
+export async function quitarAdministrador(cuentaId: string, quien: string | null, o: OpcionesUsuarios = {}): Promise<UsuarioDetalle> {
+  if (quien && quien === cuentaId) throw new HttpError(409, NO_QUITARSE);
+  const u = await detalleUsuario(cuentaId, o);
+  if (u.rol !== "admin") throw new HttpError(409, NO_ERA_ADMIN);
+  if (!usarBase(o)) {
+    const l = listaAdminsDemo();
+    if (l.length <= 1) throw new HttpError(409, ULTIMO_ADMIN_ROL);
+    const [a] = l.splice(Number(/^demo-a(\d+)$/.exec(cuentaId)![1]) - 1, 1);
+    const alumnos = db().alumnos;
+    alumnos.push({ nombre: a!.nombre ?? a!.correo.split("@")[0]!, correo: a!.correo, registro: fechaMx(new Date()) ?? "" });
+    return detalleUsuario(`demo-${alumnos.length}`, o);
+  }
+  const [r] = await withDb(async (base) =>
+    filas<{ r: string | null }>(await base.execute(sql`select public.admin_quitar_administrador(${marcaDe(o)}::text, ${cuentaId}::uuid) as r`)),
+  );
+  if (!r?.r) throw notFound("Usuario no encontrado");
+  if (r.r === "ultimo_admin") throw new HttpError(409, ULTIMO_ADMIN_ROL);
+  if (r.r === "no_era_admin") throw new HttpError(409, NO_ERA_ADMIN);
+  return detalleUsuario(cuentaId, o);
 }

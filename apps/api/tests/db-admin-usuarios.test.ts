@@ -142,7 +142,10 @@ describe("public.admin_alta_administrador", () => {
     expect(await alta("medico@ficticio.test", "Otro Nombre")).toBe("promovido");
     expect(await rol("medico@ficticio.test")).toEqual({ rol: "admin", nombre: "Médico Original" });
     expect(await alta("medico@ficticio.test")).toBe("ya_era_admin");
-    await expect(q("select public.admin_alta_administrador('kiron', 'medico@ficticio.test', '  ')")).rejects.toThrow(/nombre requerido/);
+    /* Sin nombre (el formulario ya no lo pide): perfil admin sin nombre e incompleto. */
+    await q("insert into auth.users (email) values ('sin.nombre@ficticio.test')");
+    expect((await q<{ r: string }>("select public.admin_alta_administrador('kiron', 'sin.nombre@ficticio.test') as r"))[0]!.r).toBe("creado");
+    expect(await rol("sin.nombre@ficticio.test")).toEqual({ rol: "admin", nombre: null });
   }, 60_000);
 
   it("kiron_api la ejecuta; anon y authenticated no; kiron_api sigue sin poder escribir el rol directo", async () => {
@@ -170,6 +173,22 @@ describe("public.admin_eliminar_perfil", () => {
     expect(await count("public.constancias where folio = 'KI-2026-000010'")).toBe(1);
     for (const r of ["anon", "authenticated"]) await expect(como(r, () => borrar(id))).rejects.toThrow(/permission denied|permiso denegado/i);
     await expect(como("kiron_api", () => q("delete from public.perfiles where cuenta_id = $1", [id]))).rejects.toThrow(/permission denied|permiso denegado/i);
+  }, 60_000);
+});
+
+describe("public.admin_quitar_administrador", () => {
+  it("regresa al administrador a médico con sus datos; nunca deja la marca sin administradores; solo kiron_api", async () => {
+    t = await createTestDb();
+    const a = await cuenta("a@ficticio.test", { nombre: "Admin A", rol: "admin" });
+    const b = await cuenta("b@ficticio.test", { nombre: "Admin B", rol: "admin" });
+    const m = await cuenta("m@ficticio.test", { nombre: "Médico" });
+    const quitar = async (id: string) => (await q<{ r: string | null }>("select public.admin_quitar_administrador('kiron', $1) as r", [id]))[0]!.r;
+    expect(await como("kiron_api", () => quitar(b))).toBe("quitado");
+    expect((await q<{ rol: string; nombre: string }>("select rol, nombre from public.perfiles where cuenta_id = $1", [b]))[0]).toEqual({ rol: "mvz", nombre: "Admin B" });
+    expect(await quitar(m)).toBe("no_era_admin");
+    expect(await quitar(a)).toBe("ultimo_admin");
+    expect(await quitar("00000000-0000-0000-0000-000000000000")).toBeNull();
+    for (const r of ["anon", "authenticated"]) await expect(como(r, () => quitar(a))).rejects.toThrow(/permission denied|permiso denegado/i);
   }, 60_000);
 });
 

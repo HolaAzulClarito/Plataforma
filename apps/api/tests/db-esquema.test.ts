@@ -39,6 +39,7 @@ describe("Migraciones", () => {
       "20261216000000_admin_usuarios.sql",
       "20261217000000_admin_administradores.sql",
       "20261218000000_admin_eliminar_usuario.sql",
+      "20261219000000_admin_quitar_administrador.sql",
     ]);
   });
 
