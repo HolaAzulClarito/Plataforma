@@ -43,6 +43,7 @@ describe("Migraciones", () => {
       "20261220000000_representantes_admin.sql",
       "20261221000000_admin_datos_acceso.sql",
       "20261222000000_cursos.sql",
+      "20261223000000_plantillas_constancia.sql",
     ]);
   });
 
@@ -84,6 +85,7 @@ describe("Seguridad", () => {
       "marcas",
       "paises",
       "perfiles",
+      "plantillas_constancia",
       "productos",
       "representantes",
       "videos",

@@ -302,6 +302,12 @@ describe("verificación pública de constancias", () => {
     expect(p).not.toHaveTextContent("null");
   });
 
+  it("folio de Tutor de una constancia migrada (escrito en mayúsculas): se consulta y se muestra como válido", async () => {
+    mockApi({ "/api/constancias/ab12cd34ef56ab78": { ...OK, folio: "ab12cd34ef56ab78" } });
+    renderApp("/verificar/AB12CD34EF56AB78");
+    expect(await screen.findByText("Certificado válido")).toBeInTheDocument();
+  });
+
   it("folio inválido: avisa que no existe", async () => {
     mockApi({});
     renderApp("/verificar/KI-2026-999999");

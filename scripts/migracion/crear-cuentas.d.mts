@@ -4,6 +4,9 @@ export interface Pendiente {
   email: string;
   campos_registro: unknown;
   cuenta_id: string | null;
+  nombre?: string | null;
+  apellidos?: string | null;
+  con_actividad?: boolean;
 }
 export interface Repositorio {
   pendientes(marca: string, limite: number | null): Promise<Pendiente[]>;
@@ -18,6 +21,7 @@ export interface AdminCrear {
   }>;
 }
 export interface Resultado {
+  bots: number;
   creadas: number;
   enlazadas: number;
   perfiles: Record<string, number>;
@@ -26,6 +30,8 @@ export interface Resultado {
 export declare const MARCAS: string[];
 export declare const CONSULTAS: Record<"pendientes" | "cuentaPorCorreo" | "enlazar" | "altaPerfil", string>;
 export declare const repositorio: (ejecutar: (texto: string, params: unknown[]) => Promise<Record<string, unknown>[]>) => Repositorio;
+export declare function pareceBot(nombre: unknown, apellidos: unknown): boolean;
+export declare function esRegistroDeBot(u: { nombre?: unknown; apellidos?: unknown; con_actividad?: boolean; email?: unknown }): boolean;
 export declare function ocupacionDe(camposRegistro: unknown, clave: string | null): string | null;
 export declare function cedulaDe(camposRegistro: unknown, claves?: readonly string[]): string | null;
 export declare function crearCuentas(o: {
@@ -36,6 +42,7 @@ export declare function crearCuentas(o: {
   simular?: boolean;
   modo: "pruebas" | "produccion";
   claveOcupacion?: string | null;
+  incluirBots?: boolean;
   clavesCedula?: readonly string[];
   concurrencia?: number;
   log?: (...a: unknown[]) => void;

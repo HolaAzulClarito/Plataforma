@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { crearCuentas, ocupacionDe, repositorio, type AdminCrear } from "../../../scripts/migracion/crear-cuentas.mjs";
+import { crearCuentas, ocupacionDe, pareceBot, repositorio, type AdminCrear } from "../../../scripts/migracion/crear-cuentas.mjs";
 import { esCorreoDePrueba, GuardaError, REF_PRUEBAS, refDeDatabaseUrl, refDeSupabaseUrl, verificarCorreos, verificarProyecto } from "../../../scripts/migracion/guarda.mjs";
 import { revisarExportacion, sinRepetidas } from "../../../scripts/migracion/importar-legado.mjs";
 import { createTestDb, type TestDb } from "./db/pglite";
@@ -149,6 +149,30 @@ describe("crear-cuentas.mjs", () => {
       { wp: 2, nombre: "Beto", nivel: "sin_dato", ocupacion_original: null, perfil_completo: false, rol: "mvz" },
       { wp: 3, nombre: null, nivel: "estudiante", ocupacion_original: "Estudiante", perfil_completo: false, rol: "mvz" },
     ]);
+  });
+
+  it("no crea cuenta a registros de bots sin actividad ni correo .mx; --incluir-bots los crea", async () => {
+    await usuario(1, "bot1@ejemplo.test", { nombre: "ViD8sGeRFL", apellidos: "FFMt7en9ds8RtFgmq" });
+    await usuario(2, "bot2@ejemplo.test", { nombre: "auBHAbvVwKW1F", apellidos: "dQFbIdzf2lEX" });
+    await usuario(3, "real@ejemplo.test", { nombre: "Christopher", apellidos: "Montgomery" });
+    /* Parece bot pero tiene una inscripción: se conserva. */
+    await usuario(4, "bot.activo@ejemplo.test", { nombre: "qxX9auqLSMHwGRhdf6o", apellidos: "FIQ144JiKzokRysz1c" });
+    await q("insert into legado.inscripciones (marca, wp_id, usuario_wp_id, curso_wp_id) values ('kiron', 1, 4, 10)");
+    const { admin, llamadas } = authFalso();
+    const r = await correr({ admin });
+    expect(r).toMatchObject({ bots: 2, creadas: 2, errores: 0 });
+    expect(llamadas.map((l) => l.email).sort()).toEqual(["bot.activo@ejemplo.test", "real@ejemplo.test"]);
+    expect(logs.join("\n")).toMatch(/Se omiten 2 registro\(s\) de bots/);
+    const otra = authFalso();
+    expect(await correr({ admin: otra.admin, incluirBots: true })).toMatchObject({ bots: 0, creadas: 2 });
+  });
+
+  it("pareceBot: cadenas al azar sí; nombres reales largos, con espacios o acentos no", () => {
+    expect(pareceBot("ViD8sGeRFL", "FFMt7en9ds8RtFgmq")).toBe(true);
+    expect(pareceBot("Christopher", "Montgomery")).toBe(false);
+    expect(pareceBot("McDonaldson", "VanDerBerg")).toBe(false);
+    expect(pareceBot("ViD8sGeRFL", "Hernández")).toBe(false);
+    expect(pareceBot("ViD8sGeRFL", null)).toBe(false);
   });
 
   it("es idempotente: la segunda corrida no encuentra pendientes ni llama a Supabase Auth", async () => {

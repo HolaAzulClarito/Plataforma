@@ -408,9 +408,18 @@ export interface ExamResult {
 /* ---------- Constancias ----------
    GET /api/me/constancias            (mvz)     -> CertificateSummary[]
    GET /api/me/constancias/:folio     (mvz)     -> CertificateDocument | 404
-   GET /api/constancias/:folio        (público) -> CertificateVerification | 404; 400 si el folio no tiene formato KI-AAAA-NNNNNN
+   GET /api/constancias/:folio        (público) -> CertificateVerification | 404; 400 si el folio no es KI-AAAA-NNNNNN ni de Tutor
 */
 export const FOLIO_RE = /^KI-\d{4}-\d{6}$/;
+/* Folio de las constancias de curso migradas de WordPress: el cert_hash de Tutor, en hexadecimal (se conserva al migrar). */
+export const FOLIO_TUTOR_RE = /^[a-f0-9]{8,64}$/;
+
+/* Folio como se guarda: KI-… en mayúsculas y el de Tutor en minúsculas. Acepta lo que la persona escriba o escanee. */
+export const normalizarFolio = (s: string): string => {
+  const f = s.trim();
+  return FOLIO_TUTOR_RE.test(f.toLowerCase()) && !/^KI-/i.test(f) ? f.toLowerCase() : f.toUpperCase();
+};
+export const esFolio = (s: string): boolean => FOLIO_RE.test(s) || FOLIO_TUTOR_RE.test(s);
 
 export type CertificateSummary = Omit<Certificate, "u" | "plantilla">;
 

@@ -6,3 +6,4 @@ export * from "./perfil";
 export * from "./auth";
 export * from "./productos";
 export * from "./usuarios";
+export * from "./constancias";

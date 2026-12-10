@@ -1,7 +1,7 @@
 /* /verificar y /verificar/:folio (verificar() del demo): verificación pública con GET /api/constancias/:folio. */
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import type { CertificateKind, CertificateVerification } from "@kiron/shared";
+import { normalizarFolio, type CertificateKind, type CertificateVerification } from "@kiron/shared";
 import { Icon, PageHead } from "../../components";
 import { useT } from "../../i18n";
 import { useApi } from "../../lib/api";
@@ -12,7 +12,8 @@ const KIND: Record<CertificateKind, string> = { curso: "Curso", diplomado: "Dipl
 export function VerificarPage() {
   const t = useT();
   const { folio: raw = "" } = useParams();
-  const folio = raw.trim().toUpperCase();
+  /* KI-… en mayúsculas; el folio de Tutor (constancias de curso migradas) en minúsculas, como lo guarda la API. */
+  const folio = normalizarFolio(raw);
   const nav = useNavigate();
   const [value, setValue] = useState(folio);
   useEffect(() => setValue(folio), [folio]);
@@ -20,7 +21,7 @@ export function VerificarPage() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const f = value.trim().toUpperCase();
+    const f = normalizarFolio(value);
     if (f) nav(`/verificar/${encodeURIComponent(f)}`);
   };
 

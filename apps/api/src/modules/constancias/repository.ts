@@ -45,3 +45,29 @@ export async function porFolio(folio: string): Promise<FilaConstancia | null> {
   const [c] = await withDb(async (db) => filas<FilaConstancia>(await db.execute(sql`select ${COLUMNAS} from public.constancias where folio = ${folio}`)));
   return c ?? null;
 }
+
+/* Diseño original de una constancia (20261223000000_plantillas_constancia.sql). */
+export interface FilaPlantilla {
+  clave: string;
+  nombre: string;
+  imagen_ruta: string;
+  ancho: number;
+  alto: number;
+  nombre_x: number;
+  nombre_y: number;
+  nombre_ancho: number;
+  nombre_tam: number;
+  nombre_peso: number;
+  nombre_color: string;
+}
+
+export async function plantilla(marca: string, clave: string): Promise<FilaPlantilla | null> {
+  const [p] = await withDb(async (db) =>
+    filas<FilaPlantilla>(
+      await db.execute(sql`select clave, nombre, imagen_ruta, ancho, alto, nombre_x::float8 as nombre_x, nombre_y::float8 as nombre_y,
+          nombre_ancho::float8 as nombre_ancho, nombre_tam::float8 as nombre_tam, nombre_peso, nombre_color
+        from public.plantillas_constancia where marca = ${marca} and clave = ${clave}`),
+    ),
+  );
+  return p ?? null;
+}
