@@ -9,7 +9,7 @@ import { conflict, notFound } from "../../lib/http";
 import { allCourses, isVisible, lessonInfo, lessonLockedUntil, lessonPending, lessonsOf, modulesOf, type CourseRef } from "../cursos/service";
 import { hasApprovedEnrollment } from "../inscripciones/service";
 import { awardRule } from "../club/service";
-import { certificateFor, issueCertificate, summary } from "../constancias/service";
+import { certificateFor, emitirConstanciaCurso, summary } from "../constancias/service";
 import { examStatus, isPassed, requireAccess } from "../examenes/service";
 
 const recordOf = (u: string, s: string): ProgressRecord => {
@@ -66,7 +66,7 @@ export const markLessonSeen = async (u: string, slug: string, i: number): Promis
   return completeLesson(u, r, p, i);
 };
 
-const completeLesson = (u: string, r: CourseRef, p: ProgressRecord, i: number): LessonProgressResult => {
+const completeLesson = async (u: string, r: CourseRef, p: ProgressRecord, i: number): Promise<LessonProgressResult> => {
   const slug = r.course.slug;
   let nueva = false;
   let puntos = 0;
@@ -77,7 +77,7 @@ const completeLesson = (u: string, r: CourseRef, p: ProgressRecord, i: number): 
     puntos = awardRule(u, "leccion", `Lección completada: ${r.course.title}`);
     /* Si el examen ya estaba aprobado (p. ej. se agregó una lección después), la constancia sale al completar la última. */
     if (canIssueCertificate(lessonsDone(p.done, r.course), isPassed(u, slug)) && !certificateFor(u, slug)) {
-      issueCertificate(u, r.course.price ? "diplomado" : "curso", slug, r.course.title);
+      await emitirConstanciaCurso(u, r.course.price ? "diplomado" : "curso", slug, r.course.title);
       puntos += awardRule(u, "curso", `Curso terminado: ${r.course.title}`);
     }
   }
