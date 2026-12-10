@@ -1,13 +1,14 @@
 /* Usuarios (/admin/medicos): dos vistas en píldoras, Usuarios (médicos, incluidos los migrados de WordPress) y
-   Administradores. Con sesión real lee Supabase (GET /api/admin/usuarios); en demo, los alumnos de ejemplo. La lista carga
-   todas las cuentas por lotes al bajar (sin páginas). Cada fila se edita (detalle: nombre, cédula, nivel, correo y
-   contraseña, que el administrador cambia directamente, sin mandar correos; a un médico se le da el rol de administrador y a un administrador se le quita) o se elimina
-   (DELETE /usuarios/:id). En Administradores se agregan con correo y contraseña, como un registro normal; si el correo ya
+   Administradores. Con sesión real lee Supabase (GET /api/admin/usuarios); en demo, los alumnos de ejemplo. La lista va por
+   páginas de 50 (una petición por página) con filtro de nivel y búsqueda por nombre, correo o cédula. Cada fila se edita
+   (detalle: nombre, cédula, nivel, correo y contraseña, que el administrador cambia directamente, sin mandar correos; a un
+   médico se le da el rol de administrador y a un administrador se le quita) o se elimina (DELETE /usuarios/:id). En Administradores se agregan con correo y contraseña, como un registro normal; si el correo ya
    está registrado, la cuenta sube a administrador (POST /usuarios/administradores).
    La verificación de cédulas sigue con datos de ejemplo y solo se muestra en demo. */
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   NIVELES_ELEGIBLES,
+  USUARIOS_POR_PAGINA,
   type AltaAdministradorRespuesta,
   type EliminarUsuarioRespuesta,
   type NivelAcademico,
@@ -19,10 +20,10 @@ import { Icon } from "../../components/Icon";
 import type { IconName } from "../../components/icons";
 import { ApiStatus } from "../../components/ui";
 import { useT } from "../../i18n";
-import { apiDelete, apiGet, apiPatch, apiPost } from "../../lib/api";
+import { apiDelete, apiPatch, apiPost } from "../../lib/api";
 import { esAuthReal } from "../../lib/authMode";
 import { closeModal, openModal } from "../../state/modal";
-import { confirmAction, EmptyRow, failToast, qs, SearchBox, StateTag, useAction, useAdminApi } from "./common";
+import { confirmAction, EmptyRow, FilterSelect, qs, SearchBox, StateTag, useAction, useAdminApi } from "./common";
 import { MainHead } from "./Shell";
 import { VerifPanel } from "./Tablero";
 
@@ -273,46 +274,35 @@ const openAdminForm = () => openModal({ title: "Agregar administrador", size: "s
 
 type Vista = "medicos" | "admin";
 
-/* Lista completa por lotes: el primer lote se refresca tras cada escritura (useAdminApi); los siguientes se piden al
-   llegar al final de la tabla (o con el botón). */
-function useListaCompleta(vista: Vista, buscar: string) {
-  const base = "/admin/usuarios" + qs({ estado: vista, buscar });
-  const primero = useAdminApi<UsuariosPagina>(base);
-  const [extra, setExtra] = useState<UsuarioFila[]>([]);
-  const [pagina, setPagina] = useState(1);
-  const [cargando, setCargando] = useState(false);
-  useEffect(() => {
-    setExtra([]);
-    setPagina(1);
-  }, [primero.data]);
-  const filas = primero.data ? [...primero.data.filas, ...extra] : [];
-  const total = primero.data?.total ?? 0;
-  const faltan = !!primero.data && filas.length < total;
-  const masRef = useRef(false);
-  const cargarMas = useCallback(async () => {
-    if (masRef.current || !faltan) return;
-    masRef.current = true;
-    setCargando(true);
-    try {
-      const sig = pagina + 1;
-      const r = await apiGet<UsuariosPagina>(base + (base.includes("?") ? "&" : "?") + `pagina=${sig}`);
-      setExtra((p) => [...p, ...r.filas]);
-      setPagina(sig);
-    } catch (e) {
-      failToast(e, "No se pudieron cargar más usuarios.");
-    } finally {
-      masRef.current = false;
-      setCargando(false);
-    }
-  }, [base, faltan, pagina]);
-  return { primero, filas, total, faltan, cargando, cargarMas };
-}
-
-function Tabla({ vista }: { vista: Vista }) {
+/* Lista paginada: una petición por página (USUARIOS_POR_PAGINA). Cambiar de vista, nivel o búsqueda regresa a la página 1;
+   la búsqueda se manda al presionar Enter, no con cada tecla. */
+function Tabla({ vista, onResumen }: { vista: Vista; onResumen: (r: UsuariosPagina["resumen"]) => void }) {
   const t = useT();
   const [buscar, setBuscar] = useState("");
+  const [nivel, setNivel] = useState("");
+  const [pagina, setPagina] = useState(1);
   const { busy, run } = useAction();
-  const { primero, filas, total, faltan, cargando, cargarMas } = useListaCompleta(vista, buscar);
+  const { data, loading, error, refetch } = useAdminApi<UsuariosPagina>(
+    "/admin/usuarios" + qs({ estado: vista, nivel: vista === "medicos" ? nivel : "", buscar, pagina: pagina > 1 ? String(pagina) : "" }),
+  );
+  useEffect(() => {
+    if (data) onResumen(data.resumen);
+  }, [data, onResumen]);
+  const filas = data?.filas ?? [];
+  const total = data?.total ?? 0;
+  const paginas = Math.max(1, Math.ceil(total / (data?.porPagina || USUARIOS_POR_PAGINA)));
+  /* Si una eliminación deja vacía la última página, regresa a la anterior. */
+  useEffect(() => {
+    if (data && !data.filas.length && pagina > 1) setPagina((p) => Math.min(p - 1, paginas));
+  }, [data, pagina, paginas]);
+  const filtrar = (f: () => void) => {
+    f();
+    setPagina(1);
+  };
+  const ir = (p: number) => {
+    setPagina(p);
+    document.getElementById("admin-main")?.scrollTo?.({ top: 0 });
+  };
   const eliminar = (u: UsuarioFila) =>
     confirmAction({
       title: "Eliminar usuario",
@@ -320,17 +310,7 @@ function Tabla({ vista }: { vista: Vista }) {
       confirm: "Eliminar usuario",
       onConfirm: () => run(() => apiDelete<EliminarUsuarioRespuesta>(`/admin/usuarios/${u.cuentaId}`), (r) => (r.cuentaBorrada ? "Usuario eliminado" : "Usuario eliminado de Kirón; su cuenta sigue activa en otra marca")),
     });
-  const fin = useRef<HTMLDivElement>(null);
-  /* Carga continua: al asomarse el final de la tabla pide el siguiente lote. */
-  useEffect(() => {
-    const el = fin.current;
-    if (!el || !faltan || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver((es) => {
-      if (es.some((x) => x.isIntersecting)) void cargarMas();
-    }, { rootMargin: "400px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [faltan, cargarMas]);
+  const desde = (pagina - 1) * (data?.porPagina || USUARIOS_POR_PAGINA);
   const cols = vista === "admin" ? 4 : 7;
   return (
     <>
@@ -339,11 +319,13 @@ function Tabla({ vista }: { vista: Vista }) {
           <button type="button" className="btn btn-primary btn-sm" onClick={openAdminForm}>
             <Icon name="plus" /> {t("Agregar administrador")}
           </button>
-        ) : null}
+        ) : (
+          <FilterSelect id="usNv" label="Nivel" value={nivel} options={[["", "Todos los niveles"], ...(Object.entries(NIVEL) as Array<[string, string]>)]} onChange={(v) => filtrar(() => setNivel(v))} />
+        )}
         <span className="grow" />
-        <SearchBox value={buscar} placeholder="Nombre, correo o cédula" onSearch={setBuscar} />
+        <SearchBox value={buscar} placeholder="Nombre, correo o cédula" onSearch={(q) => filtrar(() => setBuscar(q))} />
       </div>
-      <ApiStatus loading={primero.loading && !primero.data} error={primero.error} onRetry={primero.refetch} />
+      <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
       <div className="tbl-wrap">
         <table className="tbl">
           <thead>
@@ -394,21 +376,28 @@ function Tabla({ vista }: { vista: Vista }) {
                 </td>
               </tr>
             ))}
-            {primero.data && !filas.length ? (
-              <EmptyRow cols={cols}>{t(vista === "admin" ? "No hay administradores con esa búsqueda." : "No hay usuarios con esa búsqueda.")}</EmptyRow>
+            {data && !filas.length ? (
+              <EmptyRow cols={cols}>{t(vista === "admin" ? "No hay administradores con esa búsqueda." : "No hay usuarios con esos filtros.")}</EmptyRow>
             ) : null}
           </tbody>
         </table>
       </div>
-      {primero.data && filas.length ? (
-        <div className="usr-pag" ref={fin}>
-          <span>{t("Mostrando {n} de {total}").replace("{n}", num(filas.length)).replace("{total}", num(total))}</span>
-          {faltan ? (
-            <button type="button" className="btn btn-ghost btn-sm" disabled={cargando} onClick={() => void cargarMas()}>
-              {t(cargando ? "Cargando…" : "Cargar más")}
-            </button>
-          ) : null}
-        </div>
+      {data && total ? (
+        <nav className="usr-pag" aria-label={t("Páginas de usuarios")}>
+          <span>
+            {t("Mostrando {a}–{b} de {total}")
+              .replace("{a}", num(desde + 1))
+              .replace("{b}", num(desde + filas.length))
+              .replace("{total}", num(total))}
+          </span>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={pagina <= 1 || loading} onClick={() => ir(pagina - 1)}>
+            <Icon name="chevron-left" /> {t("Anterior")}
+          </button>
+          <span className="usr-pg-n">{t("Página {n} de {total}").replace("{n}", num(pagina)).replace("{total}", num(paginas))}</span>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={pagina >= paginas || loading} onClick={() => ir(pagina + 1)}>
+            {t("Siguiente")} <Icon name="chevron-right" />
+          </button>
+        </nav>
       ) : null}
     </>
   );
@@ -417,9 +406,8 @@ function Tabla({ vista }: { vista: Vista }) {
 export function UsuariosPanel() {
   const t = useT();
   const [vista, setVista] = useState<Vista>("medicos");
-  /* Conteos de las píldoras (el resumen viene en cualquier lista; se pide la más corta). */
-  const r = useAdminApi<UsuariosPagina>("/admin/usuarios?estado=admin");
-  const res = r.data?.resumen;
+  /* Conteos de las píldoras: el resumen viene en la respuesta de la lista; no se pide aparte. */
+  const [res, setRes] = useState<UsuariosPagina["resumen"] | null>(null);
   const PILDORAS: Array<[Vista, IconName, string, number | null]> = [
     ["medicos", "users", "Usuarios", res ? res.total - res.admins : null],
     ["admin", "shield-check", "Administradores", res ? res.admins : null],
@@ -435,7 +423,7 @@ export function UsuariosPanel() {
           </button>
         ))}
       </div>
-      <Tabla key={vista} vista={vista} />
+      <Tabla key={vista} vista={vista} onResumen={setRes} />
     </>
   );
 }

@@ -412,13 +412,16 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Cuentas de la plataforma · datos de ejemplo": "Platform accounts · sample data",
   "Cuentas de la plataforma, incluidas las migradas de WordPress": "Platform accounts, including those migrated from WordPress",
   "Editar usuario": "Edit user",
-  "No hay usuarios con esa búsqueda.": "No users match that search.",
   "Eliminar usuario": "Delete user",
   "Se eliminará la cuenta de {quien}. Sus constancias emitidas se conservan con su folio. No se puede deshacer.":
     "{quien}'s account will be deleted. Certificates already issued are kept with their folio. This cannot be undone.",
   "Usuario eliminado": "User deleted",
   "Usuario eliminado de Kirón; su cuenta sigue activa en otra marca": "User removed from Kirón; their account remains active in another brand",
   "Hacer administrador": "Make administrator",
+  "Páginas de usuarios": "User pages",
+  "Mostrando {a}–{b} de {total}": "Showing {a}–{b} of {total}",
+  "Página {n} de {total}": "Page {n} of {total}",
+  "No hay usuarios con esos filtros.": "No users match those filters.",
   "Contraseña nueva (opcional)": "New password (optional)",
   "Déjala vacía para conservar la actual. Los cambios se aplican sin mandar correos.": "Leave it blank to keep the current one. Changes apply without sending any email.",
   "Datos guardados. La contraseña nueva ya funciona.": "Details saved. The new password works now.",
@@ -457,10 +460,7 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Se registra como cualquier usuario. Si el correo ya está registrado, su cuenta pasa a ser de administrador y conserva su contraseña.":
     "Registered like any user. If the email is already registered, that account becomes an administrator and keeps its password.",
   "No hay administradores con esa búsqueda.": "No administrators match that search.",
-  "Mostrando {n} de {total}": "Showing {n} of {total}",
-  "Cargar más": "Load more",
   "Sin nombre registrado": "No name on file",
-  "No se pudieron cargar más usuarios.": "More users could not be loaded.",
   /* Representantes (/admin/representantes) */
   "Zonas y contactos de la página Representantes del sitio": "Zones and contacts on the site's Representatives page",
   Persona: "Person",
