@@ -6,7 +6,10 @@
    Nunca se devuelven hashes, teléfonos ni WhatsApp. */
 import { sql } from "drizzle-orm";
 import {
+  DEMO_ADMIN,
   USUARIOS_POR_PAGINA,
+  type AltaAdministrador,
+  type AltaAdministradorRespuesta,
   type EstadoUsuario,
   type NivelAcademico,
   type UsuarioDetalle,
@@ -17,7 +20,7 @@ import {
 } from "@kiron/shared";
 import { env, type Env } from "../../env";
 import { withDb } from "../../lib/db";
-import { notFound } from "../../lib/http";
+import { HttpError, notFound } from "../../lib/http";
 import { db } from "../../store";
 
 type Marca = Env["MARCA"];
@@ -28,6 +31,8 @@ export interface OpcionesUsuarios {
   marca?: Marca;
   /* Manda el correo para restablecer la contraseña (por defecto, el de /api/auth/recuperar). */
   recuperar?: (email: string) => Promise<void>;
+  /* Crea una cuenta confirmada y sin contraseña en Supabase Auth (alta de administradores). */
+  crearCuenta?: (email: string) => Promise<{ ok: true } | { ok: false; yaExiste: boolean }>;
 }
 
 export interface FiltroUsuarios {
@@ -80,8 +85,32 @@ const aFila = (f: FilaBase): UsuarioFila => ({
 });
 
 /* ---------- Demo ---------- */
-const demoFilas = (): UsuarioFila[] =>
-  db().alumnos.map((a, i) => ({
+/* Administradores de demo, por instancia del store (resetStore los regresa al inicial). */
+const adminsDemo = new WeakMap<object, Array<{ nombre: string; correo: string }>>();
+const listaAdminsDemo = () => {
+  const s = db();
+  let l = adminsDemo.get(s);
+  if (!l) adminsDemo.set(s, (l = [{ nombre: DEMO_ADMIN.name, correo: DEMO_ADMIN.email }]));
+  return l;
+};
+
+const demoFilas = (): UsuarioFila[] => [
+  ...listaAdminsDemo().map(
+    (a, i): UsuarioFila => ({
+      cuentaId: `demo-a${i + 1}`,
+      correo: a.correo,
+      nombre: a.nombre,
+      cedula: null,
+      nivel: "otro",
+      rol: "admin",
+      perfilCompleto: true,
+      origen: "plataforma",
+      registro: null,
+      ultimoAcceso: null,
+      wpPendiente: false,
+    }),
+  ),
+  ...db().alumnos.map((a, i): UsuarioFila => ({
     cuentaId: `demo-${i + 1}`,
     correo: a.correo,
     nombre: a.nombre,
@@ -93,7 +122,8 @@ const demoFilas = (): UsuarioFila[] =>
     registro: a.registro,
     ultimoAcceso: null,
     wpPendiente: false,
-  }));
+  })),
+];
 
 const resumenDe = (lista: UsuarioFila[]): UsuariosResumen => ({
   total: lista.length,
@@ -119,6 +149,8 @@ const cumple = (u: UsuarioFila, f: FiltroUsuarios): boolean => {
       return !u.perfilCompleto;
     case "admin":
       return u.rol === "admin";
+    case "medicos":
+      return u.rol === "mvz";
     default:
       return true;
   }
@@ -188,9 +220,9 @@ export async function detalleUsuario(cuentaId: string, o: OpcionesUsuarios = {})
 /* Corrige nombre, cédula y nivel. El perfil queda completo con nombre y nivel (misma regla que Mi perfil). */
 export async function editarUsuario(cuentaId: string, datos: UsuarioEdicion, o: OpcionesUsuarios = {}): Promise<UsuarioDetalle> {
   if (!usarBase(o)) {
-    const i = Number(cuentaId.replace(/^demo-/, "")) - 1;
-    const a = db().alumnos[i];
-    if (!a || !/^demo-\d+$/.test(cuentaId)) throw notFound("Usuario no encontrado");
+    const m = /^demo-(a?)(\d+)$/.exec(cuentaId);
+    const a = m ? (m[1] ? listaAdminsDemo() : db().alumnos)[Number(m[2]) - 1] : undefined;
+    if (!a) throw notFound("Usuario no encontrado");
     a.nombre = datos.nombre;
     return detalleUsuario(cuentaId, o);
   }
@@ -213,4 +245,41 @@ export async function restablecerUsuario(cuentaId: string, o: OpcionesUsuarios =
   const u = await detalleUsuario(cuentaId, o);
   if (!usarBase(o) || !o.recuperar) return;
   await o.recuperar(u.correo);
+}
+
+/* Alta de administradores. Con Supabase: si el correo no tiene cuenta, la crea (confirmada y sin contraseña) y le manda
+   el correo para crear su contraseña; si ya es médico, lo promueve. El rol lo asigna public.admin_alta_administrador. */
+export const ALTA_SIN_SERVICIO = "No se pudo crear la cuenta. Intenta de nuevo en unos minutos.";
+
+export async function altaAdministrador(datos: AltaAdministrador, o: OpcionesUsuarios = {}): Promise<AltaAdministradorRespuesta> {
+  const correo = datos.correo.trim().toLowerCase();
+  if (!usarBase(o)) {
+    const l = listaAdminsDemo();
+    if (l.some((a) => a.correo === correo)) return { resultado: "ya_era_admin", correoEnviado: false };
+    const alumno = db().alumnos.find((a) => a.correo.toLowerCase() === correo);
+    l.push({ nombre: alumno?.nombre ?? datos.nombre, correo });
+    return { resultado: alumno ? "promovido" : "creado", correoEnviado: false };
+  }
+  const marca = marcaDe(o);
+  const alta = async () =>
+    (
+      await withDb(async (base) =>
+        filas<{ r: string }>(await base.execute(sql`select public.admin_alta_administrador(${marca}::text, ${correo}::text, ${datos.nombre}::text) as r`)),
+      )
+    )[0]?.r;
+  let r = await alta();
+  let nueva = false;
+  if (r === "sin_cuenta") {
+    const c = o.crearCuenta ? await o.crearCuenta(correo) : { ok: false as const, yaExiste: false };
+    if (!c.ok && !c.yaExiste) throw new HttpError(503, ALTA_SIN_SERVICIO);
+    nueva = c.ok;
+    r = await alta();
+  }
+  if (r !== "creado" && r !== "promovido" && r !== "ya_era_admin") throw new HttpError(503, ALTA_SIN_SERVICIO);
+  let correoEnviado = false;
+  if (nueva && o.recuperar) {
+    await o.recuperar(correo);
+    correoEnviado = true;
+  }
+  return { resultado: r, correoEnviado };
 }

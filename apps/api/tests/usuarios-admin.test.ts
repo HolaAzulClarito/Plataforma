@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { setDbForTests } from "../src/lib/db";
 import { HttpError } from "../src/lib/http";
-import { detalleUsuario, editarUsuario, fechaMx, listarUsuarios, restablecerUsuario, type OpcionesUsuarios } from "../src/modules/usuarios/service";
+import { altaAdministrador, ALTA_SIN_SERVICIO, detalleUsuario, editarUsuario, fechaMx, listarUsuarios, restablecerUsuario, type OpcionesUsuarios } from "../src/modules/usuarios/service";
 import { createTestDb, type TestDb } from "./db/pglite";
 import { admin, get, useDemo } from "./helpers";
 
@@ -11,12 +11,23 @@ let t: TestDb;
 let ana: string;
 let beto: string;
 const enviados: string[] = [];
+/* Supabase Auth simulado: la cuenta se crea como superusuario (kiron_api no escribe en auth.users). */
+const crearCuenta: OpcionesUsuarios["crearCuenta"] = async (email) => {
+  await t.pg.exec("reset role");
+  try {
+    await t.pg.query("insert into auth.users (email) values ($1)", [email]);
+  } finally {
+    await t.pg.exec("set role kiron_api");
+  }
+  return { ok: true };
+};
 const o: OpcionesUsuarios = {
   persistente: () => true,
   marca: "kiron",
   recuperar: async (email) => {
     enviados.push(email);
   },
+  crearCuenta,
 };
 
 beforeAll(async () => {
@@ -65,6 +76,24 @@ describe("Usuarios con Supabase", () => {
   });
 });
 
+describe("Alta de administradores con Supabase", () => {
+  it("crea la cuenta nueva con su correo para la contraseña; promueve a un médico sin correo; repetir no duplica", async () => {
+    enviados.length = 0;
+    expect(await altaAdministrador({ nombre: "Nueva Admin", correo: "Nueva.Admin@ficticio.test" }, o)).toEqual({ resultado: "creado", correoEnviado: true });
+    expect(enviados).toEqual(["nueva.admin@ficticio.test"]);
+    expect(await altaAdministrador({ nombre: "Ana", correo: "ana@ficticio.test" }, o)).toEqual({ resultado: "promovido", correoEnviado: false });
+    expect(await altaAdministrador({ nombre: "Ana", correo: "ana@ficticio.test" }, o)).toEqual({ resultado: "ya_era_admin", correoEnviado: false });
+    const admins = await listarUsuarios({ estado: "admin" }, o);
+    expect(admins.filas.map((f) => f.correo).sort()).toEqual(["ana@ficticio.test", "nueva.admin@ficticio.test"]);
+    expect((await listarUsuarios({ estado: "medicos" }, o)).filas.map((f) => f.correo)).toEqual(["beto@ficticio.test"]);
+  });
+
+  it("si Supabase Auth no responde, 503 sin crear nada", async () => {
+    const sinAuth: OpcionesUsuarios = { ...o, crearCuenta: async () => ({ ok: false, yaExiste: false }) };
+    await expect(altaAdministrador({ nombre: "X", correo: "otra@ficticio.test" }, sinAuth)).rejects.toMatchObject({ status: 503, message: ALTA_SIN_SERVICIO });
+  });
+});
+
 describe("fechaMx", () => {
   it("formatea en DD/MM/AAAA y tolera vacíos", () => {
     expect(fechaMx("2026-12-10T18:00:00Z")).toBe("10/12/2026");
@@ -87,6 +116,17 @@ describe("Rutas en demo", () => {
     expect(e.body.nombre).toBe("MVZ Nombre Corregido");
     expect((await admin.post(`/usuarios/${id}/restablecer`)).status).toBe(202);
     expect((await get("/api/admin/usuarios", "mvz")).status).toBe(403);
+  });
+
+  it("agrega administradores de demo y los separa de los usuarios", async () => {
+    const a = await admin.post<{ resultado: string }>("/usuarios/administradores", { nombre: "Admin Nueva", correo: "admin.nueva@ficticio.test" });
+    expect(a.status).toBe(201);
+    expect(a.body.resultado).toBe("creado");
+    const admins = await admin.get<{ filas: { correo: string; rol: string }[] }>("/usuarios?estado=admin");
+    expect(admins.body.filas.map((f) => f.correo)).toContain("admin.nueva@ficticio.test");
+    const medicos = await admin.get<{ filas: { rol: string }[] }>("/usuarios?estado=medicos");
+    expect(medicos.body.filas.every((f) => f.rol === "mvz")).toBe(true);
+    expect((await admin.post("/usuarios/administradores", { nombre: "", correo: "no-es-correo" })).status).toBe(400);
   });
 
   it("valida filtros, ids y datos", async () => {

@@ -2,10 +2,12 @@
    funciones de 20261216000000_admin_usuarios.sql; en demo, los alumnos de ejemplo del store. */
 import type { NivelAcademico } from "./perfil";
 
-export const ESTADOS_USUARIO = ["todos", "activos", "sin_acceso", "wp_pendiente", "perfil_incompleto", "admin"] as const;
+/* medicos = solo rol mvz (vista Usuarios); admin = solo administradores (vista Administradores). */
+export const ESTADOS_USUARIO = ["todos", "medicos", "activos", "sin_acceso", "wp_pendiente", "perfil_incompleto", "admin"] as const;
 export type EstadoUsuario = (typeof ESTADOS_USUARIO)[number];
 
-export const USUARIOS_POR_PAGINA = 50;
+/* Lote de cada carga: la lista pide el siguiente al llegar al final (carga continua). */
+export const USUARIOS_POR_PAGINA = 100;
 
 export interface UsuarioFila {
   /* Id de la cuenta (UUID de Supabase; en demo, "demo-N"). */
@@ -58,4 +60,17 @@ export interface UsuarioEdicion {
   nombre: string;
   cedula: string | null;
   nivel: NivelAcademico;
+}
+
+/* POST /api/admin/usuarios/administradores. Si el correo no tiene cuenta, se crea y se le manda el correo para crear su
+   contraseña; si es de un médico, se le da el rol de administrador. */
+export interface AltaAdministrador {
+  nombre: string;
+  correo: string;
+}
+export type ResultadoAltaAdmin = "creado" | "promovido" | "ya_era_admin";
+export interface AltaAdministradorRespuesta {
+  resultado: ResultadoAltaAdmin;
+  /* Se mandó el correo para crear la contraseña (cuenta nueva). */
+  correoEnviado: boolean;
 }
