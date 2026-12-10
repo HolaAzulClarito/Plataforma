@@ -239,6 +239,8 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Ver el webinar siguiente": "Next webinar",
   "Ver el webinar anterior": "Previous webinar",
   "carrusel": "carousel",
+  "Ver cursos anteriores": "Previous courses",
+  "Ver más cursos": "More courses",
   "diapositiva": "slide",
   "Tus cursos, los próximos webinars y tus puntos": "Your courses, upcoming webinars and points",
   "Tus cursos, los próximos webinars y tus puntos · datos de ejemplo": "Your courses, upcoming webinars and points · sample data",

@@ -25,6 +25,7 @@ import { toast } from "../../state/toasts";
 import { SAMPLE_FOLIO } from "../../app/links";
 import { downloadCertificate } from "../academia/print";
 import { WebinarCarousel } from "../webinars/Carrusel";
+import { CursosCarrusel } from "./CursosCarrusel";
 import { cerrarSesion } from "../auth/sesionReal";
 import { MiPerfil } from "./MiPerfil";
 import { refreshMe } from "./useMe";
@@ -347,7 +348,7 @@ function MisCursos() {
           ))}
         </div>
       ) : null}
-      <div className="grid-p three">
+      <CursosCarrusel reinicio={`${filtro}:${visibles.length}`}>
         {visibles.map((c) => {
           const [label, cls] = EXAM_STATE[c.examen];
           return (
@@ -380,7 +381,7 @@ function MisCursos() {
             </Link>
           );
         })}
-      </div>
+      </CursosCarrusel>
       {cursos.length ? (
         <>
           <h3 style={{ margin: "32px 0 6px", fontSize: 22 }}>{t("Calificaciones e intentos")}</h3>
