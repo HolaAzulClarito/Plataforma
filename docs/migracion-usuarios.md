@@ -13,7 +13,8 @@ tenía en WordPress**. No se descifra ninguna contraseña ni se manda correo mas
 3. En su primer inicio de sesión, la API valida la contraseña contra el hash de WordPress (phpass, bcrypt de WordPress o md5),
    la guarda en Supabase y borra el hash (`apps/api/src/modules/migracion`). Desde ahí entra como cualquier cuenta nueva.
 
-Quien no recuerde su contraseña usa "Olvidé mi contraseña", o el administrador le manda el correo desde Usuarios.
+Quien no recuerde su contraseña usa "Olvidé mi contraseña", o el administrador le pone una nueva en Usuarios > Editar (sin
+mandar correos; la de WordPress deja de valer).
 
 ## Datos de la exportación
 
@@ -56,7 +57,9 @@ Las variables van en el entorno de la terminal; nunca en el repositorio.
    ```bash
    npm run migracion:importar -- "<carpeta de la exportación>" kiron --produccion=<ref>
    ```
-   Termina con 1 si algún total no cuadra con `conteos.csv`.
+   Termina con 1 si algún total no cuadra con `conteos.csv`. `redirecciones.csv` trae `/mi-cuenta/` y `/registro/` dos veces
+   (como página y como ruta de cuenta): queda la última, la que trae destino, y la conciliación lo indica (465 exportadas,
+   463 en base).
 4. **Simulación de cuentas.**
    ```bash
    npm run migracion:cuentas -- kiron --simular --produccion=<ref>
@@ -72,9 +75,9 @@ terminen en `.test` sin esa bandera, y la bandera debe coincidir con el proyecto
 ## Panel de usuarios
 
 `/admin/medicos` (Usuarios en el menú). Con sesión real lee `public.perfiles` y `auth.users` por las funciones
-`public.admin_usuarios`, `admin_resumen_usuarios` y `admin_usuario` (la API no lee `auth.users` directamente). Muestra
-indicadores, filtros por estado y nivel, búsqueda por nombre, correo o cédula, y 50 cuentas por página. En el detalle el
-equipo corrige nombre, cédula y nivel, y manda el correo para restablecer la contraseña. El rol no se cambia desde aquí.
+`public.admin_usuarios`, `admin_resumen_usuarios` y `admin_usuario` (la API no lee `auth.users` directamente). Dos píldoras,
+Usuarios y Administradores, con búsqueda por nombre, correo o cédula y carga continua. En Editar el equipo corrige nombre,
+cédula, nivel, correo y contraseña sin mandar correos, da o quita el rol de administrador y elimina la cuenta.
 Nunca se muestran hashes, teléfono ni WhatsApp.
 
 ## Pendientes
