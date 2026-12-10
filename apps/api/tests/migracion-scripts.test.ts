@@ -145,8 +145,8 @@ describe("crear-cuentas.mjs", () => {
 
     const perfiles = await q("select u.wp_id::int as wp, p.nombre, p.nivel, p.ocupacion_original, p.perfil_completo, p.rol from public.perfiles p join legado.usuarios u on u.cuenta_id = p.cuenta_id order by 1");
     expect(perfiles).toEqual([
-      { wp: 1, nombre: "Ana Ficticia López", nivel: "medico_veterinario", ocupacion_original: "M.V.Z.", perfil_completo: false, rol: "mvz" },
-      { wp: 2, nombre: "Beto", nivel: "sin_dato", ocupacion_original: null, perfil_completo: false, rol: "mvz" },
+      { wp: 1, nombre: "Ana Ficticia López", nivel: "estudiante", ocupacion_original: "M.V.Z.", perfil_completo: false, rol: "mvz" },
+      { wp: 2, nombre: "Beto", nivel: "estudiante", ocupacion_original: null, perfil_completo: false, rol: "mvz" },
       { wp: 3, nombre: null, nivel: "estudiante", ocupacion_original: "Estudiante", perfil_completo: false, rol: "mvz" },
     ]);
   });

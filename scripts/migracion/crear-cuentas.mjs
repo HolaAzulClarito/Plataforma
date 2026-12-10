@@ -28,6 +28,8 @@
 import { setTimeout as espera } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { CLAVE_NIVEL_WP, CLAVES_CEDULA_WP, normalizarNivel } from "@kiron/shared";
+
+export const NIVEL_MIGRADO = "estudiante";
 import { GuardaError, opcion, verificarCorreos, verificarProyecto } from "./guarda.mjs";
 
 export const MARCAS = ["kiron", "petspharma", "vetspharma"];
@@ -156,8 +158,10 @@ export async function crearCuentas({ db, admin, marca = "kiron", limite = null, 
         return;
       }
       if (!cuentaId) return;
-      const { nivel, ocupacionOriginal } = normalizarNivel(ocupacionDe(u.campos_registro, claveOcupacion));
-      const res = await db.altaPerfil(marca, u.wp_id, nivel, ocupacionOriginal, cedulaDe(u.campos_registro, clavesCedula));
+      /* Todas las cuentas migradas entran con nivel estudiante, sin excepción (decisión del 10/12/2026). Lo capturado en
+         WordPress se conserva en ocupacion_original. */
+      const { ocupacionOriginal } = normalizarNivel(ocupacionDe(u.campos_registro, claveOcupacion));
+      const res = await db.altaPerfil(marca, u.wp_id, NIVEL_MIGRADO, ocupacionOriginal, cedulaDe(u.campos_registro, clavesCedula));
       r.perfiles[res] = (r.perfiles[res] ?? 0) + 1;
     } catch (e) {
       r.errores++;
