@@ -494,7 +494,7 @@ export const I18N_EN: Readonly<Record<string, string>> = {
   "Curso aprobado": "Course passed",
   "El avance se guarda por segundo del video: si cambias de dispositivo, retomas en el mismo punto. Al aprobar el examen final se emite tu constancia con folio y código QR.": "Progress is saved to the second: switch devices and you pick up right where you left off. When you pass the final exam, your certificate is issued with a number and a QR code.",
   "Tu constancia": "Your certificate",
-  "Emitida. Cualquiera puede verificarla con el QR.": "Issued. Anyone can verify it with the QR code.",
+  "Emitida. Cualquiera puede verificarla en línea con el folio.": "Issued. Anyone can verify it online with the folio number.",
   "Se emite al aprobar el examen final con 8 o más.": "Issued when you pass the final exam with 8 or higher.",
   "Folio pendiente": "Number pending",
   "Verificar en línea": "Verify online",

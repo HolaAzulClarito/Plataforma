@@ -96,6 +96,22 @@ describe("vista del curso", () => {
     await waitFor(() => expect(screen.getByText("1 de 2 lecciones", { exact: false })).toBeInTheDocument());
   });
 
+  it("con la constancia emitida muestra el folio y el enlace para verificar, sin código QR", async () => {
+    asMvz();
+    mockApi({
+      "/api/cursos/odontologia": detailOf(FREE),
+      "/api/me/inscripciones": [enrollment("odontologia", "approved")],
+      "/api/me/cursos/odontologia/progreso": {
+        ...progressOf("odontologia", [0, 1], 2, examStatus({ aprobado: true })),
+        constancia: { folio: "KI-2026-000777", tipo: "curso", ref: "odontologia", titulo: FREE.title, fecha: "26/11/2026", origen: "academia" },
+      },
+    });
+    renderApp("/academia/curso/odontologia");
+    expect(await screen.findByText("Folio KI-2026-000777")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Verificar en línea" })).toHaveAttribute("href", "/verificar/KI-2026-000777");
+    expect(screen.queryByRole("img", { name: "Código QR de ejemplo" })).toBeNull();
+  });
+
   it("una clase sin video se ve como Grabación disponible próximamente, sin reproductor ni casilla", async () => {
     asMvz();
     const p = progressOf("odontologia", []);

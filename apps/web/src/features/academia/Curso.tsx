@@ -19,7 +19,7 @@ import {
   type LessonProgressResult,
   type LessonState,
 } from "@kiron/shared";
-import { ApiStatus, Icon, PageHead, Price, QrCode } from "../../components";
+import { ApiStatus, Icon, PageHead, Price } from "../../components";
 import { useI18n, useT, type TFunction } from "../../i18n";
 import { ApiError, apiPost, useApi } from "../../lib/api";
 import { esAuthReal } from "../../lib/authMode";
@@ -798,18 +798,14 @@ function LessonView({
               <div className="panel">
                 <h3>{t("Tu constancia")}</h3>
                 <p className="sub">
-                  {t(finished ? "Emitida. Cualquiera puede verificarla con el QR." : "Se emite solo al terminar todas las lecciones y aprobar el examen final.")}
+                  {t(finished ? "Emitida. Cualquiera puede verificarla en línea con el folio." : "Se emite solo al terminar todas las lecciones y aprobar el examen final.")}
                 </p>
-                <div style={{ display: "flex", gap: 16, alignItems: "center", marginTop: 16 }}>
-                  <div className={`qrbox ${folio ? "" : "dim"}`}>
-                    <QrCode seed={folio ?? slug} size={66} />
-                  </div>
-                  <div>
-                    <b style={{ color: "var(--web-navy)" }}>{folio ? `${t("Folio")} ${folio}` : t("Folio pendiente")}</b>
-                    <p style={{ fontSize: 13, color: "var(--muted)" }}>
-                      {folio ? <Link to={`/verificar/${folio}`}>{t("Verificar en línea")}</Link> : t("Disponible al terminar")}
-                    </p>
-                  </div>
+                {/* Sin QR en la vista del alumno (Kirón, 09/12/2026); el PDF lo conserva si la plantilla lo tiene activo. */}
+                <div style={{ marginTop: 16 }}>
+                  <b style={{ color: "var(--web-navy)" }}>{folio ? `${t("Folio")} ${folio}` : t("Folio pendiente")}</b>
+                  <p style={{ fontSize: 13, color: "var(--muted)" }}>
+                    {folio ? <Link to={`/verificar/${folio}`}>{t("Verificar en línea")}</Link> : t("Disponible al terminar")}
+                  </p>
                 </div>
                 {folio ? (
                   <button className="btn btn-ghost btn-sm" type="button" style={{ marginTop: 14 }} onClick={() => void downloadCertificate(folio, t, lang)}>
