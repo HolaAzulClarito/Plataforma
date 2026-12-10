@@ -2,12 +2,13 @@
    GET    /usuarios                       ?buscar&nivel&estado&pagina -> UsuariosPagina
    GET    /usuarios/:id                   -> UsuarioDetalle
    PATCH  /usuarios/:id                   UsuarioEdicion -> UsuarioDetalle
-   POST   /usuarios/:id/restablecer       -> 202 { ok } (manda el correo para restablecer la contraseña) */
+   POST   /usuarios/:id/restablecer       -> 202 { ok } (manda el correo para restablecer la contraseña)
+   POST   /usuarios/administradores       AltaAdministrador -> 201 AltaAdministradorRespuesta */
 import { Hono } from "hono";
 import { z } from "zod";
-import { CedulaSchema, ESTADOS_USUARIO, NIVELES_ACADEMICOS, NIVELES_ELEGIBLES, NOMBRE_MAX } from "@kiron/shared";
+import { CedulaSchema, EmailSchema, ESTADOS_USUARIO, NIVELES_ACADEMICOS, NIVELES_ELEGIBLES, NOMBRE_MAX } from "@kiron/shared";
 import { v } from "../../lib/http";
-import { detalleUsuario, editarUsuario, listarUsuarios, restablecerUsuario, type OpcionesUsuarios } from "./service";
+import { altaAdministrador, detalleUsuario, editarUsuario, listarUsuarios, restablecerUsuario, type OpcionesUsuarios } from "./service";
 
 const UsuariosQuery = z.object({
   buscar: z.string().trim().max(120).optional(),
@@ -16,8 +17,10 @@ const UsuariosQuery = z.object({
   pagina: z.coerce.number().int().min(1).max(10_000).optional(),
 });
 
-/* UUID de Supabase o id de demo. */
-const CuentaParam = z.object({ id: z.string().regex(/^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|demo-\d{1,6})$/i) });
+/* UUID de Supabase o id de demo (demo-N alumnos, demo-aN administradores). */
+const CuentaParam = z.object({ id: z.string().regex(/^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|demo-a?\d{1,6})$/i) });
+
+const AltaAdminBody = z.object({ nombre: z.string().trim().min(1).max(NOMBRE_MAX), correo: EmailSchema });
 
 const EdicionBody = z.object({
   nombre: z.string().trim().min(1).max(NOMBRE_MAX),
@@ -27,6 +30,7 @@ const EdicionBody = z.object({
 
 export const usuariosAdmin = (o: OpcionesUsuarios = {}) =>
   new Hono()
+    .post("/usuarios/administradores", v("json", AltaAdminBody), async (c) => c.json(await altaAdministrador(c.req.valid("json"), o), 201))
     .get("/usuarios", v("query", UsuariosQuery), async (c) => c.json(await listarUsuarios(c.req.valid("query"), o)))
     .get("/usuarios/:id", v("param", CuentaParam), async (c) => c.json(await detalleUsuario(c.req.valid("param").id, o)))
     .patch("/usuarios/:id", v("param", CuentaParam), v("json", EdicionBody), async (c) => {

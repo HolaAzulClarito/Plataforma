@@ -161,6 +161,19 @@ describe("textos del administrador en inglés", () => {
     expect(getMissing()).toEqual([]);
   });
 
+  it("administradores y alta de administrador sin textos sin traducir", async () => {
+    mockAdmin(API);
+    session.login("admin");
+    session.setLang("en");
+    clearMissing();
+    renderApp("/admin/medicos");
+    fireEvent.click(await screen.findByRole("tab", { name: /Administrators/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Add administrator/ }));
+    await screen.findByText(/If the email has no account/);
+    await settle();
+    expect(getMissing()).toEqual([]);
+  });
+
   it("detalle del alumno sin textos sin traducir", async () => {
     mockAdmin(API);
     session.login("admin");

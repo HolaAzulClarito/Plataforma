@@ -119,4 +119,37 @@ describe("Funciones del panel de usuarios", () => {
       await expect(como(rol, () => lista("'kiron'"))).rejects.toThrow(/permission denied|permiso denegado/i);
     }
   }, 60_000);
+
+  it("la vista medicos excluye administradores", async () => {
+    await sembrar();
+    expect((await lista("'kiron', null, null, 'medicos'")).map((r) => r.correo).sort()).toEqual(["ana@ficticio.test", "beto@ficticio.test"]);
+  }, 60_000);
+});
+
+describe("public.admin_alta_administrador", () => {
+  const alta = async (correo: string, nombre = "Persona Admin") =>
+    (await q<{ r: string }>("select public.admin_alta_administrador('kiron', $1, $2) as r", [correo, nombre]))[0]!.r;
+  const rol = async (correo: string) =>
+    (await q<{ rol: string; nombre: string | null }>("select p.rol, p.nombre from public.perfiles p join auth.users a on a.id = p.cuenta_id where a.email = $1", [correo]))[0];
+
+  it("sin cuenta avisa; con cuenta nueva crea el perfil admin; promueve a un médico sin perder su nombre; repetir no cambia nada", async () => {
+    t = await createTestDb();
+    expect(await alta("nueva@ficticio.test")).toBe("sin_cuenta");
+    await q("insert into auth.users (email) values ('nueva@ficticio.test')");
+    expect(await alta("NUEVA@ficticio.test", "  Nueva   Admin ")).toBe("creado");
+    expect(await rol("nueva@ficticio.test")).toEqual({ rol: "admin", nombre: "Nueva Admin" });
+    await cuenta("medico@ficticio.test", { nombre: "Médico Original" });
+    expect(await alta("medico@ficticio.test", "Otro Nombre")).toBe("promovido");
+    expect(await rol("medico@ficticio.test")).toEqual({ rol: "admin", nombre: "Médico Original" });
+    expect(await alta("medico@ficticio.test")).toBe("ya_era_admin");
+    await expect(q("select public.admin_alta_administrador('kiron', 'medico@ficticio.test', '  ')")).rejects.toThrow(/nombre requerido/);
+  }, 60_000);
+
+  it("kiron_api la ejecuta; anon y authenticated no; kiron_api sigue sin poder escribir el rol directo", async () => {
+    t = await createTestDb();
+    const id = await cuenta("medico@ficticio.test");
+    expect(await como("kiron_api", () => alta("medico@ficticio.test"))).toBe("promovido");
+    for (const r of ["anon", "authenticated"]) await expect(como(r, () => alta("medico@ficticio.test"))).rejects.toThrow(/permission denied|permiso denegado/i);
+    await expect(como("kiron_api", () => q("update public.perfiles set rol = 'mvz' where cuenta_id = $1", [id]))).rejects.toThrow(/permission denied|permiso denegado/i);
+  }, 60_000);
 });

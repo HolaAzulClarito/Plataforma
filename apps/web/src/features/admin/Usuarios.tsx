@@ -1,23 +1,25 @@
-/* Usuarios (/admin/medicos): cuentas de la plataforma, incluidas las migradas de WordPress. Con sesión real lee Supabase
-   (GET /api/admin/usuarios); en demo, los alumnos de ejemplo. El administrador corrige nombre, cédula y nivel, y puede
-   mandar el correo para restablecer la contraseña. El rol no se cambia desde aquí. La verificación de cédulas sigue con
-   datos de ejemplo y solo se muestra en demo. */
-import { useState, type FormEvent } from "react";
+/* Usuarios (/admin/medicos): dos vistas en píldoras, Usuarios (médicos, incluidos los migrados de WordPress) y
+   Administradores. Con sesión real lee Supabase (GET /api/admin/usuarios); en demo, los alumnos de ejemplo. La lista carga
+   todas las cuentas por lotes al bajar (sin páginas). En el detalle se corrige nombre, cédula y nivel y se manda el correo
+   para restablecer la contraseña. En Administradores se agregan administradores nuevos (POST /usuarios/administradores).
+   La verificación de cédulas sigue con datos de ejemplo y solo se muestra en demo. */
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   NIVELES_ELEGIBLES,
-  type EstadoUsuario,
+  type AltaAdministradorRespuesta,
   type NivelAcademico,
   type UsuarioDetalle,
   type UsuarioFila,
   type UsuariosPagina,
 } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
+import type { IconName } from "../../components/icons";
 import { ApiStatus } from "../../components/ui";
 import { useT } from "../../i18n";
-import { apiPatch, apiPost } from "../../lib/api";
+import { apiGet, apiPatch, apiPost } from "../../lib/api";
 import { esAuthReal } from "../../lib/authMode";
 import { closeModal, openModal } from "../../state/modal";
-import { EmptyRow, FilterSelect, qs, SearchBox, StateTag, useAction, useAdminApi } from "./common";
+import { EmptyRow, failToast, FilterSelect, qs, SearchBox, StateTag, useAction, useAdminApi } from "./common";
 import { MainHead } from "./Shell";
 import { VerifPanel } from "./Tablero";
 
@@ -27,22 +29,6 @@ const NIVEL: Record<NivelAcademico, string> = {
   otro: "Otro",
   sin_dato: "Sin dato",
 };
-
-const ESTADOS: Array<[EstadoUsuario, string]> = [
-  ["todos", "Todos"],
-  ["activos", "Ya entraron"],
-  ["sin_acceso", "No han entrado"],
-  ["wp_pendiente", "Contraseña de WordPress pendiente"],
-  ["perfil_incompleto", "Perfil incompleto"],
-  ["admin", "Administradores"],
-];
-
-const KPIS: Array<[EstadoUsuario, string, keyof UsuariosPagina["resumen"], string]> = [
-  ["todos", "Cuentas", "total", "en la plataforma"],
-  ["activos", "Ya entraron", "activos", "al menos una vez"],
-  ["wp_pendiente", "Contraseña de WordPress pendiente", "wpPendiente", "la usan al entrar por primera vez"],
-  ["perfil_incompleto", "Perfil incompleto", "perfilIncompleto", "les falta nombre o nivel"],
-];
 
 const num = (n: number) => n.toLocaleString("es-MX");
 
@@ -192,47 +178,137 @@ function UserView({ id }: { id: string }) {
 
 const openUser = (u: UsuarioFila) => openModal({ title: "Detalle del usuario", size: "md", content: <UserView id={u.cuentaId} /> });
 
-export function UsuariosPanel() {
+const ALTA_MSG: Record<AltaAdministradorRespuesta["resultado"], string> = {
+  creado: "Administrador agregado",
+  promovido: "La cuenta ya existía: ahora es administrador",
+  ya_era_admin: "Esa cuenta ya era administrador",
+};
+
+function AdminForm() {
   const t = useT();
-  const [f, setF] = useState<{ estado: EstadoUsuario; nivel: string; buscar: string; pagina: number }>({ estado: "todos", nivel: "", buscar: "", pagina: 1 });
-  const res = useAdminApi<UsuariosPagina>("/admin/usuarios" + qs({ ...f, estado: f.estado === "todos" ? "" : f.estado }));
-  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v, pagina: k === "pagina" ? (v as number) : 1 }));
-  const d = res.data;
-  const desde = d && d.total ? (d.pagina - 1) * d.porPagina + 1 : 0;
-  const hasta = d ? Math.min(d.total, d.pagina * d.porPagina) : 0;
+  const { busy, run } = useAction();
+  const [nombre, setNombre] = useState("");
+  const [correo, setCorreo] = useState("");
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const r = await run(
+      () => apiPost<AltaAdministradorRespuesta>("/admin/usuarios/administradores", { nombre, correo }),
+      (x) => (x.correoEnviado ? "Administrador agregado. Le enviamos un correo para crear su contraseña." : ALTA_MSG[x.resultado]),
+    );
+    if (r) closeModal();
+  };
+  return (
+    <form className="modal-b" onSubmit={submit}>
+      <p className="sub" style={{ marginTop: 0, marginBottom: 16 }}>
+        {t("Si el correo no tiene cuenta, se crea y le llega un correo para crear su contraseña. Si es de un médico registrado, su cuenta pasa a ser de administrador.")}
+      </p>
+      <div className="form-row">
+        <label className="l" htmlFor="adN">
+          {t("Nombre")}
+        </label>
+        <input className="input" id="adN" value={nombre} maxLength={120} required autoComplete="off" onChange={(e) => setNombre(e.target.value)} />
+      </div>
+      <div className="form-row">
+        <label className="l" htmlFor="adC">
+          {t("Correo")}
+        </label>
+        <input className="input" id="adC" type="email" value={correo} maxLength={254} required autoComplete="off" onChange={(e) => setCorreo(e.target.value)} />
+      </div>
+      <div className="enr-foot">
+        <button type="button" className="btn btn-ghost btn-sm" onClick={closeModal}>
+          {t("Cancelar")}
+        </button>
+        <button className="btn btn-primary btn-sm" type="submit" disabled={busy || !nombre.trim() || !correo.trim()}>
+          {t("Agregar administrador")}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+const openAdminForm = () => openModal({ title: "Agregar administrador", size: "sm", content: <AdminForm /> });
+
+type Vista = "medicos" | "admin";
+
+/* Lista completa por lotes: el primer lote se refresca tras cada escritura (useAdminApi); los siguientes se piden al
+   llegar al final de la tabla (o con el botón). */
+function useListaCompleta(vista: Vista, nivel: string, buscar: string) {
+  const base = "/admin/usuarios" + qs({ estado: vista, nivel, buscar });
+  const primero = useAdminApi<UsuariosPagina>(base);
+  const [extra, setExtra] = useState<UsuarioFila[]>([]);
+  const [pagina, setPagina] = useState(1);
+  const [cargando, setCargando] = useState(false);
+  useEffect(() => {
+    setExtra([]);
+    setPagina(1);
+  }, [primero.data]);
+  const filas = primero.data ? [...primero.data.filas, ...extra] : [];
+  const total = primero.data?.total ?? 0;
+  const faltan = !!primero.data && filas.length < total;
+  const masRef = useRef(false);
+  const cargarMas = useCallback(async () => {
+    if (masRef.current || !faltan) return;
+    masRef.current = true;
+    setCargando(true);
+    try {
+      const sig = pagina + 1;
+      const r = await apiGet<UsuariosPagina>(base + (base.includes("?") ? "&" : "?") + `pagina=${sig}`);
+      setExtra((p) => [...p, ...r.filas]);
+      setPagina(sig);
+    } catch (e) {
+      failToast(e, "No se pudieron cargar más usuarios.");
+    } finally {
+      masRef.current = false;
+      setCargando(false);
+    }
+  }, [base, faltan, pagina]);
+  return { primero, filas, total, faltan, cargando, cargarMas };
+}
+
+function Tabla({ vista }: { vista: Vista }) {
+  const t = useT();
+  const [nivel, setNivel] = useState("");
+  const [buscar, setBuscar] = useState("");
+  const { primero, filas, total, faltan, cargando, cargarMas } = useListaCompleta(vista, vista === "admin" ? "" : nivel, buscar);
+  const fin = useRef<HTMLDivElement>(null);
+  /* Carga continua: al asomarse el final de la tabla pide el siguiente lote. */
+  useEffect(() => {
+    const el = fin.current;
+    if (!el || !faltan || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((es) => {
+      if (es.some((x) => x.isIntersecting)) void cargarMas();
+    }, { rootMargin: "400px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [faltan, cargarMas]);
+  const cols = vista === "admin" ? 4 : 7;
   return (
     <>
-      <div className="kpis">
-        {KPIS.map(([k, label, campo, sub]) => (
-          <button key={k} type="button" className={`kpi kpi-btn ${f.estado === k ? "on" : ""}`} aria-pressed={f.estado === k} onClick={() => set("estado", f.estado === k ? "todos" : k)}>
-            <small>{t(label)}</small>
-            <b>{num(d?.resumen[campo] ?? 0)}</b>
-            <span className="trend">{t(sub)}</span>
-          </button>
-        ))}
-      </div>
       <div className="tool-row">
-        <FilterSelect id="us1" label="Estado" value={f.estado} options={ESTADOS} onChange={(v) => set("estado", v as EstadoUsuario)} />
-        <FilterSelect
-          id="us2"
-          label="Nivel"
-          value={f.nivel}
-          options={[["", "Todos"], ...(Object.entries(NIVEL) as Array<[string, string]>)]}
-          onChange={(v) => set("nivel", v)}
-        />
+        {vista === "medicos" ? (
+          <FilterSelect id="us2" label="Nivel" value={nivel} options={[["", "Todos"], ...(Object.entries(NIVEL) as Array<[string, string]>)]} onChange={setNivel} />
+        ) : (
+          <button type="button" className="btn btn-primary btn-sm" onClick={openAdminForm}>
+            <Icon name="plus" /> {t("Agregar administrador")}
+          </button>
+        )}
         <span className="grow" />
-        <SearchBox value={f.buscar} placeholder="Nombre, correo o cédula" onSearch={(v) => set("buscar", v)} />
+        <SearchBox value={buscar} placeholder="Nombre, correo o cédula" onSearch={setBuscar} />
       </div>
-      <ApiStatus loading={res.loading && !d} error={res.error} onRetry={res.refetch} />
+      <ApiStatus loading={primero.loading && !primero.data} error={primero.error} onRetry={primero.refetch} />
       <div className="tbl-wrap">
         <table className="tbl">
           <thead>
             <tr>
               <th scope="col">{t("Nombre")}</th>
               <th scope="col">{t("Correo")}</th>
-              <th scope="col">{t("Nivel")}</th>
-              <th scope="col">{t("Origen")}</th>
-              <th scope="col">{t("Registro")}</th>
+              {vista === "medicos" ? (
+                <>
+                  <th scope="col">{t("Nivel")}</th>
+                  <th scope="col">{t("Origen")}</th>
+                  <th scope="col">{t("Registro")}</th>
+                </>
+              ) : null}
               <th scope="col">{t("Último acceso")}</th>
               <th scope="col">
                 <span className="sr">{t("Acciones")}</span>
@@ -240,27 +316,25 @@ export function UsuariosPanel() {
             </tr>
           </thead>
           <tbody>
-            {d?.filas.map((u) => (
+            {filas.map((u) => (
               <tr key={u.cuentaId}>
                 <td>
-                  <b style={{ color: "var(--web-navy)" }}>{u.nombre ?? t("Sin nombre")}</b>
-                  {u.rol === "admin" ? (
-                    <>
-                      {" "}
-                      <StateTag cls="st-draft">{t("Admin")}</StateTag>
-                    </>
-                  ) : null}
+                  <b style={{ color: "var(--web-navy)" }}>{u.nombre ?? t("Sin nombre registrado")}</b>
                 </td>
                 <td>{u.correo}</td>
-                <td>{t(NIVEL[u.nivel])}</td>
-                <td>
-                  {u.origen === "wordpress" ? (
-                    <StateTag cls={u.wpPendiente ? "st-rev" : "st-ok"}>{t(u.wpPendiente ? "WordPress · sin entrar" : "WordPress")}</StateTag>
-                  ) : (
-                    t("Plataforma")
-                  )}
-                </td>
-                <td className="nowrap">{u.registro ?? "—"}</td>
+                {vista === "medicos" ? (
+                  <>
+                    <td>{t(NIVEL[u.nivel])}</td>
+                    <td>
+                      {u.origen === "wordpress" ? (
+                        <StateTag cls={u.wpPendiente ? "st-rev" : "st-ok"}>{t(u.wpPendiente ? "WordPress · sin entrar" : "WordPress")}</StateTag>
+                      ) : (
+                        t("Plataforma")
+                      )}
+                    </td>
+                    <td className="nowrap">{u.registro ?? "—"}</td>
+                  </>
+                ) : null}
                 <td className="nowrap">{u.ultimoAcceso ?? "—"}</td>
                 <td className="nowrap">
                   <button type="button" className="mini" onClick={() => openUser(u)} aria-label={`${t("Ver usuario")} · ${u.nombre ?? u.correo}`}>
@@ -269,21 +343,48 @@ export function UsuariosPanel() {
                 </td>
               </tr>
             ))}
-            {d && !d.filas.length ? <EmptyRow cols={7}>{t("No hay usuarios con esos filtros.")}</EmptyRow> : null}
+            {primero.data && !filas.length ? (
+              <EmptyRow cols={cols}>{t(vista === "admin" ? "No hay administradores con esa búsqueda." : "No hay usuarios con esos filtros.")}</EmptyRow>
+            ) : null}
           </tbody>
         </table>
       </div>
-      {d && d.total > d.porPagina ? (
-        <nav className="usr-pag" aria-label={t("Paginación")}>
-          <span>{t("{desde}–{hasta} de {total}").replace("{desde}", num(desde)).replace("{hasta}", num(hasta)).replace("{total}", num(d.total))}</span>
-          <button type="button" className="btn btn-ghost btn-sm" disabled={d.pagina <= 1} onClick={() => set("pagina", d.pagina - 1)}>
-            {t("Anterior")}
-          </button>
-          <button type="button" className="btn btn-ghost btn-sm" disabled={hasta >= d.total} onClick={() => set("pagina", d.pagina + 1)}>
-            {t("Siguiente")}
-          </button>
-        </nav>
+      {primero.data && filas.length ? (
+        <div className="usr-pag" ref={fin}>
+          <span>{t("Mostrando {n} de {total}").replace("{n}", num(filas.length)).replace("{total}", num(total))}</span>
+          {faltan ? (
+            <button type="button" className="btn btn-ghost btn-sm" disabled={cargando} onClick={() => void cargarMas()}>
+              {t(cargando ? "Cargando…" : "Cargar más")}
+            </button>
+          ) : null}
+        </div>
       ) : null}
+    </>
+  );
+}
+
+export function UsuariosPanel() {
+  const t = useT();
+  const [vista, setVista] = useState<Vista>("medicos");
+  /* Conteos de las píldoras (el resumen viene en cualquier lista; se pide la más corta). */
+  const r = useAdminApi<UsuariosPagina>("/admin/usuarios?estado=admin");
+  const res = r.data?.resumen;
+  const PILDORAS: Array<[Vista, IconName, string, number | null]> = [
+    ["medicos", "users", "Usuarios", res ? res.total - res.admins : null],
+    ["admin", "shield-check", "Administradores", res ? res.admins : null],
+  ];
+  return (
+    <>
+      <div className="atabs" role="tablist" aria-label={t("Tipo de cuenta")}>
+        {PILDORAS.map(([k, ic, label, n]) => (
+          <button key={k} type="button" role="tab" aria-selected={vista === k} className={vista === k ? "on" : ""} onClick={() => setVista(k)}>
+            <Icon name={ic} />
+            <span>{t(label)}</span>
+            {n !== null ? <span className="usr-n">{num(n)}</span> : null}
+          </button>
+        ))}
+      </div>
+      <Tabla key={vista} vista={vista} />
     </>
   );
 }

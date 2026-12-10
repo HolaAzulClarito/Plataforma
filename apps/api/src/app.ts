@@ -32,6 +32,7 @@ import type { OpcionesUsuarios } from "./modules/usuarios/service";
 import { webinarsAdmin, webinarsMe, webinarsPublic } from "./modules/webinars/routes";
 import type { OpcionesWebinars } from "./modules/webinars/service";
 import { hasDatabase } from "./lib/db";
+import { getSupabaseAdmin } from "./lib/supabase-admin";
 
 /* Lo que la app toma de la configuración. Las pruebas arman la app con otra configuración sin tocar process.env. */
 export type ConfigApp = Pick<Env, "NODE_ENV" | "AUTH_MODE" | "ALLOWED_ORIGINS" | "MARCA"> & Partial<Pick<Env, "ADMIN_SIN_2FA">>;
@@ -64,6 +65,18 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     persistente: () => real && hasDatabase(),
     marca: e.MARCA,
     recuperar: (email) => recuperarPassword(email, { marca: e.MARCA, adminSin2fa, ...deps.auth }),
+    /* Alta de administradores: cuenta confirmada y sin contraseña; la crea con el correo de restablecimiento. */
+    crearCuenta: async (email) => {
+      const admin = getSupabaseAdmin();
+      if (!admin) return { ok: false, yaExiste: false };
+      try {
+        const { error } = await admin.auth.admin.createUser({ email, email_confirm: true, app_metadata: { origen: "plataforma", alta: "admin" } });
+        if (!error) return { ok: true };
+        return { ok: false, yaExiste: error.code === "email_exists" || error.status === 422 };
+      } catch {
+        return { ok: false, yaExiste: false };
+      }
+    },
     ...deps.usuarios,
   };
   const webinars: OpcionesWebinars = { asistenciaSimulada: !real, persistente: () => real && hasDatabase(), marca: e.MARCA, ...deps.webinars };
