@@ -239,26 +239,8 @@ export function WebinarPage() {
   );
 
   let body;
-  if (grab)
-    body = (
-      <div className="panel wl-box">
-        <Icon name="circle-play" />
-        <div>
-          <h3>{t("Grabación disponible")}</h3>
-          <p className="sub">{t("Puedes ver este webinar cuando quieras desde esta página.")}</p>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {st?.constancia ? (
-              <button className="btn btn-primary" type="button" onClick={() => void downloadCertificate(st.constancia!.folio, t, lang)}>
-                <Icon name="award" /> {t("Descargar constancia")}
-              </button>
-            ) : null}
-            <Link className="btn btn-ghost" to="/academia/webinars/anteriores">
-              {t("Ver más grabaciones")}
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
+  /* Con la grabación, la página muestra solo el video: sin recuadro debajo (Kirón, 09/12/2026). */
+  if (grab) body = null;
   /* Concluido sin sesión de médico: se pide iniciar sesión para ver la grabación, no el aviso de la transmisión. */
   else if (vista === "concluido" && !logged && role !== "admin")
     body = (
@@ -582,11 +564,13 @@ export function WebinarPage() {
       </section>
       {/* Webinar concluido (09/12/2026): sin "Acerca del webinar" ni "Detalles del evento"; solo la grabación o el acceso. */}
       {vista === "concluido" ? (
+        body ? (
         <section className="sec wl-cuerpo-sec">
           <div className="wrap">
             <div className="wl-ancho">{body}</div>
           </div>
         </section>
+        ) : null
       ) : (
         <section className="sec wl-cuerpo-sec">
           <div className="wrap">
