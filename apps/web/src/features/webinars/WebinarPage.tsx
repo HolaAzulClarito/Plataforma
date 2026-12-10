@@ -259,7 +259,8 @@ export function WebinarPage() {
         </div>
       </div>
     );
-  else if (vista === "concluido" && !role)
+  /* Concluido sin sesión de médico: se pide iniciar sesión para ver la grabación, no el aviso de la transmisión. */
+  else if (vista === "concluido" && !logged && role !== "admin")
     body = (
       <div className="panel wl-box">
         <Icon name="lock" />
@@ -579,35 +580,44 @@ export function WebinarPage() {
           </div>
         </div>
       </section>
-      <section className="sec wl-cuerpo-sec">
-        <div className="wrap">
-          {vista === "vivo" && !externo && logged && role !== "admin" && reg ? <div className="wl-ancho">{body}</div> : null}
-          <div className="wl-cuerpo">
-            <div className="wl-principal">
-              <div className="wl-desc">
-                <h2>{t("Acerca del webinar")}</h2>
-                <Descripcion texto={descripcion || t("Webinar gratuito, exclusivo para profesionales de la salud animal.")} />
-              </div>
-            </div>
-            <aside className="wl-lado">
-              {vista === "vivo" && !externo && logged && role !== "admin" && reg ? null : <div className="wl-accion">{body}</div>}
-              <div className="wl-detalles">
-                <h3>{t("Detalles del evento")}</h3>
-                <table className="wl-tz">
-                  <tbody>
-                    {webinarTimeZones({ startsAt: d.inicio }).map(([h, where]) => (
-                      <tr key={where}>
-                        <th>{h}</th>
-                        <td>{t(where)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </aside>
+      {/* Webinar concluido (09/12/2026): sin "Acerca del webinar" ni "Detalles del evento"; solo la grabación o el acceso. */}
+      {vista === "concluido" ? (
+        <section className="sec wl-cuerpo-sec">
+          <div className="wrap">
+            <div className="wl-ancho">{body}</div>
           </div>
-        </div>
-      </section>
+        </section>
+      ) : (
+        <section className="sec wl-cuerpo-sec">
+          <div className="wrap">
+            {vista === "vivo" && !externo && logged && role !== "admin" && reg ? <div className="wl-ancho">{body}</div> : null}
+            <div className="wl-cuerpo">
+              <div className="wl-principal">
+                <div className="wl-desc">
+                  <h2>{t("Acerca del webinar")}</h2>
+                  <Descripcion texto={descripcion || t("Webinar gratuito, exclusivo para profesionales de la salud animal.")} />
+                </div>
+              </div>
+              <aside className="wl-lado">
+                {vista === "vivo" && !externo && logged && role !== "admin" && reg ? null : <div className="wl-accion">{body}</div>}
+                <div className="wl-detalles">
+                  <h3>{t("Detalles del evento")}</h3>
+                  <table className="wl-tz">
+                    <tbody>
+                      {webinarTimeZones({ startsAt: d.inicio }).map(([h, where]) => (
+                        <tr key={where}>
+                          <th>{h}</th>
+                          <td>{t(where)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
+      )}
     </>
   );
 }
