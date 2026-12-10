@@ -193,3 +193,41 @@ describe("textos del administrador en inglés", () => {
     expect(getMissing()).toEqual([]);
   });
 });
+
+describe("Representantes del administrador", () => {
+  it("edita zonas y personas, guarda la página completa y no deja textos sin traducir", async () => {
+    let guardado: unknown;
+    const calls = mockAdmin({
+      ...API,
+      "/api/admin/representantes": (m: string, body: unknown) => {
+        if (m === "PUT") guardado = body;
+        return body;
+      },
+    });
+    session.login("admin");
+    session.setLang("en");
+    clearMissing();
+    renderApp("/admin/representantes");
+    const zona = await screen.findByLabelText("Zone");
+    expect((zona as HTMLInputElement).value).toBe("Centro");
+    const guardar = screen.getByRole("button", { name: "Save changes" });
+    expect((guardar as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Position (optional) · Persona Ejemplo"), { target: { value: "Supervisor" } });
+    fireEvent.click(screen.getByRole("button", { name: /Add zone/ }));
+    expect(screen.getAllByLabelText("Zone")).toHaveLength(2);
+    fireEvent.change(screen.getAllByLabelText("Zone")[1]!, { target: { value: "Norte" } });
+    fireEvent.change(screen.getAllByLabelText("States covered")[1]!, { target: { value: "Sonora" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await settle();
+    expect(calls.some((c) => c.init?.method === "PUT")).toBe(true);
+    expect(guardado).toEqual({
+      zonas: [
+        { zone: "Centro", states: "Nuevo León, Baja California, Baja California Sur y Chihuahua", people: [["Persona Ejemplo", "Supervisor", "pejemplo", "55 0000 0000"]] },
+        { zone: "Norte", states: "Sonora", people: [] },
+      ],
+      nacionales: [["Contacto Ejemplo", "Asesor Técnico", "cejemplo", "55 1111 1111"]],
+    });
+    expect(getMissing()).toEqual([]);
+  });
+});
+

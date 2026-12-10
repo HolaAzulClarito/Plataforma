@@ -2,7 +2,7 @@
    - memoria: los JSON reales cargados en el store (ADR-003);
    - Postgres: las tablas de 20261201000000_catalogo.sql, cargadas con supabase/seed.sql (fase 1 de ADR-007).
    tests/catalogo-db.test.ts comprueba que ambas devuelven exactamente lo mismo.
-   Escritura (ADR-009): solo productos. Ambas fuentes guardan la forma compacta (compactProduct). */
+   Escritura: productos (ADR-009), en forma compacta (compactProduct), y representantes, que se reemplazan completos. */
 import { asc, eq, max, sql } from "drizzle-orm";
 import { compactProduct, type CountriesResponse, type Product, type RepPerson, type RepsResponse, type Video } from "@kiron/shared";
 import { categorias, paises, productos, representantes, videos, zonasRepresentacion } from "../../db/schema";
@@ -20,6 +20,8 @@ export interface CatalogRepo {
   updateProduct(slug: string, p: Product): Promise<void>;
   /* Borra el producto y lo quita de los `related` de los demás. */
   deleteProduct(slug: string): Promise<void>;
+  /* Reemplaza zonas y personas; el orden de las listas es el orden de la página. */
+  saveReps(r: RepsResponse): Promise<void>;
 }
 
 /* Cambia o quita (to = null) un slug en los relacionados de un producto. */
@@ -45,6 +47,9 @@ export const memoryRepo: CatalogRepo = {
   deleteProduct: async (slug) => {
     const st = store();
     st.productos = st.productos.filter((x) => x.slug !== slug).map((x) => relinkProduct(x, slug, null));
+  },
+  saveReps: async (r) => {
+    store().representantes = structuredClone(r);
   },
 };
 
@@ -159,6 +164,19 @@ export const pgRepo = (db: Db): CatalogRepo => ({
         .update(productos)
         .set({ relacionados: sql`array_remove(${productos.relacionados}, ${slug}::text)` })
         .where(sql`${slug}::text = any(${productos.relacionados})`);
+    });
+  },
+
+  saveReps: async (r) => {
+    const persona = (zonaId: number | null) => (p: RepPerson, orden: number) => ({ zonaId, nombre: p[0], puesto: p[1], usuario: p[2], telefono: p[3], orden });
+    await db.transaction(async (tx) => {
+      await tx.delete(representantes);
+      await tx.delete(zonasRepresentacion);
+      for (const [orden, z] of r.zonas.entries()) {
+        const [fila] = await tx.insert(zonasRepresentacion).values({ zona: z.zone, estados: z.states, orden }).returning({ id: zonasRepresentacion.id });
+        if (z.people.length) await tx.insert(representantes).values(z.people.map(persona(fila!.id)));
+      }
+      if (r.nacionales.length) await tx.insert(representantes).values(r.nacionales.map(persona(null)));
     });
   },
 });

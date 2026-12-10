@@ -462,6 +462,25 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Cargar más": "Load more",
   "Sin nombre registrado": "No name on file",
   "No se pudieron cargar más usuarios.": "More users could not be loaded.",
+  /* Representantes (/admin/representantes) */
+  "Zonas y contactos de la página Representantes del sitio": "Zones and contacts on the site's Representatives page",
+  Persona: "Person",
+  "Puesto (opcional)": "Position (optional)",
+  "Usuario del correo": "Email user",
+  "Solo letras, números, punto, guion y guion bajo.": "Letters, numbers, dot, hyphen and underscore only.",
+  "10 dígitos, por ejemplo 55 1234 5678.": "10 digits, for example 55 1234 5678.",
+  "Agregar persona": "Add person",
+  "Agregar zona": "Add zone",
+  "Quitar zona": "Remove zone",
+  "Se quitará la zona {zona} con sus representantes. El cambio se publica al guardar.": "Zone {zona} and its representatives will be removed. The change goes live when you save.",
+  "Estados que atiende": "States covered",
+  "Ej. Centro": "e.g. Central",
+  "Personas que atienden en todo el país. Salen al final de la página.": "People who cover the whole country. They appear at the end of the page.",
+  "Hay cambios sin guardar.": "You have unsaved changes.",
+  "Sin cambios pendientes.": "No pending changes.",
+  "Descartar cambios": "Discard changes",
+  "Ver página": "View page",
+  "Representantes guardados. Ya se ven en el sitio.": "Representatives saved. They are now live on the site.",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */
