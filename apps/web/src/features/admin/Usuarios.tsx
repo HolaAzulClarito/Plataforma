@@ -1,7 +1,7 @@
 /* Usuarios (/admin/medicos): dos vistas en píldoras, Usuarios (médicos, incluidos los migrados de WordPress) y
    Administradores. Con sesión real lee Supabase (GET /api/admin/usuarios); en demo, los alumnos de ejemplo. La lista carga
-   todas las cuentas por lotes al bajar (sin páginas). Cada fila se edita (detalle: nombre, cédula, nivel y correo para
-   restablecer la contraseña; a un médico se le da el rol de administrador y a un administrador se le quita) o se elimina
+   todas las cuentas por lotes al bajar (sin páginas). Cada fila se edita (detalle: nombre, cédula, nivel, correo y
+   contraseña, que el administrador cambia directamente, sin mandar correos; a un médico se le da el rol de administrador y a un administrador se le quita) o se elimina
    (DELETE /usuarios/:id). En Administradores se agregan con correo y contraseña, como un registro normal; si el correo ya
    está registrado, la cuenta sube a administrador (POST /usuarios/administradores).
    La verificación de cédulas sigue con datos de ejemplo y solo se muestra en demo. */
@@ -41,14 +41,39 @@ function EditForm({ u, onSaved }: { u: UsuarioDetalle; onSaved: (d: UsuarioDetal
   const [nombre, setNombre] = useState(u.nombre ?? "");
   const [cedula, setCedula] = useState(u.cedula ?? "");
   const [nivel, setNivel] = useState<string>(u.nivel === "sin_dato" ? "" : u.nivel);
+  const [correo, setCorreo] = useState(u.correo);
+  const [password, setPassword] = useState("");
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const d = await run(() => apiPatch<UsuarioDetalle>(`/admin/usuarios/${u.cuentaId}`, { nombre, cedula: cedula.trim() || null, nivel }), "Datos del usuario guardados");
-    if (d) onSaved(d);
+    const d = await run(
+      () => apiPatch<UsuarioDetalle>(`/admin/usuarios/${u.cuentaId}`, { nombre, cedula: cedula.trim() || null, nivel, correo: correo.trim(), ...(password ? { password } : {}) }),
+      password ? "Datos guardados. La contraseña nueva ya funciona." : "Datos del usuario guardados",
+    );
+    if (d) {
+      setPassword("");
+      onSaved(d);
+    }
   };
   return (
     <form className="usr-form" onSubmit={submit}>
       <h3 className="stu-sec">{t("Corregir datos")}</h3>
+      <div className="usr-form-2">
+        <div className="form-row">
+          <label className="l" htmlFor="usM">
+            {t("Correo")}
+          </label>
+          <input className="input" id="usM" type="email" value={correo} maxLength={254} required autoComplete="off" onChange={(e) => setCorreo(e.target.value)} />
+        </div>
+        <div className="form-row">
+          <label className="l" htmlFor="usP">
+            {t("Contraseña nueva (opcional)")}
+          </label>
+          <input className="input" id="usP" type="password" value={password} minLength={8} maxLength={72} autoComplete="new-password" aria-describedby="usPh" onChange={(e) => setPassword(e.target.value)} />
+          <p className="usr-hint" id="usPh">
+            {t("Déjala vacía para conservar la actual. Los cambios se aplican sin mandar correos.")}
+          </p>
+        </div>
+      </div>
       <div className="form-row">
         <label className="l" htmlFor="usN">
           {t("Nombre")}
@@ -80,7 +105,7 @@ function EditForm({ u, onSaved }: { u: UsuarioDetalle; onSaved: (d: UsuarioDetal
         <button type="button" className="btn btn-ghost btn-sm" onClick={closeModal}>
           {t("Cerrar")}
         </button>
-        <button className="btn btn-primary btn-sm" type="submit" disabled={busy || !nombre.trim() || !nivel}>
+        <button className="btn btn-primary btn-sm" type="submit" disabled={busy || !nombre.trim() || !nivel || !correo.trim()}>
           {t("Guardar cambios")}
         </button>
       </div>
@@ -93,12 +118,7 @@ function UserView({ id }: { id: string }) {
   const { data, loading, error, refetch } = useAdminApi<UsuarioDetalle>(`/admin/usuarios/${id}`);
   const [editado, setEditado] = useState<UsuarioDetalle | null>(null);
   const { busy, run } = useAction();
-  const [confirmar, setConfirmar] = useState(false);
   const u = editado ?? data;
-  const restablecer = async (x: UsuarioDetalle) => {
-    await run(() => apiPost(`/admin/usuarios/${x.cuentaId}/restablecer`, {}), "Correo de restablecimiento enviado");
-    setConfirmar(false);
-  };
   const hacerAdmin = (x: UsuarioDetalle) =>
     confirmAction({
       title: "Hacer administrador",
@@ -178,32 +198,17 @@ function UserView({ id }: { id: string }) {
               <b>{u.webinars}</b>
             </div>
           </div>
-          {confirmar ? (
-            <div className="usr-confirm" role="group" aria-label={t("Restablecer contraseña")}>
-              <p>{t("Se enviará un correo a {correo} con un enlace para crear una contraseña nueva.").replace("{correo}", u.correo)}</p>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmar(false)}>
-                {t("Cancelar")}
+          <div className="usr-acc">
+            {u.rol === "admin" ? (
+              <button type="button" className="btn btn-ghost btn-sm danger" disabled={busy} onClick={() => quitarAdmin(u)}>
+                <Icon name="shield-check" /> {t("Quitar rol de administrador")}
               </button>
-              <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => void restablecer(u)}>
-                {t("Enviar correo")}
+            ) : (
+              <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => hacerAdmin(u)}>
+                <Icon name="shield-check" /> {t("Hacer administrador")}
               </button>
-            </div>
-          ) : (
-            <div className="usr-acc">
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmar(true)}>
-                <Icon name="mail" /> {t("Enviar correo para restablecer contraseña")}
-              </button>
-              {u.rol === "admin" ? (
-                <button type="button" className="btn btn-ghost btn-sm danger" disabled={busy} onClick={() => quitarAdmin(u)}>
-                  <Icon name="shield-check" /> {t("Quitar rol de administrador")}
-                </button>
-              ) : (
-                <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => hacerAdmin(u)}>
-                  <Icon name="shield-check" /> {t("Hacer administrador")}
-                </button>
-              )}
-            </div>
-          )}
+            )}
+          </div>
           <EditForm key={u.cuentaId} u={u} onSaved={setEditado} />
         </>
       ) : null}

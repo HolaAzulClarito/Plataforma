@@ -192,3 +192,19 @@ describe("public.admin_quitar_administrador", () => {
   }, 60_000);
 });
 
+
+describe("public.admin_sincronizar_legado", () => {
+  it("pasa el legado al correo nuevo, retira la contraseña de WordPress y solo la ejecuta kiron_api", async () => {
+    t = await createTestDb();
+    const id = await cuenta("wp@ficticio.test");
+    await q("insert into legado.usuarios (marca, wp_id, email, cuenta_id) values ('kiron', 7, 'wp@ficticio.test', $1)", [id]);
+    await q("insert into legado.password_legado (marca, wp_id, email, formato, hash) values ('kiron', 7, 'wp@ficticio.test', 'phpass', $1)", ["$P$B" + "z".repeat(30)]);
+    const sync = (correo: string | null, pw: boolean) => q("select public.admin_sincronizar_legado($1, $2, $3)", [id, correo, pw]);
+    await como("kiron_api", () => sync(" WP.Nuevo@ficticio.test ", false));
+    expect((await q<{ hash: string | null }>("select hash from legado.legado_hashes_por_email('wp.nuevo@ficticio.test')")).length).toBe(1);
+    expect((await q("select 1 from legado.legado_hashes_por_email('wp@ficticio.test')")).length).toBe(0);
+    await como("kiron_api", () => sync(null, true));
+    expect((await q("select 1 from legado.legado_hashes_por_email('wp.nuevo@ficticio.test')")).length).toBe(0);
+    for (const r of ["anon", "authenticated"]) await expect(como(r, () => sync(null, true))).rejects.toThrow(/permission denied|permiso denegado/i);
+  }, 60_000);
+});

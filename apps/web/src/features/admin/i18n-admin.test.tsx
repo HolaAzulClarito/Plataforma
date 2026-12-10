@@ -156,9 +156,9 @@ describe("textos del administrador en inglés", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Edit · Ana Ficticia" }));
     await screen.findByText("Edit details");
     expect(screen.getByRole("button", { name: /Make administrator/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Send password reset email/ }));
-    await screen.findByText(/An email will be sent to ana@ficticio.test/);
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect((screen.getByLabelText("Email", { selector: "#usM" }) as HTMLInputElement).value).toBe("ana@ficticio.test");
+    expect(screen.getByLabelText("New password (optional)")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /reset email/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Make administrator/ }));
     await screen.findByText(/will have access to the admin panel/);
     await settle();
