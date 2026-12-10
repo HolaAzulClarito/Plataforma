@@ -231,3 +231,28 @@ describe("Representantes del administrador", () => {
   });
 });
 
+
+describe("Usuarios por páginas", () => {
+  it("pide una página a la vez; el filtro de nivel y la búsqueda regresan a la página 1", async () => {
+    const pagina = API["/api/admin/usuarios"];
+    const calls = mockAdmin({ ...API, "/api/admin/usuarios": { ...pagina, total: 120, resumen: { ...pagina.resumen, total: 121, admins: 1 } } });
+    session.login("admin");
+    session.setLang("en");
+    clearMissing();
+    renderApp("/admin/medicos");
+    await screen.findByText("Page 1 of 3");
+    const usuarios = () => calls.filter((c) => c.url.includes("/api/admin/usuarios")).map((c) => c.url);
+    await settle();
+    expect(usuarios()).toHaveLength(1);
+    expect(screen.getByRole("tab", { name: /Users/ }).textContent).toContain("120");
+    fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+    await settle();
+    expect(usuarios().at(-1)).toMatch(/pagina=2/);
+    expect(screen.getByText("Page 2 of 3")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "estudiante" } });
+    await settle();
+    expect(usuarios().at(-1)).toMatch(/nivel=estudiante/);
+    expect(usuarios().at(-1)).not.toMatch(/pagina=/);
+    expect(getMissing()).toEqual([]);
+  });
+});

@@ -6,8 +6,8 @@ import type { NivelAcademico } from "./perfil";
 export const ESTADOS_USUARIO = ["todos", "medicos", "activos", "sin_acceso", "wp_pendiente", "perfil_incompleto", "admin"] as const;
 export type EstadoUsuario = (typeof ESTADOS_USUARIO)[number];
 
-/* Lote de cada carga: la lista pide el siguiente al llegar al final (carga continua). */
-export const USUARIOS_POR_PAGINA = 100;
+/* Cuentas por página en el panel de Usuarios: una petición por página. */
+export const USUARIOS_POR_PAGINA = 50;
 
 export interface UsuarioFila {
   /* Id de la cuenta (UUID de Supabase; en demo, "demo-N"). */
