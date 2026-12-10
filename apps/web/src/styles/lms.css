@@ -91,7 +91,7 @@ label.icon-btn{cursor:pointer}
 .cert-base span{font-size:1.7cqw;margin-top:2.6cqw}
 .cert-base i{display:block;width:46cqw;border-bottom:.15cqw solid var(--border-strong);margin-top:9.6cqw}
 .cert-base em{font-style:normal;font-size:1.6cqw;margin-top:1.6cqw}
-.cert-var{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-family:var(--f-display);font-weight:700;color:var(--ink);line-height:1.15;text-align:center}
+.cert-var{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-family:var(--f-constancia);font-weight:700;color:var(--ink);line-height:1.15;text-align:center}
 .cert-var.qr svg{width:100%;height:auto;display:block}
 .cert-sheet.edit .cert-var{cursor:grab;outline:1.5px dashed transparent;outline-offset:4px;border-radius:4px;touch-action:none}
 .cert-sheet.edit .cert-var:hover{outline-color:var(--border-strong)}

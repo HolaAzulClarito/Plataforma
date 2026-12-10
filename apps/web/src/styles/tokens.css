@@ -1,12 +1,20 @@
 /* Fuentes (@font-face apuntando a /fonts) y variables de diseño en :root.
-   Portado de legacy/assets/app.css (líneas 1-21). Conserva los nombres de clase del demo. */
+   Portado de legacy/assets/app.css (líneas 1-21). Conserva los nombres de clase del demo.
+   Tipografías del sitio kironmexico.com (paleta del 10/12/2026): League Spartan para títulos y menú, Poppins para
+   texto. Se sirven desde /fonts (licencia OFL en LICENSE-*.txt), sin pedir nada a Google. */
+@font-face{font-family:"League Spartan";src:url(/fonts/league-spartan-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"League Spartan";src:url(/fonts/league-spartan-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"League Spartan";src:url(/fonts/league-spartan-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Poppins;src:url(/fonts/poppins-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Poppins;src:url(/fonts/poppins-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Poppins;src:url(/fonts/poppins-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Poppins;src:url(/fonts/poppins-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+/* Montserrat queda solo para las constancias: los nombres se acomodan con su ancho (ANCHO_CARACTER) y las ya emitidas
+   no deben cambiar de aspecto. */
 @font-face{font-family:Montserrat;src:url(/fonts/montserrat-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:Montserrat;src:url(/fonts/montserrat-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
 @font-face{font-family:Montserrat;src:url(/fonts/montserrat-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:Montserrat;src:url(/fonts/montserrat-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}
-@font-face{font-family:"Source Sans 3";src:url(/fonts/source-sans-3-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"Source Sans 3";src:url(/fonts/source-sans-3-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
-@font-face{font-family:"Source Sans 3";src:url(/fonts/source-sans-3-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
 
 :root{
   --green-50:#f4fbe6;--green-100:#e6f6c4;--green-200:#cdee8c;--green-300:#b3e34f;--green-400:#a1dc28;--green-500:#93d50a;--green-600:#7ab306;--green-700:#4d7404;--green-800:#3a5806;--green-900:#2c420a;
@@ -18,6 +26,6 @@
   --success:#4d7404;--warning:#9a6700;--danger:#b42318;
   --shadow-card:0 1px 2px rgba(44,66,10,.08),0 4px 14px rgba(44,66,10,.07);--shadow-pop:0 8px 24px rgba(44,66,10,.12);
   --r-xs:6px;--r-sm:6px;--r-md:12px;--r-lg:24px;--r-pill:999px;
-  --f-display:Montserrat,"Century Gothic",Arial,sans-serif;--f-body:"Source Sans 3","Segoe UI",Arial,sans-serif;--f-camp:Montserrat,"Century Gothic",Arial,sans-serif;
+  --f-display:"League Spartan","Century Gothic",Arial,sans-serif;--f-body:Poppins,"Segoe UI",Arial,sans-serif;--f-camp:"League Spartan","Century Gothic",Arial,sans-serif;--f-constancia:Montserrat,"Century Gothic",Arial,sans-serif;
   --wrap:1240px;--ease:cubic-bezier(.22,.8,.24,1);
 }
