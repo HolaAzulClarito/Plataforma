@@ -105,7 +105,7 @@
 .wl-badge-vivo{background:#d92d20;color:#fff}
 .wl-punto{width:8px;height:8px;border-radius:50%;background:#fff;animation:wl-pulso 1.4s ease-in-out infinite}
 @keyframes wl-pulso{50%{opacity:.35}}
-.wl-titulo{font:800 clamp(28px,3.4vw,46px)/1.1 var(--f-camp);letter-spacing:-.02em;color:var(--web-navy);margin:16px 0 10px;text-wrap:balance}
+.wl-titulo{font:800 clamp(24px,2.6vw,36px)/1.15 var(--f-camp);letter-spacing:-.02em;color:var(--web-navy);margin:16px 0 10px;text-wrap:balance}
 .wl-sub{font-size:18px;line-height:1.5;color:var(--muted);margin:0 0 6px}
 .wl-barra{max-width:1100px;margin:24px auto 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 24px}
 .wl-ponente{display:flex;align-items:center;gap:12px}
