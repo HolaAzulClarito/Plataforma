@@ -12,7 +12,7 @@ import { COURSE_LIST, DASHBOARD, editorServer, enrollments, mockAdmin, requests,
 const settle = () => act(() => new Promise((r) => setTimeout(r, 60)));
 
 const VARS = { nombre: { x: 50, y: 41, size: 40, on: true }, curso: { x: 50, y: 58, size: 19, on: true }, fecha: { x: 22, y: 84, size: 13, on: true }, folio: { x: 50, y: 84, size: 13, on: true }, qr: { x: 85, y: 81, size: 84, on: true } };
-const TPL: CertTemplateDetail = { id: "c1", nombre: "Plantilla general", estado: "published", cursos: ["oftalmologia"], vars: VARS, imagen: null };
+const TPL: CertTemplateDetail = { id: "c1", nombre: "Plantilla general", estado: "published", orientacion: "horizontal", cursos: ["oftalmologia"], vars: VARS, imagen: null };
 
 const srv = editorServer();
 srv.routes["/api/admin/editor/cursos"]!("POST", {

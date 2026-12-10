@@ -85,6 +85,14 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Todavía no presenta el examen final.": "Hasn't taken the final exam yet.",
   "Todavía no tiene cursos inscritos.": "Not enrolled in any course yet.",
 
+  // Plantillas: orientación de la hoja (09/12/2026)
+  "Orientación": "Orientation",
+  "Horizontal": "Landscape",
+  "Vertical": "Portrait",
+  "JPG o PNG vertical, hasta 3 MB": "Portrait JPG or PNG, up to 3 MB",
+  "Constancia en horizontal": "Certificate set to landscape",
+  "Constancia en vertical": "Certificate set to portrait",
+
   // Calificaciones, intentos y exámenes
   "historial": "history",
   "Respondió": "Answered",

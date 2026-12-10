@@ -3,6 +3,7 @@
     "id": "c1",
     "nombre": "Constancia de diplomado",
     "estado": "published",
+    "orientacion": "horizontal",
     "cursos": [
       "oftalmologia",
       "dermatoendocrino",
@@ -49,6 +50,7 @@
     "id": "c2",
     "nombre": "Constancia de curso",
     "estado": "published",
+    "orientacion": "horizontal",
     "cursos": [
       "kiroftal-2",
       "odontologia",
@@ -93,6 +95,7 @@
     "id": "c3",
     "nombre": "Constancia de webinar",
     "estado": "draft",
+    "orientacion": "horizontal",
     "cursos": [],
     "vars": {
       "nombre": {

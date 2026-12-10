@@ -2,8 +2,8 @@
    certImgDel/certPreview y bindCertDrag). Cada dato se arrastra con mouse o touch y también se mueve con las flechas
    del teclado (Shift = pasos más grandes). Las constancias emitidas no cambian: los cambios aplican a las nuevas. */
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { todayMx, type CertTemplateDetail, type CertTemplateSummary, type CertTemplateUpdateRequest, type CertVar, type CertVarKey } from "@kiron/shared";
-import { Icon } from "../../../components/Icon";
+import { todayMx, type CertOrientation, type CertTemplateDetail, type CertTemplateSummary, type CertTemplateUpdateRequest, type CertVar, type CertVarKey } from "@kiron/shared";
+import { Icon, type IconName } from "../../../components/Icon";
 import { QrCode } from "../../../components/QrCode";
 import { ApiStatus, Notice } from "../../../components/ui";
 import { useT } from "../../../i18n";
@@ -17,6 +17,11 @@ import { useCourseOptions } from "./options";
 
 export const CVARS: Record<CertVarKey, string> = { nombre: "Nombre del alumno", curso: "Curso", fecha: "Fecha", folio: "Folio", qr: "Código QR" };
 const KEYS = Object.keys(CVARS) as CertVarKey[];
+const ORIENTACIONES: ReadonlyArray<readonly [CertOrientation, string, IconName]> = [
+  ["horizontal", "Horizontal", "rectangle-horizontal"],
+  ["vertical", "Vertical", "rectangle-vertical"],
+];
+
 const SAMPLE = { nombre: "Laura Méndez", curso: "Nombre del curso o diplomado", fecha: todayMx(), folio: "KI-2026-000000" };
 type Vars = Record<CertVarKey, CertVar>;
 
@@ -28,11 +33,13 @@ const STEP: Record<string, [number, number]> = { ArrowLeft: [-0.5, 0], ArrowRigh
 export function CertSheet({
   vars,
   imagen,
+  orientacion = "horizontal",
   data = SAMPLE,
   edit,
 }: {
   vars: Vars;
   imagen: string | null;
+  orientacion?: CertOrientation;
   data?: typeof SAMPLE;
   edit?: { selected: CertVarKey; onSelect: (k: CertVarKey) => void; onMove: (k: CertVarKey, x: number, y: number) => void; onCommit: (k: CertVarKey) => void };
 }) {
@@ -71,7 +78,7 @@ export function CertSheet({
     edit.onCommit(k);
   };
   return (
-    <div className={cx("cert-sheet", edit && "edit")} id={edit ? "certCanvas" : undefined} ref={ref}>
+    <div className={cx("cert-sheet", orientacion === "vertical" && "cert-v", edit && "edit")} data-orientacion={orientacion} id={edit ? "certCanvas" : undefined} ref={ref}>
       {imagen ? (
         <img className="cert-bg" src={imagen} alt="" />
       ) : (
@@ -192,7 +199,7 @@ function Editor({ id }: { id: string }) {
                 title: `Vista previa · ${te.nombre}`,
                 content: (
                   <div className="modal-b">
-                    <CertSheet vars={vars} imagen={te.imagen} />
+                    <CertSheet vars={vars} imagen={te.imagen} orientacion={te.orientacion} />
                     <p className="ce-hint" style={{ marginTop: 12 }}>
                       {t("Vista previa con datos de ejemplo.")}
                     </p>
@@ -210,6 +217,7 @@ function Editor({ id }: { id: string }) {
           <CertSheet
             vars={vars}
             imagen={te.imagen}
+            orientacion={te.orientacion}
             edit={{
               selected: cv,
               onSelect: setCv,
@@ -243,6 +251,27 @@ function Editor({ id }: { id: string }) {
             />
           </div>
           <div className="form-row">
+            <span className="l" id="ctO">
+              {t("Orientación")}
+            </span>
+            <div className="seg seg-sm" role="group" aria-labelledby="ctO">
+              {ORIENTACIONES.map(([o, label, icon]) => (
+                <button
+                  key={o}
+                  type="button"
+                  className={cx(te.orientacion === o && "on")}
+                  aria-pressed={te.orientacion === o}
+                  disabled={busy}
+                  onClick={() => {
+                    if (te.orientacion !== o) void patch({ orientacion: o }, o === "vertical" ? "Constancia en vertical" : "Constancia en horizontal");
+                  }}
+                >
+                  <Icon name={icon} /> {t(label)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="form-row">
             <span className="l">{t("Imagen base")}</span>
             {te.imagen ? (
               <>
@@ -265,7 +294,7 @@ function Editor({ id }: { id: string }) {
               <label className="ce-drop">
                 <Icon name="upload" />
                 <b>{t("Sube la imagen del diseño")}</b>
-                <small>{t("JPG o PNG horizontal, hasta 3 MB")}</small>
+                <small>{t(te.orientacion === "vertical" ? "JPG o PNG vertical, hasta 3 MB" : "JPG o PNG horizontal, hasta 3 MB")}</small>
                 <input type="file" accept="image/jpeg,image/png" className="sr" onChange={(e) => onImage(e.target.files?.[0])} />
               </label>
             )}

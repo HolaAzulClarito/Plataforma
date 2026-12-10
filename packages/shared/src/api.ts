@@ -13,6 +13,7 @@ import type {
   Automation,
   BankQuestion,
   CedulaVerification,
+  CertOrientation,
   CertTemplate,
   CertVar,
   CertVarKey,
@@ -854,6 +855,8 @@ export interface CertTemplateDetail extends CertTemplate {
 export interface CertTemplateUpdateRequest {
   nombre?: string;
   estado?: CertTemplate["estado"];
+  /* Al cambiarla, si las posiciones siguen en los valores por defecto, se acomodan a la nueva orientación. */
+  orientacion?: CertOrientation;
   cursos?: string[];
   vars?: Partial<Record<CertVarKey, Partial<CertVar>>>;
 }

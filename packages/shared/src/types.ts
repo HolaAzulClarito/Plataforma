@@ -144,10 +144,14 @@ export interface CertVar {
 
 export type CertVarKey = "nombre" | "curso" | "fecha" | "folio" | "qr";
 
+/* Orientación de la hoja de la constancia: horizontal (carta apaisada) o vertical. */
+export type CertOrientation = "horizontal" | "vertical";
+
 export interface CertTemplate {
   id: string;
   nombre: string;
   estado: "published" | "draft";
+  orientacion: CertOrientation;
   cursos: string[];
   vars: Record<CertVarKey, CertVar>;
 }

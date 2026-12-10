@@ -11,6 +11,7 @@ const VarPatch = z.object({ x: z.number().min(0).max(100), y: z.number().min(0).
 const UpdateBody = z.object({
   nombre: required(80).optional(),
   estado: z.enum(["published", "draft"]).optional(),
+  orientacion: z.enum(["horizontal", "vertical"]).optional(),
   cursos: z.array(slug).max(200).optional(),
   vars: z.object({ nombre: VarPatch, curso: VarPatch, fecha: VarPatch, folio: VarPatch, qr: VarPatch }).partial().optional(),
 });
