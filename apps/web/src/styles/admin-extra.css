@@ -328,3 +328,5 @@ a.mini{text-decoration:none}
 @media (max-width:900px){.ccar-pista{grid-auto-columns:calc((100% - 18px)/2)}}
 @media (max-width:640px){.ccar-pista{grid-auto-columns:82%}.ccar-nav{display:none}}
 @media (prefers-reduced-motion:reduce){.ccar-pista{scroll-behavior:auto}}
+.pn-dash{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:640px){.pn-dash{grid-template-columns:1fr}}

@@ -52,7 +52,7 @@ describe("Club MVZ", () => {
 });
 
 describe("panel del médico", () => {
-  it("inicio: cursos, constancias y puntos desde la API; el menú de usuario muestra los puntos", async () => {
+  it("inicio: cursos y constancias desde la API, sin tarjetas de puntos; el menú de usuario muestra los puntos", async () => {
     act(() => session.login("mvz"));
     mockApi({
       "/api/sesion": ME(1240),
@@ -64,7 +64,8 @@ describe("panel del médico", () => {
     renderApp("/panel");
     expect(await screen.findByText("1 cursos en curso")).toBeInTheDocument();
     expect(await screen.findByText("1 certificados")).toBeInTheDocument();
-    expect(await screen.findByText("1,240 puntos")).toBeInTheDocument();
+    expect(screen.queryByText("1,240 puntos")).not.toBeInTheDocument();
+    expect(screen.queryByText(/para canjear|Ya puedes canjear/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Mi cuenta" }));
     expect(await screen.findByRole("menuitem", { name: /Club MVZ · 1,240 pts/ })).toBeInTheDocument();
   });

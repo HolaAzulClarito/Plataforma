@@ -244,6 +244,8 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "diapositiva": "slide",
   "Tus cursos, los próximos webinars y tus puntos": "Your courses, upcoming webinars and points",
   "Tus cursos, los próximos webinars y tus puntos · datos de ejemplo": "Your courses, upcoming webinars and points · sample data",
+  "Tus cursos, tus certificados y los próximos webinars": "Your courses, certificates and upcoming webinars",
+  "Tus cursos, tus certificados y los próximos webinars · datos de ejemplo": "Your courses, certificates and upcoming webinars · sample data",
   // Webinars en Facebook Live (09/12/2026)
   "Registro confirmado. Aquí verás la liga de la transmisión en Facebook Live.":
     "Registration confirmed. You'll see the Facebook Live stream link here.",
