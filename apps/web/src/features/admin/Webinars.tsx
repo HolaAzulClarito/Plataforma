@@ -235,7 +235,8 @@ export function WebinarsPage() {
   /* Pestañas Próximos / Pasados y filtro por publicación (09/12/2026). Las filas de ejemplo del historial cuentan como
      publicadas. Los pasados van del más reciente al más antiguo. */
   const [pestana, setPestana] = useState<Pestana>("proximos");
-  const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [filtroElegido, setFiltro] = useState<Filtro>("todos");
+  const filtro: Filtro = pestana === "proximos" ? filtroElegido : "todos";
   const ahora = Date.now();
   const deLaPestana = (p: Pestana) => ({
     nuevos: (data?.nuevos ?? []).filter((w) => (p === "pasados") === yaPaso(w, ahora)),
@@ -278,13 +279,16 @@ export function WebinarsPage() {
               </button>
             ))}
           </div>
-          <div role="group" aria-label={t("Filtrar por publicación")} className="wb-filtros-g">
-            {FILTROS.map(([k, label]) => (
-              <button key={k} type="button" aria-pressed={filtro === k} className={filtro === k ? "chip-t on" : "chip-t"} onClick={() => setFiltro(k)}>
-                {t(label)}
-              </button>
-            ))}
-          </div>
+          {/* Publicados / Borradores solo en Próximos: los pasados ya no se publican ni se despublican (10/12/2026). */}
+          {pestana === "proximos" ? (
+            <div role="group" aria-label={t("Filtrar por publicación")} className="wb-filtros-g">
+              {FILTROS.map(([k, label]) => (
+                <button key={k} type="button" aria-pressed={filtro === k} className={filtro === k ? "chip-t on" : "chip-t"} onClick={() => setFiltro(k)}>
+                  {t(label)}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
       {data ? (
@@ -365,9 +369,6 @@ export function WebinarsPage() {
           </table>
         </div>
       ) : null}
-      <Notice style={{ marginTop: 16 }}>
-        {t("Los webinars se transmiten en Facebook Live: los médicos se registran con su cuenta en la landing y ahí ven la liga de la transmisión. Al concluir, pega el enlace de YouTube de la grabación para que aparezca en Grabaciones de la Academia.")}
-      </Notice>
     </>
   );
 }
