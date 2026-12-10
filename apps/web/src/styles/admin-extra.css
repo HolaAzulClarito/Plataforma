@@ -298,3 +298,18 @@ a.mini{text-decoration:none}
 .mc-n{background:var(--web-ice,#f7f8f5);color:var(--web-navy);font:700 12px var(--f-body);border-radius:50px;padding:2px 8px}
 .mc-vacio{color:var(--muted);margin:0}
 @media (max-width:900px){.cert-ed{grid-template-columns:1fr}}
+
+/* Panel del médico (10/12/2026): barra superior con Mis certificados, columnas del inicio y píldoras. */
+.pn-barra{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.pn-cuenta{background:rgba(255,255,255,.2);border-radius:50px;padding:1px 8px;font-size:12px;font-weight:700}
+.pn-cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.pn-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.pn-panel-head .link-arrow{font-size:14px;white-space:nowrap}
+.pn-curso .progress{margin:8px 0 4px;max-width:320px;height:6px}
+.pn-vacio{color:var(--muted);margin:6px 0 0}
+.pn-webinars{margin-top:22px}
+.pn-pildoras{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.pn-pildoras .chip-t{padding:8px 16px;font-size:14px}
+.pn-pildoras .chip-t b{font-weight:700;opacity:.7}
+.pn-meta{display:flex;justify-content:space-between;align-items:center;gap:8px}
+@media (max-width:900px){.pn-cols{grid-template-columns:1fr}}
