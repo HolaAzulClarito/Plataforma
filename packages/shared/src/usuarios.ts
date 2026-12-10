@@ -60,12 +60,16 @@ export interface UsuarioEdicion {
   nombre: string;
   cedula: string | null;
   nivel: NivelAcademico;
+  /* Correo y contraseña los cambia el administrador directamente, sin mandar correos. Vacíos = no cambian. */
+  correo?: string;
+  password?: string;
 }
 
 /* POST /api/admin/usuarios/administradores. Como un registro normal: si el correo no tiene cuenta, se crea con esa
    contraseña (obligatoria en ese caso); si ya está registrado, se le dan permisos de administrador y conserva la suya. */
 export interface AltaAdministrador {
-  nombre: string;
+  /* Opcional: el formulario pide solo correo y contraseña; el nombre se corrige después en Editar. */
+  nombre?: string;
   correo: string;
   password?: string;
 }

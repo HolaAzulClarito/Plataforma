@@ -3,14 +3,13 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { setDbForTests } from "../src/lib/db";
 import { HttpError } from "../src/lib/http";
-import { altaAdministrador, ALTA_SIN_PASSWORD, ALTA_SIN_SERVICIO, detalleUsuario, eliminarUsuario, NO_ELIMINARSE, ULTIMO_ADMIN, editarUsuario, fechaMx, listarUsuarios, restablecerUsuario, type OpcionesUsuarios } from "../src/modules/usuarios/service";
+import { altaAdministrador, ALTA_SIN_PASSWORD, ALTA_SIN_SERVICIO, detalleUsuario, eliminarUsuario, NO_ELIMINARSE, NO_ERA_ADMIN, NO_QUITARSE, quitarAdministrador, ULTIMO_ADMIN, ULTIMO_ADMIN_ROL, editarUsuario, fechaMx, listarUsuarios, CORREO_EN_USO, type OpcionesUsuarios } from "../src/modules/usuarios/service";
 import { createTestDb, type TestDb } from "./db/pglite";
 import { admin, get, useDemo } from "./helpers";
 
 let t: TestDb;
 let ana: string;
 let beto: string;
-const enviados: string[] = [];
 /* Supabase Auth simulado: la cuenta se crea como superusuario (kiron_api no escribe en auth.users). */
 const passwords = new Map<string, string>();
 const borradas: string[] = [];
@@ -27,8 +26,20 @@ const crearCuenta: OpcionesUsuarios["crearCuenta"] = async (email, password) => 
 const o: OpcionesUsuarios = {
   persistente: () => true,
   marca: "kiron",
-  recuperar: async (email) => {
-    enviados.push(email);
+  /* Supabase Auth simulado: cambia el correo en auth.users y guarda la contraseña; un correo ocupado es yaExiste. */
+  actualizarCuenta: async (id, c) => {
+    await t.pg.exec("reset role");
+    try {
+      if (c.email) {
+        const ocupado = (await t.pg.query("select 1 from auth.users where lower(email) = $1 and id <> $2", [c.email, id])).rows.length > 0;
+        if (ocupado) return { ok: false, yaExiste: true };
+        await t.pg.query("update auth.users set email = $1 where id = $2", [c.email, id]);
+      }
+    } finally {
+      await t.pg.exec("set role kiron_api");
+    }
+    if (c.password) passwords.set(id, c.password);
+    return { ok: true };
   },
   crearCuenta,
   borrarCuenta: async (id) => {
@@ -74,12 +85,33 @@ describe("Usuarios con Supabase", () => {
     expect((await listarUsuarios({ pagina: 2 }, o)).filas).toEqual([]);
   });
 
-  it("detalle, edición (completa el perfil) y correo de restablecimiento", async () => {
+  it("detalle y edición (completa el perfil) sin tocar la cuenta si no cambian correo ni contraseña", async () => {
     expect(await detalleUsuario(beto, o)).toMatchObject({ certificados: 0, webinars: 0, perfilCompleto: false });
-    const d = await editarUsuario(beto, { nombre: "Beto Ficticio", cedula: "7654321", nivel: "estudiante" }, o);
-    expect(d).toMatchObject({ nombre: "Beto Ficticio", cedula: "7654321", nivel: "estudiante", perfilCompleto: true, rol: "mvz" });
-    await restablecerUsuario(beto, o);
-    expect(enviados).toEqual(["beto@ficticio.test"]);
+    const d = await editarUsuario(beto, { nombre: "Beto Ficticio", cedula: "7654321", nivel: "estudiante", correo: "Beto@ficticio.test" }, o);
+    expect(d).toMatchObject({ nombre: "Beto Ficticio", cedula: "7654321", nivel: "estudiante", perfilCompleto: true, rol: "mvz", wpPendiente: true });
+    expect(passwords.has(beto)).toBe(false);
+  });
+
+  it("el admin cambia correo y contraseña sin mandar correos; el legado de WordPress se sincroniza", async () => {
+    const legado = async () => {
+      await t.pg.exec("reset role");
+      try {
+        return (await t.pg.query<{ u: string; p: string; hash: string | null }>("select u.email as u, p.email as p, p.hash from legado.usuarios u join legado.password_legado p using (marca, wp_id) where u.wp_id = 9")).rows[0];
+      } finally {
+        await t.pg.exec("set role kiron_api");
+      }
+    };
+    const datos = { nombre: "Beto Ficticio", cedula: "7654321", nivel: "estudiante" as const };
+    await expect(editarUsuario(beto, { ...datos, correo: "ana@ficticio.test" }, o)).rejects.toMatchObject({ status: 409, message: CORREO_EN_USO });
+    /* Solo el correo: sigue entrando con su contraseña de WordPress, ahora con el correo nuevo. */
+    expect(await editarUsuario(beto, { ...datos, correo: "Beto.Nuevo@ficticio.test" }, o)).toMatchObject({ correo: "beto.nuevo@ficticio.test", wpPendiente: true });
+    expect(await legado()).toMatchObject({ u: "beto.nuevo@ficticio.test", p: "beto.nuevo@ficticio.test" });
+    expect((await legado())!.hash).not.toBeNull();
+    /* Contraseña nueva: la de WordPress deja de valer. */
+    expect(await editarUsuario(beto, { ...datos, password: "Clave-Nueva-123" }, o)).toMatchObject({ wpPendiente: false });
+    expect(passwords.get(beto)).toBe("Clave-Nueva-123");
+    expect((await legado())!.hash).toBeNull();
+    await expect(editarUsuario(beto, { ...datos, password: "Clave-Nueva-123" }, { ...o, actualizarCuenta: undefined })).rejects.toMatchObject({ status: 503 });
   });
 
   it("una cuenta que no existe es 404", async () => {
@@ -99,12 +131,27 @@ describe("Alta de administradores con Supabase", () => {
     expect(passwords.has("ana@ficticio.test")).toBe(false);
     const admins = await listarUsuarios({ estado: "admin" }, o);
     expect(admins.filas.map((f) => f.correo).sort()).toEqual(["ana@ficticio.test", "nueva.admin@ficticio.test"]);
-    expect((await listarUsuarios({ estado: "medicos" }, o)).filas.map((f) => f.correo)).toEqual(["beto@ficticio.test"]);
+    expect((await listarUsuarios({ estado: "medicos" }, o)).filas.map((f) => f.correo)).toEqual(["beto.nuevo@ficticio.test"]);
   });
 
   it("si Supabase Auth no responde, 503 sin crear nada", async () => {
     const sinAuth: OpcionesUsuarios = { ...o, crearCuenta: async () => ({ ok: false, yaExiste: false }) };
     await expect(altaAdministrador({ nombre: "X", correo: "otra@ficticio.test", password: "Clave-Ficticia-1" }, sinAuth)).rejects.toMatchObject({ status: 503, message: ALTA_SIN_SERVICIO });
+  });
+});
+
+describe("Quitar el rol de administrador con Supabase", () => {
+  it("regresa al admin a la lista de usuarios con su contraseña; no se lo quita uno mismo ni al último; se puede volver a promover", async () => {
+    const nueva = (await listarUsuarios({ estado: "admin" }, o)).filas.find((a) => a.correo === "nueva.admin@ficticio.test")!.cuentaId;
+    await expect(quitarAdministrador(nueva, nueva, o)).rejects.toMatchObject({ status: 409, message: NO_QUITARSE });
+    await expect(quitarAdministrador(beto, ana, o)).rejects.toMatchObject({ status: 409, message: NO_ERA_ADMIN });
+    const d = await quitarAdministrador(nueva, ana, o);
+    expect(d.rol).toBe("mvz");
+    expect((await listarUsuarios({ estado: "medicos" }, o)).filas.map((f) => f.cuentaId)).toContain(nueva);
+    await expect(quitarAdministrador(ana, null, o)).rejects.toMatchObject({ status: 409, message: ULTIMO_ADMIN_ROL });
+    /* Ya tiene cuenta: vuelve a ser admin sin contraseña ni nombre. */
+    expect(await altaAdministrador({ correo: "nueva.admin@ficticio.test" }, o)).toEqual({ resultado: "promovido" });
+    expect([...passwords.keys()].filter((k) => k.includes("@"))).toEqual(["nueva.admin@ficticio.test"]);
   });
 });
 
@@ -150,7 +197,10 @@ describe("Rutas en demo", () => {
     const e = await admin.patch<{ nombre: string }>(`/usuarios/${id}`, { nombre: "MVZ Nombre Corregido", cedula: "", nivel: "otro" });
     expect(e.status).toBe(200);
     expect(e.body.nombre).toBe("MVZ Nombre Corregido");
-    expect((await admin.post(`/usuarios/${id}/restablecer`)).status).toBe(202);
+    const c = await admin.patch<{ correo: string }>(`/usuarios/${id}`, { nombre: "MVZ Nombre Corregido", cedula: "", nivel: "otro", correo: "corregido@ficticio.test", password: "Clave-Ficticia-1" });
+    expect(c.body.correo).toBe("corregido@ficticio.test");
+    expect((await admin.patch(`/usuarios/${id}`, { nombre: "X", cedula: "", nivel: "otro", password: "corta" })).status).toBe(400);
+    expect((await admin.post(`/usuarios/${id}/restablecer`)).status).toBe(404);
     expect((await get("/api/admin/usuarios", "mvz")).status).toBe(403);
   });
 
@@ -165,6 +215,20 @@ describe("Rutas en demo", () => {
     const medicos = await admin.get<{ filas: { rol: string }[] }>("/usuarios?estado=medicos");
     expect(medicos.body.filas.every((f) => f.rol === "mvz")).toBe(true);
     expect((await admin.post("/usuarios/administradores", { nombre: "", correo: "no-es-correo" })).status).toBe(400);
+  });
+
+  it("agrega un administrador sin nombre y le quita el rol desde Editar", async () => {
+    expect((await admin.post("/usuarios/administradores", { correo: "sin.nombre@ficticio.test", password: "Clave-Ficticia-1" })).status).toBe(201);
+    const fila = (await admin.get<{ filas: { cuentaId: string; correo: string; nombre: string | null }[] }>("/usuarios?estado=admin")).body.filas.find(
+      (f) => f.correo === "sin.nombre@ficticio.test",
+    )!;
+    expect(fila.nombre).toBeNull();
+    const q = await admin.post<{ rol: string; correo: string }>(`/usuarios/${fila.cuentaId}/quitar-admin`, {});
+    expect(q.status).toBe(200);
+    expect(q.body).toMatchObject({ rol: "mvz", correo: "sin.nombre@ficticio.test" });
+    expect((await admin.get<{ filas: { correo: string }[] }>("/usuarios?estado=admin")).body.filas.map((f) => f.correo)).not.toContain("sin.nombre@ficticio.test");
+    expect((await admin.post("/usuarios/demo-a1/quitar-admin", {})).status).toBe(409);
+    expect((await admin.post("/usuarios/demo-1/quitar-admin", {})).status).toBe(409);
   });
 
   it("elimina usuarios y protege al último administrador", async () => {

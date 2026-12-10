@@ -57,3 +57,25 @@ export const ProductListQuery = z.object({
 });
 
 export type ProductListInput = z.infer<typeof ProductListQuery>;
+
+/* Representantes (/admin/representantes). Cada persona: [nombre, puesto, usuario del correo @kironmexico.com, teléfono a 10
+   dígitos]. El puesto puede ir vacío, como en el sitio actual. Las zonas no se repiten (zona es única en la base). */
+const RepPersonBody = z.tuple([
+  required(120),
+  text(80),
+  z.string().trim().toLowerCase().min(1).max(64).regex(/^[a-z0-9._-]+$/),
+  z
+    .string()
+    .trim()
+    .max(20)
+    .regex(/^[\d ()-]+$/)
+    .refine((s) => s.replace(/\D/g, "").length === 10),
+]);
+export const RepsSaveBody = z.object({
+  zonas: z
+    .array(z.object({ zone: required(60), states: required(400), people: z.array(RepPersonBody).max(60) }))
+    .max(30)
+    .refine((zs) => new Set(zs.map((z) => z.zone.toLowerCase())).size === zs.length, { message: "Hay dos zonas con el mismo nombre." }),
+  nacionales: z.array(RepPersonBody).max(20),
+});
+

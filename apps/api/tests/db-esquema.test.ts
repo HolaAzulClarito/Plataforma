@@ -39,6 +39,9 @@ describe("Migraciones", () => {
       "20261216000000_admin_usuarios.sql",
       "20261217000000_admin_administradores.sql",
       "20261218000000_admin_eliminar_usuario.sql",
+      "20261219000000_admin_quitar_administrador.sql",
+      "20261220000000_representantes_admin.sql",
+      "20261221000000_admin_datos_acceso.sql",
     ]);
   });
 
@@ -66,7 +69,7 @@ describe("Seguridad", () => {
     expect(sinRls).toEqual([]);
   });
 
-  it("las políticas son de kiron_api: lectura de catálogo, marcas, perfiles e intentos; escritura en productos (ADR-009), perfiles, intentos y webinars", async () => {
+  it("las políticas son de kiron_api: lectura de catálogo, marcas, perfiles e intentos; escritura en productos (ADR-009), representantes, perfiles, intentos y webinars", async () => {
     const pol = await q<{ tablename: string; cmd: string; roles: string }>(
       "select tablename, cmd, roles::text as roles from pg_policies where schemaname in ('public', 'legado') order by tablename, cmd",
     );
@@ -92,10 +95,16 @@ describe("Seguridad", () => {
       "productos:DELETE",
       "productos:INSERT",
       "productos:UPDATE",
+      "representantes:DELETE",
+      "representantes:INSERT",
+      "representantes:UPDATE",
       "webinar_registros:INSERT",
       "webinars:DELETE",
       "webinars:INSERT",
       "webinars:UPDATE",
+      "zonas_representacion:DELETE",
+      "zonas_representacion:INSERT",
+      "zonas_representacion:UPDATE",
     ]);
     for (const p of pol) expect(p.roles, p.tablename).toBe("{kiron_api}");
   });
@@ -140,8 +149,8 @@ describe("Rol de la API (kiron_api)", () => {
     expect(r).toEqual({ rolcanlogin: false, rolbypassrls: false, rolsuper: false, rolcreaterole: false, rolcreatedb: false });
   });
 
-  it("lee catálogo y marcas; solo escribe productos (sin truncate)", async () => {
-    for (const tabla of ["marcas", "categorias", "paises", "zonas_representacion", "representantes", "videos"]) {
+  it("lee catálogo y marcas; solo escribe productos y representantes (sin truncate)", async () => {
+    for (const tabla of ["marcas", "categorias", "paises", "videos"]) {
       const [r] = await q<{ sel: boolean; esc: boolean }>(
         "select has_table_privilege('kiron_api', $1, 'select') as sel, has_table_privilege('kiron_api', $1, 'insert,update,delete,truncate') as esc",
         [`public.${tabla}`],
@@ -154,6 +163,13 @@ describe("Rol de la API (kiron_api)", () => {
               has_table_privilege('kiron_api', 'public.productos', 'truncate') as tru`,
     );
     expect(p).toEqual({ sel: true, ins: true, upd: true, del: true, tru: false });
+    for (const tabla of ["zonas_representacion", "representantes"]) {
+      const [r] = await q<{ esc: boolean; tru: boolean }>(
+        "select has_table_privilege('kiron_api', $1, 'insert,update,delete') as esc, has_table_privilege('kiron_api', $1, 'truncate') as tru",
+        [`public.${tabla}`],
+      );
+      expect(r, tabla).toEqual({ esc: true, tru: false });
+    }
   });
 
   it("productos rechaza estados, inventario, existencias y SKU inválidos", async () => {

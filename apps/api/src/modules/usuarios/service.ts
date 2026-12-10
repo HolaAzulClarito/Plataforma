@@ -30,8 +30,8 @@ export interface OpcionesUsuarios {
   /* true = Supabase. Se evalúa en cada petición. */
   persistente?: () => boolean;
   marca?: Marca;
-  /* Manda el correo para restablecer la contraseña (por defecto, el de /api/auth/recuperar). */
-  recuperar?: (email: string) => Promise<void>;
+  /* Cambia correo y/o contraseña de la cuenta en Supabase Auth, confirmados y sin mandar correos (Editar usuario). */
+  actualizarCuenta?: (cuentaId: string, cambios: { email?: string; password?: string }) => Promise<{ ok: true } | { ok: false; yaExiste: boolean; politica?: boolean }>;
   /* Crea una cuenta confirmada con esa contraseña en Supabase Auth (alta de administradores). */
   crearCuenta?: (email: string, password: string) => Promise<{ ok: true } | { ok: false; yaExiste: boolean; politica?: boolean }>;
   /* Borra la cuenta de Supabase Auth (cuando ya no le quedan perfiles). */
@@ -89,7 +89,7 @@ const aFila = (f: FilaBase): UsuarioFila => ({
 
 /* ---------- Demo ---------- */
 /* Administradores de demo, por instancia del store (resetStore los regresa al inicial). */
-const adminsDemo = new WeakMap<object, Array<{ nombre: string; correo: string }>>();
+const adminsDemo = new WeakMap<object, Array<{ nombre: string | null; correo: string }>>();
 const listaAdminsDemo = () => {
   const s = db();
   let l = adminsDemo.get(s);
@@ -220,14 +220,34 @@ export async function detalleUsuario(cuentaId: string, o: OpcionesUsuarios = {})
   };
 }
 
-/* Corrige nombre, cédula y nivel. El perfil queda completo con nombre y nivel (misma regla que Mi perfil). */
+/* Corrige nombre, cédula y nivel. El perfil queda completo con nombre y nivel (misma regla que Mi perfil). El correo y la
+   contraseña los cambia el administrador directamente en Supabase Auth, sin mandar correos; el legado de WordPress se
+   sincroniza (public.admin_sincronizar_legado) para que la contraseña de WordPress no siga abriendo la cuenta. */
+export const CORREO_EN_USO = "Ese correo ya lo usa otra cuenta.";
+export const ACCESO_SIN_SERVICIO = "No se pudieron cambiar el correo o la contraseña. Intenta de nuevo en unos minutos.";
+
 export async function editarUsuario(cuentaId: string, datos: UsuarioEdicion, o: OpcionesUsuarios = {}): Promise<UsuarioDetalle> {
+  const correo = datos.correo?.trim().toLowerCase() || undefined;
+  const password = datos.password || undefined;
   if (!usarBase(o)) {
     const m = /^demo-(a?)(\d+)$/.exec(cuentaId);
     const a = m ? (m[1] ? listaAdminsDemo() : db().alumnos)[Number(m[2]) - 1] : undefined;
     if (!a) throw notFound("Usuario no encontrado");
+    if (correo && correo !== a.correo.toLowerCase()) {
+      if (demoFilas().some((f) => f.correo.toLowerCase() === correo)) throw new HttpError(409, CORREO_EN_USO, { campos: ["correo"] });
+      a.correo = correo;
+    }
     a.nombre = datos.nombre;
     return detalleUsuario(cuentaId, o);
+  }
+  const antes = await detalleUsuario(cuentaId, o);
+  const nuevoCorreo = correo && correo !== antes.correo.toLowerCase() ? correo : undefined;
+  if (nuevoCorreo || password) {
+    const r = o.actualizarCuenta ? await o.actualizarCuenta(cuentaId, { email: nuevoCorreo, password }) : { ok: false as const, yaExiste: false };
+    if (!r.ok && r.yaExiste) throw new HttpError(409, CORREO_EN_USO, { campos: ["correo"] });
+    if (!r.ok && r.politica) throw new HttpError(400, "La contraseña no cumple la política de seguridad.", { campos: ["password"] });
+    if (!r.ok) throw new HttpError(503, ACCESO_SIN_SERVICIO);
+    await withDb(async (base) => base.execute(sql`select public.admin_sincronizar_legado(${cuentaId}::uuid, ${nuevoCorreo ?? null}::text, ${!!password}::boolean)`));
   }
   const [r] = await withDb(async (base) =>
     filas<{ n: number }>(
@@ -243,13 +263,6 @@ export async function editarUsuario(cuentaId: string, datos: UsuarioEdicion, o: 
   return detalleUsuario(cuentaId, o);
 }
 
-/* Correo para restablecer la contraseña. Útil para cuentas de WordPress que no recuerdan la suya. */
-export async function restablecerUsuario(cuentaId: string, o: OpcionesUsuarios = {}): Promise<void> {
-  const u = await detalleUsuario(cuentaId, o);
-  if (!usarBase(o) || !o.recuperar) return;
-  await o.recuperar(u.correo);
-}
-
 /* Alta de administradores, como un registro normal. Con Supabase: si el correo no tiene cuenta, la crea confirmada con la
    contraseña que da el administrador; si ya está registrado, le da permisos de administrador y conserva su contraseña.
    El rol lo asigna public.admin_alta_administrador. */
@@ -258,6 +271,9 @@ export const ALTA_SIN_PASSWORD = "Ese correo no tiene cuenta: escribe una contra
 export const NO_ELIMINARSE = "No puedes eliminar tu propia cuenta.";
 export const ULTIMO_ADMIN = "No se puede eliminar al único administrador.";
 export const ELIMINAR_SIN_SERVICIO = "No se pudo eliminar la cuenta. Intenta de nuevo en unos minutos.";
+export const NO_QUITARSE = "No puedes quitarte a ti mismo el rol de administrador.";
+export const NO_ERA_ADMIN = "Esa cuenta no es administrador.";
+export const ULTIMO_ADMIN_ROL = "No se puede quitar el rol al único administrador.";
 
 export async function altaAdministrador(datos: AltaAdministrador, o: OpcionesUsuarios = {}): Promise<AltaAdministradorRespuesta> {
   const correo = datos.correo.trim().toLowerCase();
@@ -269,14 +285,14 @@ export async function altaAdministrador(datos: AltaAdministrador, o: OpcionesUsu
     if (i < 0 && !datos.password) throw new HttpError(400, ALTA_SIN_PASSWORD, { campos: ["password"] });
     /* En demo, al promoverlo deja la lista de usuarios y pasa a la de administradores. */
     const [alumno] = i >= 0 ? alumnos.splice(i, 1) : [];
-    l.push({ nombre: alumno?.nombre ?? datos.nombre, correo });
+    l.push({ nombre: alumno?.nombre ?? datos.nombre ?? null, correo });
     return { resultado: alumno ? "promovido" : "creado" };
   }
   const marca = marcaDe(o);
   const alta = async () =>
     (
       await withDb(async (base) =>
-        filas<{ r: string }>(await base.execute(sql`select public.admin_alta_administrador(${marca}::text, ${correo}::text, ${datos.nombre}::text) as r`)),
+        filas<{ r: string }>(await base.execute(sql`select public.admin_alta_administrador(${marca}::text, ${correo}::text, ${datos.nombre ?? null}::text) as r`)),
       )
     )[0]?.r;
   let r = await alta();
@@ -314,4 +330,27 @@ export async function eliminarUsuario(cuentaId: string, quien: string | null, o:
   const ok = o.borrarCuenta ? await o.borrarCuenta(cuentaId) : false;
   if (!ok) throw new HttpError(503, ELIMINAR_SIN_SERVICIO);
   return { cuentaBorrada: true };
+}
+
+/* Quita el rol de administrador: la cuenta vuelve a la lista de usuarios como médico, con sus datos y su contraseña.
+   Con Supabase lo hace public.admin_quitar_administrador, que también impide dejar la marca sin administradores. */
+export async function quitarAdministrador(cuentaId: string, quien: string | null, o: OpcionesUsuarios = {}): Promise<UsuarioDetalle> {
+  if (quien && quien === cuentaId) throw new HttpError(409, NO_QUITARSE);
+  const u = await detalleUsuario(cuentaId, o);
+  if (u.rol !== "admin") throw new HttpError(409, NO_ERA_ADMIN);
+  if (!usarBase(o)) {
+    const l = listaAdminsDemo();
+    if (l.length <= 1) throw new HttpError(409, ULTIMO_ADMIN_ROL);
+    const [a] = l.splice(Number(/^demo-a(\d+)$/.exec(cuentaId)![1]) - 1, 1);
+    const alumnos = db().alumnos;
+    alumnos.push({ nombre: a!.nombre ?? a!.correo.split("@")[0]!, correo: a!.correo, registro: fechaMx(new Date()) ?? "" });
+    return detalleUsuario(`demo-${alumnos.length}`, o);
+  }
+  const [r] = await withDb(async (base) =>
+    filas<{ r: string | null }>(await base.execute(sql`select public.admin_quitar_administrador(${marcaDe(o)}::text, ${cuentaId}::uuid) as r`)),
+  );
+  if (!r?.r) throw notFound("Usuario no encontrado");
+  if (r.r === "ultimo_admin") throw new HttpError(409, ULTIMO_ADMIN_ROL);
+  if (r.r === "no_era_admin") throw new HttpError(409, NO_ERA_ADMIN);
+  return detalleUsuario(cuentaId, o);
 }

@@ -11,7 +11,7 @@ import { originMatcher } from "./lib/origins";
 import { readSession, requireSession, verificarOrigen, type OpcionesSesion, type SesionVars } from "./lib/session";
 import { usuarioDemo, usuarioDeSesion } from "./lib/usuario";
 import { authRoutes } from "./modules/auth/routes";
-import { recuperarPassword, type OpcionesAuth } from "./modules/auth/service";
+import type { OpcionesAuth } from "./modules/auth/service";
 import { academiaAdmin } from "./modules/academia/routes";
 import { catalogoAdmin, catalogoPublic } from "./modules/catalogo/routes";
 import { clubAdmin, clubMe, clubPublic } from "./modules/club/routes";
@@ -64,7 +64,21 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
   const usuarios: OpcionesUsuarios = {
     persistente: () => real && hasDatabase(),
     marca: e.MARCA,
-    recuperar: (email) => recuperarPassword(email, { marca: e.MARCA, adminSin2fa, ...deps.auth }),
+    actualizarCuenta: async (id, cambios) => {
+      const admin = getSupabaseAdmin();
+      if (!admin) return { ok: false, yaExiste: false };
+      try {
+        const { error } = await admin.auth.admin.updateUserById(id, {
+          ...(cambios.email ? { email: cambios.email, email_confirm: true } : {}),
+          ...(cambios.password ? { password: cambios.password } : {}),
+        });
+        if (!error) return { ok: true };
+        if (error.code === "weak_password") return { ok: false, yaExiste: false, politica: true };
+        return { ok: false, yaExiste: error.code === "email_exists" || error.status === 422 };
+      } catch {
+        return { ok: false, yaExiste: false };
+      }
+    },
     /* Alta de administradores: cuenta confirmada con la contraseña que da el administrador. */
     crearCuenta: async (email, password) => {
       const admin = getSupabaseAdmin();
