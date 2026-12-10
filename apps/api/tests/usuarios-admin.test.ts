@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { setDbForTests } from "../src/lib/db";
 import { HttpError } from "../src/lib/http";
-import { altaAdministrador, ALTA_SIN_SERVICIO, detalleUsuario, editarUsuario, fechaMx, listarUsuarios, restablecerUsuario, type OpcionesUsuarios } from "../src/modules/usuarios/service";
+import { altaAdministrador, ALTA_SIN_PASSWORD, ALTA_SIN_SERVICIO, detalleUsuario, eliminarUsuario, NO_ELIMINARSE, ULTIMO_ADMIN, editarUsuario, fechaMx, listarUsuarios, restablecerUsuario, type OpcionesUsuarios } from "../src/modules/usuarios/service";
 import { createTestDb, type TestDb } from "./db/pglite";
 import { admin, get, useDemo } from "./helpers";
 
@@ -12,7 +12,10 @@ let ana: string;
 let beto: string;
 const enviados: string[] = [];
 /* Supabase Auth simulado: la cuenta se crea como superusuario (kiron_api no escribe en auth.users). */
-const crearCuenta: OpcionesUsuarios["crearCuenta"] = async (email) => {
+const passwords = new Map<string, string>();
+const borradas: string[] = [];
+const crearCuenta: OpcionesUsuarios["crearCuenta"] = async (email, password) => {
+  passwords.set(email, password);
   await t.pg.exec("reset role");
   try {
     await t.pg.query("insert into auth.users (email) values ($1)", [email]);
@@ -28,6 +31,16 @@ const o: OpcionesUsuarios = {
     enviados.push(email);
   },
   crearCuenta,
+  borrarCuenta: async (id) => {
+    await t.pg.exec("reset role");
+    try {
+      await t.pg.query("delete from auth.users where id = $1", [id]);
+    } finally {
+      await t.pg.exec("set role kiron_api");
+    }
+    borradas.push(id);
+    return true;
+  },
 };
 
 beforeAll(async () => {
@@ -77,12 +90,13 @@ describe("Usuarios con Supabase", () => {
 });
 
 describe("Alta de administradores con Supabase", () => {
-  it("crea la cuenta nueva con su correo para la contraseña; promueve a un médico sin correo; repetir no duplica", async () => {
-    enviados.length = 0;
-    expect(await altaAdministrador({ nombre: "Nueva Admin", correo: "Nueva.Admin@ficticio.test" }, o)).toEqual({ resultado: "creado", correoEnviado: true });
-    expect(enviados).toEqual(["nueva.admin@ficticio.test"]);
-    expect(await altaAdministrador({ nombre: "Ana", correo: "ana@ficticio.test" }, o)).toEqual({ resultado: "promovido", correoEnviado: false });
-    expect(await altaAdministrador({ nombre: "Ana", correo: "ana@ficticio.test" }, o)).toEqual({ resultado: "ya_era_admin", correoEnviado: false });
+  it("crea la cuenta nueva con la contraseña que da el admin; pide contraseña si no hay cuenta; promueve a un médico; repetir no duplica", async () => {
+    await expect(altaAdministrador({ nombre: "Nueva Admin", correo: "Nueva.Admin@ficticio.test" }, o)).rejects.toMatchObject({ status: 400, message: ALTA_SIN_PASSWORD });
+    expect(await altaAdministrador({ nombre: "Nueva Admin", correo: "Nueva.Admin@ficticio.test", password: "Clave-Ficticia-1" }, o)).toEqual({ resultado: "creado" });
+    expect(passwords.get("nueva.admin@ficticio.test")).toBe("Clave-Ficticia-1");
+    expect(await altaAdministrador({ nombre: "Ana", correo: "ana@ficticio.test" }, o)).toEqual({ resultado: "promovido" });
+    expect(await altaAdministrador({ nombre: "Ana", correo: "ana@ficticio.test", password: "Otra-Clave-123" }, o)).toEqual({ resultado: "ya_era_admin" });
+    expect(passwords.has("ana@ficticio.test")).toBe(false);
     const admins = await listarUsuarios({ estado: "admin" }, o);
     expect(admins.filas.map((f) => f.correo).sort()).toEqual(["ana@ficticio.test", "nueva.admin@ficticio.test"]);
     expect((await listarUsuarios({ estado: "medicos" }, o)).filas.map((f) => f.correo)).toEqual(["beto@ficticio.test"]);
@@ -90,7 +104,29 @@ describe("Alta de administradores con Supabase", () => {
 
   it("si Supabase Auth no responde, 503 sin crear nada", async () => {
     const sinAuth: OpcionesUsuarios = { ...o, crearCuenta: async () => ({ ok: false, yaExiste: false }) };
-    await expect(altaAdministrador({ nombre: "X", correo: "otra@ficticio.test" }, sinAuth)).rejects.toMatchObject({ status: 503, message: ALTA_SIN_SERVICIO });
+    await expect(altaAdministrador({ nombre: "X", correo: "otra@ficticio.test", password: "Clave-Ficticia-1" }, sinAuth)).rejects.toMatchObject({ status: 503, message: ALTA_SIN_SERVICIO });
+  });
+});
+
+describe("Eliminar usuarios con Supabase", () => {
+  it("nadie se elimina a sí mismo; borra perfil y cuenta; con perfil en otra marca conserva la cuenta", async () => {
+    await expect(eliminarUsuario(beto, beto, o)).rejects.toMatchObject({ status: 409, message: NO_ELIMINARSE });
+    await t.pg.exec("reset role");
+    await t.pg.query("insert into public.perfiles (cuenta_id, marca) values ($1, 'petspharma')", [beto]);
+    await t.pg.exec("set role kiron_api");
+    expect(await eliminarUsuario(beto, ana, o)).toEqual({ cuentaBorrada: false });
+    expect(borradas).toEqual([]);
+    await expect(detalleUsuario(beto, o)).rejects.toMatchObject({ status: 404 });
+    await expect(eliminarUsuario(beto, ana, o)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("no deja eliminar al último administrador; con dos, sí (y borra la cuenta)", async () => {
+    const admins = (await listarUsuarios({ estado: "admin" }, o)).filas;
+    expect(admins.length).toBe(2);
+    const nueva = admins.find((a) => a.correo === "nueva.admin@ficticio.test")!.cuentaId;
+    expect(await eliminarUsuario(nueva, ana, o)).toEqual({ cuentaBorrada: true });
+    expect(borradas).toEqual([nueva]);
+    await expect(eliminarUsuario(ana, null, o)).rejects.toMatchObject({ status: 409, message: ULTIMO_ADMIN });
   });
 });
 
@@ -119,7 +155,9 @@ describe("Rutas en demo", () => {
   });
 
   it("agrega administradores de demo y los separa de los usuarios", async () => {
-    const a = await admin.post<{ resultado: string }>("/usuarios/administradores", { nombre: "Admin Nueva", correo: "admin.nueva@ficticio.test" });
+    expect((await admin.post("/usuarios/administradores", { nombre: "Admin Nueva", correo: "admin.nueva@ficticio.test" })).status).toBe(400);
+    expect((await admin.post("/usuarios/administradores", { nombre: "Admin Nueva", correo: "admin.nueva@ficticio.test", password: "corta" })).status).toBe(400);
+    const a = await admin.post<{ resultado: string }>("/usuarios/administradores", { nombre: "Admin Nueva", correo: "admin.nueva@ficticio.test", password: "Clave-Ficticia-1" });
     expect(a.status).toBe(201);
     expect(a.body.resultado).toBe("creado");
     const admins = await admin.get<{ filas: { correo: string; rol: string }[] }>("/usuarios?estado=admin");
@@ -127,6 +165,14 @@ describe("Rutas en demo", () => {
     const medicos = await admin.get<{ filas: { rol: string }[] }>("/usuarios?estado=medicos");
     expect(medicos.body.filas.every((f) => f.rol === "mvz")).toBe(true);
     expect((await admin.post("/usuarios/administradores", { nombre: "", correo: "no-es-correo" })).status).toBe(400);
+  });
+
+  it("elimina usuarios y protege al último administrador", async () => {
+    const lista = await admin.get<{ total: number; filas: { cuentaId: string }[] }>("/usuarios?estado=medicos");
+    const r = await admin.del<{ cuentaBorrada: boolean }>(`/usuarios/${lista.body.filas[0]!.cuentaId}`);
+    expect(r.status).toBe(200);
+    expect((await admin.get<{ total: number }>("/usuarios?estado=medicos")).body.total).toBe(lista.body.total - 1);
+    expect((await admin.del("/usuarios/demo-a1")).status).toBe(409);
   });
 
   it("valida filtros, ids y datos", async () => {

@@ -38,6 +38,7 @@ describe("Migraciones", () => {
       "20261215000000_webinars_grado_opcional.sql",
       "20261216000000_admin_usuarios.sql",
       "20261217000000_admin_administradores.sql",
+      "20261218000000_admin_eliminar_usuario.sql",
     ]);
   });
 

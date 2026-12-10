@@ -1,12 +1,14 @@
 /* Usuarios (/admin/medicos): dos vistas en píldoras, Usuarios (médicos, incluidos los migrados de WordPress) y
    Administradores. Con sesión real lee Supabase (GET /api/admin/usuarios); en demo, los alumnos de ejemplo. La lista carga
-   todas las cuentas por lotes al bajar (sin páginas). En el detalle se corrige nombre, cédula y nivel y se manda el correo
-   para restablecer la contraseña. En Administradores se agregan administradores nuevos (POST /usuarios/administradores).
+   todas las cuentas por lotes al bajar (sin páginas). Cada fila se edita (detalle: nombre, cédula, nivel y correo para
+   restablecer la contraseña) o se elimina (DELETE /usuarios/:id). En Administradores se agregan administradores como un
+   registro normal; si el correo ya está registrado, la cuenta sube a administrador (POST /usuarios/administradores).
    La verificación de cédulas sigue con datos de ejemplo y solo se muestra en demo. */
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   NIVELES_ELEGIBLES,
   type AltaAdministradorRespuesta,
+  type EliminarUsuarioRespuesta,
   type NivelAcademico,
   type UsuarioDetalle,
   type UsuarioFila,
@@ -16,10 +18,10 @@ import { Icon } from "../../components/Icon";
 import type { IconName } from "../../components/icons";
 import { ApiStatus } from "../../components/ui";
 import { useT } from "../../i18n";
-import { apiGet, apiPatch, apiPost } from "../../lib/api";
+import { apiDelete, apiGet, apiPatch, apiPost } from "../../lib/api";
 import { esAuthReal } from "../../lib/authMode";
 import { closeModal, openModal } from "../../state/modal";
-import { EmptyRow, failToast, FilterSelect, qs, SearchBox, StateTag, useAction, useAdminApi } from "./common";
+import { confirmAction, EmptyRow, failToast, qs, SearchBox, StateTag, useAction, useAdminApi } from "./common";
 import { MainHead } from "./Shell";
 import { VerifPanel } from "./Tablero";
 
@@ -96,6 +98,17 @@ function UserView({ id }: { id: string }) {
     await run(() => apiPost(`/admin/usuarios/${x.cuentaId}/restablecer`, {}), "Correo de restablecimiento enviado");
     setConfirmar(false);
   };
+  const hacerAdmin = (x: UsuarioDetalle) =>
+    confirmAction({
+      title: "Hacer administrador",
+      message: t("{correo} tendrá acceso al administrador. Conserva su contraseña.").replace("{correo}", x.correo),
+      confirm: "Hacer administrador",
+      onConfirm: () =>
+        run(
+          () => apiPost<AltaAdministradorRespuesta>("/admin/usuarios/administradores", { nombre: x.nombre || x.correo.split("@")[0], correo: x.correo }),
+          (r) => ALTA_MSG[r.resultado],
+        ),
+    });
   return (
     <div className="modal-b stu-detalle">
       <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
@@ -165,9 +178,16 @@ function UserView({ id }: { id: string }) {
               </button>
             </div>
           ) : (
-            <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 12 }} onClick={() => setConfirmar(true)}>
-              <Icon name="mail" /> {t("Enviar correo para restablecer contraseña")}
-            </button>
+            <div className="usr-acc">
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmar(true)}>
+                <Icon name="mail" /> {t("Enviar correo para restablecer contraseña")}
+              </button>
+              {u.rol !== "admin" ? (
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => hacerAdmin(u)}>
+                  <Icon name="shield-check" /> {t("Hacer administrador")}
+                </button>
+              ) : null}
+            </div>
           )}
           <EditForm key={u.cuentaId} u={u} onSaved={setEditado} />
         </>
@@ -176,11 +196,11 @@ function UserView({ id }: { id: string }) {
   );
 }
 
-const openUser = (u: UsuarioFila) => openModal({ title: "Detalle del usuario", size: "md", content: <UserView id={u.cuentaId} /> });
+const openUser = (u: UsuarioFila) => openModal({ title: "Editar usuario", size: "md", content: <UserView id={u.cuentaId} /> });
 
 const ALTA_MSG: Record<AltaAdministradorRespuesta["resultado"], string> = {
   creado: "Administrador agregado",
-  promovido: "La cuenta ya existía: ahora es administrador",
+  promovido: "El correo ya estaba registrado: ahora es administrador y conserva su contraseña",
   ya_era_admin: "Esa cuenta ya era administrador",
 };
 
@@ -189,18 +209,19 @@ function AdminForm() {
   const { busy, run } = useAction();
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
+  const [password, setPassword] = useState("");
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const r = await run(
-      () => apiPost<AltaAdministradorRespuesta>("/admin/usuarios/administradores", { nombre, correo }),
-      (x) => (x.correoEnviado ? "Administrador agregado. Le enviamos un correo para crear su contraseña." : ALTA_MSG[x.resultado]),
+      () => apiPost<AltaAdministradorRespuesta>("/admin/usuarios/administradores", { nombre, correo, ...(password ? { password } : {}) }),
+      (x) => ALTA_MSG[x.resultado],
     );
     if (r) closeModal();
   };
   return (
     <form className="modal-b" onSubmit={submit}>
       <p className="sub" style={{ marginTop: 0, marginBottom: 16 }}>
-        {t("Si el correo no tiene cuenta, se crea y le llega un correo para crear su contraseña. Si es de un médico registrado, su cuenta pasa a ser de administrador.")}
+        {t("Se registra como cualquier usuario. Si el correo ya está registrado, su cuenta pasa a ser de administrador y conserva su contraseña.")}
       </p>
       <div className="form-row">
         <label className="l" htmlFor="adN">
@@ -213,6 +234,15 @@ function AdminForm() {
           {t("Correo")}
         </label>
         <input className="input" id="adC" type="email" value={correo} maxLength={254} required autoComplete="off" onChange={(e) => setCorreo(e.target.value)} />
+      </div>
+      <div className="form-row">
+        <label className="l" htmlFor="adP">
+          {t("Contraseña")}
+        </label>
+        <input className="input" id="adP" type="password" value={password} minLength={8} maxLength={72} autoComplete="new-password" aria-describedby="adPh" onChange={(e) => setPassword(e.target.value)} />
+        <p className="usr-hint" id="adPh">
+          {t("Mínimo 8 caracteres. No hace falta si el correo ya está registrado.")}
+        </p>
       </div>
       <div className="enr-foot">
         <button type="button" className="btn btn-ghost btn-sm" onClick={closeModal}>
@@ -232,8 +262,8 @@ type Vista = "medicos" | "admin";
 
 /* Lista completa por lotes: el primer lote se refresca tras cada escritura (useAdminApi); los siguientes se piden al
    llegar al final de la tabla (o con el botón). */
-function useListaCompleta(vista: Vista, nivel: string, buscar: string) {
-  const base = "/admin/usuarios" + qs({ estado: vista, nivel, buscar });
+function useListaCompleta(vista: Vista, buscar: string) {
+  const base = "/admin/usuarios" + qs({ estado: vista, buscar });
   const primero = useAdminApi<UsuariosPagina>(base);
   const [extra, setExtra] = useState<UsuarioFila[]>([]);
   const [pagina, setPagina] = useState(1);
@@ -267,9 +297,16 @@ function useListaCompleta(vista: Vista, nivel: string, buscar: string) {
 
 function Tabla({ vista }: { vista: Vista }) {
   const t = useT();
-  const [nivel, setNivel] = useState("");
   const [buscar, setBuscar] = useState("");
-  const { primero, filas, total, faltan, cargando, cargarMas } = useListaCompleta(vista, vista === "admin" ? "" : nivel, buscar);
+  const { busy, run } = useAction();
+  const { primero, filas, total, faltan, cargando, cargarMas } = useListaCompleta(vista, buscar);
+  const eliminar = (u: UsuarioFila) =>
+    confirmAction({
+      title: "Eliminar usuario",
+      message: t("Se eliminará la cuenta de {quien}. Sus constancias emitidas se conservan con su folio. No se puede deshacer.").replace("{quien}", u.nombre ?? u.correo),
+      confirm: "Eliminar usuario",
+      onConfirm: () => run(() => apiDelete<EliminarUsuarioRespuesta>(`/admin/usuarios/${u.cuentaId}`), (r) => (r.cuentaBorrada ? "Usuario eliminado" : "Usuario eliminado de Kirón; su cuenta sigue activa en otra marca")),
+    });
   const fin = useRef<HTMLDivElement>(null);
   /* Carga continua: al asomarse el final de la tabla pide el siguiente lote. */
   useEffect(() => {
@@ -285,13 +322,11 @@ function Tabla({ vista }: { vista: Vista }) {
   return (
     <>
       <div className="tool-row">
-        {vista === "medicos" ? (
-          <FilterSelect id="us2" label="Nivel" value={nivel} options={[["", "Todos"], ...(Object.entries(NIVEL) as Array<[string, string]>)]} onChange={setNivel} />
-        ) : (
+        {vista === "admin" ? (
           <button type="button" className="btn btn-primary btn-sm" onClick={openAdminForm}>
             <Icon name="plus" /> {t("Agregar administrador")}
           </button>
-        )}
+        ) : null}
         <span className="grow" />
         <SearchBox value={buscar} placeholder="Nombre, correo o cédula" onSearch={setBuscar} />
       </div>
@@ -337,14 +372,17 @@ function Tabla({ vista }: { vista: Vista }) {
                 ) : null}
                 <td className="nowrap">{u.ultimoAcceso ?? "—"}</td>
                 <td className="nowrap">
-                  <button type="button" className="mini" onClick={() => openUser(u)} aria-label={`${t("Ver usuario")} · ${u.nombre ?? u.correo}`}>
-                    <Icon name="eye" /> {t("Ver usuario")}
+                  <button type="button" className="mini" onClick={() => openUser(u)} aria-label={`${t("Editar")} · ${u.nombre ?? u.correo}`}>
+                    <Icon name="pencil" /> {t("Editar")}
+                  </button>{" "}
+                  <button type="button" className="mini danger" disabled={busy} onClick={() => eliminar(u)} aria-label={`${t("Eliminar")} · ${u.nombre ?? u.correo}`}>
+                    <Icon name="trash-2" /> {t("Eliminar")}
                   </button>
                 </td>
               </tr>
             ))}
             {primero.data && !filas.length ? (
-              <EmptyRow cols={cols}>{t(vista === "admin" ? "No hay administradores con esa búsqueda." : "No hay usuarios con esos filtros.")}</EmptyRow>
+              <EmptyRow cols={cols}>{t(vista === "admin" ? "No hay administradores con esa búsqueda." : "No hay usuarios con esa búsqueda.")}</EmptyRow>
             ) : null}
           </tbody>
         </table>

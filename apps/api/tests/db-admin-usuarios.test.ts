@@ -153,3 +153,23 @@ describe("public.admin_alta_administrador", () => {
     await expect(como("kiron_api", () => q("update public.perfiles set rol = 'mvz' where cuenta_id = $1", [id]))).rejects.toThrow(/permission denied|permiso denegado/i);
   }, 60_000);
 });
+
+describe("public.admin_eliminar_perfil", () => {
+  it("borra el perfil de la marca, dice cuántos quedan en otras marcas y anonimiza su legado (H-024)", async () => {
+    t = await createTestDb();
+    const id = await cuenta("doble@ficticio.test", { nombre: "Doble Marca" });
+    await q("insert into public.perfiles (cuenta_id, marca) values ($1, 'petspharma')", [id]);
+    await q("insert into legado.usuarios (marca, wp_id, email, nombre, cuenta_id) values ('kiron', 5, 'doble@ficticio.test', 'Doble', $1)", [id]);
+    await constancia("KI-2026-000010", id);
+    const borrar = (cuentaId: string) => q<{ n: number | null }>("select public.admin_eliminar_perfil('kiron', $1) as n", [cuentaId]);
+    expect((await como("kiron_api", () => borrar(id)))[0]!.n).toBe(1);
+    expect(await count("public.perfiles where marca = 'kiron'")).toBe(0);
+    expect((await q<{ nombre: string | null }>("select nombre from legado.usuarios where wp_id = 5"))[0]!.nombre).toBeNull();
+    expect((await borrar(id))[0]!.n).toBeNull();
+    /* El certificado sigue con su folio. */
+    expect(await count("public.constancias where folio = 'KI-2026-000010'")).toBe(1);
+    for (const r of ["anon", "authenticated"]) await expect(como(r, () => borrar(id))).rejects.toThrow(/permission denied|permiso denegado/i);
+    await expect(como("kiron_api", () => q("delete from public.perfiles where cuenta_id = $1", [id]))).rejects.toThrow(/permission denied|permiso denegado/i);
+  }, 60_000);
+});
+
