@@ -36,6 +36,7 @@ describe("Migraciones", () => {
       "20261213000000_webinars_descripcion.sql",
       "20261214000000_webinars_grado_libre.sql",
       "20261215000000_webinars_grado_opcional.sql",
+      "20261216000000_cursos.sql",
     ]);
   });
 
@@ -68,6 +69,7 @@ describe("Seguridad", () => {
       "select tablename, cmd, roles::text as roles from pg_policies where schemaname in ('public', 'legado') order by tablename, cmd",
     );
     expect(pol.filter((p) => p.cmd === "SELECT").map((p) => p.tablename)).toEqual([
+      "academia_cursos",
       "categorias",
       "constancias",
       "constancias_cursos",
@@ -84,6 +86,9 @@ describe("Seguridad", () => {
       "zonas_representacion",
     ]);
     expect(pol.filter((p) => p.cmd !== "SELECT").map((p) => `${p.tablename}:${p.cmd}`)).toEqual([
+      "academia_cursos:DELETE",
+      "academia_cursos:INSERT",
+      "academia_cursos:UPDATE",
       "intentos_login:INSERT",
       "perfiles:UPDATE",
       "productos:DELETE",
