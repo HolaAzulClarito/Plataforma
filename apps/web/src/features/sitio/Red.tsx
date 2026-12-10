@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import type { RepPerson } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
-import { ApiStatus, ExtLink, Notice, PageHead } from "../../components/ui";
+import { ApiStatus, ExtLink, PageHead } from "../../components/ui";
 import { useT } from "../../i18n";
 import { scrollToId } from "../../lib/motion";
 import { toast } from "../../state/toasts";
@@ -18,78 +18,135 @@ const initials = (name: string) =>
     .map((w) => w[0] ?? "")
     .join("");
 
-function RepRow({ p }: { p: RepPerson }) {
+/* Sin acentos ni mayúsculas, para buscar el estado como sea que lo escriban. */
+const normal = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+function RepCard({ p }: { p: RepPerson }) {
   const t = useT();
   const [name, role, user, phone] = p;
+  const mail = `${user}@kironmexico.com`;
   return (
-    <div className="rep">
-      <span className="avatar" aria-hidden="true">
-        {initials(name)}
-      </span>
-      <div className="rep-b">
-        <b>{name}</b>
-        {role ? <small>{t(role)}</small> : null}
-        <span className="rep-c">
-          <a href={`mailto:${user}@kironmexico.com`}>
-            <Icon name="mail" /> {user}@kironmexico.com
-          </a>
-          <a href={tel10(phone)}>
-            <Icon name="phone" /> {phone}
-          </a>
+    <article className="rp-card">
+      <div className="rp-who">
+        <span className="avatar" aria-hidden="true">
+          {initials(name)}
         </span>
-        <ExtLink className="mini rep-wa" href={`https://wa.me/52${phone.replace(/\D/g, "")}`} label={`WhatsApp · ${name}`}>
+        <div>
+          <h4>{name}</h4>
+          {role ? <small>{t(role)}</small> : null}
+        </div>
+      </div>
+      <ul className="rp-data">
+        <li>
+          <Icon name="mail" />
+          <a href={`mailto:${mail}`}>{mail}</a>
+        </li>
+        <li>
+          <Icon name="phone" />
+          <a href={tel10(phone)}>{phone}</a>
+        </li>
+      </ul>
+      <div className="rp-acts">
+        <ExtLink className="rp-btn rp-wa" href={`https://wa.me/52${phone.replace(/\D/g, "")}`} label={`WhatsApp · ${name}`}>
           <Icon name="whatsapp" /> WhatsApp
         </ExtLink>
+        <a className="rp-btn" href={tel10(phone)} aria-label={`${t("Llamar")} · ${name}`}>
+          <Icon name="phone" /> {t("Llamar")}
+        </a>
       </div>
-    </div>
+    </article>
   );
 }
 
 export function Representantes() {
   const t = useT();
   const res = useRepresentantes();
+  const [zona, setZona] = useState("");
+  const [estado, setEstado] = useState("");
+  const zonas = res.data?.zonas ?? [];
+  const q = normal(estado);
+  const visibles = zonas.filter((z) => (!zona || z.zone === zona) && (!q || normal(z.states).includes(q)));
+  const total = zonas.reduce((n, z) => n + z.people.length, 0);
   return (
     <>
       <PageHead eyebrow="Representantes" title="El equipo de Kirón en tu zona" lead="Encuentra a quién contactar en tu estado." />
-      <section className="sec" style={{ paddingTop: 40 }}>
+      <section className="sec rp-sec">
         <div className="wrap">
           <ApiStatus loading={res.loading && !res.data} error={res.error} onRetry={res.refetch} />
           {res.data ? (
             <>
-              <div className="rep-zones">
-                {res.data.zonas.map((z) => (
-                  <div className="panel rv repz" key={z.zone}>
-                    <h3>{t(`Zona ${z.zone}`)}</h3>
-                    <p className="sub">{t(z.states)}</p>
-                    <div className="rep-list">
-                      {z.people.map((p) => (
-                        <RepRow key={p[2]} p={p} />
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="panel rv repz" style={{ marginTop: 22 }}>
-                <span className="eyebrow">{t("Contacto nacional")}</span>
-                <div className="rep-list three">
-                  {res.data.nacionales.map((p) => (
-                    <RepRow key={p[2]} p={p} />
+              <div className="rp-tools">
+                <div className="rp-chips" role="group" aria-label={t("Filtrar por zona")}>
+                  <button type="button" className={zona ? "" : "on"} aria-pressed={!zona} onClick={() => setZona("")}>
+                    {t("Todas las zonas")} <span>{total}</span>
+                  </button>
+                  {zonas.map((z) => (
+                    <button key={z.zone} type="button" className={zona === z.zone ? "on" : ""} aria-pressed={zona === z.zone} onClick={() => setZona(zona === z.zone ? "" : z.zone)}>
+                      {t(`Zona ${z.zone}`)} <span>{z.people.length}</span>
+                    </button>
                   ))}
                 </div>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 18 }}>
-                  <ExtLink href={LINKS.wa} className="btn btn-primary btn-sm">
-                    <Icon name="whatsapp" /> WhatsApp
-                  </ExtLink>
-                  <a className="btn btn-ghost btn-sm" href={LINKS.tel}>
-                    <Icon name="phone" /> {t("Línea Kirón · 55 5112 7743")}
-                  </a>
-                </div>
+                <label className="rp-search">
+                  <Icon name="search" />
+                  <span className="sr">{t("Busca tu estado")}</span>
+                  <input type="search" value={estado} placeholder={t("Busca tu estado")} onChange={(e) => setEstado(e.target.value)} />
+                </label>
               </div>
+              {visibles.map((z) => (
+                <section className="rp-zone rv" key={z.zone} aria-labelledby={`rpz-${z.zone}`}>
+                  <header className="rp-zone-h">
+                    <div>
+                      <h3 id={`rpz-${z.zone}`}>{t(`Zona ${z.zone}`)}</h3>
+                      <p>
+                        <Icon name="map-pin" /> {t(z.states)}
+                      </p>
+                    </div>
+                    <span className="rp-count">{t(z.people.length === 1 ? "1 representante" : "{n} representantes").replace("{n}", String(z.people.length))}</span>
+                  </header>
+                  <div className="rp-grid">
+                    {z.people.map((p) => (
+                      <RepCard key={p[2]} p={p} />
+                    ))}
+                  </div>
+                </section>
+              ))}
+              {!visibles.length ? (
+                <div className="rp-empty" role="status">
+                  <p>{t("No encontramos una zona para ese estado. Escríbenos y te ponemos en contacto con tu representante.")}</p>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => (setEstado(""), setZona(""))}>
+                    {t("Ver todas las zonas")}
+                  </button>
+                </div>
+              ) : null}
+              <section className="rp-nac rv" aria-labelledby="rp-nac">
+                <div className="rp-nac-h">
+                  <div>
+                    <span className="eyebrow">{t("Contacto nacional")}</span>
+                    <h3 id="rp-nac">{t("¿No encuentras tu zona?")}</h3>
+                    <p>{t("El equipo nacional te atiende desde cualquier estado.")}</p>
+                  </div>
+                  <div className="rp-nac-cta">
+                    <ExtLink href={LINKS.wa} className="btn btn-primary btn-sm">
+                      <Icon name="whatsapp" /> WhatsApp
+                    </ExtLink>
+                    <a className="btn btn-ghost btn-sm" href={LINKS.tel}>
+                      <Icon name="phone" /> {t("Línea Kirón · 55 5112 7743")}
+                    </a>
+                  </div>
+                </div>
+                <div className="rp-grid">
+                  {res.data.nacionales.map((p) => (
+                    <RepCard key={p[2]} p={p} />
+                  ))}
+                </div>
+              </section>
             </>
           ) : null}
-          <Notice style={{ marginTop: 22 }}>
-            {t("Zonas, nombres y datos de contacto tomados de kironmexico.com el 18/11/2026. En la nueva plataforma el equipo de Kirón los actualiza desde el administrador.")}
-          </Notice>
         </div>
       </section>
     </>

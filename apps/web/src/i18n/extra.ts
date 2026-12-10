@@ -270,6 +270,17 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Webinar gratuito, exclusivo para profesionales de la salud animal.": "Free webinar, exclusively for animal health professionals.",
   "Detalles del evento": "Event details",
   "CDMX": "Mexico City",
+
+  // Representantes (Red.tsx)
+  "Filtrar por zona": "Filter by zone",
+  "Todas las zonas": "All zones",
+  "Busca tu estado": "Search your state",
+  "1 representante": "1 representative",
+  "{n} representantes": "{n} representatives",
+  "No encontramos una zona para ese estado. Escríbenos y te ponemos en contacto con tu representante.": "We couldn't find a zone for that state. Write to us and we'll connect you with your representative.",
+  "Ver todas las zonas": "View all zones",
+  "¿No encuentras tu zona?": "Can't find your zone?",
+  "El equipo nacional te atiende desde cualquier estado.": "The national team can help you from any state.",
 };
 
 /* Reglas nuevas con expresión regular (se prueban antes que las del demo). */

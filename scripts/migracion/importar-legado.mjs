@@ -54,14 +54,24 @@ export async function revisarExportacion(carpeta, modo) {
 }
 
 /* Carga completa. sql = cliente de postgres.js. Devuelve el número de entidades que no cuadran. */
+/* Una fila por llave, la última que aparece (en un mismo insert ... on conflict Postgres no acepta la llave dos veces). */
+export const sinRepetidas = (filas, llaves) => [...new Map(filas.map((f) => [llaves.map((k) => f[k]).join("|"), f])).values()];
+
 export async function importarLegado({ sql, carpeta, marca = "kiron", log = console.log }) {
   if (!MARCAS.includes(marca)) throw new GuardaError(`Marca desconocida: ${marca}.`);
   const filasCsv = (archivo) => leerCsv(carpeta, archivo);
 
-  async function cargarCsv({ archivo, tabla, mapear, columnas, conflicto, actualizar }) {
+  /* Filas con la misma llave dentro de la exportación (p. ej. /mi-cuenta/ en redirecciones.csv, como página y como ruta de
+     cuenta): en las tablas con upsert queda la última y se cuentan aparte para la conciliación. */
+  const repetidas = {};
+  async function cargarCsv({ archivo, tabla, mapear, columnas, conflicto, actualizar, entidad }) {
     let lote = [];
     let total = 0;
-    const insertar = async (filas) => {
+    const vistas = new Set();
+    const llaves = conflicto ? conflicto.split(",").map((c) => c.trim()) : [];
+    const insertar = async (todas) => {
+      /* Dentro de un mismo insert Postgres no acepta dos filas con la misma llave de conflicto: gana la última. */
+      const filas = conflicto ? sinRepetidas(todas, llaves) : todas;
       if (!filas.length) return;
       if (conflicto) {
         const set = actualizar.map((c) => (c.includes("=") ? c : `${c} = excluded.${c}`)).join(", ");
@@ -72,7 +82,13 @@ export async function importarLegado({ sql, carpeta, marca = "kiron", log = cons
       }
     };
     for await (const fila of filasCsv(archivo)) {
-      lote.push({ marca, ...mapear(fila) });
+      const f = { marca, ...mapear(fila) };
+      if (conflicto) {
+        const k = llaves.map((c) => f[c]).join("|");
+        if (vistas.has(k)) repetidas[entidad] = (repetidas[entidad] ?? 0) + 1;
+        vistas.add(k);
+      }
+      lote.push(f);
       if (lote.length >= LOTE) { await insertar(lote); total += lote.length; lote = []; }
     }
     await insertar(lote);
@@ -94,6 +110,7 @@ export async function importarLegado({ sql, carpeta, marca = "kiron", log = cons
   cargados.usuarios = await cargarCsv({
     archivo: "usuarios.csv",
     tabla: "legado.usuarios",
+    entidad: "usuarios",
     columnas: colsUsuario,
     conflicto: "marca, wp_id",
     actualizar: colsUsuario.filter((c) => !["marca", "wp_id"].includes(c)).concat(["importado_en = now()"]),
@@ -111,6 +128,7 @@ export async function importarLegado({ sql, carpeta, marca = "kiron", log = cons
     cargados.passwords = await cargarCsv({
       archivo: join("privado", "password_legado.csv"),
       tabla: "legado.password_legado",
+      entidad: "passwords",
       columnas: ["marca", "wp_id", "email", "formato", "hash"],
       conflicto: "marca, wp_id",
       actualizar: ["email", "formato", "hash"],
@@ -141,7 +159,7 @@ export async function importarLegado({ sql, carpeta, marca = "kiron", log = cons
     mapear: (f) => ({ wp_id: entero(f.wp_id), usuario_wp_id: entero(f.usuario_wp_id), curso_wp_id: entero(f.curso_wp_id), estado: texto(f.estado), inscrito_en: fecha(f.inscrito_en) }),
   });
   cargados.avance_lecciones = await cargarCsv({
-    archivo: "avance_lecciones.csv", tabla: "legado.avance_lecciones",
+    archivo: "avance_lecciones.csv", tabla: "legado.avance_lecciones", entidad: "avance_lecciones",
     columnas: ["marca", "usuario_wp_id", "leccion_wp_id", "curso_wp_id", "completada_en"],
     conflicto: "marca, usuario_wp_id, leccion_wp_id", actualizar: ["curso_wp_id", "completada_en"],
     mapear: (f) => ({ usuario_wp_id: entero(f.usuario_wp_id), leccion_wp_id: entero(f.leccion_wp_id), curso_wp_id: entero(f.curso_wp_id), completada_en: fecha(f.completada_en) }),
@@ -189,7 +207,7 @@ export async function importarLegado({ sql, carpeta, marca = "kiron", log = cons
       comentario: texto(f.comentario), creada_en: fecha(f.creada_en) }),
   });
   cargados.redirecciones = await cargarCsv({
-    archivo: "redirecciones.csv", tabla: "legado.redirecciones",
+    archivo: "redirecciones.csv", tabla: "legado.redirecciones", entidad: "redirecciones",
     columnas: ["marca", "ruta_actual", "tipo", "wp_id", "slug", "destino_sugerido", "nota"],
     conflicto: "marca, ruta_actual", actualizar: ["tipo", "wp_id", "slug", "destino_sugerido", "nota"],
     mapear: (f) => ({ ruta_actual: f.ruta_actual, tipo: texto(f.tipo), wp_id: entero(f.wp_id), slug: texto(f.slug), destino_sugerido: texto(f.destino_sugerido), nota: texto(f.nota) }),
@@ -210,10 +228,11 @@ export async function importarLegado({ sql, carpeta, marca = "kiron", log = cons
     /* Si la exportación declara la entidad (p. ej. la muestra ficticia declara "passwords" porque trae una cuenta sin
        hash) se usa ese conteo; si no, el de la entidad equivalente (exportar-kiron.php: una contraseña por usuario). */
     const ref = conteos[entidad] ?? conteos[entidadConteo[entidad] ?? entidad] ?? {};
-    const esperado = ref.exp ?? cargados[entidad];
+    const dup = repetidas[entidad] ?? 0;
+    const esperado = (ref.exp ?? cargados[entidad]) - dup;
     const ok = n === esperado;
     if (!ok) descuadres++;
-    log(entidad.padEnd(24), String(ref.wp ?? "").padStart(10), String(ref.exp ?? "").padStart(10), String(n).padStart(10), ok ? "" : "  <-- NO CUADRA");
+    log(entidad.padEnd(24), String(ref.wp ?? "").padStart(10), String(ref.exp ?? "").padStart(10), String(n).padStart(10), ok ? (dup ? `  (${dup} repetidas en la exportación; queda la última)` : "") : "  <-- NO CUADRA");
     await sql`insert into legado.conciliacion (marca, entidad, total_wordpress, filas_exportadas, filas_cargadas)
               values (${marca}, ${entidad}, ${ref.wp ?? null}, ${ref.exp ?? null}, ${n})
               on conflict (marca, entidad) do update set total_wordpress = excluded.total_wordpress,

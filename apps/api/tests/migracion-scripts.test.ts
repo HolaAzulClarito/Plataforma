@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { crearCuentas, ocupacionDe, repositorio, type AdminCrear } from "../../../scripts/migracion/crear-cuentas.mjs";
 import { esCorreoDePrueba, GuardaError, REF_PRUEBAS, refDeDatabaseUrl, refDeSupabaseUrl, verificarCorreos, verificarProyecto } from "../../../scripts/migracion/guarda.mjs";
-import { revisarExportacion } from "../../../scripts/migracion/importar-legado.mjs";
+import { revisarExportacion, sinRepetidas } from "../../../scripts/migracion/importar-legado.mjs";
 import { createTestDb, type TestDb } from "./db/pglite";
 
 const OTRO_REF = "abcdefghijklmnopqrst";
@@ -264,3 +264,16 @@ describe("importar-legado.mjs: revisión de la exportación antes de cargar", ()
     await expect(revisarExportacion(dir, "pruebas")).rejects.toThrow(/conteos.csv/);
   });
 });
+
+describe("importar-legado.mjs: llaves repetidas en un lote", () => {
+  it("deja una fila por llave, la última (redirecciones.csv trae /mi-cuenta/ como página y como ruta de cuenta)", () => {
+    const filas = [
+      { marca: "kiron", ruta_actual: "/mi-cuenta/", tipo: "page", destino_sugerido: null },
+      { marca: "kiron", ruta_actual: "/otra/", tipo: "page", destino_sugerido: null },
+      { marca: "kiron", ruta_actual: "/mi-cuenta/", tipo: "cuenta", destino_sugerido: "/es/panel" },
+    ];
+    expect(sinRepetidas(filas, ["marca", "ruta_actual"])).toEqual([filas[2], filas[1]]);
+    expect(sinRepetidas(filas, ["marca", "tipo"])).toHaveLength(2);
+  });
+});
+
