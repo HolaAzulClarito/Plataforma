@@ -240,19 +240,6 @@ export interface AttemptRequest {
   f: string;
 }
 
-export interface Group {
-  id: number;
-  nombre: string;
-  /* Total de alumnos del grupo (los miembros listados son una muestra de ejemplo). */
-  total: number;
-  /* Slug del curso asignado ("" = sin asignar). */
-  curso: string;
-  /* Fecha límite DD/MM/AAAA ("" = sin fecha). */
-  vence: string;
-  avance: number;
-  miembros: string[];
-}
-
 export type EditorQuestionType = "om" | "vf" | "rm" | "rel" | "ab";
 
 export interface BankQuestion {

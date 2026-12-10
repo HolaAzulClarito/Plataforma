@@ -1,4 +1,4 @@
-/* Administración de la academia: ajustes globales, calificaciones, alumnos, grupos, banco, automatizaciones y reportes. */
+/* Administración de la academia: ajustes globales, calificaciones, alumnos, banco, automatizaciones y reportes. */
 import {
   attemptsLeft,
   canStillPass,
@@ -6,7 +6,6 @@ import {
   daysSince,
   INACTIVE_DAYS,
   inRange,
-  isoToMx,
   mxToIso,
   normalize,
   progressPct,
@@ -19,17 +18,15 @@ import {
   type DateRange,
   type GradebookRow,
   type GradebookState,
-  type Group,
-  type GroupDetail,
   type HistoryEvent,
-  type ImportRequest,
-  type ImportResult,
   type ReportKind,
   type StudentOrder,
+  type StudentCourse,
+  type StudentDetail,
   type StudentRow,
 } from "@kiron/shared";
 import { db, nextId } from "../../store";
-import { hoyMx, now } from "../../lib/clock";
+import { now } from "../../lib/clock";
 import { notFound } from "../../lib/http";
 import { allCourses, courseTitle, examOf, findCourse, getCourse, lessonsOf } from "../cursos/service";
 import { attemptsOf, finalNoteOf, isPassedRef, maxFor } from "../examenes/service";
@@ -135,58 +132,31 @@ export const listStudents = async (f: StudentFilter): Promise<StudentRow[]> => {
   );
 };
 
-/* Inscripción masiva: agrega alumnos nuevos (se omiten correos repetidos) y, si se indica, los suma a un grupo. */
-export const importStudents = async (body: ImportRequest): Promise<ImportResult> => {
+/* Detalle de un alumno (por correo): datos generales y, por curso, inscripción, avance, calificación e intentos. */
+export const studentDetail = async (correo: string): Promise<StudentDetail> => {
   const s = db();
-  const g = body.grupo === undefined ? undefined : s.grupos.find((x) => x.id === body.grupo);
-  if (body.grupo !== undefined && !g) throw notFound("Grupo no encontrado");
-  const seen = new Set(s.alumnos.map((a) => a.correo.toLowerCase()));
-  let agregados = 0;
-  for (const a of body.alumnos) {
-    const correo = a.correo.toLowerCase();
-    if (seen.has(correo)) continue;
-    seen.add(correo);
-    s.alumnos.push({ nombre: a.nombre, correo, registro: hoyMx() });
-    if (g) {
-      g.miembros.push(a.nombre);
-      g.total += 1;
-    }
-    agregados++;
-  }
-  return { agregados, repetidos: body.alumnos.length - agregados };
-};
-
-/* ---------- Grupos ---------- */
-
-export const listGroups = async (): Promise<Group[]> => db().grupos;
-
-export const createGroup = async (nombre: string): Promise<Group> => {
-  const g: Group = { id: nextId(db().grupos), nombre, total: 0, curso: "", vence: "", avance: 0, miembros: [] };
-  db().grupos.push(g);
-  return g;
-};
-
-export const groupDetail = async (id: number): Promise<GroupDetail> => {
-  const g = db().grupos.find((x) => x.id === id);
-  if (!g) throw notFound("Grupo no encontrado");
-  const rows = gradebook();
-  return {
-    ...g,
-    alumnos: g.miembros.flatMap((u) => {
-      const own = rows.filter((r) => r.u === u);
-      const r = own.find((x) => x.s === g.curso) ?? own[0];
-      return r ? [{ u, s: r.s, titulo: r.titulo, avance: r.avance }] : [{ u, s: "", titulo: "", avance: 0 }];
-    }),
-  };
-};
-
-export const assignGroup = async (id: number, curso: string, venceIso: string): Promise<Group> => {
-  const g = db().grupos.find((x) => x.id === id);
-  if (!g) throw notFound("Grupo no encontrado");
-  if (!findCourse(curso)) throw notFound("Curso no encontrado");
-  g.curso = curso;
-  g.vence = isoToMx(venceIso);
-  return g;
+  const a = s.alumnos.find((x) => x.correo.toLowerCase() === correo.toLowerCase());
+  if (!a) throw notFound("Alumno no encontrado");
+  const book = gradebook().filter((r) => r.u === a.nombre);
+  const cursos = s.inscripciones
+    .filter((e) => e.u === a.nombre && findCourse(e.s))
+    .map((e): StudentCourse => {
+      const g = e.st === "approved" ? book.find((r) => r.s === e.s) : undefined;
+      return {
+        s: e.s,
+        titulo: courseTitle(e.s),
+        inscripcion: e.st,
+        inscrito: e.f,
+        avance: g?.avance ?? null,
+        nota: g?.nota ?? null,
+        estado: g?.estado ?? null,
+        intentosMax: g ? g.intentosMax : null,
+        ultimoAcceso: g?.ultimoAcceso ?? null,
+        folio: certificateFor(a.nombre, e.s)?.folio ?? null,
+        intentos: attemptsOf(a.nombre, e.s).map((x) => ({ id: x.id, n: x.n, f: x.f, nota: x.nota, ok: x.ok, enCurso: x.estado === "en_curso" })),
+      };
+    });
+  return { nombre: a.nombre, correo: a.correo, registro: a.registro, cursos };
 };
 
 /* ---------- Banco de preguntas ---------- */

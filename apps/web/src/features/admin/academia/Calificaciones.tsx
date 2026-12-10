@@ -11,7 +11,7 @@ import { toast } from "../../../state/toasts";
 import { attTxt, downloadApiCsv, EmptyRow, FilterSelect, MiniProgress, qs, StateTag, useAdminApi } from "../common";
 import { useCourseOptions } from "./options";
 
-const GB_CLS: Record<GradebookState, string> = { Aprobado: "st-ok", Inactivo: "st-draft", "Sin intentos": "st-rev", "En curso": "st-draft" };
+export const GB_CLS: Record<GradebookState, string> = { Aprobado: "st-ok", Inactivo: "st-draft", "Sin intentos": "st-rev", "En curso": "st-draft" };
 const iconOf = (s: string): IconName => (s in ICONS ? (s as IconName) : "circle-dot");
 
 function History({ u, s, titulo }: { u: string; s: string; titulo: string }) {

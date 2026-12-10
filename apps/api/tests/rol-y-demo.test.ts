@@ -42,12 +42,13 @@ describe("POST /api/demo/reset", () => {
   const dev = new Hono().route("/api", demoReset({ NODE_ENV: "development", AUTH_MODE: "demo" }));
 
   it("en desarrollo restaura los datos semilla", async () => {
+    const banco = (await admin.get("/academia/banco")).body.length;
     await mvz.post("/canjes", { premio: "webinar-vip" });
-    await admin.post("/academia/grupos", { nombre: "Grupo temporal" });
+    await admin.post("/academia/banco", { texto: "¿Pregunta temporal?", tipo: "om", tema: "Cardiología" });
     expect((await mvz.get("/puntos")).body.saldo).toBe(740);
     const r = await dev.request("/api/demo/reset", { method: "POST" });
     expect(r.status).toBe(200);
     expect((await mvz.get("/puntos")).body.saldo).toBe(1240);
-    expect((await admin.get("/academia/grupos")).body).toHaveLength(3);
+    expect((await admin.get("/academia/banco")).body).toHaveLength(banco);
   });
 });

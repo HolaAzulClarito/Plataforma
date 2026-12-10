@@ -20,7 +20,6 @@ import type {
   EditorCourse,
   Enrollment,
   ExamConfig,
-  Group,
   NextWebinar,
   PointsMovement,
   Product,
@@ -49,7 +48,6 @@ import banco from "./data/ejemplo/banco.json" with { type: "json" };
 import constancias from "./data/ejemplo/constancias.json" with { type: "json" };
 import distribuidores from "./data/ejemplo/distribuidores.json" with { type: "json" };
 import examenEjemplo from "./data/ejemplo/examen-ejemplo.json" with { type: "json" };
-import grupos from "./data/ejemplo/grupos.json" with { type: "json" };
 import inscripciones from "./data/ejemplo/inscripciones.json" with { type: "json" };
 import intentos from "./data/ejemplo/intentos.json" with { type: "json" };
 import medicoDemo from "./data/ejemplo/medico-demo.json" with { type: "json" };
@@ -146,7 +144,6 @@ export interface DemoState {
   solicitudes: AttemptRequest[];
   /* Intentos adicionales autorizados: "alumno|slug" -> n. */
   extra: Record<string, number>;
-  grupos: Group[];
   banco: BankQuestion[];
   verificaciones: CedulaVerification[];
   paginas: SitePage[];
@@ -210,7 +207,6 @@ const buildState = (): DemoState => {
     })),
     solicitudes: clone(solicitudes),
     extra: clone(academia.extra),
-    grupos: clone(grupos),
     banco: clone(banco),
     verificaciones: clone(verificaciones),
     paginas: clone(paginas),

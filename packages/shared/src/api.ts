@@ -32,7 +32,6 @@ import type {
   ExamConfig,
   ExamLayout,
   GradeCalc,
-  Group,
   Lang,
   NextWebinar,
   Product,
@@ -687,11 +686,7 @@ export interface CourseBulkRequest {
    GET   /api/admin/academia/calificaciones?curso=           -> GradebookRow[]
    GET   /api/admin/academia/calificaciones/historial?alumno=&curso= -> HistoryEvent[]
    GET   /api/admin/academia/alumnos?curso=&rango=&orden=&q= -> StudentRow[]
-   POST  /api/admin/academia/alumnos/importar                ImportRequest -> ImportResult
-   GET   /api/admin/academia/grupos                          -> Group[]
-   POST  /api/admin/academia/grupos                          { nombre } -> 201 Group
-   GET   /api/admin/academia/grupos/:id                      -> GroupDetail
-   PATCH /api/admin/academia/grupos/:id                      GroupUpdateRequest -> Group
+   GET   /api/admin/academia/alumnos/detalle?correo=         -> StudentDetail
    GET   /api/admin/academia/banco                           -> BankQuestion[]
    POST  /api/admin/academia/banco                           BankQuestionCreateRequest -> 201 BankQuestion
    GET   /api/admin/academia/automatizaciones                -> Automation[]
@@ -756,24 +751,36 @@ export interface StudentRow extends Student {
 
 export type StudentOrder = "recientes" | "nombre" | "cursos";
 
-export interface ImportRequest {
-  grupo?: number;
-  alumnos: { nombre: string; correo: string }[];
+/* Intento del examen final dentro del detalle del alumno. */
+export interface StudentAttempt {
+  id: number;
+  n: number;
+  /* Fecha DD/MM/AAAA. */
+  f: string;
+  nota: number;
+  ok: boolean;
+  enCurso: boolean;
 }
 
-export interface ImportResult {
-  agregados: number;
-  repetidos: number;
+/* Un curso del alumno en su detalle. Avance, nota y estado solo aplican con la inscripción aprobada. */
+export interface StudentCourse {
+  s: string;
+  titulo: string;
+  inscripcion: EnrollmentState;
+  /* Fecha de la inscripción DD/MM/AAAA. */
+  inscrito: string;
+  avance: number | null;
+  nota: number | null;
+  estado: GradebookState | null;
+  intentosMax: number | null;
+  ultimoAcceso: string | null;
+  /* Folio del certificado emitido, si existe. */
+  folio: string | null;
+  intentos: StudentAttempt[];
 }
 
-export interface GroupDetail extends Group {
-  alumnos: { u: string; s: string; titulo: string; avance: number }[];
-}
-
-export interface GroupUpdateRequest {
-  curso: string;
-  /* AAAA-MM-DD */
-  vence: string;
+export interface StudentDetail extends Student {
+  cursos: StudentCourse[];
 }
 
 export interface BankQuestionCreateRequest {

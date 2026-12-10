@@ -231,3 +231,12 @@
 .we-idiomas .wp-tool-pill{border-radius:999px;padding:6px 16px;font-size:13px}
 .we-idiomas .wp-tool-pill.on{background:var(--web-navy);border-color:var(--web-navy);color:#fff}
 .we-falta{display:inline-block;width:7px;height:7px;border-radius:50%;background:#d92d20;margin-left:6px;vertical-align:middle}
+
+/* Detalle del alumno (pestaña Alumnos) */
+.stu-detalle .stu-sec{font-size:15px;margin:4px 0 10px;color:var(--web-navy)}
+.stu-detalle .stu-sec:not(:first-of-type){margin-top:22px}
+.stu-curso{border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.stu-curso-h{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.stu-curso-h b{color:var(--web-navy)}
+.stu-curso .sub{margin-top:2px}
+.stu-curso .tbl-wrap{margin-top:8px}
