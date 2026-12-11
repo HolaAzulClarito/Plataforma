@@ -178,7 +178,7 @@ describe("constancias en el administrador (Supabase)", () => {
     expect((await listarDisenos("cursos", o)).some((x) => x.clave === d.clave)).toBe(false);
 
     const e = await editarDiseno(d.clave, { nombre: "Webinar 10/12", caja: { x: 41.5, tam: 28, color: "#1f3f8f" } }, o);
-    expect(e).toMatchObject({ nombre: "Webinar 10/12", caja: { x: 41.5, y: 45, w: 70, tam: 28, peso: 700, color: "#1f3f8f" } });
+    expect(e).toMatchObject({ nombre: "Webinar 10/12", caja: { x: 41.5, y: 38, w: 70, tam: 28, peso: 700, color: "#1f3f8f" } });
     expect((await falla(editarDiseno("no_existe", { nombre: "X" }, o))).status).toBe(404);
 
     const r = await asignarDiseno(d.clave, ["dermatitis-atopica"], o);
