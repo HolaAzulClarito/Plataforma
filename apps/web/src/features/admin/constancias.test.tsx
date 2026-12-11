@@ -112,6 +112,8 @@ describe("Constancias en el administrador", () => {
     const casillas = within(asignar).getAllByRole("checkbox");
     expect(casillas.map((c) => c.closest("label")?.textContent?.split(/\d/)[0])).toEqual(["Gabapentina", "Dermatitis atópica", "Anestesia felina"]);
     expect(casillas[2]).toBeDisabled();
+    expect(casillas[2]!.closest("label")!.querySelector("s")).toHaveTextContent("Anestesia felina");
+    expect(casillas[0]!.closest("label")!.querySelector("s")).toBeNull();
     fireEvent.click(within(asignar).getByRole("checkbox", { name: /Dermatitis atópica/ }));
     fireEvent.click(within(asignar).getByRole("button", { name: "Guardar asignación" }));
     await waitFor(() => expect(sent(calls, "PUT", "/api/admin/constancias/disenos/webinar_9/usos")).toEqual([{ refs: ["gabapentina", "dermatitis-atopica"] }]));
