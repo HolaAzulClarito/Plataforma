@@ -548,9 +548,6 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Vista previa de impresión": "Print preview",
   "Arrastra el nombre a su lugar o muévelo con las flechas del teclado. El recuadro es el espacio del nombre: si un nombre no cabe, se achica solo, hasta la mitad de su tamaño.":
     "Drag the name into place or move it with the arrow keys. The box is the name area: if a name doesn't fit, it shrinks automatically, down to half its size.",
-  "Probar con": "Try with",
-  "Nombre largo": "Long name",
-  "Nombre corto": "Short name",
   "Nombre de prueba": "Test name",
   "Espacio del nombre": "Name area",
   "Posición horizontal": "Horizontal position",

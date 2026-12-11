@@ -282,8 +282,6 @@ a.mini{text-decoration:none}
 .dz-color{padding:4px;height:42px;cursor:pointer}
 .dz-acciones{display:flex;gap:10px;justify-content:flex-end;margin:6px 0 18px}
 .dz-muestra{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
-.dz-muestra .l{font:600 13px var(--f-body);color:var(--muted)}
-.dz-muestra .seg button{flex:none;height:auto}
 .dz-muestra .input{flex:1 1 220px}
 .dz-asignar{border-top:1px solid var(--border);padding-top:16px}
 .dz-lista{display:grid;gap:8px;max-height:280px;overflow:auto;padding:2px}
