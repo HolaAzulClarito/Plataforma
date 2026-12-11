@@ -216,7 +216,7 @@ function Asignacion({ d, opciones }: { d: DisenoConstancia; opciones: OpcionCons
                 onChange={(e) => setSel((s) => (e.target.checked ? [...s, x.ref] : s.filter((r) => r !== x.ref)))}
               />
               <span>
-                {x.titulo}
+                {otro ? <s>{x.titulo}</s> : x.titulo}
                 <small>
                   {t("{n} emitidas").replace("{n}", num(x.emitidas))}
                   {otro ? ` · ${t("tiene otro diseño")}` : ""}

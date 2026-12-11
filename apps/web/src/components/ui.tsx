@@ -78,7 +78,7 @@ export function ExtLink({ href, className, children, label }: { href: string; cl
   );
 }
 
-/* Animación de carga (decisión del 11/12/2026): tres huellitas de perro que aparecen una tras otra, al centro. La misma
+/* Animación de carga (decisión del 11/12/2026): tres huellitas de perro que aparecen una tras otra, en toda la pantalla. La misma
    marca está en index.html para la carga inicial de la página, antes de que arranque React. */
 const HUELLA = (
   <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">

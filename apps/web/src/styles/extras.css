@@ -21,10 +21,10 @@
 /* Estado de carga de la API. */
 .api-loading{color:var(--muted);font-size:14px;padding:12px 0}
 html.i18n-loading,html.i18n-loading *{cursor:progress}
-/* Carga con tres huellitas (11/12/2026): al centro del espacio de la página, una tras otra, como pasos. */
-.huellas{display:flex;align-items:center;justify-content:center;min-height:42vh;padding:24px 0}
+/* Carga con tres huellitas (11/12/2026): ocupan toda la pantalla, al centro, una tras otra como pasos; igual que la carga inicial de index.html. */
+.huellas{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;background:#fff}
 .huellas-fila{display:flex;align-items:flex-end;gap:14px}
-.huellas i{display:block;width:30px;height:30px;color:var(--green-500);opacity:0;animation:huella 1.5s ease-in-out infinite}
+.huellas i{display:block;width:34px;height:34px;color:var(--green-500);opacity:0;animation:huella 1.5s ease-in-out infinite}
 .huellas i:nth-child(1){transform:rotate(-12deg) translateY(6px)}
 .huellas i:nth-child(2){transform:rotate(12deg) translateY(-6px);animation-delay:.25s}
 .huellas i:nth-child(3){transform:rotate(-12deg) translateY(6px);animation-delay:.5s}
