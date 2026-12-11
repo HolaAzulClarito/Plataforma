@@ -19,7 +19,7 @@ const escapeAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;
 /* Documento aislado para la vista previa. El HTML del usuario va solo dentro del <body> del iframe sandbox. */
 export const previewDoc = (html: string, emptyText: string) =>
   `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${escapeAttr(PREVIEW_CSP)}">` +
-  `<style>body{font:15px/1.6 system-ui,sans-serif;color:#1d1d1b;margin:12px}img{max-width:100%;height:auto}</style></head>` +
+  `<style>body{font:15px/1.6 system-ui,sans-serif;color:#181818;margin:12px}img{max-width:100%;height:auto}</style></head>` +
   `<body>${html.trim() ? html : `<p>${escapeAttr(emptyText)}</p>`}</body></html>`;
 
 export function DescPreview({ html, open }: { html: string; open: boolean }) {

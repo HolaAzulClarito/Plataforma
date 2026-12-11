@@ -31,7 +31,7 @@ export function QrCode({ seed, size = 120 }: { seed: string; size?: number }) {
   const cells = useMemo(() => qrCells(seed), [seed]);
   const cell = size / N;
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} fill="#1d1d1b" role="img" aria-label={t("Código QR de ejemplo")}>
+    <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} fill="#181818" role="img" aria-label={t("Código QR de ejemplo")}>
       {cells.map(([x, y]) => (
         <rect key={`${x}-${y}`} x={x * cell} y={y * cell} width={cell + 0.2} height={cell + 0.2} />
       ))}

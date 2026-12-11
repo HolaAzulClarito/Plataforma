@@ -42,7 +42,7 @@
 .player .plock b{font:600 16px var(--f-body);color:#fff}
 .player .ptime{position:absolute;right:24px;bottom:30px;font:600 12.5px var(--f-body);color:#E5E5E5}
 .player .bar i{transition:width .1s linear}
-.ccover .ccat.enrolled.pend{background:rgba(29,29,27,.86);color:#fff}
+.ccover .ccat.enrolled.pend{background:rgba(24,24,24,.86);color:#fff}
 .focus-bar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--border)}
 .focus-bar .wrap{display:flex;align-items:center;gap:18px;height:60px}
 .focus-bar a{display:inline-flex;align-items:center;gap:8px;font:600 14px var(--f-body);color:var(--ink)}
@@ -95,7 +95,7 @@ label.icon-btn{cursor:pointer}
 .cert-var.qr svg{width:100%;height:auto;display:block}
 .cert-sheet.edit .cert-var{cursor:grab;outline:1.5px dashed transparent;outline-offset:4px;border-radius:4px;touch-action:none}
 .cert-sheet.edit .cert-var:hover{outline-color:var(--border-strong)}
-.cert-sheet.edit .cert-var.on{outline-color:var(--focus);background:rgba(0,93,130,.06)}
+.cert-sheet.edit .cert-var.on{outline-color:var(--focus);background:rgba(104,153,1,.06)}
 .cert-sheet.edit .cert-var:active{cursor:grabbing}
 .doc .cert-sheet{box-shadow:none}
 @media print{.doc .cert-sheet{border:0}}

@@ -35,7 +35,7 @@ export function Footer() {
                 <Icon name="linkedin" />
               </ExtLink>
             </div>
-            <p style={{ fontSize: 12.5, marginTop: 10, color: "#c5c9bf" }}>{t("Laboratorios Kirón México")}</p>
+            <p style={{ fontSize: 12.5, marginTop: 10, color: "#E5E5E5" }}>{t("Laboratorios Kirón México")}</p>
           </div>
           <div>
             <h5>{t("Productos")}</h5>
