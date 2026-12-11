@@ -164,3 +164,12 @@ export async function asignarVertical(marca: string, g: GrupoConstancias, ref: s
   );
   return r?.ok === true;
 }
+
+/* Borra un diseño sin constancias emitidas (20261227000000_borrar_diseno_constancia.sql). Devuelve la ruta de su imagen;
+   null si no existe. Lanza si ya tiene constancias emitidas. */
+export async function borrarDiseno(marca: string, clave: string): Promise<string | null> {
+  const [r] = await withDb(async (db) =>
+    filas<{ ruta: string | null }>(await db.execute(sql`select public.admin_borrar_diseno_constancia(${marca}::text, ${clave}::text) as ruta`)),
+  );
+  return r?.ruta ?? null;
+}

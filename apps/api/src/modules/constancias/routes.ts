@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { DISENO_MAX_BYTES, esFolio, GRUPOS_CONSTANCIAS, normalizarFolio } from "@kiron/shared";
 import { imageDataUrl, required } from "../../lib/schemas";
-import { asignarDiseno, constanciaDeRef, crearDiseno, editarDiseno, listarDisenos, listarEmitidas, listarOpciones, quitarVertical, subirDisenoRef } from "./admin";
+import { asignarDiseno, borrarDiseno, constanciaDeRef, crearDiseno, editarDiseno, listarDisenos, listarEmitidas, listarOpciones, quitarVertical, subirDisenoRef } from "./admin";
 import { usuarioActual } from "../../lib/usuario";
 import { v } from "../../lib/http";
 import { documentoAdmin, myCertificateDocument, myCertificates, verifyFolio, type OpcionesConstancias } from "./service";
@@ -60,6 +60,10 @@ export const constanciasAdmin = (o: OpcionesConstancias) =>
       c.json(await documentoAdmin(c.req.valid("param").folio, o, c.req.valid("query").orientacion)),
     )
     .patch("/constancias/disenos/:clave", v("param", Clave), v("json", EdicionDiseno), async (c) => c.json(await editarDiseno(c.req.valid("param").clave, c.req.valid("json"), o)))
+    .delete("/constancias/disenos/:clave", v("param", Clave), async (c) => {
+      await borrarDiseno(c.req.valid("param").clave, o);
+      return c.body(null, 204);
+    })
     .put("/constancias/disenos/:clave/usos", v("param", Clave), v("json", Usos), async (c) => c.json(await asignarDiseno(c.req.valid("param").clave, c.req.valid("json").refs, o)))
     .get("/constancias/:grupo", v("param", Grupo), v("query", FiltroEmitidas), async (c) => c.json(await listarEmitidas(c.req.valid("param").grupo, c.req.valid("query"), o)))
     .get("/constancias/:grupo/opciones", v("param", Grupo), async (c) => c.json(await listarOpciones(c.req.valid("param").grupo, o)))

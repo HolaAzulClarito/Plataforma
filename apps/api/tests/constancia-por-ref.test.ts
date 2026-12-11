@@ -6,7 +6,7 @@ import type { WebinarCreateRequest } from "@kiron/shared";
 import { setClock } from "../src/lib/clock";
 import { setDbForTests } from "../src/lib/db";
 import { HttpError } from "../src/lib/http";
-import { constanciaDeRef, listarOpciones, quitarVertical, subirDisenoRef } from "../src/modules/constancias/admin";
+import { borrarDiseno, constanciaDeRef, listarDisenos, listarOpciones, quitarVertical, subirDisenoRef } from "../src/modules/constancias/admin";
 import type { AlmacenDisenos } from "../src/modules/constancias/disenos-storage";
 import { myCertificateDocument, myCertificates, type OpcionesConstancias } from "../src/modules/constancias/service";
 import { createWebinar, register } from "../src/modules/webinars/service";
@@ -57,6 +57,22 @@ describe("constancia de cada curso o webinar (demo)", () => {
     const sin = await call("DELETE", "/api/admin/constancias/cursos/de/inmunologia/vertical", { role: "admin" });
     expect(sin.body.vertical).toBeNull();
     expect((await call("GET", `/api/me/constancias/${folio}?orientacion=vertical`, { role: "mvz" })).status).toBe(404);
+  });
+
+  it("borra un diseño sin emitir y lo quita del curso; con emitidas no se borra", async () => {
+    const r = (await admin.post("/constancias/cursos/de/inmunologia/vertical", V)).body;
+    const clave = r.vertical.clave as string;
+    expect((await call("DELETE", `/api/admin/constancias/disenos/${clave}`, { role: "admin" })).status).toBe(204);
+    expect((await admin.get("/constancias/cursos/disenos")).body.some((d: { clave: string }) => d.clave === clave)).toBe(false);
+    expect((await admin.get("/constancias/cursos/de/inmunologia")).body.vertical).toBeNull();
+    expect((await call("DELETE", `/api/admin/constancias/disenos/${clave}`, { role: "admin" })).status).toBe(404);
+
+    const usados = (await admin.get("/constancias/cursos/disenos")).body.filter((d: { emitidas: number }) => d.emitidas > 0);
+    expect(usados.length).toBeGreaterThan(0);
+    const no = await call("DELETE", `/api/admin/constancias/disenos/${usados[0].clave}`, { role: "admin" });
+    expect(no.status).toBe(409);
+    expect(no.body.error).toMatch(/ya tiene constancias emitidas/);
+    expect((await call("DELETE", `/api/admin/constancias/disenos/${clave}`, { role: "mvz" })).status).toBe(403);
   });
 
   it("solo el administrador", async () => {
@@ -129,6 +145,22 @@ describe("constancia de cada curso o webinar (Supabase)", () => {
     expect((await quitarVertical("webinars", "dermatitis-atopica", o)).vertical).toBeNull();
     expect((await myCertificates(ana, o))[0]!.vertical).toBeUndefined();
     expect((await falla(constanciaDeRef("webinars", "no-existe", o))).status).toBe(404);
+  });
+
+  it("borrar: sin emitidas se va de la base y de Storage; con emitidas no", async () => {
+    const borradas: string[] = [];
+    const oB: OpcionesConstancias = { ...o, almacenDisenos: { subir: async () => undefined, borrar: async (r) => void borradas.push(r) } };
+    const v = await subirDisenoRef("webinars", "dermatitis-atopica", "vertical", V, oB);
+    await borrarDiseno(v.vertical!.clave, oB);
+    expect(borradas).toEqual([`kiron/${v.vertical!.clave}.png`]);
+    expect((await constanciaDeRef("webinars", "dermatitis-atopica", oB)).vertical).toBeNull();
+    expect((await falla(borrarDiseno(v.vertical!.clave, oB))).status).toBe(404);
+
+    /* La horizontal ya se usó para emitir la constancia de Ana. */
+    const h = (await constanciaDeRef("webinars", "dermatitis-atopica", oB)).horizontal!;
+    expect(h.emitidas).toBeGreaterThan(0);
+    expect((await falla(borrarDiseno(h.clave, oB))).status).toBe(409);
+    expect((await listarDisenos("webinars", oB)).some((d) => d.clave === h.clave)).toBe(true);
   });
 
   it("la base rechaza una vertical más ancha que alta o de otro grupo", async () => {

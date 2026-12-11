@@ -23,7 +23,7 @@ import {
   type GrupoConstancias,
   type OpcionConstancia,
 } from "@kiron/shared";
-import { badRequest, HttpError, notFound } from "../../lib/http";
+import { badRequest, conflict, HttpError, notFound } from "../../lib/http";
 import { db } from "../../store";
 import { allCourses } from "../cursos/service";
 import { defaultVars } from "../plantillas/service";
@@ -304,4 +304,33 @@ export async function quitarVertical(g: GrupoConstancias, ref: string, o: Opcion
   await opcionDe(g, ref, o);
   await ponerVertical(g, ref, null, o);
   return constanciaDeRef(g, ref, o);
+}
+
+/* ---------- Borrar un diseño sin emitir (10/12/2026) ----------
+   Solo si ninguna constancia emitida lo usa (se dibuja al abrirlas). Se quita de los cursos y webinars que lo tenían, en
+   horizontal o vertical. La imagen se borra de Storage solo si la subió el administrador (diseno_*): los diseños originales
+   de WordPress conservan su archivo. */
+export const DISENO_CON_EMITIDAS = "Este diseño ya tiene constancias emitidas: no se puede borrar";
+
+export async function borrarDiseno(clave: string, o: OpcionesConstancias = {}): Promise<void> {
+  const d = await disenoCompleto(clave, o);
+  if (d.emitidas > 0) throw conflict(DISENO_CON_EMITIDAS);
+  if (usarBase(o)) {
+    let ruta: string | null;
+    try {
+      ruta = await repo.borrarDiseno(marcaDe(o), clave);
+    } catch (e) {
+      if (e instanceof Error && /constancias emitidas/.test(`${e.message} ${String((e as { cause?: unknown }).cause ?? "")}`)) throw conflict(DISENO_CON_EMITIDAS);
+      throw e;
+    }
+    if (!ruta) throw notFound("Diseño no encontrado");
+    const almacen = o.almacenDisenos !== undefined ? o.almacenDisenos : almacenDisenosSupabase();
+    if (almacen && clave.startsWith("diseno_")) await almacen.borrar(ruta);
+    return;
+  }
+  const s = db();
+  if (s.constancias.some((c) => c.plantilla === clave)) throw conflict(DISENO_CON_EMITIDAS);
+  s.plantillas = s.plantillas.filter((t) => t.id !== clave);
+  delete s.imagenes[clave];
+  for (const [k, v] of Object.entries(s.verticales)) if (v === clave) delete s.verticales[k];
 }
