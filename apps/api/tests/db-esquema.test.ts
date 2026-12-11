@@ -47,6 +47,7 @@ describe("Migraciones", () => {
       "20261224000000_admin_constancias.sql",
       "20261225000000_academia_persistente.sql",
       "20261226000000_constancia_vertical.sql",
+      "20261227000000_borrar_diseno_constancia.sql",
     ]);
   });
 
