@@ -17,14 +17,14 @@ import { Icon } from "../../../components/Icon";
 import { ApiStatus } from "../../../components/ui";
 import { useI18n, useT } from "../../../i18n";
 import { apiDelete, apiPatch, apiPost, apiPut } from "../../../lib/api";
-import { cx } from "../../../lib/cx";
 import { closeModal, openModal } from "../../../state/modal";
 import { toast } from "../../../state/toasts";
 import { previewCertificate } from "../../academia/print";
 import { bumpAdmin, confirmAction, failToast, useAction, useAdminApi } from "../common";
 import { Lienzo } from "./Lienzo";
 
-const MUESTRAS = ["Laura Méndez", "María de la Luz Hernández Castañeda"] as const;
+/* Nombre de prueba: uno largo, para ver que cabe en el espacio. */
+const MUESTRA = "María de la Luz Hernández Castañeda";
 const PESOS: ReadonlyArray<readonly [number, string]> = [
   [400, "Normal"],
   [600, "Seminegrita"],
@@ -127,7 +127,7 @@ function SubirDiseno({ grupo, onListo }: { grupo: GrupoConstancias; onListo: (d:
       </div>
       {img ? (
         <div className="dz-subida">
-          <Lienzo imagen={img.imagen} aspecto={img.ancho / img.alto} caja={CAJA_NOMBRE_INICIAL} nombre={MUESTRAS[0]} miniatura altoMax="300px" />
+          <Lienzo imagen={img.imagen} aspecto={img.ancho / img.alto} caja={CAJA_NOMBRE_INICIAL} nombre={MUESTRA} miniatura altoMax="300px" />
           <button type="button" className="mini" onClick={() => setImg(null)}>
             <Icon name="rotate-ccw" /> {t("Elegir otra imagen")}
           </button>
@@ -186,10 +186,15 @@ function Asignacion({ d, opciones }: { d: DisenoConstancia; opciones: OpcionCons
   const webinars = d.tipo === "webinar";
   const cambio = sel.length !== inicial.length || sel.some((r) => !inicial.includes(r));
   const q = filtro.trim().toLowerCase();
-  /* Primero los asignados; luego el resto por título. */
+  /* Los que ya tienen otro diseño no se eligen aquí: van al final y desactivados (decisión del 11/12/2026). */
+  const ocupado = (x: OpcionConstancia) => Boolean(x.diseno && x.diseno !== d.clave);
+  /* Primero los asignados, luego los libres y al final los ocupados; cada grupo por título. */
   const lista = opciones
     .filter((x) => !q || x.titulo.toLowerCase().includes(q))
-    .sort((a, b) => Number(sel.includes(b.ref)) - Number(sel.includes(a.ref)) || a.titulo.localeCompare(b.titulo, "es"));
+    .sort(
+      (a, b) =>
+        Number(ocupado(a)) - Number(ocupado(b)) || Number(sel.includes(b.ref)) - Number(sel.includes(a.ref)) || a.titulo.localeCompare(b.titulo, "es"),
+    );
   const guardar = () =>
     run(
       () => apiPut<DisenoUsosRespuesta>(`/admin/constancias/disenos/${d.clave}/usos`, { refs: sel }),
@@ -201,10 +206,15 @@ function Asignacion({ d, opciones }: { d: DisenoConstancia; opciones: OpcionCons
       <input className="input" type="search" value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder={t("Buscar por título")} aria-label={t("Buscar por título")} />
       <div className="dz-lista">
         {lista.map((x) => {
-          const otro = x.diseno && x.diseno !== d.clave;
+          const otro = ocupado(x);
           return (
-            <label className="ce-chk" key={x.ref}>
-              <input type="checkbox" checked={sel.includes(x.ref)} onChange={(e) => setSel((s) => (e.target.checked ? [...s, x.ref] : s.filter((r) => r !== x.ref)))} />
+            <label className={otro ? "ce-chk dz-ocupado" : "ce-chk"} key={x.ref}>
+              <input
+                type="checkbox"
+                checked={sel.includes(x.ref)}
+                disabled={otro}
+                onChange={(e) => setSel((s) => (e.target.checked ? [...s, x.ref] : s.filter((r) => r !== x.ref)))}
+              />
               <span>
                 {x.titulo}
                 <small>
@@ -221,8 +231,8 @@ function Asignacion({ d, opciones }: { d: DisenoConstancia; opciones: OpcionCons
         <Icon name="info" />{" "}
         {t(
           webinars
-            ? "Cada webinar usa un solo diseño: si lo asignas aquí, se quita del otro. Las constancias ya emitidas que usaban el diseño por defecto también toman este."
-            : "Cada curso usa un solo diseño: si lo asignas aquí, se quita del otro. Las constancias ya emitidas que usaban el diseño por defecto también toman este.",
+            ? "Cada webinar usa un solo diseño: los que ya tienen otro aparecen al final y no se pueden elegir. Las constancias ya emitidas que usaban el diseño por defecto también toman este."
+            : "Cada curso usa un solo diseño: los que ya tienen otro aparecen al final y no se pueden elegir. Las constancias ya emitidas que usaban el diseño por defecto también toman este.",
         )}
       </p>
       <button type="button" className="btn btn-primary btn-sm" disabled={!cambio || busy} onClick={guardar}>
@@ -240,7 +250,7 @@ export function EditorCaja({ d, conNombre = true, onSucio, extra }: { d: DisenoC
   const { lang } = useI18n();
   const [caja, setCaja] = useState<CajaNombre>(d.caja);
   const [nombre, setNombre] = useState(d.nombre);
-  const [muestra, setMuestra] = useState<string>(MUESTRAS[0]);
+  const [muestra, setMuestra] = useState<string>(MUESTRA);
   const { busy, run } = useAction();
   const sucio = !igual(caja, d.caja) || nombre.trim() !== d.nombre;
   useEffect(() => onSucio?.(sucio), [sucio, onSucio]);
@@ -266,14 +276,14 @@ export function EditorCaja({ d, conNombre = true, onSucio, extra }: { d: DisenoC
         },
       },
       imagen: d.imagen,
-      datos: { nombre: muestra.trim() || MUESTRAS[0], curso: d.nombre, fecha: "", folio: "KI-2026-000000" },
+      datos: { nombre: muestra.trim() || MUESTRA, curso: d.nombre, fecha: "", folio: "KI-2026-000000" },
     };
     previewCertificate(doc, t, lang);
   };
   return (
     <div className="cert-ed">
       <div>
-        <Lienzo imagen={d.imagen} aspecto={d.aspecto} caja={caja} nombre={muestra.trim() || MUESTRAS[0]} onMover={(x, y) => poner({ x, y })} altoMax="76vh" />
+        <Lienzo imagen={d.imagen} aspecto={d.aspecto} caja={caja} nombre={muestra.trim() || MUESTRA} onMover={(x, y) => poner({ x, y })} altoMax="76vh" />
         <p className="ce-hint" id="dzAyuda" style={{ marginTop: 10 }}>
           <Icon name="info" />{" "}
           {t(
@@ -281,14 +291,6 @@ export function EditorCaja({ d, conNombre = true, onSucio, extra }: { d: DisenoC
           )}
         </p>
         <div className="dz-muestra">
-          <span className="l">{t("Probar con")}</span>
-          <div className="seg seg-sm" role="group" aria-label={t("Probar con")}>
-            {MUESTRAS.map((m, i) => (
-              <button key={m} type="button" className={cx(muestra === m && "on")} aria-pressed={muestra === m} onClick={() => setMuestra(m)}>
-                {t(i ? "Nombre largo" : "Nombre corto")}
-              </button>
-            ))}
-          </div>
           <input className="input" value={muestra} maxLength={120} onChange={(e) => setMuestra(e.target.value)} aria-label={t("Nombre de prueba")} />
           <button type="button" className="btn btn-ghost btn-sm" onClick={vistaPrevia}>
             <Icon name="eye" /> {t("Vista previa de impresión")}
@@ -452,7 +454,7 @@ export function Disenos({ grupo }: { grupo: GrupoConstancias }) {
           <li key={d.clave} className="dz-item">
             <button type="button" className="dz-card" onClick={() => setSel(d.clave)} aria-label={`${t("Editar")} · ${d.nombre}`}>
               <span className="dz-thumb">
-                <Lienzo imagen={d.imagen} aspecto={d.aspecto} caja={d.caja} nombre={MUESTRAS[0]} miniatura altoMax="180px" />
+                <Lienzo imagen={d.imagen} aspecto={d.aspecto} caja={d.caja} nombre={MUESTRA} miniatura altoMax="180px" />
               </span>
               <span className="dz-card-b">
                 <b>{d.nombre}</b>

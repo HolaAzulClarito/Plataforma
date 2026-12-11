@@ -6,7 +6,7 @@ import type { WebinarCreateRequest } from "@kiron/shared";
 import { setClock } from "../src/lib/clock";
 import { setDbForTests } from "../src/lib/db";
 import { HttpError } from "../src/lib/http";
-import { borrarDiseno, constanciaDeRef, listarDisenos, listarOpciones, quitarVertical, subirDisenoRef } from "../src/modules/constancias/admin";
+import { borrarDiseno, constanciaDeRef, editarDiseno, listarDisenos, listarOpciones, quitarVertical, subirDisenoRef } from "../src/modules/constancias/admin";
 import type { AlmacenDisenos } from "../src/modules/constancias/disenos-storage";
 import { myCertificateDocument, myCertificates, type OpcionesConstancias } from "../src/modules/constancias/service";
 import { createWebinar, register } from "../src/modules/webinars/service";
@@ -145,6 +145,23 @@ describe("constancia de cada curso o webinar (Supabase)", () => {
     expect((await quitarVertical("webinars", "dermatitis-atopica", o)).vertical).toBeNull();
     expect((await myCertificates(ana, o))[0]!.vertical).toBeUndefined();
     expect((await falla(constanciaDeRef("webinars", "no-existe", o))).status).toBe(404);
+  });
+
+  it("cambiar la horizontal: las ya emitidas toman la nueva, con el espacio del nombre de la anterior", async () => {
+    const antes = (await constanciaDeRef("webinars", "dermatitis-atopica", o)).horizontal!;
+    await editarDiseno(antes.clave, { caja: { y: 61, tam: 30, color: "#689901" } }, o);
+    const [c] = await myCertificates(ana, o);
+    expect((await myCertificateDocument(ana, c!.folio, o)).plantilla!.id).toBe(antes.clave);
+
+    const r = await subirDisenoRef("webinars", "dermatitis-atopica", "horizontal", H, o);
+    expect(r.actualizadas).toBe(1);
+    expect(r.horizontal!.clave).not.toBe(antes.clave);
+    expect(r.horizontal!.caja).toMatchObject({ y: 61, tam: 30, color: "#689901" });
+    const doc = await myCertificateDocument(ana, c!.folio, o);
+    expect(doc.plantilla!.id).toBe(r.horizontal!.clave);
+    expect(doc.constancia.folio).toBe(c!.folio);
+    /* La anterior se queda en Diseños, sin emitidas: ya se puede borrar. */
+    expect((await listarDisenos("webinars", o)).find((d) => d.clave === antes.clave)).toMatchObject({ emitidas: 0, usos: [] });
   });
 
   it("borrar: sin emitidas se va de la base y de Storage; con emitidas no", async () => {

@@ -39,5 +39,17 @@ El equipo pidió configurar la constancia desde el propio webinar o curso:
 
 ## Consecuencias
 - Hay que aplicar `20261226000000_constancia_vertical.sql` y `20261227000000_borrar_diseno_constancia.sql` en Supabase antes de desplegar la API.
-- Al cambiar la plantilla horizontal, las constancias nuevas usan la nueva; las ya emitidas conservan la suya (ADR-011). Las emitidas sin diseño toman la nueva.
+- Al cambiar la plantilla horizontal, las ya emitidas también la toman (adenda del 11/12/2026, abajo).
 - La descarga vertical está en Mis certificados. La landing del webinar y la página del curso siguen descargando la horizontal.
+
+## Adenda 11/12/2026: cambiar la plantilla corrige también las emitidas
+El cliente pidió que, al reemplazar la plantilla horizontal de un webinar o curso, todas sus constancias ya emitidas tomen la nueva: la plantilla se cambia para corregir faltas de ortografía o datos, y las constancias deben salir corregidas.
+
+- **Base:** `20261228000000_reemplazar_plantilla_constancia.sql` crea `admin_reemplazar_plantilla_constancia(p_marca, p_grupo, p_ref, p_clave)`. Deja el diseño asignado al webinar o curso y se lo da a todas sus constancias emitidas, tuvieran o no diseño. Devuelve cuántas cambiaron.
+- **Solo ese webinar o curso.** Asignar un diseño desde Constancias > Diseños sigue igual: solo lo toman las emitidas que no tenían diseño.
+- **Espacio del nombre:** la plantilla nueva hereda la posición, el ancho, el tamaño, el grosor y el color de la anterior, para que las emitidas no se descuadren. También al cambiar la vertical.
+- **Confirmación:** si hay constancias emitidas, el administrador confirma antes de subir la plantilla. Al terminar, ve cuántas se actualizaron.
+- **Sin cambios:** folio, titular y fecha. Las URLs de verificación siguen igual.
+- La plantilla anterior se queda en Diseños sin emitidas; se puede borrar.
+- Esto reemplaza, para la plantilla horizontal de cada webinar o curso, la regla de ADR-011 de que las emitidas conservan su diseño.
+- Hay que aplicar la migración en Supabase antes de desplegar la API.

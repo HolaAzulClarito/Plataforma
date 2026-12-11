@@ -8,6 +8,12 @@ import { renderApp } from "../../test/utils";
 import { mockApi } from "../academia/testing";
 import { mockAdmin, sent } from "./testing";
 
+/* jsdom no carga imágenes: la plantilla elegida llega ya leída (1650 × 1275, horizontal). */
+vi.mock("./constancias/Disenos", async (orig) => ({
+  ...(await orig<typeof import("./constancias/Disenos")>()),
+  prepararImagen: async () => ({ imagen: "data:image/png;base64,AAAA", ancho: 1650, alto: 1275 }),
+}));
+
 const diseno = (clave: string, aspecto: number, extra: Partial<DisenoConstancia> = {}): DisenoConstancia => ({
   clave,
   nombre: `Dermatitis atópica · ${aspecto >= 1 ? "Horizontal" : "Vertical"}`,
@@ -71,6 +77,22 @@ describe("constancia de un webinar en el administrador", () => {
     fireEvent.click(screen.getByRole("button", { name: "Quitar versión vertical" }));
     fireEvent.click(await screen.findByRole("button", { name: "Quitar" }));
     await waitFor(() => expect(calls.some((c) => c.init?.method === "DELETE" && c.url === `${RUTA}/vertical`)).toBe(true));
+  }, 20_000);
+
+  it("cambiar la plantilla horizontal pide confirmar: las emitidas también la toman", async () => {
+    const calls = mockAdmin({
+      [RUTA]: REF(),
+      [`${RUTA}/horizontal`]: () => ({ ...REF({ horizontal: diseno("webinar_h2", 1.2941) }), actualizadas: 3 }),
+    });
+    act(() => session.login("admin"));
+    renderApp("/admin/constancias/webinars/de/dermatitis-atopica");
+    const archivo = await screen.findByLabelText("Elegir la plantilla horizontal");
+    fireEvent.change(archivo, { target: { files: [new File(["x"], "nueva.png", { type: "image/png" })] } });
+    expect(await screen.findByText("Las 3 constancias ya emitidas también cambiarán a la nueva plantilla. Folio, nombre y fecha no cambian.")).toBeInTheDocument();
+    expect(calls.some((c) => c.init?.method === "POST")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar plantilla" }));
+    await waitFor(() => expect(sent(calls, "POST", `${RUTA}/horizontal`)).toEqual([{ imagen: "data:image/png;base64,AAAA", ancho: 1650, alto: 1275 }]));
+    expect(await screen.findByText("Plantilla cambiada · 3 constancias emitidas ya usan la nueva")).toBeInTheDocument();
   }, 20_000);
 
   it("una plantilla compartida avisa que los cambios se ven en los demás", async () => {

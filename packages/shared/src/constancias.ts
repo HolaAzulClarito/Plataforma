@@ -98,7 +98,7 @@ export interface CajaNombre {
   color: string;
 }
 
-export const CAJA_NOMBRE_INICIAL: CajaNombre = { x: 50, y: 45, w: 70, tam: 40, peso: 700, color: "#181818" };
+export const CAJA_NOMBRE_INICIAL: CajaNombre = { x: 50, y: 38, w: 70, tam: 63, peso: 700, color: "#8cc802" };
 
 export interface DisenoConstancia {
   clave: string;
@@ -146,6 +146,8 @@ export interface ConstanciaDeRef {
   horizontal: DisenoConstancia | null;
   /* null = sin versión vertical. */
   vertical: DisenoConstancia | null;
+  /* Solo al cambiar la plantilla horizontal: constancias ya emitidas que tomaron la nueva (decisión del 11/12/2026). */
+  actualizadas?: number;
 }
 
 /* Plantilla nueva de un curso o webinar: el nombre del diseño lo pone la API (título y orientación). */

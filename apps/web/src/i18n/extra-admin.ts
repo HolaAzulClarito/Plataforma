@@ -533,10 +533,10 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "{n} emitidas": "{n} issued",
   "tiene otro diseño": "has another design",
   "Sin resultados.": "No results.",
-  "Cada webinar usa un solo diseño: si lo asignas aquí, se quita del otro. Las constancias ya emitidas que usaban el diseño por defecto también toman este.":
-    "Each webinar uses a single design: assigning it here removes it from the other one. Issued certificates that used the default design also take this one.",
-  "Cada curso usa un solo diseño: si lo asignas aquí, se quita del otro. Las constancias ya emitidas que usaban el diseño por defecto también toman este.":
-    "Each course uses a single design: assigning it here removes it from the other one. Issued certificates that used the default design also take this one.",
+  "Cada webinar usa un solo diseño: los que ya tienen otro aparecen al final y no se pueden elegir. Las constancias ya emitidas que usaban el diseño por defecto también toman este.":
+    "Each webinar uses a single design: those that already have another one appear at the end and can't be selected. Issued certificates that used the default design also take this one.",
+  "Cada curso usa un solo diseño: los que ya tienen otro aparecen al final y no se pueden elegir. Las constancias ya emitidas que usaban el diseño por defecto también toman este.":
+    "Each course uses a single design: those that already have another one appear at the end and can't be selected. Issued certificates that used the default design also take this one.",
   "Guardar asignación": "Save assignment",
   "Diseño guardado": "Design saved",
   "Cambios sin guardar": "Unsaved changes",
@@ -548,9 +548,6 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Vista previa de impresión": "Print preview",
   "Arrastra el nombre a su lugar o muévelo con las flechas del teclado. El recuadro es el espacio del nombre: si un nombre no cabe, se achica solo, hasta la mitad de su tamaño.":
     "Drag the name into place or move it with the arrow keys. The box is the name area: if a name doesn't fit, it shrinks automatically, down to half its size.",
-  "Probar con": "Try with",
-  "Nombre largo": "Long name",
-  "Nombre corto": "Short name",
   "Nombre de prueba": "Test name",
   "Espacio del nombre": "Name area",
   "Posición horizontal": "Horizontal position",
@@ -606,7 +603,11 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Esta plantilla también la usan {n} webinars más: los cambios se ven en todos.": "{n} more webinars also use this template: changes apply to all of them.",
   "Esta plantilla también la usan {n} cursos más: los cambios se ven en todos.": "{n} more courses also use this template: changes apply to all of them.",
   "Cambiar plantilla": "Change template",
-  "Con esta plantilla se emiten las constancias. Al cambiarla, las nuevas usan la nueva; las ya emitidas conservan la suya.": "Certificates are issued with this template. If you change it, new ones use the new template; those already issued keep theirs.",
+  "Con esta plantilla se emiten las constancias. Al cambiarla, también cambia en las ya emitidas, con el mismo espacio del nombre.":
+    "Certificates are issued with this template. If you change it, certificates already issued change too, with the same name area.",
+  "Las {n} constancias ya emitidas también cambiarán a la nueva plantilla. Folio, nombre y fecha no cambian.":
+    "The {n} certificates already issued will also switch to the new template. Folio, name and date stay the same.",
+  "Plantilla cambiada · {n} constancias emitidas ya usan la nueva": "Template changed · {n} issued certificates now use the new one",
   "La versión vertical se dibuja con la plantilla vigente: al cambiarla, también cambia para las constancias ya emitidas.": "The portrait version is drawn with the current template: changing it also changes it for certificates already issued.",
   "Orientación de la constancia": "Certificate orientation",
   "por defecto": "default",

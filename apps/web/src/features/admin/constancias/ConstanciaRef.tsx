@@ -24,8 +24,23 @@ const ORIENTACIONES: ReadonlyArray<readonly [OrientacionDiseno, string]> = [
   ["vertical", "Vertical"],
 ];
 
-/* Elegir la imagen de la plantilla: se revisa la orientación antes de subirla. */
-function ElegirPlantilla({ grupo, refCurso, orientacion, children, className }: { grupo: GrupoConstancias; refCurso: string; orientacion: OrientacionDiseno; children: ReactNode; className: string }) {
+/* Elegir la imagen de la plantilla: se revisa la orientación antes de subirla. reemplaza = constancias emitidas que tomarán
+   la plantilla horizontal nueva (decisión del 11/12/2026): si hay, se pide confirmar antes de subirla. */
+function ElegirPlantilla({
+  grupo,
+  refCurso,
+  orientacion,
+  reemplaza = 0,
+  children,
+  className,
+}: {
+  grupo: GrupoConstancias;
+  refCurso: string;
+  orientacion: OrientacionDiseno;
+  reemplaza?: number;
+  children: ReactNode;
+  className: string;
+}) {
   const t = useT();
   const { busy, run } = useAction();
   const subir = async (f: File) => {
@@ -35,7 +50,21 @@ function ElegirPlantilla({ grupo, refCurso, orientacion, children, className }: 
       toast(orientacion === "horizontal" ? "La plantilla horizontal debe ser más ancha que alta" : "La plantilla vertical debe ser más alta que ancha");
       return;
     }
-    await run(() => apiPost<ConstanciaDeRef>(`/admin/constancias/${grupo}/de/${encodeURIComponent(refCurso)}/${orientacion}`, img), "Plantilla cargada. Acomoda el nombre y guarda.");
+    const cargar = () =>
+      run(
+        () => apiPost<ConstanciaDeRef>(`/admin/constancias/${grupo}/de/${encodeURIComponent(refCurso)}/${orientacion}`, img),
+        (r) =>
+          r.actualizadas
+            ? t("Plantilla cambiada · {n} constancias emitidas ya usan la nueva").replace("{n}", num(r.actualizadas))
+            : "Plantilla cargada. Acomoda el nombre y guarda.",
+      );
+    if (!reemplaza) return void (await cargar());
+    confirmAction({
+      title: "Cambiar plantilla",
+      message: t("Las {n} constancias ya emitidas también cambiarán a la nueva plantilla. Folio, nombre y fecha no cambian.").replace("{n}", num(reemplaza)),
+      confirm: "Cambiar plantilla",
+      onConfirm: cargar,
+    });
   };
   return (
     <label className={cx(className, busy && "busy")} aria-busy={busy}>
@@ -103,7 +132,13 @@ function ConPlantilla({ data, d, orientacion }: { data: ConstanciaDeRef; d: Dise
         conNombre={false}
         extra={
           <div className="cr-plantilla">
-            <ElegirPlantilla grupo={data.grupo} refCurso={data.ref} orientacion={orientacion} className="btn btn-ghost btn-sm">
+            <ElegirPlantilla
+              grupo={data.grupo}
+              refCurso={data.ref}
+              orientacion={orientacion}
+              reemplaza={orientacion === "horizontal" ? data.emitidas : 0}
+              className="btn btn-ghost btn-sm"
+            >
               <Icon name="upload" /> {t("Cambiar plantilla")}
             </ElegirPlantilla>
             {orientacion === "vertical" ? (
@@ -115,7 +150,7 @@ function ConPlantilla({ data, d, orientacion }: { data: ConstanciaDeRef; d: Dise
               <Icon name="info" />{" "}
               {t(
                 orientacion === "horizontal"
-                  ? "Con esta plantilla se emiten las constancias. Al cambiarla, las nuevas usan la nueva; las ya emitidas conservan la suya."
+                  ? "Con esta plantilla se emiten las constancias. Al cambiarla, también cambia en las ya emitidas, con el mismo espacio del nombre."
                   : "La versión vertical se dibuja con la plantilla vigente: al cambiarla, también cambia para las constancias ya emitidas.",
               )}
             </p>

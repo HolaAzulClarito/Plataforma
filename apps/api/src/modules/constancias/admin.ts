@@ -293,10 +293,32 @@ export async function subirDisenoRef(g: GrupoConstancias, ref: string, orientaci
   if (orientacionDe(alta.ancho, alta.alto) !== orientacion)
     throw badRequest(orientacion === "horizontal" ? "La plantilla horizontal debe ser más ancha que alta" : "La plantilla vertical debe ser más alta que ancha");
   const nombre = `${x.titulo} · ${ORIENTACION_TXT[orientacion]}`.slice(0, 200);
+  /* Al cambiar la plantilla, la nueva conserva el espacio del nombre de la anterior (suele ser la misma con correcciones). */
+  const antes = (await constanciaDeRef(g, ref, o))[orientacion];
   const d = await crearDiseno(g, { ...alta, nombre }, o);
-  if (orientacion === "horizontal") await asignarDiseno(d.clave, [ref], o);
-  else await ponerVertical(g, ref, d.clave, o);
-  return constanciaDeRef(g, ref, o);
+  if (antes) await editarDiseno(d.clave, { caja: antes.caja }, o);
+  if (orientacion === "vertical") {
+    await ponerVertical(g, ref, d.clave, o);
+    return constanciaDeRef(g, ref, o);
+  }
+  const actualizadas = await reemplazarHorizontal(g, ref, d.clave, o);
+  return { ...(await constanciaDeRef(g, ref, o)), actualizadas };
+}
+
+/* Plantilla horizontal nueva (decisión del 11/12/2026): queda asignada al curso o webinar y TODAS sus constancias ya
+   emitidas la toman, para que salgan corregidas. Folio, titular y fecha no cambian. Devuelve cuántas cambiaron. */
+async function reemplazarHorizontal(g: GrupoConstancias, ref: string, clave: string, o: OpcionesConstancias): Promise<number> {
+  if (usarBase(o)) return repo.reemplazarPlantilla(marcaDe(o), g, ref, clave);
+  for (const t of plantillasDe(g)) t.cursos = t.id === clave ? [ref] : t.cursos.filter((r) => r !== ref);
+  const t = db().plantillas.find((x) => x.id === clave)!;
+  t.estado = "published";
+  let n = 0;
+  for (const c of db().constancias)
+    if (enGrupo(g, c.tipo) && c.ref === ref && c.plantilla !== clave) {
+      c.plantilla = clave;
+      n++;
+    }
+  return n;
 }
 
 /* Quita la versión vertical: el médico vuelve a descargar solo la horizontal. El diseño se queda en la galería. */
