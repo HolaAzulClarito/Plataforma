@@ -30,13 +30,13 @@
 .auto-h b{display:block;color:var(--web-navy);font-size:16px}
 .auto-h small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
 .auto-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.switch{flex:none;width:46px;height:26px;border-radius:26px;border:0;background:#dfe2da;position:relative;cursor:pointer;transition:background .2s}
+.switch{flex:none;width:46px;height:26px;border-radius:26px;border:0;background:#E5E5E5;position:relative;cursor:pointer;transition:background .2s}
 .switch i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
-.switch.on{background:var(--ok,#4d7404)}
+.switch.on{background:var(--ok,#577F00)}
 .switch.on i{transform:translateX(20px)}
 .chip-t{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:var(--r-pill);padding:6px 12px;background:#fff;color:var(--muted);font:600 13px var(--f-body);cursor:pointer}
 .chip-t .ico{width:15px;height:15px}
-.chip-t.on{border-color:var(--web-blue);color:var(--web-blue);background:#f7f8f5}
+.chip-t.on{border-color:var(--web-blue);color:var(--web-blue);background:#F0F4F5}
 .wa-bubble{background:#f4fbe6;border-radius:14px 14px 14px 4px;padding:14px 16px;font-size:14.5px;line-height:1.5;color:#2c420a}
 .rep-grid .panel{display:flex;flex-direction:column}
 .rep-grid .panel .seg{margin-top:auto;padding-top:8px}
@@ -47,7 +47,7 @@
 .modal fieldset.q .opt{clear:both}
 .big-ok.lockd{display:flex;justify-content:center}.big-ok.lockd .ico{color:var(--pp-red)}
 /* v5 · módulos con examen, menú de distribuidores, formularios */
-.mod-h{padding:12px 20px 8px;font:700 11.5px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--web-blue);background:#f7f8f5;border-bottom:1px solid #f7f8f5}
+.mod-h{padding:12px 20px 8px;font:700 11.5px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--web-blue);background:#F0F4F5;border-bottom:1px solid #F0F4F5}
 .lrow.mexam{font-weight:600;color:var(--web-navy);background:#fbf6ec}
 .lrow.mexam.cur{background:#fdf0e3}
 .lrow.mexam.done{background:#f4fbe6;color:var(--muted)}
@@ -71,13 +71,13 @@
 .countries.light-c{margin-top:16px}
 .countries.light-c .country{background:var(--surface-alt);color:var(--web-navy);border-color:transparent}
 .mail-prev{border:1px solid var(--border);border-radius:12px;padding:14px 16px;background:#fff}
-.mail-prev small{display:block;color:var(--muted);font-size:12.5px;border-bottom:1px solid #f7f8f5;padding-bottom:8px;margin-bottom:10px}
+.mail-prev small{display:block;color:var(--muted);font-size:12.5px;border-bottom:1px solid #F0F4F5;padding-bottom:8px;margin-bottom:10px}
 .mail-prev p{font-size:14.5px;line-height:1.55;color:var(--web-navy)}
 @media (max-width:900px){.dist-grid{grid-template-columns:1fr}}
 /* v6 · videoteca y recetas cuantificadas */
-.yt-th{padding:0;background:#1d1d1b}
+.yt-th{padding:0;background:#181818}
 .yt-th img{width:100%;height:100%;object-fit:cover}
-.yt-frame{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#1d1d1b}
+.yt-frame{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#181818}
 .yt-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vt-tabs{margin:0 0 26px}
 .vt-link{display:flex;flex-direction:column;color:inherit;text-decoration:none;transition:transform .3s,box-shadow .3s}
@@ -97,7 +97,7 @@
 .link-team{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:10px;border:0;background:none;color:var(--web-blue);font:600 13.5px var(--f-body);cursor:pointer}
 .link-team:hover{text-decoration:underline}
 .link-team .ico{width:16px;height:16px}
-.demo-user{display:flex;gap:12px;align-items:flex-start;background:#f7f8f5;border:1px solid #dfe2da;border-radius:12px;padding:12px 14px;margin-bottom:16px;color:var(--web-navy)}
+.demo-user{display:flex;gap:12px;align-items:flex-start;background:#F0F4F5;border:1px solid #E5E5E5;border-radius:12px;padding:12px 14px;margin-bottom:16px;color:var(--web-navy)}
 .demo-user .ico{width:20px;height:20px;margin-top:2px;flex:none}
 .demo-user b{display:block;font-size:14px}
 .demo-user span{display:block;font:600 13.5px ui-monospace,Menlo,monospace;margin:2px 0}

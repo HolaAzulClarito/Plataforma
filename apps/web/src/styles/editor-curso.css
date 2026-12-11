@@ -30,7 +30,7 @@
 .ce-main{display:flex;flex-direction:column;gap:16px;min-width:0}
 .ce-lhead{padding:20px 22px}
 .ce-lt{display:flex;gap:10px;align-items:center}
-.ce-title{flex:1;min-width:0;border:1px solid transparent;border-radius:10px;padding:6px 8px;margin-left:-8px;font:800 24px var(--f-display);color:var(--ink);background:transparent}
+.ce-title{flex:1;min-width:0;border:1px solid transparent;border-radius:10px;padding:6px 8px;margin-left:-8px;font:600 24px var(--f-display);color:var(--ink);background:transparent}
 .ce-title:hover,.ce-title:focus{border-color:var(--border)}
 .ce-lmove{display:flex;gap:6px}
 .ce-lmeta{display:flex;flex-wrap:wrap;gap:12px 20px;margin-top:14px;font-size:13.5px;color:var(--muted)}

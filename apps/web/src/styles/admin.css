@@ -13,7 +13,7 @@
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:18px}
 .kpi{background:#fff;border:1px solid var(--border);border-radius:16px;padding:20px}
 .kpi small{color:var(--muted);font-size:13px}
-.kpi b{display:block;font:800 32px/1.1 var(--f-camp);color:var(--pp-navy);margin:6px 0}
+.kpi b{display:block;font:600 32px/1.1 var(--f-camp);color:var(--pp-navy);margin:6px 0}
 .kpi .trend{font-size:12.5px;color:var(--success);display:flex;align-items:center;gap:4px}
 .bars{display:flex;align-items:flex-end;gap:10px;height:180px;padding-top:10px}
 .bars div{flex:1;background:var(--green-600);border-radius:8px 8px 0 0;position:relative;min-height:6px}
@@ -31,7 +31,7 @@
 .atabs button{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;padding:10px 16px;border-radius:var(--r-pill);border:1px solid var(--border);background:#fff;color:var(--web-navy);font:600 14px var(--f-body);cursor:pointer}
 .atabs button .ico{width:16px;height:16px}
 .atabs button.on{background:var(--pp-navy);border-color:var(--pp-navy);color:#fff}
-.usr-n{background:var(--web-ice,#f7f8f5);color:var(--web-navy);font:700 12px var(--f-body);border-radius:50px;padding:2px 8px}
+.usr-n{background:var(--web-ice,#F0F4F5);color:var(--web-navy);font:700 12px var(--f-body);border-radius:50px;padding:2px 8px}
 .atabs button.on .usr-n{background:rgba(255,255,255,.18);color:#fff}
 /* Representantes (/admin/representantes) */
 .rep-zona{margin-bottom:18px}

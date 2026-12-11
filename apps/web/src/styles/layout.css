@@ -1,11 +1,11 @@
 /* Banner de demo (.demo-bar), encabezado (.hdr, .nav), menú móvil (.mnav).
    Portado de legacy/assets/app.css (líneas 61-87). Conserva los nombres de clase del demo. */
 /* Banner demo */
-.demo-bar{background:var(--abyss);color:#dfe2da;font-size:12.5px;line-height:1.4;padding:9px 0;position:relative;z-index:60}
+.demo-bar{background:var(--abyss);color:#E5E5E5;font-size:12.5px;line-height:1.4;padding:9px 0;position:relative;z-index:60}
 .demo-bar .wrap{display:flex;align-items:center;gap:12px;justify-content:center;text-align:center}
 .demo-bar b{color:#fff;font-weight:600}
-.demo-bar .tag{background:var(--pp-red);color:#fff;font:700 10.5px/1 var(--f-camp);letter-spacing:.12em;padding:5px 9px;border-radius:50px}
-.demo-bar button{background:none;border:0;color:#dfe2da;padding:4px;display:flex}
+.demo-bar .tag{background:var(--pp-red);color:var(--ink);font:700 10.5px/1 var(--f-camp);letter-spacing:.12em;padding:5px 9px;border-radius:50px}
+.demo-bar button{background:none;border:0;color:#E5E5E5;padding:4px;display:flex}
 
 /* Header */
 .hdr{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid rgba(223,226,218,.7);transition:box-shadow .3s}

@@ -2,22 +2,23 @@
    Portado de legacy/assets/app.css (líneas 845-967). Conserva los nombres de clase del demo. */
 /* ================= Kirón · design system v0.1 ================= */
 body{font-size:16px;line-height:1.6}
-h1,h2,h3,h4{font-weight:700;letter-spacing:-.01em}
+/* Títulos en League Spartan 600 (10/12/2026): en 700-800 se veían muy pesados ("golpeados"). */
+h1,h2,h3,h4{font-weight:600}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.h-xl{font-size:clamp(38px,4.6vw,56px);line-height:1.06;letter-spacing:-.02em;font-weight:800}
-.h-lg{font-size:clamp(28px,3.3vw,40px);line-height:1.12;letter-spacing:-.015em;font-weight:800}
+.h-xl{font-size:clamp(38px,4.6vw,56px);line-height:1.06;font-weight:600}
+.h-lg{font-size:clamp(28px,3.3vw,40px);line-height:1.12;font-weight:600}
 .h-md{line-height:1.2}
 .lead{line-height:1.55}
 .eyebrow{font:700 13px/1.25 var(--f-display);letter-spacing:.12em}
 .eyebrow:before{flex:none}
 
-/* Botones: píldora, Montserrat 700. Verde con texto en tinta; nunca blanco sobre verde */
+/* Botones: píldora, League Spartan 700. Verde con texto en tinta; nunca blanco sobre verde */
 .btn{border-radius:var(--r-pill);font:700 15px/1.25 var(--f-display);padding:13px 24px}
 .btn-sm{padding:9px 16px;font-size:13.5px}
 .btn-primary{background:var(--ink);color:#fff;box-shadow:none}
 .btn-primary:hover{background:#2a2c27;box-shadow:var(--shadow-pop)}
-.btn-accent{background:var(--green-500);color:var(--ink);box-shadow:none}
-.btn-accent:hover{background:var(--green-400);box-shadow:var(--shadow-pop)}
+.btn-accent{background:var(--green-600);color:var(--ink);box-shadow:none}
+.btn-accent:hover{background:var(--green-500);box-shadow:var(--shadow-pop)}
 .btn-ghost{border:2px solid var(--ink);color:var(--ink)}
 .btn-ghost.btn-sm{border-width:1.5px}
 .btn-light{color:var(--ink)}
@@ -54,7 +55,7 @@ input,select,textarea{font-family:var(--f-body)}
 .hero-search:focus-within{background:#fff;border-color:var(--green-700)}
 .hero-search>.ico{color:var(--muted)}
 .hero-search input{color:var(--ink);font-size:16px}
-.hero-search input::placeholder{color:#6b7065}
+.hero-search input::placeholder{color:#69727D}
 .hero-chips a{background:#fff;border:1px solid var(--border-strong);color:#3d4039;font:600 13px var(--f-display)}
 .hero-chips a:hover{background:var(--green-50);border-color:var(--green-700);color:var(--ink)}
 .hero-stats{position:relative;background:var(--surface-alt);border-top:1px solid var(--border)}
@@ -69,7 +70,7 @@ input,select,textarea{font-family:var(--f-body)}
 .hero-plate{position:absolute;left:14%;top:13%;width:68%;aspect-ratio:1/1;background:#fff;border-radius:var(--r-lg);box-shadow:var(--shadow-pop);display:flex;align-items:center;justify-content:center;padding:7%}
 .hero-plate img{width:100%;height:100%;object-fit:contain}
 .hero-tag{position:absolute;right:4%;bottom:7%;background:var(--ink);color:#fff;border-radius:var(--r-pill);padding:10px 20px;font:600 13.5px/1.2 var(--f-display);white-space:nowrap}
-.hero-tag b{font-weight:800;color:var(--green-400);text-transform:uppercase;letter-spacing:.08em;margin-right:6px;font-size:12px}
+.hero-tag b{font-weight:700;color:var(--green-400);text-transform:uppercase;letter-spacing:.08em;margin-right:6px;font-size:12px}
 @media (max-width:980px){
   .hero .wrap{grid-template-columns:1fr;gap:36px;padding-top:44px;padding-bottom:48px}
   .hero-art{max-width:340px;justify-self:center}

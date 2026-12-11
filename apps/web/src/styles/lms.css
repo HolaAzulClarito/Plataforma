@@ -40,7 +40,7 @@
 .player .plock{display:flex;flex-direction:column;align-items:center;gap:10px;color:#fff;text-align:center;padding:0 24px}
 .player .plock .ico{width:34px;height:34px}
 .player .plock b{font:600 16px var(--f-body);color:#fff}
-.player .ptime{position:absolute;right:24px;bottom:30px;font:600 12.5px var(--f-body);color:#dfe2da}
+.player .ptime{position:absolute;right:24px;bottom:30px;font:600 12.5px var(--f-body);color:#E5E5E5}
 .player .bar i{transition:width .1s linear}
 .ccover .ccat.enrolled.pend{background:rgba(29,29,27,.86);color:#fff}
 .focus-bar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--border)}
@@ -55,7 +55,7 @@ fieldset.q.hid{display:none}
 .ex-nav [hidden]{display:none}
 .res-big{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 0 16px}
 .res-big small{color:var(--muted);font-size:13px}
-.res-big b{font:800 56px/1 var(--f-display);color:var(--ink)}
+.res-big b{font:600 56px/1 var(--f-display);color:var(--ink)}
 .rows.rows-light{margin-top:6px}
 .q-res{display:grid;gap:8px;margin-top:14px}
 .q-res>div{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);border-radius:10px;padding:10px 12px}
@@ -91,7 +91,7 @@ label.icon-btn{cursor:pointer}
 .cert-base span{font-size:1.7cqw;margin-top:2.6cqw}
 .cert-base i{display:block;width:46cqw;border-bottom:.15cqw solid var(--border-strong);margin-top:9.6cqw}
 .cert-base em{font-style:normal;font-size:1.6cqw;margin-top:1.6cqw}
-.cert-var{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-family:var(--f-display);font-weight:700;color:var(--ink);line-height:1.15;text-align:center}
+.cert-var{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-family:var(--f-constancia);font-weight:700;color:var(--ink);line-height:1.15;text-align:center}
 .cert-var.qr svg{width:100%;height:auto;display:block}
 .cert-sheet.edit .cert-var{cursor:grab;outline:1.5px dashed transparent;outline-offset:4px;border-radius:4px;touch-action:none}
 .cert-sheet.edit .cert-var:hover{outline-color:var(--border-strong)}

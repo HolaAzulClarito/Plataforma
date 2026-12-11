@@ -1,7 +1,7 @@
 /* Sección Constancias del administrador (10/12/2026) y certificados del médico separados por grupo, sin "Origen". */
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { ConstanciasAdminPagina, DisenoConstancia, OpcionConstancia } from "@kiron/shared";
+import type { ConstanciasAdminPagina, Course, DisenoConstancia, MyCourse, OpcionConstancia } from "@kiron/shared";
 import { clearMissing, getMissing } from "../../i18n";
 import { session } from "../../state/session";
 import { renderApp } from "../../test/utils";
@@ -162,5 +162,32 @@ describe("certificados del médico", () => {
     renderApp("/panel/cursos");
     const boton = await screen.findByRole("link", { name: /Mis certificados/ });
     expect(boton.closest(".pn-barra")).not.toBeNull();
+  });
+
+  it("mis cursos en carrusel: una fila; sin desbordar no hay flechas", async () => {
+    act(() => session.login("mvz"));
+    const curso = (slug: string, title: string): MyCourse => ({
+      course: { slug, title, tone: "a", cat: "Odontología", img: "" } as unknown as Course,
+      hechas: 1,
+      total: 4,
+      pct: 25,
+      intentosUsados: 0,
+      intentosMax: null,
+      notaFinal: null,
+      examen: "bloqueado",
+      constancia: null,
+    });
+    mockApi({
+      "/api/me/constancias": [],
+      "/api/me/cursos": { cursos: [curso("odontologia", "Temas selectos"), curso("oftalmologia", "Oftalmología")], solicitudes: [] },
+    });
+    renderApp("/panel/cursos");
+    await screen.findAllByRole("progressbar", { name: "Avance" });
+    const carrusel = document.querySelector<HTMLElement>("section.ccar");
+    expect(carrusel).not.toBeNull();
+    expect(carrusel!.getAttribute("aria-roledescription")).toBe("carrusel");
+    expect(within(carrusel!).getAllByRole("link")).toHaveLength(2);
+    expect(document.querySelector(".grid-p.three .ccard")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ver más cursos" })).toBeNull();
   });
 });
