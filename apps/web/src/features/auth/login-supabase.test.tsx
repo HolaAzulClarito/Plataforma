@@ -477,7 +477,7 @@ describe("VITE_AUTH_MODE=demo (por defecto)", () => {
   it("/panel/perfil no existe en demo: muestra el inicio del panel y no hay pestaña Mi perfil", async () => {
     api({ ...PANEL });
     renderApp("/panel/perfil");
-    expect(await screen.findByRole("heading", { name: /Buenas tardes/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Buenos días|Buenas tardes|Buenas noches/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Mi perfil" })).toBeNull();
   });
 
