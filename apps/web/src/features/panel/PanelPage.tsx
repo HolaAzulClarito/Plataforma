@@ -595,16 +595,16 @@ function Club() {
       </div>
       <ApiStatus loading={pts.loading && !pts.data} error={pts.error ?? premios.error ?? reglas.error} onRetry={reload} />
       <div className="two" style={{ marginTop: 0, gridTemplateColumns: "1fr 1.4fr" }}>
-        <div className="panel" style={{ background: "linear-gradient(135deg,var(--pp-navy),#3a5806)", color: "#fff", border: 0 }}>
+        <div className="panel" style={{ background: "linear-gradient(135deg,var(--pp-navy),#181818)", color: "#fff", border: 0 }}>
           <span className="badge badge-dark">{t("Saldo")}</span>
           <div style={{ font: "800 64px/1 var(--f-camp)", margin: "18px 0 6px" }} aria-live="polite">
             {pts.data ? fmt(saldo) : "—"}
           </div>
-          <p style={{ color: "#dfe2da" }}>{t("puntos disponibles")}</p>
+          <p style={{ color: "#E5E5E5" }}>{t("puntos disponibles")}</p>
           <div className="progress" style={{ marginTop: 22, background: "rgba(255,255,255,.15)" }}>
             <i style={{ width: `${Math.min(100, saldo / 30)}%`, background: "var(--cyan)" }} />
           </div>
-          <p style={{ fontSize: 13, color: "#dfe2da", marginTop: 8 }}>
+          <p style={{ fontSize: 13, color: "#E5E5E5", marginTop: 8 }}>
             {cheapest ? t(`${fmt(cheapest - saldo)} para tu próximo canje`) : t("Ya puedes canjear")}
           </p>
         </div>

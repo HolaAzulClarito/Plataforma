@@ -213,7 +213,7 @@ export function Home() {
             <h2 className="h-lg" style={{ marginTop: 16 }}>
               {paises.data ? t(`Presencia en ${activos.length} países`) : t("Presencia internacional")}
             </h2>
-            <p className="lead" style={{ color: "#c5c9bf", marginTop: 16 }}>
+            <p className="lead" style={{ color: "#E5E5E5", marginTop: 16 }}>
               {t("México, Centroamérica, Sudamérica, Medio Oriente y África occidental.")}
               {soon.length ? (
                 <>

@@ -15,7 +15,7 @@
 .hero-plate.hc-date{padding:0;background:none;box-shadow:none}
 .hero-plate.hc-date .pp-date{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:var(--r-lg);box-shadow:var(--shadow-pop);background:#fff}
 .hero-plate.hc-date .pp-date .d{font-size:clamp(72px,9vw,120px);line-height:1}
-.hero-plate.hc-course{padding:0;overflow:hidden;background:var(--green-50);color:var(--green-700)}
+.hero-plate.hc-course{padding:0;overflow:hidden;background:var(--green-50);color:var(--ink)}
 .hero-plate.hc-course>.ico{width:72px;height:72px}
 .hero-plate.hc-course img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hc-nav{display:flex;align-items:center;gap:14px;margin-top:26px}

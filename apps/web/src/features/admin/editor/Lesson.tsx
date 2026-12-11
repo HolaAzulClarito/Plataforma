@@ -20,7 +20,7 @@ function PlayerTest({ lib, vid }: { lib: string; vid: string }) {
   const t = useT();
   return (
     <div className="modal-b">
-      <div style={{ position: "relative", aspectRatio: "16/9", background: "#000", borderRadius: 12, overflow: "hidden" }}>
+      <div style={{ position: "relative", aspectRatio: "16/9", background: "#181818", borderRadius: 12, overflow: "hidden" }}>
         <iframe
           src={`https://iframe.mediadelivery.net/embed/${encodeURIComponent(lib)}/${encodeURIComponent(vid)}?autoplay=false&preload=false&responsive=true`}
           title={t("Reproductor de Bunny Stream")}
@@ -138,7 +138,7 @@ export function LessonEditor({ api, mi, li }: { api: EditorApi; mi: number; li: 
         <div className="ce-bb">
           {l.video.lib ? (
             <div style={{ marginBottom: 14 }}>
-              <div style={{ position: "relative", aspectRatio: "16/9", maxWidth: 560, background: "#000", borderRadius: 10, overflow: "hidden", marginBottom: 10 }}>
+              <div style={{ position: "relative", aspectRatio: "16/9", maxWidth: 560, background: "#181818", borderRadius: 10, overflow: "hidden", marginBottom: 10 }}>
                 <iframe
                   src={`https://iframe.mediadelivery.net/embed/${encodeURIComponent(l.video.lib)}/${encodeURIComponent(l.video.vid)}?autoplay=false&preload=false&responsive=true`}
                   title={t("Reproductor de Bunny Stream")}

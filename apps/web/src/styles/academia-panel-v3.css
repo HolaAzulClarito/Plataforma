@@ -10,7 +10,7 @@
 .pm-live{border-radius:16px;background:var(--green-900);color:#fff;padding:22px;display:flex;flex-direction:column;gap:6px}
 .pm-live b{font:600 22px/1.15 var(--f-camp)}
 .pm-live small{color:#E5E5E5;font-size:13px}
-.pm-badge{display:inline-flex;align-items:center;gap:8px;font:700 11px var(--f-display);letter-spacing:.14em;color:#fff;background:rgba(180,35,24,.9);border-radius:50px;padding:5px 12px;align-self:flex-start}
+.pm-badge{display:inline-flex;align-items:center;gap:8px;font:700 11px var(--f-display);letter-spacing:.14em;color:#181818;background:#8CC802;border-radius:50px;padding:5px 12px;align-self:flex-start}
 .pm-badge i,.lr-live i{width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1.4s infinite}
 @keyframes blink{50%{opacity:.25}}
 .pm-btn{align-self:flex-start;margin-top:10px;display:inline-flex;align-items:center;gap:8px;background:#fff;color:var(--web-navy);font-weight:600;font-size:14px;border-radius:50px;padding:9px 18px}
@@ -36,15 +36,15 @@
 .repz .avatar{width:44px;height:44px;margin-bottom:12px}
 .repz h3{font-size:20px}
 /* Sala del webinar */
-.modal-bg.live{padding:0;background:rgba(29,29,27,.92)}
+.modal-bg.live{padding:0;background:rgba(24,24,24,.92)}
 .live-room{width:min(1280px,100%);height:min(780px,100vh);background:#181818;color:#fff;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 40px 100px rgba(0,0,0,.5)}
 .lr-top{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.08);flex-wrap:wrap}
 .lr-top b{font:700 17px var(--f-display)}
-.lr-sp{font-size:13px;color:#c5c9bf}
-.lr-live{display:inline-flex;align-items:center;gap:8px;background:#b42318;border-radius:50px;padding:5px 12px;font:700 11px var(--f-display);letter-spacing:.14em}
+.lr-sp{font-size:13px;color:#E5E5E5}
+.lr-live{display:inline-flex;align-items:center;gap:8px;background:#8CC802;color:#181818;border-radius:50px;padding:5px 12px;font:700 11px var(--f-display);letter-spacing:.14em}
 .lr-x{margin-left:auto;background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)}
 .lr-main{flex:1;display:grid;grid-template-columns:1fr 320px;min-height:0}
-.lr-stage{position:relative;background:#000;min-height:0}
+.lr-stage{position:relative;background:#181818;min-height:0}
 .lr-stage video{width:100%;height:100%;object-fit:cover;display:block}
 .lr-tag{position:absolute;left:14px;bottom:14px;font-size:12px;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:8px}
 .lr-count{position:absolute;right:14px;top:14px;display:flex;align-items:center;gap:6px;font-size:13px;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:8px}
@@ -52,7 +52,7 @@
 .lr-side{display:flex;flex-direction:column;border-left:1px solid rgba(255,255,255,.08);padding:16px;gap:12px;min-height:0}
 .lr-q{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px}
 .lr-q div{background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px;font-size:14px}
-.lr-q small{display:block;color:#c5c9bf;font-size:11.5px;margin-bottom:2px}
+.lr-q small{display:block;color:#E5E5E5;font-size:11.5px;margin-bottom:2px}
 .lr-in{display:flex;gap:8px}
 .lr-in input{flex:1;min-width:0;height:42px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;padding:0 12px;font:inherit}
 .lr-foot{display:flex;align-items:center;gap:8px;padding:12px 18px;font-size:13.5px;color:#ACCA57;border-top:1px solid rgba(255,255,255,.08)}

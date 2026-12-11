@@ -17,7 +17,7 @@ export function qrSvg(seed: string, size = 120): string {
   const rects = qrCells(seed)
     .map(([x, y]) => `<rect x="${x * cell}" y="${y * cell}" width="${cell + 0.2}" height="${cell + 0.2}"/>`)
     .join("");
-  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" fill="#1d1d1b" role="img" aria-label="QR">${rects}</svg>`;
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" fill="#181818" role="img" aria-label="QR">${rects}</svg>`;
 }
 
 /* Copia las hojas de estilo cargadas (en desarrollo son <style>, en producción <link>) para que el documento
@@ -41,7 +41,7 @@ export function printDoc(title: string, body: string, t: TFunction, lang: string
   if (limpio) {
     w.document.write(
       `<!doctype html><html lang="${lang === "en" ? "en" : "es-MX"}"><head><meta charset="utf-8"><title>${esc(title)}</title><base href="${base}">${styles()}` +
-        `<style>html,body{margin:0;background:#fff;padding:0}.doc-limpio{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}.doc-limpio .cert-sheet{border:0;border-radius:0;box-shadow:none}.doc-limpio .cert-pie{margin:6px 0 0;font:500 10px var(--f-body);color:#6b7065;text-align:center}.noprint{position:fixed;right:20px;top:20px;z-index:2}@media print{.noprint{display:none}}@page{size:letter ${page ?? "portrait"};margin:0}</style></head>` +
+        `<style>html,body{margin:0;background:#fff;padding:0}.doc-limpio{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}.doc-limpio .cert-sheet{border:0;border-radius:0;box-shadow:none}.doc-limpio .cert-pie{margin:6px 0 0;font:500 10px var(--f-body);color:#69727D;text-align:center}.noprint{position:fixed;right:20px;top:20px;z-index:2}@media print{.noprint{display:none}}@page{size:letter ${page ?? "portrait"};margin:0}</style></head>` +
         `<body><div class="noprint"><button class="btn btn-primary" onclick="print()">${esc(t("Guardar como PDF o imprimir"))}</button></div><div class="doc-limpio">${body}</div></body></html>`,
     );
     w.document.close();
@@ -49,9 +49,9 @@ export function printDoc(title: string, body: string, t: TFunction, lang: string
   }
   w.document.write(
     `<!doctype html><html lang="${lang === "en" ? "en" : "es-MX"}"><head><meta charset="utf-8"><title>${esc(title)}</title><base href="${base}">${styles()}` +
-      `<style>body{background:#fff;padding:0}.doc{max-width:760px;margin:0 auto;padding:48px 40px;font-size:14px}.doc h1{font-size:30px;margin:18px 0 6px}.doc .bar{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #b42318;padding-bottom:14px}.doc .foot{margin-top:40px;font-size:11.5px;color:#6b7065;border-top:1px solid #dfe2da;padding-top:12px}.noprint{position:fixed;right:20px;top:20px}@media print{.noprint{display:none}}.doc .cert-v{max-width:540px;margin-left:auto;margin-right:auto}${page ? `@page{size:letter ${page}}` : ""}</style></head>` +
+      `<style>body{background:#fff;padding:0}.doc{max-width:760px;margin:0 auto;padding:48px 40px;font-size:14px}.doc h1{font-size:30px;margin:18px 0 6px}.doc .bar{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #b42318;padding-bottom:14px}.doc .foot{margin-top:40px;font-size:11.5px;color:#69727D;border-top:1px solid #E5E5E5;padding-top:12px}.noprint{position:fixed;right:20px;top:20px}@media print{.noprint{display:none}}.doc .cert-v{max-width:540px;margin-left:auto;margin-right:auto}${page ? `@page{size:letter ${page}}` : ""}</style></head>` +
       `<body><div class="noprint"><button class="btn btn-primary" onclick="print()">${esc(t("Guardar como PDF o imprimir"))}</button></div>` +
-      `<div class="doc"><div class="bar"><img src="/img/kiron-logo.png" style="height:52px" alt="Kirón"><span style="font:600 12px var(--f-body);color:#6b7065">${esc(t("Documento de ejemplo"))}</span></div>${body}` +
+      `<div class="doc"><div class="bar"><img src="/img/kiron-logo.png" style="height:52px" alt="Kirón"><span style="font:600 12px var(--f-body);color:#69727D">${esc(t("Documento de ejemplo"))}</span></div>${body}` +
       `<div class="foot">${esc(t("Laboratorios Kirón México · kironmexico.com · Generado desde la plataforma"))} · ${todayMx()}</div></div></body></html>`,
   );
   w.document.close();
@@ -103,16 +103,16 @@ export function certificateHtml(doc: CertificateDocument, t: TFunction): string 
   if (plantilla)
     return (
       `<div style="margin-top:20px">${certSheetHtml(plantilla, imagen, datos, t)}</div>` +
-      `<p style="font-size:12px;color:#6b7065;margin-top:12px">${esc(t("Plantilla"))} «${esc(plantilla.nombre)}» · ${esc(t("verifica en kironmexico.com/verificar · QR y datos de ejemplo."))}</p>`
+      `<p style="font-size:12px;color:#69727D;margin-top:12px">${esc(t("Plantilla"))} «${esc(plantilla.nombre)}» · ${esc(t("verifica en kironmexico.com/verificar · QR y datos de ejemplo."))}</p>`
     );
   const webinar = c.tipo === "webinar";
   return (
-    `<div style="text-align:center;padding:30px 0"><p style="font:700 13px Montserrat;letter-spacing:.2em;color:#4d7404">${esc(t(webinar ? "CONSTANCIA DE ASISTENCIA" : "CERTIFICADO DE PARTICIPACIÓN Y APROBACIÓN"))}</p>` +
-    `<p style="margin-top:22px;color:#6b7065">${esc(t("Se otorga a"))}</p><h1 style="font-size:40px">${esc(datos.nombre)}</h1>` +
-    `<p style="color:#6b7065">${esc(t(webinar ? "por asistir al webinar" : "por aprobar el curso"))}</p><h2 style="font-size:24px;margin-top:8px">${esc(datos.curso)}</h2>` +
+    `<div style="text-align:center;padding:30px 0"><p style="font:700 13px Montserrat;letter-spacing:.2em;color:#577F00">${esc(t(webinar ? "CONSTANCIA DE ASISTENCIA" : "CERTIFICADO DE PARTICIPACIÓN Y APROBACIÓN"))}</p>` +
+    `<p style="margin-top:22px;color:#69727D">${esc(t("Se otorga a"))}</p><h1 style="font-size:40px">${esc(datos.nombre)}</h1>` +
+    `<p style="color:#69727D">${esc(t(webinar ? "por asistir al webinar" : "por aprobar el curso"))}</p><h2 style="font-size:24px;margin-top:8px">${esc(datos.curso)}</h2>` +
     `<div style="display:flex;justify-content:center;align-items:center;gap:28px;margin-top:34px"><div>${qrSvg(datos.folio, 110)}</div>` +
     `<div style="text-align:left"><p><b>${esc(t("Folio:"))}</b> ${esc(datos.folio)}</p><p><b>${esc(t("Fecha:"))}</b> ${esc(datos.fecha)}</p>` +
-    `<p style="font-size:12px;color:#6b7065">${esc(t("Verifica en kironmexico.com/verificar"))}<br>${esc(t("QR de ejemplo · datos de ejemplo"))}</p></div></div></div>`
+    `<p style="font-size:12px;color:#69727D">${esc(t("Verifica en kironmexico.com/verificar"))}<br>${esc(t("QR de ejemplo · datos de ejemplo"))}</p></div></div></div>`
   );
 }
 
@@ -152,7 +152,7 @@ export function printMaterial(title: string, n: number, t: TFunction, lang: stri
   const nn = String(n).padStart(2, "0");
   printDoc(
     t("Material"),
-    `<h1>${esc(title)}</h1><p style="color:#6b7065">${esc(t(`Lección ${nn} · presentación`))}</p><div class="notice" style="margin-top:20px">${esc(
+    `<h1>${esc(title)}</h1><p style="color:#69727D">${esc(t(`Lección ${nn} · presentación`))}</p><div class="notice" style="margin-top:20px">${esc(
       t("El contenido de la presentación lo carga el ponente desde el administrador de la academia. Este documento es de ejemplo."),
     )}</div>`,
     t,

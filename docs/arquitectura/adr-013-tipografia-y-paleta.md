@@ -1,8 +1,8 @@
 # ADR-013: Tipografías y paleta de kironmexico.com
 
-**Estado:** Propuesto
+**Estado:** Aceptado
 **Fecha:** 10/12/2026
-**Decide:** Laboratorios Kirón (pendiente de aprobación)
+**Decide:** Azul Clarito con Laboratorios Kirón (paleta del PDF del 10/12/2026)
 
 ## Contexto
 Los títulos de la plataforma usaban Montserrat en peso 800, con letras apretadas e interlineado de 1.0. Se veían muy pesados.
@@ -39,5 +39,20 @@ El documento "Paleta de colores Kirón" (10/12/2026) fija dos cosas:
 
 ## Consecuencias
 - Toda la plataforma (sitio, academia, panel, administrador) toma las fuentes y colores del sitio actual.
-- Los verdes 800 y 900 (fondos oscuros) no están en el documento y se conservan. [FALTA DATO] si Kirón tiene un verde oscuro oficial para fondos.
+- Los verdes 800 y 900 (fondos oscuros) no están en el documento: desde la adenda del 11/12/2026 pasan a #181818.
 - Si Kirón no aprueba #577F00 para enlaces, el documento indica dejarlos en negro y subrayados.
+
+## Adenda 11/12/2026: solo la paleta oficial
+Por decisión del equipo, la plataforma usa solo los colores del PDF:
+- Verdes: #8CC802, #689901, #A9CA48 y #ACCA57.
+- Neutros: #181818, #69727D, #808080 (solo bordes), #F0F4F5, #E5E5E5 y #FFFFFF.
+- Enlaces: #577F00.
+
+Cómo se reemplazó lo demás:
+- **Verdes oscuros de fondo** (#2C420A, #3A5806 y otros): pasan a #181818.
+- **Tintes verdes claros:** a #F0F4F5 o #E5E5E5.
+- **Grises, ámbar y azul de foco:** a su equivalente de la paleta. El foco va en #689901.
+- **Estrellas y etiquetas "En vivo":** a #8CC802, con texto negro.
+- **Texto verde pequeño sobre #F0F4F5:** pasa a #181818, porque #577F00 sobre #F0F4F5 da 4.27:1, debajo de 4.5:1.
+
+**Excepción pendiente de confirmar:** el rojo de error (#B42318 y sus fondos claros) se conserva solo en mensajes de error, botones de borrar y respuestas incorrectas. Sin él, esos estados no se distinguen.
