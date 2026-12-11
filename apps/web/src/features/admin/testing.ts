@@ -48,14 +48,22 @@ export const sent = (calls: FetchCall[], method: string, path: string) =>
 
 export const DASHBOARD: Dashboard = {
   ejemplo: true,
-  kpis: [
-    { nombre: "Médicos activos esta semana", valor: "412", tendencia: "+18%" },
-    { nombre: "Certificados emitidos", valor: "214", tendencia: "+9%" },
+  corte: "11/12/2026",
+  medicos: { total: 412, mes: 18, mesAnterior: 12 },
+  inscripciones: { total: 186, mes: 9, mesAnterior: 12 },
+  registrosWebinars: { total: 1342, mes: 140, mesAnterior: 0 },
+  constancias: { total: 214, mes: 0, mesAnterior: 0 },
+  porMes: [
+    { mes: "2026-07", registros: 120, inscripciones: 20, constancias: 30 },
+    { mes: "2026-08", registros: 150, inscripciones: 25, constancias: 28 },
+    { mes: "2026-09", registros: 180, inscripciones: 22, constancias: 35 },
+    { mes: "2026-10", registros: 210, inscripciones: 30, constancias: 40 },
+    { mes: "2026-11", registros: 0, inscripciones: 12, constancias: 38 },
+    { mes: "2026-12", registros: 140, inscripciones: 9, constancias: 0 },
   ],
-  asistentesPorMes: [
-    { mes: "Sep", asistentes: 301 },
-    { mes: "Oct", asistentes: 342 },
-  ],
+  proximosWebinars: [{ slug: "otitis", titulo: "Otitis externa", fecha: "20/12/2026", hora: "20:00", registrados: 87, enVivo: false }],
+  topCursos: [{ slug: "oftalmologia", titulo: "Oftalmología", inscritos: 40 }],
+  pendientes: { inscripciones: 1, perfilesIncompletos: null },
   cedulasPendientes: 1,
   inscripcionesPendientes: 1,
 };

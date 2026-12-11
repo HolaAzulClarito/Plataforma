@@ -614,6 +614,23 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "lista": "ready",
   "diseño de Kirón": "Kirón design",
   "sin plantilla": "no template",
+  /* Tablero con cifras reales (11/12/2026). */
+  "{n} este mes": "{n} this month",
+  "Sin altas este mes": "None this month",
+  "Por mes, últimos 6 meses": "Per month, last 6 months",
+  "Indicador": "Metric",
+  "Inscripciones por aprobar": "Enrollments to approve",
+  "Médicos con perfil incompleto": "Vets with an incomplete profile",
+  "Cédulas por verificar": "Licenses to verify",
+  "Lo que espera una acción del equipo": "Waiting on the team",
+  "registrados": "registered",
+  "No hay webinars publicados por venir.": "No upcoming published webinars.",
+  "Cursos con más inscritos": "Courses with most enrollments",
+  "Todavía no hay inscripciones aprobadas.": "No approved enrollments yet.",
+  "Tablero exportado": "Dashboard exported",
+  "Uso de la plataforma": "Platform usage",
+  "Médicos registrados": "Registered vets",
+  "Constancias emitidas": "Certificates issued",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */
@@ -650,5 +667,7 @@ export const I18N_EXTRA_ADMIN_RX: ReadonlyArray<readonly [string, string]> = [
   ["^El curso no tiene lecciones$", "The course has no lessons"],
   ["^El examen final no tiene preguntas que se califiquen solas$", "The final exam has no auto-graded questions"],
   ["^(\\d+) registrados$", "$1 registered"],
+  ["^Cifras al (\\d{2}/\\d{2}/\\d{4}) · datos del demo$", "Figures as of $1 · demo data"],
+  ["^Cifras al (\\d{2}/\\d{2}/\\d{4})$", "Figures as of $1"],
   ["^(\\d+) sin registro \\(no se inscriben\\)$", "$1 not registered (won't be enrolled)"],
 ];
