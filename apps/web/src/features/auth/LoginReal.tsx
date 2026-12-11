@@ -50,11 +50,9 @@ function Alerta({ id, msg }: { id: string; msg: string | null }) {
 
 export function MvzLoginReal({
   onEntrar,
-  onEquipo,
   inicial = "entrar",
 }: {
   onEntrar: (info: SesionInfo) => void;
-  onEquipo: () => void;
   inicial?: Vista;
 }) {
   const t = useT();
@@ -202,9 +200,6 @@ export function MvzLoginReal({
       </button>
       <button className="link-team" type="button" onClick={() => cambiar("recuperar")}>
         <Icon name="lock" /> {t("¿Olvidaste tu contraseña?")}
-      </button>
-      <button className="link-team" type="button" onClick={onEquipo}>
-        <Icon name="shield-check" /> {t("Soy del equipo Kirón: entrar al administrador")}
       </button>
     </form>
   );

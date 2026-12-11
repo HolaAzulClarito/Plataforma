@@ -1022,7 +1022,6 @@ export const I18N_EN: Readonly<Record<string, string>> = {
   "Dermatryl Spa Shampoo y Jabón": "Dermatryl Spa Shampoo and Soap",
   "Dermacalm Shampoo y Jabón": "Dermacalm Shampoo and Soap",
   "Ver administrador": "View admin",
-  "Soy del equipo Kirón: entrar al administrador": "I'm on the Kirón team: go to admin",
   "Usuario de demostración": "Demo user",
   "Ya viene escrito. Solo toca Entrar al administrador.": "Already filled in. Just tap Sign in to admin.",
   "Asistente Kirón": "Kirón assistant",
