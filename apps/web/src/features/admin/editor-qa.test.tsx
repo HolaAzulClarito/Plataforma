@@ -55,12 +55,20 @@ describe("editor: 409 al publicar", () => {
   });
 });
 
-describe("editor: borrar módulos, quitar examen y programar fechas", () => {
-  it("permite borrar un módulo con 2+, quitar examen y programar fechas del examen", async () => {
+describe("editor: agregar/borrar módulos, quitar examen y programar fechas", () => {
+  it("permite agregar y borrar módulos, quitar examen y programar fechas del examen", async () => {
     const srv = editorServer();
     const calls = mockAdmin({
       ...BASE,
       ...srv.routes,
+      "/api/admin/editor/cursos/abc123/modulos": (m: string, body?: unknown) => {
+        const c = srv.get()!;
+        if (m === "POST") {
+          const nombre = (body as { nombre?: string } | undefined)?.nombre || `Módulo ${c.modulos.length + 1}`;
+          c.modulos.push({ nombre, lecciones: [{ titulo: "Lección 1", video: { lib: "", vid: "" }, dur: "", adjuntos: [], desbloqueo: "" }] });
+        }
+        return { curso: c, pendientes: editorIssues(c) };
+      },
       "/api/admin/editor/cursos/abc123/modulos/1": (m: string) => {
         const c = srv.get()!;
         if (m === "DELETE") c.modulos.splice(1, 1);
@@ -71,7 +79,7 @@ describe("editor: borrar módulos, quitar examen y programar fechas", () => {
     srv.get()!.examen.habilitado = true;
     renderApp("/admin/academia/editor/abc123/examen/0");
     expect(await screen.findByRole("switch", { name: "Habilitar examen" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.queryByRole("button", { name: /Agregar módulo/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /Agregar módulo/ })).toBeInTheDocument();
 
     /* Borrar módulo 2 cuando hay más de 1 módulo; al quedar 1, ya no se muestra el botón. */
     fireEvent.click(screen.getByRole("button", { name: "Borrar módulo 2" }));
@@ -86,6 +94,34 @@ describe("editor: borrar módulos, quitar examen y programar fechas", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Quitar examen" })[0]!);
     await waitFor(() => expect(sent(calls, "PATCH", "/api/admin/editor/cursos/abc123/examen").at(-1)).toEqual({ habilitado: false }));
     expect(await screen.findByRole("button", { name: "Agregar examen" })).toBeInTheDocument();
+
+    /* Agregar un nuevo módulo al temario. */
+    fireEvent.click(screen.getByRole("button", { name: /Agregar módulo/ }));
+    await waitFor(() => expect(sent(calls, "POST", "/api/admin/editor/cursos/abc123/modulos")).toEqual([{ nombre: "Módulo 2" }]));
+    expect(await screen.findByLabelText("Nombre del módulo 2")).toHaveValue("Módulo 2");
+  });
+
+  it("muestra Pasar a borrador en un curso publicado y cambia su estado desde el editor", async () => {
+    const srv = editorServer();
+    const calls = mockAdmin({
+      ...BASE,
+      ...srv.routes,
+      "/api/admin/editor/cursos/abc123": (m: string, body?: unknown) => {
+        const c = srv.get()!;
+        if (m === "PATCH" && body && typeof body === "object" && "estado" in body) {
+          c.estado = (body as { estado: typeof c.estado }).estado;
+        }
+        return { curso: c, pendientes: editorIssues(c) };
+      },
+    });
+    srv.routes["/api/admin/editor/cursos"]!("POST", NEW);
+    srv.get()!.estado = "publicado";
+    renderApp("/admin/academia/editor/abc123/0/0");
+    const draftBtn = await screen.findByRole("button", { name: /Pasar a borrador/ });
+    fireEvent.click(draftBtn);
+    await waitFor(() => expect(sent(calls, "PATCH", "/api/admin/editor/cursos/abc123")).toEqual([{ estado: "borrador" }]));
+    expect(await screen.findByRole("button", { name: /Publicar curso/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Pasar a borrador/ })).toBeNull();
   });
 });
 

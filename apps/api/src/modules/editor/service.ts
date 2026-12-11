@@ -75,32 +75,43 @@ const lessonOf = (c: EditorCourse, mi: number, li: number) => {
 const totalLessons = (c: EditorCourse) => c.modulos.reduce((t, m) => t + m.lecciones.length, 0);
 
 /* ---------- Índices posicionales ----------
-   El avance guarda índices globales de lección (done, visto) y los intentos guardan índices de pregunta calificable
-   (preguntas, ans). Si un curso ya tiene actividad, borrar o mover lo existente cambiaría a qué lección o pregunta
-   apunta cada índice, así que se bloquea con 409. Agregar al final sí se permite porque no mueve nada. */
+   El avance guarda índices globales de lección (done, visto): al agregar, borrar o mover lecciones/módulos se
+   recalculan los índices de todos los alumnos del curso para que cada lección conserve su avance real.
+   Los intentos de examen guardan índices de pregunta calificable (preguntas, ans): si el examen ya tiene actividad,
+   borrar o cambiar el tipo calificable se bloquea con 409; agregar preguntas al final y editar su texto sí se permite. */
 const isGradable = (q: EditorQuestion) => q.tipo === "om" || q.tipo === "rm" || q.tipo === "vf";
 
 const hasExamActivity = (c: EditorCourse): boolean => db().intentos.some((a) => a.s === c.slug);
 
-const hasLessonProgress = (c: EditorCourse): boolean =>
-  db().avance.some((p) => p.s === c.slug && (p.done.length > 0 || Object.keys(p.visto).length > 0));
-
 const EXAM_LOCKED = "El examen ya tiene intentos o sesiones abiertas: no se pueden borrar ni reordenar sus preguntas (cambiaría lo que respondieron). Agrega preguntas nuevas al final.";
-const LESSONS_LOCKED = "El curso ya tiene alumnos con avance: no se pueden borrar ni mover lecciones existentes (cambiaría su avance). Agrega lecciones al final del temario.";
 
 const assertExamEditable = (c: EditorCourse) => {
   if (hasExamActivity(c)) throw conflict(EXAM_LOCKED);
 };
 
-const assertLessonsEditable = (c: EditorCourse) => {
-  if (hasLessonProgress(c)) throw conflict(LESSONS_LOCKED);
+const moduleOffset = (c: EditorCourse, mi: number): number => {
+  let offset = 0;
+  for (let i = 0; i < mi; i++) offset += c.modulos[i]!.lecciones.length;
+  return offset;
 };
 
-/* Con avance, solo se agrega en el último módulo que tiene lecciones (o después): así ningún índice existente se mueve. */
-const assertAppendOnly = (c: EditorCourse, mi: number) => {
-  if (!hasLessonProgress(c)) return;
-  const lastWithLessons = c.modulos.reduce((k, m, i) => (m.lecciones.length ? i : k), -1);
-  if (mi < lastWithLessons) throw conflict(LESSONS_LOCKED);
+const remapCourseProgress = (slug: string, mapIndex: (i: number) => number | null): void => {
+  for (const p of db().avance) {
+    if (p.s !== slug) continue;
+    const nextDone = new Set<number>();
+    for (const i of p.done) {
+      const ni = mapIndex(i);
+      if (ni !== null) nextDone.add(ni);
+    }
+    p.done = [...nextDone].sort((a, b) => a - b);
+
+    const nextVisto: Record<number, number> = {};
+    for (const [k, v] of Object.entries(p.visto)) {
+      const ni = mapIndex(Number(k));
+      if (ni !== null) nextVisto[ni] = Math.max(nextVisto[ni] ?? 0, v);
+    }
+    p.visto = nextVisto;
+  }
 };
 
 /* Slug público único entre el catálogo y el editor. */
@@ -139,7 +150,7 @@ export const createEditorCourse = async (b: EditorCourseCreateRequest): Promise<
     nivel: b.nivel,
     precioRegular: b.precioRegular || b.precio,
     precio: b.precio,
-    estado: "publicado",
+    estado: "borrador",
     fecha: hoyMx(),
     fechaProg: "",
     descripcion: "",
@@ -246,15 +257,17 @@ export const addModule = async (id: string, nombre?: string): Promise<EditorCour
   return detail(c);
 };
 
-/* Borra un módulo con sus lecciones. 409 si el curso se quedaría sin lecciones, o si el módulo tiene lecciones y el
-   curso ya tiene alumnos con avance (índices posicionales). Un módulo vacío siempre se puede borrar. */
+/* Borra un módulo con sus lecciones y reajusta los índices de avance de los alumnos inscritos.
+   409 si es el único módulo o si el curso se quedaría sin lecciones. */
 export const deleteModule = async (id: string, mi: number): Promise<EditorCourseDetail> => {
   const c = courseOf(id);
   const m = moduleOf(c, mi);
   if (totalLessons(c) - m.lecciones.length < 1) throw conflict("No se puede borrar: el curso se quedaría sin lecciones");
   if (c.modulos.length <= 1) throw conflict("El curso necesita al menos un módulo");
-  if (m.lecciones.length) assertLessonsEditable(c);
+  const start = moduleOffset(c, mi);
+  const count = m.lecciones.length;
   c.modulos.splice(mi, 1);
+  if (count > 0) remapCourseProgress(c.slug, (i) => (i < start ? i : i < start + count ? null : i - count));
   return detail(c);
 };
 
@@ -267,9 +280,10 @@ export const renameModule = async (id: string, mi: number, nombre: string): Prom
 export const addLesson = async (id: string, mi: number, titulo?: string): Promise<EditorCourseDetail> => {
   const c = courseOf(id);
   const m = moduleOf(c, mi);
-  assertAppendOnly(c, mi);
   if (m.lecciones.length >= MAX_LESSONS_PER_MODULE) throw conflict(`Máximo ${MAX_LESSONS_PER_MODULE} lecciones por módulo`);
+  const insertAt = moduleOffset(c, mi) + m.lecciones.length;
   m.lecciones.push(newLesson(titulo || `Lección ${m.lecciones.length + 1}`));
+  remapCourseProgress(c.slug, (i) => (i >= insertAt ? i + 1 : i));
   return detail(c);
 };
 
@@ -297,8 +311,9 @@ export const deleteLesson = async (id: string, mi: number, li: number): Promise<
   const c = courseOf(id);
   lessonOf(c, mi, li);
   if (totalLessons(c) <= 1) throw conflict("El curso necesita al menos una lección");
-  assertLessonsEditable(c);
+  const removeAt = moduleOffset(c, mi) + li;
   moduleOf(c, mi).lecciones.splice(li, 1);
+  remapCourseProgress(c.slug, (i) => (i === removeAt ? null : i > removeAt ? i - 1 : i));
   return detail(c);
 };
 
@@ -308,8 +323,11 @@ export const moveLesson = async (id: string, mi: number, li: number, dir: -1 | 1
   lessonOf(c, mi, li);
   const j = li + dir;
   if (j < 0 || j >= a.length) throw conflict("La lección ya está en el extremo del módulo");
-  assertLessonsEditable(c);
+  const offset = moduleOffset(c, mi);
+  const from = offset + li;
+  const to = offset + j;
   [a[li], a[j]] = [a[j]!, a[li]!];
+  remapCourseProgress(c.slug, (i) => (i === from ? to : i === to ? from : i));
   return detail(c);
 };
 

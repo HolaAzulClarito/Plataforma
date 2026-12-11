@@ -85,7 +85,7 @@ export function CourseNewForm() {
       bumpAdmin();
       closeModal();
       navigate(`/admin/academia/editor/${d.curso.id}/0/0`);
-      toast("Curso creado y publicado. Las lecciones se desbloquearán conforme cargues el contenido.");
+      toast("Curso creado como borrador. Carga el video y los archivos de cada lección.");
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : "No se pudo crear el curso.");
     } finally {
@@ -167,7 +167,7 @@ export function CourseNewForm() {
         </div>
       </div>
       <Notice style={{ marginBottom: 18 }}>
-        {t("El curso se crea publicado. Si aún no sabes el total de lecciones, déjalo en 0 y el alumno verá el aviso de Próximamente; las lecciones se desbloquean conforme subas el contenido o según su fecha.")}
+        {t("El curso se crea como borrador y se abre el editor para cargar el video de Bunny, la duración y los archivos de cada lección. Lo publicas desde ahí cuando esté completo.")}
       </Notice>
       {err ? (
         <p className="err" role="alert" style={{ color: "#b42318", fontSize: 13.5, marginBottom: 12 }}>

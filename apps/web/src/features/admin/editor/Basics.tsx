@@ -3,7 +3,7 @@
    con srcDoc (origen opaco, sin scripts, sin formularios, sin navegación) y una CSP que bloquea todo salvo imágenes y
    estilos en línea. Así, aunque el texto escrito aún no pase por la limpieza del servidor, no puede ejecutar código ni
    leer la sesión. El servidor guarda la versión limpia (lista de etiquetas permitidas). */
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { todayIso, type CourseKind, type CourseState, type EditorCourseDetail, type EditorCourseUpdateRequest } from "@kiron/shared";
 import { Icon } from "../../../components/Icon";
 import { useT } from "../../../i18n";
@@ -53,6 +53,9 @@ export function BasicsForm({ api, onSaved }: { api: EditorApi; onSaved: (d: Edit
   const [portada, setPortada] = useState<string | null | undefined>(undefined);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    setF((p) => ({ ...p, estado: (c.estado === "papelera" ? "borrador" : c.estado) as CourseState, fechaProg: c.fechaProg }));
+  }, [c.estado, c.fechaProg]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((p) => ({ ...p, [k]: e.target.value }));
 
   const submit = async (e: FormEvent) => {
