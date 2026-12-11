@@ -1,40 +1,208 @@
-/* Tablero (admin() del demo) y verificación de cédulas (verifPanel(), APP.verify). */
-import { useEffect, useRef } from "react";
+/* Tablero con cifras reales (decisión del 11/12/2026): médicos, inscripciones, registros a webinars y constancias, sus
+   últimos 6 meses, los próximos webinars, los cursos con más inscritos y lo que espera una acción del equipo. También la
+   verificación de cédulas (verifPanel(), APP.verify), que usa Usuarios. */
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { gsap } from "gsap";
-import type { CedulaList, CedulaVerification, Dashboard } from "@kiron/shared";
-import { Icon } from "../../components/Icon";
+import type { CedulaList, CedulaVerification, ContadorTablero, Dashboard } from "@kiron/shared";
+import { Icon, type IconName } from "../../components/Icon";
 import { ApiStatus } from "../../components/ui";
 import { useT } from "../../i18n";
 import { apiPost } from "../../lib/api";
+import { cx } from "../../lib/cx";
 import { prefersReducedMotion } from "../../lib/motion";
 import { toast } from "../../state/toasts";
 import { downloadApiCsv, initialsOf, StateTag, useAction, useAdminApi } from "./common";
 import { MainHead } from "./Shell";
 
-function Bars({ data }: { data: Dashboard["asistentesPorMes"] }) {
+const num = (n: number) => n.toLocaleString("es-MX");
+const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"] as const;
+const mesCorto = (m: string) => MESES[Number(m.slice(5, 7)) - 1] ?? m;
+
+type Serie = "registros" | "inscripciones" | "constancias";
+const SERIES: ReadonlyArray<readonly [Serie, string]> = [
+  ["registros", "Registros a webinars"],
+  ["inscripciones", "Inscripciones"],
+  ["constancias", "Constancias"],
+];
+
+/* Tendencia del mes en curso contra el anterior. Sin mes anterior no hay porcentaje. */
+function Tendencia({ c }: { c: ContadorTablero }) {
   const t = useT();
+  if (!c.mesAnterior)
+    return (
+      <span className="tb-trend">
+        {c.mes ? t("{n} este mes").replace("{n}", num(c.mes)) : t("Sin altas este mes")}
+      </span>
+    );
+  const pct = Math.round(((c.mes - c.mesAnterior) / c.mesAnterior) * 100);
+  return (
+    <span className={cx("tb-trend", pct < 0 && "baja")}>
+      <Icon name="trending-up" /> {pct > 0 ? "+" : ""}
+      {pct} % {t("vs. mes anterior")} · {t("{n} este mes").replace("{n}", num(c.mes))}
+    </span>
+  );
+}
+
+function Kpi({ icono, nombre, c }: { icono: IconName; nombre: string; c: ContadorTablero }) {
+  const t = useT();
+  return (
+    <div className="tb-kpi">
+      <span className="tb-kpi-ic" aria-hidden="true">
+        <Icon name={icono} />
+      </span>
+      <small>{t(nombre)}</small>
+      <b>{num(c.total)}</b>
+      <Tendencia c={c} />
+    </div>
+  );
+}
+
+/* Barras de un indicador por mes: una sola serie a la vez (se elige arriba), valor encima y tabla para lectores. */
+function PorMes({ data }: { data: Dashboard["porMes"] }) {
+  const t = useT();
+  const [serie, setSerie] = useState<Serie>("registros");
   const ref = useRef<HTMLDivElement>(null);
-  const max = Math.max(1, ...data.map((m) => m.asistentes));
-  /* Barras que crecen desde abajo (gsap.from del demo); sin animación con movimiento reducido. */
+  const max = Math.max(1, ...data.map((m) => m[serie]));
+  const nombre = SERIES.find((x) => x[0] === serie)![1];
   useEffect(() => {
     const el = ref.current;
     if (!el || prefersReducedMotion()) return;
-    const tw = gsap.from(el.children, { scaleY: 0, transformOrigin: "bottom", duration: 0.8, stagger: 0.06, ease: "power3.out" });
+    const tw = gsap.from(el.querySelectorAll(".tb-bar i"), { scaleY: 0, transformOrigin: "bottom", duration: 0.7, stagger: 0.05, ease: "power3.out" });
     return () => {
       tw.revert();
     };
-  }, [data]);
+  }, [data, serie]);
   return (
-    <div className="bars" id="bars" ref={ref}>
-      {data.map((m) => {
-        const label = `${t(m.mes)}: ${m.asistentes} ${t("asistentes")}`;
-        return (
-          <div key={m.mes} style={{ height: `${Math.round((m.asistentes / max) * 100)}%` }} tabIndex={0} title={label} aria-label={label}>
-            <em>{m.asistentes}</em>
-            <span>{t(m.mes)}</span>
+    <div className="panel tb-chart">
+      <div className="tb-chart-h">
+        <div>
+          <h3>{t(nombre)}</h3>
+          <p className="sub">{t("Por mes, últimos 6 meses")}</p>
+        </div>
+        <div className="seg seg-sm" role="group" aria-label={t("Indicador")}>
+          {SERIES.map(([k, l]) => (
+            <button key={k} type="button" className={cx(serie === k && "on")} aria-pressed={serie === k} onClick={() => setSerie(k)}>
+              {t(l)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="tb-bars" ref={ref} aria-hidden="true">
+        {data.map((m) => (
+          <div className="tb-bar" key={m.mes} title={`${t(mesCorto(m.mes))} ${m.mes.slice(0, 4)}: ${num(m[serie])}`}>
+            <em>{num(m[serie])}</em>
+            <i style={{ height: `${Math.max(2, Math.round((m[serie] / max) * 100))}%` }} />
+            <span>{t(mesCorto(m.mes))}</span>
           </div>
-        );
-      })}
+        ))}
+      </div>
+      <table className="sr">
+        <caption>{t(nombre)}</caption>
+        <tbody>
+          {data.map((m) => (
+            <tr key={m.mes}>
+              <th scope="row">{`${t(mesCorto(m.mes))} ${m.mes.slice(0, 4)}`}</th>
+              <td>{m[serie]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Pendientes({ d }: { d: Dashboard }) {
+  const t = useT();
+  const filas: Array<[IconName, string, number, string]> = [
+    ["badge-check", "Inscripciones por aprobar", d.pendientes.inscripciones, "/admin/academia/inscripciones"],
+    ...(d.pendientes.perfilesIncompletos !== null ? [["user-x", "Médicos con perfil incompleto", d.pendientes.perfilesIncompletos, "/admin/medicos"] as [IconName, string, number, string]] : []),
+    ...(d.ejemplo ? [["shield-check", "Cédulas por verificar", d.cedulasPendientes, "/admin/medicos"] as [IconName, string, number, string]] : []),
+  ];
+  return (
+    <div className="panel">
+      <h3>{t("Pendientes")}</h3>
+      <p className="sub">{t("Lo que espera una acción del equipo")}</p>
+      <div className="tb-lista">
+        {filas.map(([ic, l, n, to]) => (
+          <Link key={l} className={cx("tb-pend", n > 0 && "hay")} to={to}>
+            <Icon name={ic} />
+            <span>{t(l)}</span>
+            <b>{num(n)}</b>
+            <Icon name="chevron-right" />
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ProximosWebinars({ w }: { w: Dashboard["proximosWebinars"] }) {
+  const t = useT();
+  return (
+    <div className="panel">
+      <div className="tb-panel-h">
+        <h3>{t("Próximos webinars")}</h3>
+        <Link className="mini" to="/admin/webinars">
+          {t("Ver todos")} <Icon name="chevron-right" />
+        </Link>
+      </div>
+      {w.length ? (
+        <div className="tb-lista">
+          {w.map((x) => (
+            <div className="tb-web" key={x.slug}>
+              <span className="tb-fecha">
+                <b>{x.fecha.slice(0, 2)}</b>
+                <small>{t(MESES[Number(x.fecha.slice(3, 5)) - 1] ?? "")}</small>
+              </span>
+              <div>
+                <b>{x.titulo}</b>
+                <small>
+                  {x.enVivo ? <span className="tb-vivo">{t("En vivo")}</span> : `${x.fecha} · ${x.hora} h`}
+                </small>
+              </div>
+              <span className="tb-num">
+                <b>{num(x.registrados)}</b>
+                <small>{t("registrados")}</small>
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="ce-hint">{t("No hay webinars publicados por venir.")}</p>
+      )}
+    </div>
+  );
+}
+
+function TopCursos({ c }: { c: Dashboard["topCursos"] }) {
+  const t = useT();
+  const max = Math.max(1, ...c.map((x) => x.inscritos));
+  return (
+    <div className="panel">
+      <div className="tb-panel-h">
+        <h3>{t("Cursos con más inscritos")}</h3>
+        <Link className="mini" to="/admin/academia/cursos">
+          {t("Ver cursos")} <Icon name="chevron-right" />
+        </Link>
+      </div>
+      {c.length ? (
+        <div className="tb-lista">
+          {c.map((x) => (
+            <div className="tb-curso" key={x.slug}>
+              <div>
+                <span>{x.titulo}</span>
+                <b>{num(x.inscritos)}</b>
+              </div>
+              <i aria-hidden="true">
+                <s style={{ width: `${Math.round((x.inscritos / max) * 100)}%` }} />
+              </i>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="ce-hint">{t("Todavía no hay inscripciones aprobadas.")}</p>
+      )}
     </div>
   );
 }
@@ -43,15 +211,15 @@ export function TableroPage() {
   const t = useT();
   const { data, loading, error, refetch } = useAdminApi<Dashboard>("/admin/tablero");
   const exportCsv = async () => {
-    if (await downloadApiCsv("/admin/tablero?formato=csv", "tablero-kiron.csv")) toast("Tablero exportado (cifras de ejemplo)");
+    if (await downloadApiCsv("/admin/tablero?formato=csv", "tablero-kiron.csv")) toast("Tablero exportado");
   };
   return (
     <>
       <MainHead
         title="Tablero"
-        sub="Uso de la plataforma · cifras de ejemplo"
+        sub={data ? `Cifras al ${data.corte}${data.ejemplo ? " · datos del demo" : ""}` : "Uso de la plataforma"}
         actions={
-          <button type="button" className="btn btn-ghost btn-sm" onClick={exportCsv}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={exportCsv} disabled={!data}>
             <Icon name="download" /> {t("Exportar")}
           </button>
         }
@@ -59,25 +227,17 @@ export function TableroPage() {
       <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
       {data ? (
         <>
-          <div className="kpis">
-            {data.kpis.map((k) => (
-              <div className="kpi rv" key={k.nombre}>
-                <small>{t(k.nombre)}</small>
-                <b>{k.valor}</b>
-                <span className="trend">
-                  <Icon name="trending-up" /> {k.tendencia} {t("vs. mes anterior")}
-                </span>
-              </div>
-            ))}
+          <div className="tb-kpis">
+            <Kpi icono="users" nombre="Médicos registrados" c={data.medicos} />
+            <Kpi icono="graduation-cap" nombre="Inscripciones a cursos" c={data.inscripciones} />
+            <Kpi icono="video" nombre="Registros a webinars" c={data.registrosWebinars} />
+            <Kpi icono="award" nombre="Constancias emitidas" c={data.constancias} />
           </div>
-          <div className="two" style={{ marginTop: 0 }}>
-            <div className="panel">
-              <h3>{t("Asistentes a webinars por mes")}</h3>
-              <p className="sub">{t("Pasa el cursor sobre una barra")}</p>
-              <Bars data={data.asistentesPorMes} />
-              <div style={{ height: 26 }} />
-            </div>
-            <VerifPanel />
+          <div className="tb-grid">
+            <PorMes data={data.porMes} />
+            <Pendientes d={data} />
+            <ProximosWebinars w={data.proximosWebinars} />
+            <TopCursos c={data.topCursos} />
           </div>
         </>
       ) : null}

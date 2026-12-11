@@ -172,7 +172,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .route("/api/admin", medicosAdmin)
     .route("/api/admin", usuariosAdmin(usuarios))
     .route("/api/admin", paginasAdmin)
-    .route("/api/admin", tableroAdmin)
+    .route("/api/admin", tableroAdmin(webinars))
     .route("/api/admin", catalogoAdmin)
     .notFound((c) => c.json({ error: "No encontrado" }, 404))
     .onError((err, c) => {

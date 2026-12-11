@@ -352,3 +352,30 @@ describe("editor de cursos", () => {
     expect(within(dialog).queryByText(/falta el video de Bunny/)).toBeNull();
   });
 });
+
+describe("tablero con cifras reales", () => {
+  it("indicadores con su tendencia, barras por mes con cambio de indicador, pendientes, webinars y cursos", async () => {
+    mockAdmin(BASE);
+    session.login("admin");
+    renderApp("/admin");
+    expect(await screen.findByText("Cifras al 11/12/2026 · datos del demo")).toBeInTheDocument();
+    const kpi = (nombre: string) => [...document.querySelectorAll<HTMLElement>(".tb-kpi")].find((k) => k.querySelector("small")?.textContent === nombre)!;
+    expect(kpi("Médicos registrados")).toHaveTextContent("412 +50 % vs. mes anterior · 18 este mes");
+    expect(kpi("Inscripciones a cursos")).toHaveTextContent("186 -25 % vs. mes anterior · 9 este mes");
+    expect(kpi("Registros a webinars")).toHaveTextContent("1,342140 este mes");
+    expect(kpi("Constancias emitidas")).toHaveTextContent("Sin altas este mes");
+
+    /* Una serie a la vez; la tabla oculta la lee el lector de pantalla. */
+    const tabla = () => screen.getByRole("table", { hidden: true });
+    expect(within(tabla()).getByRole("row", { name: "Oct 2026 210", hidden: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Constancias" }));
+    expect(screen.getByRole("button", { name: "Constancias" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(tabla()).getByRole("row", { name: "Oct 2026 40", hidden: true })).toBeInTheDocument();
+
+    expect(screen.getByRole("link", { name: /Inscripciones por aprobar/ })).toHaveAttribute("href", "/admin/academia/inscripciones");
+    expect(screen.getByRole("link", { name: /Cédulas por verificar/ })).toHaveAttribute("href", "/admin/medicos");
+    expect(screen.queryByText("Médicos con perfil incompleto")).toBeNull();
+    expect(screen.getByText("Otitis externa").closest(".tb-web")).toHaveTextContent("20/12/2026 · 20:00 h87registrados");
+    expect(screen.getByText("Oftalmología").closest(".tb-curso")).toHaveTextContent("40");
+  });
+});

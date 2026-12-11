@@ -90,10 +90,16 @@ describe("Academia (administración)", () => {
     expect((await admin.get("/academia/reportes/otro")).status).toBe(400);
   });
 
-  it("tablero con cifras de ejemplo y CSV", async () => {
+  it("tablero con las cifras del demo (6 meses al 26/11/2026) y CSV", async () => {
     const t = await admin.get("/tablero");
-    expect(t.body).toMatchObject({ ejemplo: true, cedulasPendientes: 3, inscripcionesPendientes: 2 });
-    expect(t.body.kpis).toHaveLength(4);
-    expect((await admin.get("/tablero?formato=csv")).text).toContain(`"Indicador","Valor"`);
+    expect(t.body).toMatchObject({ ejemplo: true, corte: "26/11/2026", cedulasPendientes: 3, inscripcionesPendientes: 2 });
+    expect(t.body.porMes.map((m: { mes: string }) => m.mes)).toEqual(["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"]);
+    expect(t.body.medicos.total).toBeGreaterThan(0);
+    expect(t.body.constancias.total).toBeGreaterThan(0);
+    expect(t.body.pendientes).toMatchObject({ inscripciones: 2, perfilesIncompletos: null });
+    expect(t.body.topCursos.length).toBeGreaterThan(0);
+    const csv = (await admin.get("/tablero?formato=csv")).text;
+    expect(csv).toContain(`"Indicador","Total","Mes en curso","Mes anterior"`);
+    expect(csv).toContain(`"Constancias emitidas","${t.body.constancias.total}"`);
   });
 });
