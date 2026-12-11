@@ -139,19 +139,8 @@ function Inicio() {
   const { saludo } = useQuien();
   const cursos = useApi<MyCoursesResponse>("/api/me/cursos");
   const certs = useApi<CertificateSummary[]>("/api/me/constancias");
-  const pts = useApi<PointsBalance>("/api/me/puntos");
-  const premios = useApi<ClubReward[]>("/api/club/premios");
   const active = (cursos.data?.cursos ?? []).filter((c) => !c.constancia);
-  const saldo = pts.data?.saldo;
-  const mineSlugs = new Set((cursos.data?.cursos ?? []).map((c) => c.course.slug));
-  const next =
-    saldo === undefined
-      ? undefined
-      : (premios.data ?? [])
-          .filter((r) => !pts.data?.canjeados.includes(r.id) && !mineSlugs.has(r.id))
-          .sort((a, b) => a.puntos - b.puntos)
-          .find((r) => r.puntos > saldo);
-  const err = cursos.error ?? certs.error ?? pts.error;
+  const err = cursos.error ?? certs.error;
   const recientes = (certs.data ?? []).slice(0, 4);
   return (
     <>
@@ -162,11 +151,12 @@ function Inicio() {
             {t(saludoDeHora())}
             {saludo ? `, ${saludo}` : ""}
           </h1>
-          <p>{t(esAuthReal() ? "Tus cursos, los próximos webinars y tus puntos" : "Tus cursos, los próximos webinars y tus puntos · datos de ejemplo")}</p>
+          <p>{t(esAuthReal() ? "Tus cursos, tus certificados y los próximos webinars" : "Tus cursos, tus certificados y los próximos webinars · datos de ejemplo")}</p>
         </div>
       </div>
-      {err ? <ApiStatus loading={false} error={err} onRetry={() => (cursos.refetch(), certs.refetch(), pts.refetch())} /> : null}
-      <div className="dash">
+      {err ? <ApiStatus loading={false} error={err} onRetry={() => (cursos.refetch(), certs.refetch())} /> : null}
+      {/* Sin tarjetas de puntos ni de canje (10/12/2026): el Club sigue en su sección. */}
+      <div className="dash pn-dash">
         <Link className="qa prime rv" to="/panel/cursos">
           <span className="qi">
             <Icon name="graduation-cap" />
@@ -180,20 +170,6 @@ function Inicio() {
           </span>
           <b>{certs.data ? t(`${certs.data.length} certificados`) : "—"}</b>
           <small>{t("Descárgalos o compártelos")}</small>
-        </Link>
-        <Link className="qa rv" to="/panel/club">
-          <span className="qi">
-            <Icon name="gift" />
-          </span>
-          <b>{saldo !== undefined ? t(`${fmt(saldo)} puntos`) : "—"}</b>
-          <small>{t("Club MVZ")}</small>
-        </Link>
-        <Link className="qa rv" to="/panel/club">
-          <span className="qi">
-            <Icon name="target" />
-          </span>
-          <b>{saldo === undefined ? "—" : next ? t(`${fmt(next.puntos - saldo)} para canjear`) : t("Ya puedes canjear")}</b>
-          <small>{next ? next.nombre : t("Revisa tus canjes")}</small>
         </Link>
       </div>
       <div className="pn-cols">

@@ -1,6 +1,7 @@
 /* Carrusel de próximos webinars en el panel del médico (decisión del 09/12/2026): solo los más próximos (hasta
-   CARRUSEL_MAX), de uno en uno. Tarjeta horizontal (10/12/2026): el flyer completo a la izquierda, en un marco 16:9 con
-   fondo difuminado si mide distinto, y los datos con el botón a la derecha (debajo en celular). Avanza solo cada CARRUSEL_INTERVALO; se pausa con el cursor encima, con el foco dentro o con
+   CARRUSEL_MAX), de uno en uno. Tarjeta clara (rediseño del 10/12/2026): el flyer completo a la izquierda en su propia
+   proporción, sin recorte ni fondo de relleno, y los datos con el botón a la derecha (debajo en celular). Flechas y
+   puntos abajo. Avanza solo cada CARRUSEL_INTERVALO; se pausa con el cursor encima, con el foco dentro o con
    un modal abierto. En celular se desliza con el dedo. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type TouchEvent } from "react";
 import { Link } from "react-router";
@@ -23,7 +24,7 @@ export const proximosDe = (list: WebinarSummary[], ahora = Date.now()) =>
     .sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio))
     .slice(0, CARRUSEL_MAX);
 
-function Diapositiva({ w, i, n, activa, go }: { w: WebinarSummary; i: number; n: number; activa: boolean; go: (i: number) => void }) {
+function Diapositiva({ w, i, n, activa }: { w: WebinarSummary; i: number; n: number; activa: boolean }) {
   const t = useT();
   const { lang } = useI18n();
   const st = useWebinarStatus(w.slug).data;
@@ -31,38 +32,31 @@ function Diapositiva({ w, i, n, activa, go }: { w: WebinarSummary; i: number; n:
   const vivo = estadoWebinar(w) === "en_vivo";
   return (
     <div className="wcar-slide" role="group" aria-roledescription={t("diapositiva")} aria-label={t(`${i + 1} de ${n}`)} aria-hidden={!activa} inert={!activa}>
+      {/* El flyer en su proporción (ajustar): sin recorte y sin fondo de relleno; el marco se ajusta a la imagen. */}
       <div className={w.flyer ? "wcar-img" : "wcar-img vacio"}>
         {w.flyer ? (
-          <Flyer src={w.flyer} alt={`${t("Flyer del webinar")}: ${titulo}`} loading={i === 0 ? "eager" : "lazy"} />
+          <Flyer src={w.flyer} alt={`${t("Flyer del webinar")}: ${titulo}`} loading={i === 0 ? "eager" : "lazy"} ajustar />
         ) : (
-          <>
-            <Icon name="video" />
-            <b aria-hidden="true">{titulo}</b>
-          </>
+          <Icon name="video" />
         )}
-        {/* Las flechas van dentro de la imagen de cada diapositiva: así quedan a media altura aunque los flyers midan distinto. */}
-        {n > 1 ? (
-          <>
-            <button type="button" className="wcar-nav prev" aria-label={t("Ver el webinar anterior")} onClick={() => go(i - 1)}>
-              <Icon name="chevron-left" />
-            </button>
-            <button type="button" className="wcar-nav next" aria-label={t("Ver el webinar siguiente")} onClick={() => go(i + 1)}>
-              <Icon name="chevron-right" />
-            </button>
-          </>
-        ) : null}
       </div>
       <div className="wcar-bar">
-        <div>
-          <span className="badge badge-dark">
-            <Icon name="video" /> {t(vivo ? "En vivo ahora" : "Próximo webinar")}
-          </span>
-          <h3>{titulo}</h3>
-          <p>
-            {w.grado} {w.ponente} · {w.fecha} · {w.hora} {t("Hrs (México)")}
-          </p>
-        </div>
-        <Link className="btn btn-accent" to={`/webinar/${w.slug}`}>
+        <span className={vivo ? "wcar-tag vivo" : "wcar-tag"}>
+          <Icon name="video" /> {t(vivo ? "En vivo ahora" : "Próximo webinar")}
+        </span>
+        <h3>{titulo}</h3>
+        <ul className="wcar-datos">
+          <li>
+            <Icon name="user" /> {w.grado} {w.ponente}
+          </li>
+          <li>
+            <Icon name="calendar" /> {w.fecha}
+          </li>
+          <li>
+            <Icon name="clock" /> {w.hora} {t("Hrs (México)")}
+          </li>
+        </ul>
+        <Link className={st?.registrado ? "btn btn-ghost" : "btn btn-accent"} to={`/webinar/${w.slug}`}>
           {st?.registrado ? (
             <>
               <Icon name="check" /> {t("Ya estás registrado")}
@@ -166,15 +160,24 @@ export function WebinarCarousel() {
       <div className="wcar-vista" style={{ height: alto }}>
         <div className="wcar-track" ref={track} style={{ transform: `translateX(-${actual * 100}%)` }}>
           {proximos.map((w, i) => (
-            <Diapositiva key={w.slug} w={w} i={i} n={n} activa={i === actual} go={go} />
+            <Diapositiva key={w.slug} w={w} i={i} n={n} activa={i === actual} />
           ))}
         </div>
       </div>
+      {/* Flechas y puntos abajo, fuera del flyer, para no taparlo. */}
       {n > 1 ? (
-        <div className="wcar-dots">
-          {proximos.map((w, i) => (
-            <button key={w.slug} type="button" aria-label={t(`Ir al webinar ${i + 1}`)} aria-current={i === actual} onClick={() => go(i)} />
-          ))}
+        <div className="wcar-ctrl">
+          <button type="button" className="wcar-nav" aria-label={t("Ver el webinar anterior")} onClick={() => go(actual - 1)}>
+            <Icon name="chevron-left" />
+          </button>
+          <div className="wcar-dots">
+            {proximos.map((w, i) => (
+              <button key={w.slug} type="button" aria-label={t(`Ir al webinar ${i + 1}`)} aria-current={i === actual} onClick={() => go(i)} />
+            ))}
+          </div>
+          <button type="button" className="wcar-nav" aria-label={t("Ver el webinar siguiente")} onClick={() => go(actual + 1)}>
+            <Icon name="chevron-right" />
+          </button>
         </div>
       ) : null}
     </section>
