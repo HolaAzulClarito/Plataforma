@@ -712,7 +712,7 @@ export interface CourseBulkRequest {
    PATCH /api/admin/academia/automatizaciones/:id            AutomationUpdateRequest -> Automation
    GET   /api/admin/academia/reportes                        -> AcademyReport
    GET   /api/admin/academia/reportes/:tipo                  -> text/csv con BOM (tipo: ReportKind)
-   GET   /api/admin/tablero                                  -> Dashboard (cifras de ejemplo)
+   GET   /api/admin/tablero                                  -> Dashboard (cifras reales; ?formato=csv las exporta)
 */
 export type SettingsUpdateRequest = Partial<AcademySettings>;
 
@@ -844,10 +844,31 @@ export interface AcademyReport {
 
 export type ReportKind = "alumno" | "curso" | "instructor" | "avance" | "inactividad";
 
+/* Tablero con cifras reales (decisión del 11/12/2026): de Supabase con sesión real; del demo en memoria sin ella. */
+export interface ContadorTablero {
+  total: number;
+  /* Altas del mes en curso y del mes anterior (para la tendencia). */
+  mes: number;
+  mesAnterior: number;
+}
+
 export interface Dashboard {
-  ejemplo: true;
-  kpis: { nombre: string; valor: string; tendencia: string }[];
-  asistentesPorMes: { mes: string; asistentes: number }[];
+  /* true = datos del demo (memoria de la API); false = Supabase. */
+  ejemplo: boolean;
+  /* Fecha de corte DD/MM/AAAA, hora del centro de México. */
+  corte: string;
+  medicos: ContadorTablero;
+  inscripciones: ContadorTablero;
+  registrosWebinars: ContadorTablero;
+  constancias: ContadorTablero;
+  /* Últimos 6 meses, del más antiguo al actual. mes = "AAAA-MM". */
+  porMes: { mes: string; registros: number; inscripciones: number; constancias: number }[];
+  /* Webinars publicados por venir o en vivo, los 3 más cercanos. */
+  proximosWebinars: { slug: string; titulo: string; fecha: string; hora: string; registrados: number; enVivo: boolean }[];
+  /* Cursos con más inscripciones aprobadas (hasta 5). */
+  topCursos: { slug: string; titulo: string; inscritos: number }[];
+  /* Lo que espera una acción del equipo. perfilesIncompletos: null en el demo. */
+  pendientes: { inscripciones: number; perfilesIncompletos: number | null };
   cedulasPendientes: number;
   inscripcionesPendientes: number;
 }

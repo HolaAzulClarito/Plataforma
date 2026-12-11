@@ -56,7 +56,6 @@ import plantillas from "./data/ejemplo/plantillas.json" with { type: "json" };
 import premios from "./data/ejemplo/premios.json" with { type: "json" };
 import reglas from "./data/ejemplo/reglas.json" with { type: "json" };
 import solicitudes from "./data/ejemplo/solicitudes.json" with { type: "json" };
-import tablero from "./data/ejemplo/tablero.json" with { type: "json" };
 import verificaciones from "./data/ejemplo/verificaciones.json" with { type: "json" };
 import webinarsHistorial from "./data/ejemplo/webinars-historial.json" with { type: "json" };
 
@@ -173,7 +172,6 @@ export interface DemoState {
   puntos: Record<string, number>;
   movimientos: (PointsMovement & { u: string })[];
   canjeados: { u: string; premio: string }[];
-  tablero: { kpis: { nombre: string; valor: string; tendencia: string }[]; asistentesPorMes: { mes: string; asistentes: number }[] };
 }
 
 const clone = <T>(x: unknown): T => structuredClone(x) as T;
@@ -233,7 +231,6 @@ const buildState = (): DemoState => {
     puntos: medico.puntos,
     movimientos: [],
     canjeados: [],
-    tablero: clone(tablero),
   };
 };
 
