@@ -6,6 +6,7 @@ import { AUTH_MENSAJES, DEMO_ROLE_HEADER, type MyCoursesResponse, type MyWebinar
 import { downloadApiCsv } from "../admin/common";
 import { ASISTENCIA_SIN_MEDICION } from "../webinars/status";
 import { AVISO_API_DEMO, AVISO_WEB_DEMO } from "./ModoAuthAviso";
+import { openLogin } from "./LoginModal";
 import { SESION_REAL_NO_DISPONIBLE } from "./sesionReal";
 import { clearMissing, getMissing } from "../../i18n";
 import { apiGet } from "../../lib/api";
@@ -255,14 +256,12 @@ describe("VITE_AUTH_MODE=supabase", () => {
     expect(screen.queryByText(ADMIN_SIN_2FA)).toBeNull();
   });
 
-  it("/admin desde el login de médico: 'Soy del equipo' muestra el mismo aviso y no pide credenciales", async () => {
+  it("el login de médico ya no ofrece entrar al administrador (decisión del 11/12/2026)", async () => {
     api({ "/api/auth/yo": SIN_SESION });
     renderApp("/panel");
     const d = await dialogo();
-    fireEvent.click(within(d).getByRole("button", { name: /Soy del equipo Kirón/ }));
-    const a = await screen.findByRole("dialog", { name: "Administrador · acceso del equipo" });
-    expect(a).toHaveTextContent(ADMIN_SIN_2FA);
-    expect(within(a).queryByLabelText("Contraseña")).toBeNull();
+    expect(within(d).queryByRole("button", { name: /Soy del equipo Kirón/ })).toBeNull();
+    expect(within(d).getByRole("button", { name: "Iniciar sesión" })).toBeInTheDocument();
   });
 
   it("si /api/auth/yo falla (503) no se disfraza de 'sin sesión': muestra el motivo y Reintentar vuelve a consultar", async () => {
@@ -340,7 +339,8 @@ describe("VITE_AUTH_MODE=supabase", () => {
     fireEvent.click(within(d).getByRole("button", { name: "Forgot your password?" }));
     fireEvent.click(within(d).getByRole("button", { name: "Send instructions" }));
     fireEvent.click(within(d).getByRole("button", { name: "Back to sign in" }));
-    fireEvent.click(within(d).getByRole("button", { name: /I'm on the Kirón team/ }));
+    /* El acceso del equipo ya no se ofrece desde el login de médico; se abre al entrar a /admin. */
+    act(() => openLogin({ role: "admin", dest: "/admin" }));
     expect(await screen.findByRole("dialog", { name: "Admin · team access" })).toHaveTextContent("two-factor");
     expect(getMissing()).toEqual([]);
   });

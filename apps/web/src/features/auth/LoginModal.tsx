@@ -69,7 +69,6 @@ export function openLogin({ role = "mvz", dest = null, stay = false, signup = fa
         <MvzLoginReal
           inicial={recuperar ? "recuperar" : signup ? "registro" : "entrar"}
           onEntrar={(info) => alEntrar(info, target, next)}
-          onEquipo={() => openLogin({ role: "admin", dest: "/admin" })}
         />
       ),
     });
@@ -199,9 +198,6 @@ function MvzLogin({ dest, signup, next }: { dest: string | null; signup: boolean
         </p>
         <button className="btn btn-primary btn-block" type="submit">
           {t("Entrar como Dra. Laura Méndez (demo)")}
-        </button>
-        <button className="link-team" type="button" onClick={() => openLogin({ role: "admin", dest: "/admin" })}>
-          <Icon name="shield-check" /> {t("Soy del equipo Kirón: entrar al administrador")}
         </button>
       </form>
       <form
