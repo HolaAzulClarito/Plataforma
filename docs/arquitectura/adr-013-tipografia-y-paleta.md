@@ -39,7 +39,7 @@ El documento "Paleta de colores Kirón" (10/12/2026) fija dos cosas:
 
 ## Consecuencias
 - Toda la plataforma (sitio, academia, panel, administrador) toma las fuentes y colores del sitio actual.
-- Los verdes 800 y 900 (fondos oscuros) no están en el documento: desde la adenda del 11/12/2026 pasan a #181818.
+- Los verdes 800 y 900 (fondos oscuros) no están en el documento: desde la adenda del 11/12/2026 son #3A5806.
 - Si Kirón no aprueba #577F00 para enlaces, el documento indica dejarlos en negro y subrayados.
 
 ## Adenda 11/12/2026: solo la paleta oficial
@@ -49,7 +49,7 @@ Por decisión del equipo, la plataforma usa solo los colores del PDF:
 - Enlaces: #577F00.
 
 Cómo se reemplazó lo demás:
-- **Verdes oscuros de fondo** (#2C420A, #3A5806 y otros): pasan a #181818.
+- **Verdes oscuros de fondo** (#2C420A, #3A5806 y otros): pasan a #3A5806 (corrección del 11/12/2026). En negro se veían mal y el anterior, #2C420A, muy oscuro. Es la única excepción de marca a la paleta; con texto blanco da 8.1:1.
 - **Tintes verdes claros:** a #F0F4F5 o #E5E5E5.
 - **Grises, ámbar y azul de foco:** a su equivalente de la paleta. El foco va en #689901.
 - **Estrellas y etiquetas "En vivo":** a #8CC802, con texto negro.

@@ -25,9 +25,9 @@ p{margin:0}
 .btn{background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:10px;font:500 15px/1 var(--f-body);padding:15px 24px;border-radius:var(--r-xs);border:1px solid transparent;transition:transform .2s var(--ease),box-shadow .2s var(--ease),background .2s;white-space:nowrap}
 .btn:hover{transform:translateY(-2px)}
 .btn:active{transform:translateY(0)}
-.btn-primary{background:var(--pp-navy);color:#fff;box-shadow:0 8px 20px rgba(24,24,24,.25)}
-.btn-primary:hover{box-shadow:0 14px 28px rgba(24,24,24,.32)}
-.btn-accent{background:var(--pp-red);color:var(--ink);box-shadow:0 8px 20px rgba(24,24,24,.22)}
+.btn-primary{background:var(--pp-navy);color:#fff;box-shadow:0 8px 20px rgba(58,88,6,.25)}
+.btn-primary:hover{box-shadow:0 14px 28px rgba(58,88,6,.32)}
+.btn-accent{background:var(--pp-red);color:var(--ink);box-shadow:0 8px 20px rgba(58,88,6,.22)}
 .btn-ghost{background:transparent;color:var(--heading);border-color:var(--border-strong)}
 .btn-ghost:hover{background:var(--surface-alt)}
 .btn-light{background:#fff;color:var(--pp-navy)}

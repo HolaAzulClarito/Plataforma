@@ -3,9 +3,9 @@
 /* Academia */
 .next-webinar{display:grid;grid-template-columns:1.25fr 1fr;border-radius:28px;overflow:hidden;background:var(--green-900);color:#fff;position:relative}
 .next-webinar .nw-body{padding:56px}
-.next-webinar.nw-con-flyer{display:block;background:#181818}
+.next-webinar.nw-con-flyer{display:block;background:#3A5806}
 .nw-media{position:relative}
-.nw-top{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:16px 32px;padding:80px 32px 22px;background:linear-gradient(to top,rgba(24,24,24,.95) 0%,rgba(24,24,24,.8) 55%,rgba(24,24,24,0) 100%);pointer-events:none}
+.nw-top{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:16px 32px;padding:80px 32px 22px;background:linear-gradient(to top,rgba(58,88,6,.95) 0%,rgba(58,88,6,.8) 55%,rgba(58,88,6,0) 100%);pointer-events:none}
 .nw-top .btn,.nw-top a{pointer-events:auto}
 .nw-top-fecha{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .nw-top .pp-date{padding:8px 22px 8px 16px;column-gap:10px}
@@ -55,9 +55,9 @@
 .ccover .cbg{position:absolute;inset:0}
 .ccover .cico{position:absolute;right:-18px;top:-18px;width:150px;height:150px;opacity:.16;stroke-width:1.2;color:#fff}
 .ccover .ccat{position:relative;font:700 11px var(--f-camp);letter-spacing:.12em;text-transform:uppercase;background:rgba(255,255,255,.16);padding:6px 10px;border-radius:50px;backdrop-filter:blur(6px)}
-.tone-a .cbg{background:#181818}
+.tone-a .cbg{background:#3A5806}
 .tone-b .cbg{background:#181818}
-.tone-c .cbg{background:#181818}
+.tone-c .cbg{background:#3A5806}
 .tone-d .cbg{background:#69727D}
 .tone-e .cbg{background:#577F00}
 .tone-f .cbg{background:#181818}
