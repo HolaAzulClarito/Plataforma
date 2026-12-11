@@ -43,5 +43,6 @@
 .rep-adm .input{min-width:120px}
 .rep-mail{display:flex;align-items:center;gap:6px}
 .rep-mail small{color:var(--muted);white-space:nowrap}
-.rep-foot{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:22px;padding:14px 0;background:var(--surface)}
-.rep-foot span{margin-right:auto;color:var(--muted);font-size:14px}
+.rep-foot{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:22px;padding:14px 200px 14px 0;background:var(--surface)}
+.rep-foot span{margin-left:6px;color:var(--muted);font-size:14px}
+@media (max-width:820px){.rep-foot{padding-right:80px}}

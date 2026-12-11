@@ -174,17 +174,18 @@ function Editor({ inicial }: { inicial: RepsResponse }) {
         <p className="sub">{t("Personas que atienden en todo el país. Salen al final de la página.")}</p>
         <Personas id="rpn" people={nacionales} onChange={setNacionales} />
       </section>
+      {/* Botones a la izquierda: a la derecha queda el botón flotante «¿Dudas?» del asistente (11/12/2026). */}
       <div className="rep-foot">
-        <span>{t(cambios ? "Hay cambios sin guardar." : "Sin cambios pendientes.")}</span>
+        <button className="btn btn-primary btn-sm" type="submit" disabled={!cambios || busy}>
+          {t("Guardar cambios")}
+        </button>
         <button type="button" className="btn btn-ghost btn-sm" disabled={!cambios || busy} onClick={() => {
           setZonas(inicial.zonas);
           setNacionales(inicial.nacionales);
         }}>
           {t("Descartar cambios")}
         </button>
-        <button className="btn btn-primary btn-sm" type="submit" disabled={!cambios || busy}>
-          {t("Guardar cambios")}
-        </button>
+        <span>{t(cambios ? "Hay cambios sin guardar." : "Sin cambios pendientes.")}</span>
       </div>
     </form>
   );
