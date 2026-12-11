@@ -408,6 +408,7 @@ export interface ExamResult {
 /* ---------- Constancias ----------
    GET /api/me/constancias            (mvz)     -> CertificateSummary[]
    GET /api/me/constancias/:folio     (mvz)     -> CertificateDocument | 404
+       ?orientacion=vertical: con la plantilla vertical vigente del curso o webinar; 404 si no tiene.
    GET /api/constancias/:folio        (público) -> CertificateVerification | 404; 400 si el folio no es KI-AAAA-NNNNNN ni de Tutor
 */
 export const FOLIO_RE = /^KI-\d{4}-\d{6}$/;
@@ -421,7 +422,10 @@ export const normalizarFolio = (s: string): string => {
 };
 export const esFolio = (s: string): boolean => FOLIO_RE.test(s) || FOLIO_TUTOR_RE.test(s);
 
-export type CertificateSummary = Omit<Certificate, "u" | "plantilla">;
+export type CertificateSummary = Omit<Certificate, "u" | "plantilla"> & {
+  /* true: el curso o webinar tiene versión vertical y se puede descargar así (?orientacion=vertical). */
+  vertical?: boolean;
+};
 
 export interface CertificateDocument {
   constancia: CertificateSummary;

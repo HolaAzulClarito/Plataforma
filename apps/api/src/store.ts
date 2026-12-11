@@ -156,6 +156,8 @@ export interface DemoState {
   constancias: Certificate[];
   /* Copia de la plantilla e imagen con que se emitió cada constancia (folio -> copia). */
   copias: Record<string, { plantilla: CertTemplate; imagen: string | null }>;
+  /* Plantilla vertical de cada curso o webinar ("cursos:slug" o "webinars:slug" -> id de la plantilla). */
+  verticales: Record<string, string>;
   examenEjemplo: Question[];
   ajustes: AcademySettings;
   /* Reglas del examen por curso del catálogo (las del editor viven en el propio curso). */
@@ -217,6 +219,7 @@ const buildState = (): DemoState => {
     automatizaciones: clone(automatizaciones),
     constancias: clone(constancias),
     copias: {},
+    verticales: {},
     examenEjemplo: clone(examenEjemplo),
     ajustes: clone(academia.ajustes),
     examenes: clone(academia.examenes),

@@ -84,6 +84,8 @@ export interface OpcionConstancia {
   emitidas: number;
   /* Diseño asignado para las constancias nuevas; null = diseño por defecto. */
   diseno: string | null;
+  /* Plantilla vertical del curso o webinar (opcional, 10/12/2026); null o ausente = solo horizontal. */
+  vertical?: string | null;
 }
 
 /* Espacio del nombre: centro (x, y) y ancho en % de la imagen; tamaño en unidades de la hoja de 880 (HOJA_UNIDADES). */
@@ -124,6 +126,30 @@ export interface DisenoEdicion {
   nombre?: string;
   caja?: Partial<CajaNombre>;
 }
+
+/* ---------- Constancia de cada curso o webinar (decisión del 10/12/2026) ----------
+   Cada curso o webinar tiene dos versiones de su constancia: la horizontal, que es la de siempre (se emite con ella), y
+   una vertical opcional que el médico puede elegir al descargar. Cada una con su plantilla y su espacio del nombre. */
+export type OrientacionDiseno = "horizontal" | "vertical";
+export const ORIENTACIONES: readonly OrientacionDiseno[] = ["horizontal", "vertical"];
+/* Una imagen cuadrada cuenta como horizontal. */
+export const orientacionDe = (ancho: number, alto: number): OrientacionDiseno => (ancho >= alto ? "horizontal" : "vertical");
+export const grupoDeTipo = (tipo: CertificateKind): GrupoConstancias => (tipo === "webinar" ? "webinars" : "cursos");
+
+export interface ConstanciaDeRef {
+  grupo: GrupoConstancias;
+  ref: string;
+  titulo: string;
+  /* Constancias emitidas del curso o webinar. */
+  emitidas: number;
+  /* null = diseño por defecto de Kirón. */
+  horizontal: DisenoConstancia | null;
+  /* null = sin versión vertical. */
+  vertical: DisenoConstancia | null;
+}
+
+/* Plantilla nueva de un curso o webinar: el nombre del diseño lo pone la API (título y orientación). */
+export type DisenoRefAlta = Omit<DisenoAlta, "nombre">;
 
 export interface DisenoUsosRespuesta {
   diseno: DisenoConstancia;
