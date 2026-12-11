@@ -2,7 +2,7 @@
    editor del espacio del nombre (arrastrar, posición, ancho, tamaño, peso y color) con vista previa en vivo y asignación a
    cursos o webinars. Editar un diseño cambia cómo se ven todas sus constancias, también las ya emitidas: el diseño se
    dibuja al abrirlas (solo cambia la imagen y el lugar del nombre; folio, titular y fecha no cambian). */
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   CAJA_NOMBRE_INICIAL,
   DISENO_MAX_BYTES,
@@ -232,7 +232,10 @@ function Asignacion({ d, opciones }: { d: DisenoConstancia; opciones: OpcionCons
   );
 }
 
-function EditorDiseno({ d, opciones, onVolver }: { d: DisenoConstancia; opciones: OpcionConstancia[]; onVolver: () => void }) {
+/* Editor del espacio del nombre de un diseño: lienzo con arrastre, controles, vista previa y guardado. Lo usan la galería
+   y la constancia de cada curso o webinar (ConstanciaRef.tsx). onSucio avisa si hay cambios sin guardar; extra va al
+   final del panel lateral (p. ej. la asignación). */
+export function EditorCaja({ d, conNombre = true, onSucio, extra }: { d: DisenoConstancia; conNombre?: boolean; onSucio?: (sucio: boolean) => void; extra?: ReactNode }) {
   const t = useT();
   const { lang } = useI18n();
   const [caja, setCaja] = useState<CajaNombre>(d.caja);
@@ -240,13 +243,10 @@ function EditorDiseno({ d, opciones, onVolver }: { d: DisenoConstancia; opciones
   const [muestra, setMuestra] = useState<string>(MUESTRAS[0]);
   const { busy, run } = useAction();
   const sucio = !igual(caja, d.caja) || nombre.trim() !== d.nombre;
+  useEffect(() => onSucio?.(sucio), [sucio, onSucio]);
   const poner = (p: Partial<CajaNombre>) => setCaja((c) => ({ ...c, ...p }));
   const guardar = () =>
     run(() => apiPatch<DisenoConstancia>(`/admin/constancias/disenos/${d.clave}`, { ...(nombre.trim() && nombre.trim() !== d.nombre ? { nombre: nombre.trim() } : {}), caja }), "Diseño guardado");
-  const volver = () =>
-    sucio
-      ? confirmAction({ title: "Cambios sin guardar", message: t("Los cambios a este diseño no se han guardado. ¿Salir sin guardarlos?"), confirm: "Salir sin guardar", onConfirm: onVolver })
-      : onVolver();
   const vistaPrevia = () => {
     const doc: CertificateDocument = {
       constancia: { folio: "KI-2026-000000", tipo: d.tipo === "webinar" ? "webinar" : "curso", ref: "", titulo: d.nombre, fecha: "", origen: d.tipo === "webinar" ? "webinar" : "academia" },
@@ -271,6 +271,91 @@ function EditorDiseno({ d, opciones, onVolver }: { d: DisenoConstancia; opciones
     previewCertificate(doc, t, lang);
   };
   return (
+    <div className="cert-ed">
+      <div>
+        <Lienzo imagen={d.imagen} aspecto={d.aspecto} caja={caja} nombre={muestra.trim() || MUESTRAS[0]} onMover={(x, y) => poner({ x, y })} altoMax="76vh" />
+        <p className="ce-hint" id="dzAyuda" style={{ marginTop: 10 }}>
+          <Icon name="info" />{" "}
+          {t(
+            "Arrastra el nombre a su lugar o muévelo con las flechas del teclado. El recuadro es el espacio del nombre: si un nombre no cabe, se achica solo, hasta la mitad de su tamaño.",
+          )}
+        </p>
+        <div className="dz-muestra">
+          <span className="l">{t("Probar con")}</span>
+          <div className="seg seg-sm" role="group" aria-label={t("Probar con")}>
+            {MUESTRAS.map((m, i) => (
+              <button key={m} type="button" className={cx(muestra === m && "on")} aria-pressed={muestra === m} onClick={() => setMuestra(m)}>
+                {t(i ? "Nombre largo" : "Nombre corto")}
+              </button>
+            ))}
+          </div>
+          <input className="input" value={muestra} maxLength={120} onChange={(e) => setMuestra(e.target.value)} aria-label={t("Nombre de prueba")} />
+          <button type="button" className="btn btn-ghost btn-sm" onClick={vistaPrevia}>
+            <Icon name="eye" /> {t("Vista previa de impresión")}
+          </button>
+        </div>
+      </div>
+      <div className="panel cert-side">
+        {conNombre ? (
+          <div className="form-row">
+            <label className="l" htmlFor="dzNom">
+              {t("Nombre del diseño")}
+            </label>
+            <input className="input" id="dzNom" maxLength={200} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+          </div>
+        ) : null}
+        <fieldset className="ce-opts">
+          <legend>{t("Espacio del nombre")}</legend>
+          <Deslizador id="dzX" label="Posición horizontal" valor={caja.x} min={0} max={100} sufijo=" %" onChange={(x) => poner({ x })} />
+          <Deslizador id="dzY" label="Posición vertical" valor={caja.y} min={0} max={100} sufijo=" %" onChange={(y) => poner({ y })} />
+          <Deslizador id="dzW" label="Ancho del espacio" valor={caja.w} min={10} max={100} sufijo=" %" onChange={(w) => poner({ w })} />
+          <Deslizador id="dzT" label="Tamaño de letra" valor={caja.tam} min={8} max={90} paso={1} sufijo="" onChange={(tam) => poner({ tam })} />
+          <div className="dz-fila">
+            <div className="form-row">
+              <label className="l" htmlFor="dzP">
+                {t("Grosor")}
+              </label>
+              <select className="input" id="dzP" value={caja.peso} onChange={(e) => poner({ peso: Number(e.target.value) })}>
+                {PESOS.map(([p, l]) => (
+                  <option key={p} value={p}>
+                    {t(l)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="form-row">
+              <label className="l" htmlFor="dzC">
+                {t("Color")}
+              </label>
+              <input className="input dz-color" id="dzC" type="color" value={caja.color} onChange={(e) => poner({ color: e.target.value.toLowerCase() })} />
+            </div>
+          </div>
+        </fieldset>
+        <div className="dz-acciones">
+          <button type="button" className="btn btn-ghost btn-sm" disabled={!sucio || busy} onClick={() => (setCaja(d.caja), setNombre(d.nombre))}>
+            {t("Descartar")}
+          </button>
+          <button type="button" className="btn btn-primary btn-sm" disabled={!sucio || busy || !nombre.trim()} onClick={guardar}>
+            <Icon name="check" /> {t("Guardar cambios")}
+          </button>
+        </div>
+        {extra}
+      </div>
+    </div>
+  );
+}
+
+function EditorDiseno({ d, opciones, onVolver }: { d: DisenoConstancia; opciones: OpcionConstancia[]; onVolver: () => void }) {
+  const t = useT();
+  const sucio = useRef(false);
+  const marcar = useCallback((b: boolean) => {
+    sucio.current = b;
+  }, []);
+  const volver = () =>
+    sucio.current
+      ? confirmAction({ title: "Cambios sin guardar", message: t("Los cambios a este diseño no se han guardado. ¿Salir sin guardarlos?"), confirm: "Salir sin guardar", onConfirm: onVolver })
+      : onVolver();
+  return (
     <>
       <div className="main-head dz-ed-head">
         <div>
@@ -283,78 +368,8 @@ function EditorDiseno({ d, opciones, onVolver }: { d: DisenoConstancia; opciones
             {d.emitidas ? ` · ${t("los cambios también se ven en ellas al descargarlas")}` : ""}
           </p>
         </div>
-        <div className="ce-actions">
-          <button type="button" className="btn btn-ghost btn-sm" onClick={vistaPrevia}>
-            <Icon name="eye" /> {t("Vista previa de impresión")}
-          </button>
-        </div>
       </div>
-      <div className="cert-ed">
-        <div>
-          <Lienzo imagen={d.imagen} aspecto={d.aspecto} caja={caja} nombre={muestra.trim() || MUESTRAS[0]} onMover={(x, y) => poner({ x, y })} altoMax="76vh" />
-          <p className="ce-hint" id="dzAyuda" style={{ marginTop: 10 }}>
-            <Icon name="info" />{" "}
-            {t(
-              "Arrastra el nombre a su lugar o muévelo con las flechas del teclado. El recuadro es el espacio del nombre: si un nombre no cabe, se achica solo, hasta la mitad de su tamaño.",
-            )}
-          </p>
-          <div className="dz-muestra">
-            <span className="l">{t("Probar con")}</span>
-            <div className="seg seg-sm" role="group" aria-label={t("Probar con")}>
-              {MUESTRAS.map((m, i) => (
-                <button key={m} type="button" className={cx(muestra === m && "on")} aria-pressed={muestra === m} onClick={() => setMuestra(m)}>
-                  {t(i ? "Nombre largo" : "Nombre corto")}
-                </button>
-              ))}
-            </div>
-            <input className="input" value={muestra} maxLength={120} onChange={(e) => setMuestra(e.target.value)} aria-label={t("Nombre de prueba")} />
-          </div>
-        </div>
-        <div className="panel cert-side">
-          <div className="form-row">
-            <label className="l" htmlFor="dzNom">
-              {t("Nombre del diseño")}
-            </label>
-            <input className="input" id="dzNom" maxLength={200} value={nombre} onChange={(e) => setNombre(e.target.value)} />
-          </div>
-          <fieldset className="ce-opts">
-            <legend>{t("Espacio del nombre")}</legend>
-            <Deslizador id="dzX" label="Posición horizontal" valor={caja.x} min={0} max={100} sufijo=" %" onChange={(x) => poner({ x })} />
-            <Deslizador id="dzY" label="Posición vertical" valor={caja.y} min={0} max={100} sufijo=" %" onChange={(y) => poner({ y })} />
-            <Deslizador id="dzW" label="Ancho del espacio" valor={caja.w} min={10} max={100} sufijo=" %" onChange={(w) => poner({ w })} />
-            <Deslizador id="dzT" label="Tamaño de letra" valor={caja.tam} min={8} max={90} paso={1} sufijo="" onChange={(tam) => poner({ tam })} />
-            <div className="dz-fila">
-              <div className="form-row">
-                <label className="l" htmlFor="dzP">
-                  {t("Grosor")}
-                </label>
-                <select className="input" id="dzP" value={caja.peso} onChange={(e) => poner({ peso: Number(e.target.value) })}>
-                  {PESOS.map(([p, l]) => (
-                    <option key={p} value={p}>
-                      {t(l)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="form-row">
-                <label className="l" htmlFor="dzC">
-                  {t("Color")}
-                </label>
-                <input className="input dz-color" id="dzC" type="color" value={caja.color} onChange={(e) => poner({ color: e.target.value.toLowerCase() })} />
-              </div>
-            </div>
-          </fieldset>
-          <div className="dz-acciones">
-            <button type="button" className="btn btn-ghost btn-sm" disabled={!sucio || busy} onClick={() => (setCaja(d.caja), setNombre(d.nombre))}>
-              {t("Descartar")}
-            </button>
-            <button type="button" className="btn btn-primary btn-sm" disabled={!sucio || busy || !nombre.trim()} onClick={guardar}>
-              <Icon name="check" /> {t("Guardar cambios")}
-            </button>
-          </div>
-          <Asignacion key={opciones.map((x) => `${x.ref}:${x.diseno ?? ""}`).join("|")} d={d} opciones={opciones} />
-        </div>
-      </div>
+      <EditorCaja d={d} onSucio={marcar} extra={<Asignacion key={opciones.map((x) => `${x.ref}:${x.diseno ?? ""}`).join("|")} d={d} opciones={opciones} />} />
     </>
   );
 }

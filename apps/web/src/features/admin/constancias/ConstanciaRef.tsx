@@ -1,0 +1,168 @@
+/* Constancia de un webinar o de un curso (decisión del 10/12/2026). Se abre desde la fila del webinar o del curso:
+   /admin/constancias/:grupo/de/:ref. Dos versiones, cada una con su plantilla y su espacio del nombre (posición, ancho,
+   tamaño, grosor y color):
+   - Horizontal, la de por defecto: con ella se emiten las constancias. Sin plantilla se usa el diseño por defecto de Kirón.
+   - Vertical, opcional: el médico la puede elegir al descargar su constancia.
+   Cada plantilla es un diseño normal: también aparece en Constancias > Diseños. */
+import { useState, type ReactNode } from "react";
+import { Link } from "react-router";
+import { orientacionDe, type ConstanciaDeRef, type DisenoConstancia, type GrupoConstancias, type OrientacionDiseno } from "@kiron/shared";
+import { Icon } from "../../../components/Icon";
+import { ApiStatus, Notice } from "../../../components/ui";
+import { useT } from "../../../i18n";
+import { apiDelete, apiPost } from "../../../lib/api";
+import { cx } from "../../../lib/cx";
+import { toast } from "../../../state/toasts";
+import { confirmAction, useAction, useAdminApi } from "../common";
+import { EditorCaja, prepararImagen } from "./Disenos";
+
+export const rutaConstanciaRef = (g: GrupoConstancias, ref: string) => `/admin/constancias/${g}/de/${encodeURIComponent(ref)}`;
+
+const num = (n: number) => n.toLocaleString("es-MX");
+const ORIENTACIONES: ReadonlyArray<readonly [OrientacionDiseno, string]> = [
+  ["horizontal", "Horizontal"],
+  ["vertical", "Vertical"],
+];
+
+/* Elegir la imagen de la plantilla: se revisa la orientación antes de subirla. */
+function ElegirPlantilla({ grupo, refCurso, orientacion, children, className }: { grupo: GrupoConstancias; refCurso: string; orientacion: OrientacionDiseno; children: ReactNode; className: string }) {
+  const t = useT();
+  const { busy, run } = useAction();
+  const subir = async (f: File) => {
+    const img = await prepararImagen(f);
+    if (!img) return;
+    if (orientacionDe(img.ancho, img.alto) !== orientacion) {
+      toast(orientacion === "horizontal" ? "La plantilla horizontal debe ser más ancha que alta" : "La plantilla vertical debe ser más alta que ancha");
+      return;
+    }
+    await run(() => apiPost<ConstanciaDeRef>(`/admin/constancias/${grupo}/de/${encodeURIComponent(refCurso)}/${orientacion}`, img), "Plantilla cargada. Acomoda el nombre y guarda.");
+  };
+  return (
+    <label className={cx(className, busy && "busy")} aria-busy={busy}>
+      {children}
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="sr"
+        disabled={busy}
+        aria-label={t(orientacion === "horizontal" ? "Elegir la plantilla horizontal" : "Elegir la plantilla vertical")}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) void subir(f);
+        }}
+      />
+    </label>
+  );
+}
+
+function SinPlantilla({ grupo, refCurso, orientacion }: { grupo: GrupoConstancias; refCurso: string; orientacion: OrientacionDiseno }) {
+  const t = useT();
+  const horizontal = orientacion === "horizontal";
+  return (
+    <div className="cr-vacio">
+      <ElegirPlantilla grupo={grupo} refCurso={refCurso} orientacion={orientacion} className="ce-drop">
+        <Icon name={horizontal ? "rectangle-horizontal" : "rectangle-vertical"} />
+        <b>{t(horizontal ? "Sube la plantilla horizontal" : "Sube la plantilla vertical")}</b>
+        <small>{t("JPG, PNG o WebP sin el nombre del titular. Si pesa más de 1 MB, se reduce al subirla.")}</small>
+      </ElegirPlantilla>
+      <p className="ce-hint">
+        <Icon name="info" />{" "}
+        {t(
+          horizontal
+            ? "Sin plantilla, las constancias usan el diseño por defecto de Kirón."
+            : "Opcional. Si la subes, el médico puede elegir descargar su constancia en vertical.",
+        )}
+      </p>
+    </div>
+  );
+}
+
+function ConPlantilla({ data, d, orientacion }: { data: ConstanciaDeRef; d: DisenoConstancia; orientacion: OrientacionDiseno }) {
+  const t = useT();
+  const { busy, run } = useAction();
+  const otros = d.usos.filter((u) => u.ref !== data.ref).length;
+  const webinars = data.grupo === "webinars";
+  const quitar = () =>
+    confirmAction({
+      title: "Quitar versión vertical",
+      message: t("El médico volverá a descargar solo la versión horizontal. La plantilla se queda en Diseños."),
+      confirm: "Quitar",
+      onConfirm: () => run(() => apiDelete<ConstanciaDeRef>(`/admin/constancias/${data.grupo}/de/${encodeURIComponent(data.ref)}/vertical`), "Versión vertical quitada"),
+    });
+  return (
+    <>
+      {otros ? (
+        <Notice style={{ marginBottom: 14 }}>
+          {t(webinars ? "Esta plantilla también la usan {n} webinars más: los cambios se ven en todos." : "Esta plantilla también la usan {n} cursos más: los cambios se ven en todos.").replace("{n}", num(otros))}
+        </Notice>
+      ) : null}
+      <EditorCaja
+        key={d.clave}
+        d={d}
+        conNombre={false}
+        extra={
+          <div className="cr-plantilla">
+            <ElegirPlantilla grupo={data.grupo} refCurso={data.ref} orientacion={orientacion} className="btn btn-ghost btn-sm">
+              <Icon name="upload" /> {t("Cambiar plantilla")}
+            </ElegirPlantilla>
+            {orientacion === "vertical" ? (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={quitar} disabled={busy}>
+                <Icon name="x" /> {t("Quitar versión vertical")}
+              </button>
+            ) : null}
+            <p className="ce-hint">
+              <Icon name="info" />{" "}
+              {t(
+                orientacion === "horizontal"
+                  ? "Con esta plantilla se emiten las constancias. Al cambiarla, las nuevas usan la nueva; las ya emitidas conservan la suya."
+                  : "La versión vertical se dibuja con la plantilla vigente: al cambiarla, también cambia para las constancias ya emitidas.",
+              )}
+            </p>
+          </div>
+        }
+      />
+    </>
+  );
+}
+
+export function ConstanciaRefPage({ grupo, refCurso }: { grupo: GrupoConstancias; refCurso: string }) {
+  const t = useT();
+  const { data, loading, error, refetch } = useAdminApi<ConstanciaDeRef>(`/admin/constancias/${grupo}/de/${encodeURIComponent(refCurso)}`);
+  const [orientacion, setOrientacion] = useState<OrientacionDiseno>("horizontal");
+  const webinars = grupo === "webinars";
+  const d = data ? data[orientacion] : null;
+  return (
+    <>
+      <div className="main-head dz-ed-head">
+        <div>
+          <Link className="mini" to={webinars ? "/admin/webinars" : "/admin/academia/cursos"}>
+            <Icon name="arrow-left" /> {t(webinars ? "Webinars" : "Cursos")}
+          </Link>
+          <h2>{t("Constancia")}</h2>
+          <p>
+            {data ? data.titulo : "—"}
+            {data ? ` · ${t("{n} emitidas").replace("{n}", num(data.emitidas))}` : ""}
+          </p>
+        </div>
+      </div>
+      <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
+      {data ? (
+        <>
+          <div className="pn-pildoras" role="tablist" aria-label={t("Orientación de la constancia")}>
+            {ORIENTACIONES.map(([o, label]) => (
+              <button key={o} type="button" role="tab" aria-selected={orientacion === o} className={cx("chip-t", orientacion === o && "on")} onClick={() => setOrientacion(o)}>
+                <Icon name={o === "horizontal" ? "rectangle-horizontal" : "rectangle-vertical"} /> {t(label)}
+                {o === "horizontal" ? <small className="cr-tag">{t("por defecto")}</small> : null}
+                <small className="cr-tag">{t(data[o] ? "lista" : o === "horizontal" ? "diseño de Kirón" : "sin plantilla")}</small>
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel" aria-label={t(orientacion === "horizontal" ? "Horizontal" : "Vertical")}>
+            {d ? <ConPlantilla key={`${orientacion}:${d.clave}`} data={data} d={d} orientacion={orientacion} /> : <SinPlantilla grupo={grupo} refCurso={refCurso} orientacion={orientacion} />}
+          </div>
+        </>
+      ) : null}
+    </>
+  );
+}

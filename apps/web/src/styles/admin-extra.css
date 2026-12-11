@@ -330,3 +330,12 @@ a.mini{text-decoration:none}
 @media (prefers-reduced-motion:reduce){.ccar-pista{scroll-behavior:auto}}
 .pn-dash{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:640px){.pn-dash{grid-template-columns:1fr}}
+/* Constancia de un webinar o curso (10/12/2026): pestañas Horizontal y Vertical, cada una con su plantilla. */
+.cr-tag{font:600 11px var(--f-body);color:var(--muted);background:var(--surface-alt);border-radius:50px;padding:2px 8px;margin-left:4px}
+.chip-t.on .cr-tag{background:rgba(255,255,255,.2);color:inherit}
+.cr-vacio{max-width:560px}
+.cr-vacio .ce-drop{padding:40px 22px}
+.cr-vacio .ce-drop .ico{width:40px;height:40px;color:var(--green-700)}
+.cr-plantilla{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+.cr-plantilla .ce-hint{flex-basis:100%;margin:4px 0 0}
+label.busy{opacity:.6;pointer-events:none}
