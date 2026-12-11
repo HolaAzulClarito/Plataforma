@@ -68,7 +68,7 @@ button.lrow:hover{background:#F0F4F5}
 .steps h3{font-size:19px;margin-bottom:4px}.steps p{color:var(--muted);font-size:14.5px}
 .verify{display:flex;gap:14px;align-items:flex-start;border-radius:14px;padding:20px;margin-top:6px}
 .verify .ico{width:30px;height:30px;flex:none}
-.verify.ok{background:#F0F4F5;color:#181818}.verify.bad{background:#F0F4F5;color:#181818}
+.verify.ok{background:#F0F4F5;color:#3A5806}.verify.bad{background:#F0F4F5;color:#181818}
 .verify b{display:block;font-size:17px;margin-bottom:4px}
 .prose{max-width:780px}.prose h3{font-size:20px;margin:28px 0 8px}.prose p{color:var(--ink);margin-bottom:8px}
 .input.file{padding:12px;height:auto}
@@ -122,7 +122,7 @@ button.pin{background:none;border:0;padding:0;cursor:pointer}
 .umenu{position:relative}
 .umenu .avatar-chip{background:none;border:0;cursor:pointer;gap:4px;align-items:center;padding:0;color:var(--web-navy)}
 .umenu .avatar-chip .ico{width:16px;height:16px}
-.umenu-pop{position:absolute;right:0;top:calc(100% + 10px);min-width:260px;background:#fff;border:1px solid var(--border,#E5E5E5);border-radius:14px;box-shadow:0 18px 40px rgba(24,24,24,.18);padding:8px;display:none;z-index:60}
+.umenu-pop{position:absolute;right:0;top:calc(100% + 10px);min-width:260px;background:#fff;border:1px solid var(--border,#E5E5E5);border-radius:14px;box-shadow:0 18px 40px rgba(58,88,6,.18);padding:8px;display:none;z-index:60}
 .umenu.open .umenu-pop{display:block}
 .umenu-h{padding:10px 12px 12px;border-bottom:1px solid #F0F4F5;margin-bottom:6px}
 .umenu-h b{display:block;color:var(--web-navy);font-size:14.5px}.umenu-h small{color:var(--muted);font-size:12.5px}

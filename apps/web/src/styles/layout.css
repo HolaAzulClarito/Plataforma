@@ -9,14 +9,14 @@
 
 /* Header */
 .hdr{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid rgba(229,229,229,.7);transition:box-shadow .3s}
-.hdr.scrolled{box-shadow:0 6px 24px rgba(24,24,24,.08)}
+.hdr.scrolled{box-shadow:0 6px 24px rgba(58,88,6,.08)}
 .hdr .wrap{display:flex;align-items:center;gap:28px;height:76px}
 .brand{display:flex;align-items:center;gap:10px}
 .brand img{height:40px;width:auto}
 .nav{display:flex;gap:4px;margin-left:8px}
 .nav a{font:600 14px/1 var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--web-navy);padding:10px 14px;border-radius:var(--r-pill);transition:background .2s,color .2s;position:relative}
 .nav a:hover{background:var(--surface-alt)}
-.nav a.on{color:var(--web-cobalt,#181818)}
+.nav a.on{color:var(--web-cobalt,#3A5806)}
 .nav a.on:after{content:"";position:absolute;left:14px;right:14px;bottom:3px;height:2px;background:var(--pp-red);border-radius:2px}
 .hdr-actions{margin-left:auto;display:flex;align-items:center;gap:10px}
 .icon-btn{width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:#fff;display:inline-flex;align-items:center;justify-content:center;color:var(--web-navy);transition:background .2s}

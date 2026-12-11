@@ -37,7 +37,7 @@
 .chip-t{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:var(--r-pill);padding:6px 12px;background:#fff;color:var(--muted);font:600 13px var(--f-body);cursor:pointer}
 .chip-t .ico{width:15px;height:15px}
 .chip-t.on{border-color:var(--web-blue);color:var(--ink);background:#F0F4F5}
-.wa-bubble{background:#F0F4F5;border-radius:14px 14px 14px 4px;padding:14px 16px;font-size:14.5px;line-height:1.5;color:#181818}
+.wa-bubble{background:#F0F4F5;border-radius:14px 14px 14px 4px;padding:14px 16px;font-size:14.5px;line-height:1.5;color:#3A5806}
 .rep-grid .panel{display:flex;flex-direction:column}
 .rep-grid .panel .seg{margin-top:auto;padding-top:8px}
 @media (max-width:600px){.tool-row select.input{min-width:0;width:100%}.auto-list{grid-template-columns:1fr}}

@@ -21,14 +21,14 @@
      bloques, #689901 (green-600) en lo que se presiona, siempre con texto negro. #577F00 (green-700) en enlaces y texto
      verde: sí se lee sobre blanco. Los verdes claros (#A9CA48, #ACCA57) son decorativos, nunca texto sobre claro.
      Texto en #181818 o #69727D. Los verdes 800-900 se conservan para fondos oscuros. */
-  --green-50:#F0F4F5;--green-100:#F0F4F5;--green-200:#E5E5E5;--green-300:#ACCA57;--green-400:#A9CA48;--green-500:#8CC802;--green-600:#689901;--green-700:#577F00;--green-800:#181818;--green-900:#181818;
-  --pp-navy:#181818;--pp-red:#8CC802;--pp-silver:#808080;--pp-ink:#181818;
+  --green-50:#F0F4F5;--green-100:#F0F4F5;--green-200:#E5E5E5;--green-300:#ACCA57;--green-400:#A9CA48;--green-500:#8CC802;--green-600:#689901;--green-700:#577F00;--green-800:#3A5806;--green-900:#3A5806;
+  --pp-navy:#3A5806;--pp-red:#8CC802;--pp-silver:#808080;--pp-ink:#181818;
   --web-navy:#181818;--web-blue:#577F00;--web-ice:#F0F4F5;--web-gray:#69727D;
-  --abyss:#181818;--ocean:#181818;--cyan:#A9CA48;--mist:#F0F4F5;
+  --abyss:#181818;--ocean:#3A5806;--cyan:#A9CA48;--mist:#F0F4F5;
   --surface:#fff;--surface-alt:#F0F4F5;--ink:#181818;--heading:#181818;--muted:#69727D;
   --border:#E5E5E5;--border-strong:#808080;--focus:#689901;
   --success:#577F00;--warning:#69727D;--danger:#b42318;
-  --shadow-card:0 1px 2px rgba(24,24,24,.08),0 4px 14px rgba(24,24,24,.07);--shadow-pop:0 8px 24px rgba(24,24,24,.12);
+  --shadow-card:0 1px 2px rgba(58,88,6,.08),0 4px 14px rgba(58,88,6,.07);--shadow-pop:0 8px 24px rgba(58,88,6,.12);
   --r-xs:6px;--r-sm:6px;--r-md:12px;--r-lg:24px;--r-pill:999px;
   --f-display:"League Spartan","Century Gothic",Arial,sans-serif;--f-body:Poppins,"Segoe UI",Arial,sans-serif;--f-camp:"League Spartan","Century Gothic",Arial,sans-serif;--f-constancia:Montserrat,"Century Gothic",Arial,sans-serif;
   --wrap:1240px;--ease:cubic-bezier(.22,.8,.24,1);

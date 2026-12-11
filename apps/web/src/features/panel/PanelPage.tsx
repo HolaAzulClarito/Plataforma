@@ -595,7 +595,7 @@ function Club() {
       </div>
       <ApiStatus loading={pts.loading && !pts.data} error={pts.error ?? premios.error ?? reglas.error} onRetry={reload} />
       <div className="two" style={{ marginTop: 0, gridTemplateColumns: "1fr 1.4fr" }}>
-        <div className="panel" style={{ background: "linear-gradient(135deg,var(--pp-navy),#181818)", color: "#fff", border: 0 }}>
+        <div className="panel" style={{ background: "linear-gradient(135deg,var(--pp-navy),#3A5806)", color: "#fff", border: 0 }}>
           <span className="badge badge-dark">{t("Saldo")}</span>
           <div style={{ font: "800 64px/1 var(--f-camp)", margin: "18px 0 6px" }} aria-live="polite">
             {pts.data ? fmt(saldo) : "—"}

@@ -4,7 +4,7 @@
 .flyer-img{position:relative;display:block;width:100%;height:100%;object-fit:contain}
 .flyer-ajustado{background:none}
 .flyer-ajustado .flyer-img{width:auto;max-width:100%;height:auto;max-height:80vh;margin:0 auto}
-.ccover.ccover-ajustado{aspect-ratio:auto;padding:0;display:block;background:#181818}
+.ccover.ccover-ajustado{aspect-ratio:auto;padding:0;display:block;background:#3A5806}
 .ccover.ccover-ajustado .cimg{position:static;width:100%;height:auto}
 .ccover-ajustado .cimg .flyer-img{width:100%;max-height:none}
 .ccover.ccover-ajustado .ccat{position:absolute;left:14px;bottom:14px}
