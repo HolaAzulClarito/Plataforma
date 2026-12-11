@@ -130,6 +130,11 @@ function Outline({ api, mi, li, datos }: { api: EditorApi; mi: number | "examen"
     const r = await mut(() => apiPost<EditorCourseDetail>(`${base}/modulos/${a}/lecciones`, { titulo: `Lección ${n + 1}` }), undefined, true);
     if (r) navigate(ceHref(id, a, n));
   };
+  const addModule = async () => {
+    const pos = c.modulos.length;
+    const r = await mut(() => apiPost<EditorCourseDetail>(`${base}/modulos`, { nombre: `Módulo ${pos + 1}` }), "Módulo agregado", true);
+    if (r) navigate(ceHref(id, pos, 0));
+  };
   const removeModule = (a: number) => {
     const m = c.modulos[a];
     if (!m) return;
@@ -211,6 +216,13 @@ function Outline({ api, mi, li, datos }: { api: EditorApi; mi: number | "examen"
           </div>
         </div>
       ))}
+      <div className="ce-mod">
+        <div className="ce-madd">
+          <button type="button" onClick={addModule} disabled={api.busy || c.modulos.length >= 20}>
+            <Icon name="plus" /> {t("Agregar módulo")}
+          </button>
+        </div>
+      </div>
       {c.examen.habilitado === false ? (
         <div className="ce-mod">
           <div className="ce-madd">
