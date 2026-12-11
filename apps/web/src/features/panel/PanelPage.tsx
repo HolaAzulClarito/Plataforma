@@ -468,10 +468,24 @@ function MisConstancias() {
                         <td className="nowrap">
                           <Link to={`/verificar/${c.folio}`}>{c.folio}</Link>
                         </td>
-                        <td>
+                        <td className="nowrap">
                           <button className="btn btn-ghost btn-sm" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Descargar PDF")} ${c.folio}`}>
                             <Icon name="download" /> PDF
                           </button>
+                          {/* Versión vertical, si el curso o webinar la tiene (10/12/2026). */}
+                          {c.vertical ? (
+                            <>
+                              {" "}
+                              <button
+                                className="btn btn-ghost btn-sm"
+                                type="button"
+                                onClick={() => void downloadCertificate(c.folio, t, lang, undefined, "vertical")}
+                                aria-label={`${t("Descargar PDF vertical")} ${c.folio}`}
+                              >
+                                <Icon name="rectangle-vertical" /> {t("Vertical")}
+                              </button>
+                            </>
+                          ) : null}
                         </td>
                       </tr>
                     ))}

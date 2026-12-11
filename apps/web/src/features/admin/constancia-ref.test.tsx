@@ -1,0 +1,107 @@
+/* Constancia de cada webinar o curso (decisión del 10/12/2026): plantilla horizontal (por defecto) y vertical opcional,
+   con el editor del nombre. El médico descarga la vertical si existe. */
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { CertificateSummary, ConstanciaDeRef, DisenoConstancia } from "@kiron/shared";
+import { session } from "../../state/session";
+import { renderApp } from "../../test/utils";
+import { mockApi } from "../academia/testing";
+import { mockAdmin, sent } from "./testing";
+
+const diseno = (clave: string, aspecto: number, extra: Partial<DisenoConstancia> = {}): DisenoConstancia => ({
+  clave,
+  nombre: `Dermatitis atópica · ${aspecto >= 1 ? "Horizontal" : "Vertical"}`,
+  tipo: "webinar",
+  imagen: `https://almacen.ficticio.test/constancias/kiron/${clave}.png`,
+  aspecto,
+  caja: { x: 50, y: 45, w: 70, tam: 40, peso: 700, color: "#181818" },
+  usos: [{ ref: "dermatitis-atopica", titulo: "Dermatitis atópica", emitidas: 3, diseno: clave }],
+  emitidas: 3,
+  ...extra,
+});
+const REF = (o: Partial<ConstanciaDeRef> = {}): ConstanciaDeRef => ({
+  grupo: "webinars",
+  ref: "dermatitis-atopica",
+  titulo: "Dermatitis atópica",
+  emitidas: 3,
+  horizontal: diseno("webinar_h", 1.2941),
+  vertical: null,
+  ...o,
+});
+const RUTA = "/api/admin/constancias/webinars/de/dermatitis-atopica";
+
+describe("constancia de un webinar en el administrador", () => {
+  it("horizontal por defecto con su editor; vertical sin plantilla pide subirla", async () => {
+    const calls = mockAdmin({
+      [RUTA]: REF(),
+      "/api/admin/constancias/disenos/webinar_h": (_m: string, b: { caja: DisenoConstancia["caja"] }) => diseno("webinar_h", 1.2941, { caja: b.caja }),
+    });
+    act(() => session.login("admin"));
+    renderApp("/admin/constancias/webinars/de/dermatitis-atopica");
+    const titulo = await screen.findByRole("heading", { name: "Constancia" });
+    await waitFor(() => expect(titulo.nextElementSibling).toHaveTextContent("Dermatitis atópica · 3 emitidas"));
+    expect(screen.getByRole("tab", { name: /Horizontal/ })).toHaveAttribute("aria-selected", "true");
+
+    /* Mover el nombre, cambiar tamaño y color, y guardar. */
+    const nombre = await screen.findByRole("button", { name: /^Mover el nombre/ });
+    fireEvent.keyDown(nombre, { key: "ArrowDown" });
+    fireEvent.change(screen.getByLabelText(/Tamaño de letra/), { target: { value: "32" } });
+    fireEvent.change(screen.getByLabelText("Color"), { target: { value: "#577F00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    await waitFor(() =>
+      expect(sent(calls, "PATCH", "/api/admin/constancias/disenos/webinar_h")).toEqual([{ caja: { x: 50, y: 45.5, w: 70, tam: 32, peso: 700, color: "#577f00" } }]),
+    );
+    /* En la constancia de un webinar no se pide nombre del diseño. */
+    expect(screen.queryByLabelText("Nombre del diseño")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Vertical/ }));
+    expect(await screen.findByText("Sube la plantilla vertical")).toBeInTheDocument();
+    expect(screen.getByLabelText("Elegir la plantilla vertical")).toHaveAttribute("type", "file");
+  }, 20_000);
+
+  it("con vertical: se edita aparte y se puede quitar", async () => {
+    const calls = mockAdmin({
+      [RUTA]: REF({ vertical: diseno("webinar_v", 0.7727) }),
+      [`${RUTA}/vertical`]: () => REF(),
+    });
+    act(() => session.login("admin"));
+    renderApp("/admin/constancias/webinars/de/dermatitis-atopica");
+    fireEvent.click(await screen.findByRole("tab", { name: /Vertical/ }));
+    expect(await screen.findByRole("button", { name: "Quitar versión vertical" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Quitar versión vertical" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Quitar" }));
+    await waitFor(() => expect(calls.some((c) => c.init?.method === "DELETE" && c.url === `${RUTA}/vertical`)).toBe(true));
+  }, 20_000);
+
+  it("una plantilla compartida avisa que los cambios se ven en los demás", async () => {
+    const compartido = diseno("webinar_h", 1.2941, {
+      usos: [
+        { ref: "dermatitis-atopica", titulo: "Dermatitis atópica", emitidas: 3, diseno: "webinar_h" },
+        { ref: "otitis", titulo: "Otitis", emitidas: 1, diseno: "webinar_h" },
+      ],
+    });
+    mockAdmin({ [RUTA]: REF({ horizontal: compartido }) });
+    act(() => session.login("admin"));
+    renderApp("/admin/constancias/webinars/de/dermatitis-atopica");
+    expect(await screen.findByText("Esta plantilla también la usan 1 webinars más: los cambios se ven en todos.")).toBeInTheDocument();
+  }, 20_000);
+});
+
+describe("certificados del médico con versión vertical", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("solo los que tienen vertical muestran el botón, y descarga con ?orientacion=vertical", async () => {
+    const certs: CertificateSummary[] = [
+      { folio: "KI-2026-000020", tipo: "webinar", ref: "dermatitis-atopica", titulo: "Dermatitis atópica", fecha: "10/12/2026", origen: "webinar", vertical: true },
+      { folio: "KI-2026-000021", tipo: "webinar", ref: "otitis", titulo: "Otitis", fecha: "11/12/2026", origen: "webinar" },
+    ];
+    vi.spyOn(window, "open").mockReturnValue({ close: () => undefined } as unknown as Window);
+    act(() => session.login("mvz"));
+    const calls = mockApi({ "/api/me/constancias": certs, "/api/me/constancias/KI-2026-000020?orientacion=vertical": {} });
+    renderApp("/panel/constancias?tipo=webinars");
+    const vertical = await screen.findByRole("button", { name: "Descargar PDF vertical KI-2026-000020" });
+    expect(screen.queryByRole("button", { name: "Descargar PDF vertical KI-2026-000021" })).not.toBeInTheDocument();
+    fireEvent.click(vertical);
+    await waitFor(() => expect(calls.some((c) => c.url === "/api/me/constancias/KI-2026-000020?orientacion=vertical")).toBe(true));
+  }, 20_000);
+});

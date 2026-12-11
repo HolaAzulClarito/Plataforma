@@ -128,11 +128,13 @@ function abrirConstancia(doc: CertificateDocument, t: TFunction, lang: string, w
 /* Constancia del médico (APP.certificate): la pide a la API y abre el documento para imprimir o guardar en PDF.
    La ventana se abre antes de la llamada para que el navegador no la bloquee. base: /api/me/constancias (médico) o
    /api/admin/constancias/folio (administrador, cualquier constancia). */
-export async function downloadCertificate(folio: string, t: TFunction, lang: string, base = "/api/me/constancias"): Promise<void> {
+/* orientacion "vertical": la versión vertical del curso o webinar (solo si la constancia trae vertical: true). */
+export async function downloadCertificate(folio: string, t: TFunction, lang: string, base = "/api/me/constancias", orientacion: "horizontal" | "vertical" = "horizontal"): Promise<void> {
   const w = openWindow();
   if (!w) return;
   try {
-    abrirConstancia(await apiGet<CertificateDocument>(`${base}/${encodeURIComponent(folio)}`), t, lang, w);
+    const q = orientacion === "vertical" ? "?orientacion=vertical" : "";
+    abrirConstancia(await apiGet<CertificateDocument>(`${base}/${encodeURIComponent(folio)}${q}`), t, lang, w);
   } catch (e) {
     w.close();
     toast(e instanceof ApiError ? e.message : "No pudimos abrir el certificado");
