@@ -98,7 +98,7 @@ export interface CajaNombre {
   color: string;
 }
 
-export const CAJA_NOMBRE_INICIAL: CajaNombre = { x: 50, y: 45, w: 70, tam: 40, peso: 700, color: "#181818" };
+export const CAJA_NOMBRE_INICIAL: CajaNombre = { x: 50, y: 38, w: 70, tam: 63, peso: 700, color: "#8cc802" };
 
 export interface DisenoConstancia {
   clave: string;
