@@ -21,6 +21,16 @@
 /* Estado de carga de la API. */
 .api-loading{color:var(--muted);font-size:14px;padding:12px 0}
 html.i18n-loading,html.i18n-loading *{cursor:progress}
+/* Carga con tres huellitas (11/12/2026): al centro del espacio de la página, una tras otra, como pasos. */
+.huellas{display:flex;align-items:center;justify-content:center;min-height:42vh;padding:24px 0}
+.huellas-fila{display:flex;align-items:flex-end;gap:14px}
+.huellas i{display:block;width:30px;height:30px;color:var(--green-500);opacity:0;animation:huella 1.5s ease-in-out infinite}
+.huellas i:nth-child(1){transform:rotate(-12deg) translateY(6px)}
+.huellas i:nth-child(2){transform:rotate(12deg) translateY(-6px);animation-delay:.25s}
+.huellas i:nth-child(3){transform:rotate(-12deg) translateY(6px);animation-delay:.5s}
+.huellas svg{width:100%;height:100%;fill:currentColor}
+@keyframes huella{0%,100%{opacity:0}25%,70%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.huellas i{animation:none;opacity:1}}
 
 /* Descripción HTML de cursos importados y temario del alumno con scroll fluido al pasar el cursor. */
 .ce-desc-html{overflow:hidden}
