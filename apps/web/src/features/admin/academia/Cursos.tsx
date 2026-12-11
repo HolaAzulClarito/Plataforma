@@ -18,6 +18,7 @@ import { apiPost } from "../../../lib/api";
 import { navigate } from "../../../state/session";
 import { toast } from "../../../state/toasts";
 import { CST_CLS, CSTATES, EmptyRow, FECHAS, FilterSelect, qs, SearchBox, StateTag, useAction, useAdminApi } from "../common";
+import { rutaConstanciaRef } from "../constancias/ConstanciaRef";
 import { openExamConfig } from "./Examenes";
 
 const PILLS: Array<[CourseStateFilter, string]> = [
@@ -204,9 +205,14 @@ export function CursosTab() {
                 </td>
                 <td className="nowrap">
                   {r.nuevo ? (
-                    <Link className="mini" to={rowHref(r)}>
-                      <Icon name="pencil" /> {t("Editar")}
-                    </Link>
+                    <>
+                      <Link className="mini" to={rowHref(r)}>
+                        <Icon name="pencil" /> {t("Editar")}
+                      </Link>{" "}
+                      <Link className="mini" to={rutaConstanciaRef("cursos", r.slug)} aria-label={`${t("Constancia")} · ${r.titulo}`}>
+                        <Icon name="award" /> {t("Constancia")}
+                      </Link>
+                    </>
                   ) : (
                     <>
                       <button type="button" className="mini" onClick={() => void editCatalog(r)} disabled={busy} aria-label={`${t("Editar")} · ${r.titulo}`}>
@@ -217,7 +223,10 @@ export function CursosTab() {
                       </Link>{" "}
                       <button type="button" className="mini" onClick={() => openExamConfig(r.slug, r.titulo)} aria-label={`${t("Examen")} · ${r.titulo}`}>
                         <Icon name="settings" /> {t("Examen")}
-                      </button>
+                      </button>{" "}
+                      <Link className="mini" to={rutaConstanciaRef("cursos", r.slug)} aria-label={`${t("Constancia")} · ${r.titulo}`}>
+                        <Icon name="award" /> {t("Constancia")}
+                      </Link>
                     </>
                   )}
                 </td>

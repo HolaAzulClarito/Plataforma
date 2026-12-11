@@ -111,6 +111,9 @@ describe("lista de webinars: pestañas y filtro", () => {
     expect(await screen.findByRole("tab", { name: /Próximos 2/ }, { timeout: 8000 })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: /Pasados 2/ })).toBeInTheDocument();
     expect(titulos()).toEqual(["Futuro publicado", "Futuro en borrador"]);
+    /* "Constancia" reemplaza a "Datos para el ponente" en la fila (10/12/2026). */
+    expect(screen.getByRole("link", { name: "Constancia · Futuro publicado" })).toHaveAttribute("href", "/admin/constancias/webinars/de/futuro-publicado");
+    expect(screen.queryByRole("button", { name: "Datos para el ponente" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Borradores" }));
     expect(titulos()).toEqual(["Futuro en borrador"]);
     fireEvent.click(screen.getByRole("button", { name: "Publicados" }));

@@ -33,6 +33,7 @@ export interface FilaOpcion {
   ref: string;
   titulo: string;
   diseno: string | null;
+  vertical: string | null;
   emitidas: number | string;
 }
 
@@ -40,15 +41,17 @@ export interface FilaOpcion {
 export async function opciones(marca: string, g: GrupoConstancias): Promise<FilaOpcion[]> {
   const asignables =
     g === "webinars"
-      ? sql`select w.slug as ref, w.titulo, w.plantilla_constancia as diseno from public.webinars w where w.marca = ${marca}`
-      : sql`select ac.slug as ref, ac.titulo, ac.plantilla_constancia as diseno from public.academia_cursos ac
+      ? sql`select w.slug as ref, w.titulo, w.plantilla_constancia as diseno, w.plantilla_constancia_vertical as vertical
+             from public.webinars w where w.marca = ${marca}`
+      : sql`select ac.slug as ref, ac.titulo, ac.plantilla_constancia as diseno, ac.plantilla_constancia_vertical as vertical
+             from public.academia_cursos ac
              where ac.marca = ${marca} and ac.estado <> 'papelera'`;
   return withDb(async (db) =>
     filas<FilaOpcion>(
       await db.execute(sql`with r as (${asignables}),
           e as (select c.ref, max(c.titulo) as titulo, count(*) as n from public.constancias c
                  where (c.marca = ${marca} or c.marca is null) and ${tipoDe(g)} group by c.ref)
-        select coalesce(r.ref, e.ref) as ref, coalesce(r.titulo, e.titulo) as titulo, r.diseno, coalesce(e.n, 0) as emitidas
+        select coalesce(r.ref, e.ref) as ref, coalesce(r.titulo, e.titulo) as titulo, r.diseno, r.vertical, coalesce(e.n, 0) as emitidas
           from r full join e on e.ref = r.ref
          order by 2, 1`),
     ),
@@ -138,4 +141,35 @@ export async function asignar(marca: string, g: GrupoConstancias, clave: string,
     ),
   );
   return Number(r?.n ?? 0);
+}
+
+/* ---------- Versión vertical de cada curso o webinar (20261226000000_constancia_vertical.sql) ---------- */
+const tablaDe = (g: GrupoConstancias) =>
+  g === "webinars"
+    ? sql`select w.slug as ref, w.plantilla_constancia_vertical as clave from public.webinars w`
+    : sql`select ac.slug as ref, ac.plantilla_constancia_vertical as clave from public.academia_cursos ac`;
+
+/* Plantillas verticales asignadas en la marca: ref -> clave. */
+export async function verticales(marca: string, g: GrupoConstancias): Promise<Map<string, string>> {
+  const marcaCol = g === "webinars" ? sql`w.marca` : sql`ac.marca`;
+  const col = g === "webinars" ? sql`w.plantilla_constancia_vertical` : sql`ac.plantilla_constancia_vertical`;
+  const r = await withDb(async (db) => filas<{ ref: string; clave: string }>(await db.execute(sql`${tablaDe(g)} where ${marcaCol} = ${marca} and ${col} is not null`)));
+  return new Map(r.map((x) => [x.ref, x.clave]));
+}
+
+/* Pone (clave) o quita (null) la plantilla vertical. false si el curso o webinar no existe en la marca. */
+export async function asignarVertical(marca: string, g: GrupoConstancias, ref: string, clave: string | null): Promise<boolean> {
+  const [r] = await withDb(async (db) =>
+    filas<{ ok: boolean }>(await db.execute(sql`select public.admin_diseno_vertical(${marca}::text, ${g}::text, ${ref}::text, ${clave}::text) as ok`)),
+  );
+  return r?.ok === true;
+}
+
+/* Borra un diseño sin constancias emitidas (20261227000000_borrar_diseno_constancia.sql). Devuelve la ruta de su imagen;
+   null si no existe. Lanza si ya tiene constancias emitidas. */
+export async function borrarDiseno(marca: string, clave: string): Promise<string | null> {
+  const [r] = await withDb(async (db) =>
+    filas<{ ruta: string | null }>(await db.execute(sql`select public.admin_borrar_diseno_constancia(${marca}::text, ${clave}::text) as ruta`)),
+  );
+  return r?.ruta ?? null;
 }

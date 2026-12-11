@@ -187,6 +187,8 @@ export const academiaCursos = pgTable("academia_cursos", {
   tone: text("tone").notNull().default("a"),
   /* Diseño de las constancias nuevas del curso (20261224000000_admin_constancias.sql). */
   plantillaConstancia: text("plantilla_constancia"),
+  /* Plantilla vertical opcional (20261226000000_constancia_vertical.sql). */
+  plantillaConstanciaVertical: text("plantilla_constancia_vertical"),
   creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
   actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
 });

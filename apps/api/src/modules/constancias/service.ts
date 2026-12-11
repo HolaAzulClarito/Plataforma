@@ -6,7 +6,7 @@
      webinar a las 8:00 a.m. del centro de México (aclaración del 09/12/2026). Se emiten al
      consultarlas (panel, landing), con public.emitir_constancias_webinar. Las de cursos con sesión real llegan cuando la
      academia guarde su avance en la base. */
-import { nombreParaConstancia, type Certificate, type CertificateDocument, type CertificateKind, type CertificateSummary, type CertificateVerification, type CertTemplate } from "@kiron/shared";
+import { grupoDeTipo, nombreParaConstancia, type Certificate, type OrientacionDiseno, type CertificateDocument, type CertificateKind, type CertificateSummary, type CertificateVerification, type CertTemplate } from "@kiron/shared";
 import { env, type Env } from "../../env";
 import { db } from "../../store";
 import { hoyMx, now } from "../../lib/clock";
@@ -14,6 +14,7 @@ import { conflict, notFound } from "../../lib/http";
 import { perfilDeCuenta } from "../../lib/session";
 import { esCuentaId } from "../../lib/usuario";
 import * as repo from "./repository";
+import * as adminRepo from "./admin-repository";
 import { academiaPersistente, emitirConstanciaCursoBase } from "../academia/persistencia";
 import type { FilaConstancia, FilaPlantilla } from "./repository";
 import type { AlmacenDisenos } from "./disenos-storage";
@@ -75,6 +76,7 @@ export const constanciaWebinar = async (u: string, slug: string, o: OpcionesCons
 
 /* Sin nombre en el perfil no se descarga la constancia (decisión del 04/12/2026); se emite igual y queda lista. */
 export const NOMBRE_PENDIENTE = "Completa tu perfil para descargar tu certificado";
+export const SIN_VERTICAL = "Este certificado no tiene versión vertical";
 
 /* Nombre del titular. En demo, u ya es el nombre. Con sesión real, u es el cuentaId y el nombre sale de public.perfiles
    (esta marca): nunca se muestra ni se imprime el id. null = sin nombre o titular anonimizado (H-024). */
@@ -118,12 +120,25 @@ export const emitirConstanciaCurso = async (u: string, tipo: CertificateKind, re
   return cert;
 };
 
-export const myCertificates = async (u: string, o: OpcionesConstancias = {}): Promise<CertificateSummary[]> =>
-  usarBase(o)
-    ? (await deCuentaBase(u, o)).map(filaASummary)
-    : db()
+/* Clave de la plantilla vertical vigente de un curso o webinar (decisión del 10/12/2026); null = solo horizontal. */
+const claveVertical = async (tipo: CertificateKind, ref: string, marca: Marca, o: OpcionesConstancias): Promise<string | null> =>
+  usarBase(o) ? ((await adminRepo.verticales(marca, grupoDeTipo(tipo))).get(ref) ?? null) : (db().verticales[`${grupoDeTipo(tipo)}:${ref}`] ?? null);
+
+/* vertical: true solo si el curso o webinar tiene versión vertical (el campo no va si no la tiene). */
+const conVertical = (c: CertificateSummary, hay: boolean): CertificateSummary => (hay ? { ...c, vertical: true } : c);
+
+export const myCertificates = async (u: string, o: OpcionesConstancias = {}): Promise<CertificateSummary[]> => {
+  if (usarBase(o)) {
+    const filasC = await deCuentaBase(u, o);
+    if (!filasC.length) return [];
+    const marca = marcaDe(o);
+    const [web, cur] = await Promise.all([adminRepo.verticales(marca, "webinars"), adminRepo.verticales(marca, "cursos")]);
+    return filasC.map((f) => conVertical(filaASummary(f), (f.tipo === "webinar" ? web : cur).has(f.ref)));
+  }
+  return db()
     .constancias.filter((c) => c.u === u)
-    .map(summary);
+    .map((c) => conVertical(summary(c), !!db().verticales[`${grupoDeTipo(c.tipo)}:${c.ref}`]));
+};
 
 /* "Dra. Laura Méndez" -> "L. Méndez": la verificación pública no expone el nombre completo.
    Sin nombre (titular anonimizado, H-024) devuelve null: la constancia sigue siendo válida. */
@@ -146,12 +161,17 @@ export const verifyFolio = async (folio: string, o: OpcionesConstancias = {}): P
 };
 
 /* Documento de una constancia de la base: el nombre sale del perfil del titular en la marca de la constancia. */
-const documentoDeFila = async (f: FilaConstancia, o: OpcionesConstancias): Promise<CertificateDocument> => {
+const documentoDeFila = async (f: FilaConstancia, o: OpcionesConstancias, orientacion: OrientacionDiseno = "horizontal"): Promise<CertificateDocument> => {
   const nombre = await nombreDeFila(f, o);
   if (!nombre) throw conflict(NOMBRE_PENDIENTE);
-  /* Diseño original de Kirón si la constancia tiene uno cargado; si no, el diseño por defecto. */
+  /* Diseño original de Kirón si la constancia tiene uno cargado; si no, el diseño por defecto. La vertical usa la plantilla
+     vertical vigente del curso o webinar. */
   const base = baseDisenos(o);
-  const p = f.plantilla && base ? await repo.plantilla((f.marca as Marca | null) ?? marcaDe(o), f.plantilla) : null;
+  const marca = (f.marca as Marca | null) ?? marcaDe(o);
+  const clave = orientacion === "vertical" ? await claveVertical(f.tipo, f.ref, marca, o) : f.plantilla;
+  if (orientacion === "vertical" && !clave) throw notFound(SIN_VERTICAL);
+  const p = clave && base ? await repo.plantilla(marca, clave) : null;
+  if (orientacion === "vertical" && !p) throw notFound(SIN_VERTICAL);
   return {
     constancia: filaASummary(f),
     plantilla: p ? plantillaOriginal(p) : null,
@@ -162,9 +182,20 @@ const documentoDeFila = async (f: FilaConstancia, o: OpcionesConstancias): Promi
 
 /* Documento de una constancia del demo. Las emitidas en la academia usan la copia de su plantilla; las migradas, la
    plantilla vigente. */
-const documentoDemo = async (c: Certificate): Promise<CertificateDocument> => {
+const documentoDemo = async (c: Certificate, orientacion: OrientacionDiseno = "horizontal"): Promise<CertificateDocument> => {
   const nombre = await nombreTitular(c.u);
   if (!nombre) throw conflict(NOMBRE_PENDIENTE);
+  if (orientacion === "vertical") {
+    const clave = await claveVertical(c.tipo, c.ref, env.MARCA, {});
+    const plantilla = clave ? db().plantillas.find((t) => t.id === clave) : undefined;
+    if (!plantilla) throw notFound(SIN_VERTICAL);
+    return {
+      constancia: summary(c),
+      plantilla,
+      imagen: db().imagenes[plantilla.id] ?? null,
+      datos: { nombre: nombreParaConstancia(nombre), curso: c.titulo, fecha: c.fecha, folio: c.folio },
+    };
+  }
   const copia = db().copias[c.folio];
   const plantilla = copia?.plantilla ?? (c.plantilla ? (db().plantillas.find((t) => t.id === c.plantilla) ?? null) : null);
   return {
@@ -175,25 +206,25 @@ const documentoDemo = async (c: Certificate): Promise<CertificateDocument> => {
   };
 };
 
-export const myCertificateDocument = async (u: string, folio: string, o: OpcionesConstancias = {}): Promise<CertificateDocument> => {
+export const myCertificateDocument = async (u: string, folio: string, o: OpcionesConstancias = {}, orientacion: OrientacionDiseno = "horizontal"): Promise<CertificateDocument> => {
   if (usarBase(o)) {
     const f = await repo.porFolio(folio);
     if (!f || f.cuenta_id !== u) throw notFound("Certificado no encontrado");
-    return documentoDeFila(f, o);
+    return documentoDeFila(f, o, orientacion);
   }
   const c = db().constancias.find((x) => x.folio === folio && x.u === u);
   if (!c) throw notFound("Certificado no encontrado");
-  return documentoDemo(c);
+  return documentoDemo(c, orientacion);
 };
 
 /* Cualquier constancia, para descargarla desde el administrador. */
-export const documentoAdmin = async (folio: string, o: OpcionesConstancias = {}): Promise<CertificateDocument> => {
+export const documentoAdmin = async (folio: string, o: OpcionesConstancias = {}, orientacion: OrientacionDiseno = "horizontal"): Promise<CertificateDocument> => {
   if (usarBase(o)) {
     const f = await repo.porFolio(folio);
     if (!f || (f.marca !== null && f.marca !== marcaDe(o))) throw notFound("Certificado no encontrado");
-    return documentoDeFila(f, o);
+    return documentoDeFila(f, o, orientacion);
   }
   const c = db().constancias.find((x) => x.folio === folio);
   if (!c) throw notFound("Certificado no encontrado");
-  return documentoDemo(c);
+  return documentoDemo(c, orientacion);
 };

@@ -7,10 +7,14 @@
 import {
   CAJA_NOMBRE_INICIAL,
   CONSTANCIAS_POR_PAGINA,
+  orientacionDe,
   tipoDisenoDe,
   type CajaNombre,
   type CertTemplate,
   type ConstanciaAdminFila,
+  type ConstanciaDeRef,
+  type DisenoRefAlta,
+  type OrientacionDiseno,
   type ConstanciasAdminPagina,
   type DisenoAlta,
   type DisenoConstancia,
@@ -19,7 +23,7 @@ import {
   type GrupoConstancias,
   type OpcionConstancia,
 } from "@kiron/shared";
-import { HttpError, notFound } from "../../lib/http";
+import { badRequest, conflict, HttpError, notFound } from "../../lib/http";
 import { db } from "../../store";
 import { allCourses } from "../cursos/service";
 import { defaultVars } from "../plantillas/service";
@@ -71,7 +75,8 @@ export async function listarEmitidas(g: GrupoConstancias, f: FiltroEmitidas, o: 
 const plantillasDe = (g: GrupoConstancias): CertTemplate[] => db().plantillas.filter((t) => (t.tipo ?? "curso") === tipoDisenoDe(g));
 
 export async function listarOpciones(g: GrupoConstancias, o: OpcionesConstancias = {}): Promise<OpcionConstancia[]> {
-  if (usarBase(o)) return (await repo.opciones(marcaDe(o), g)).map((r) => ({ ref: r.ref, titulo: r.titulo, emitidas: num(r.emitidas), diseno: r.diseno }));
+  if (usarBase(o))
+    return (await repo.opciones(marcaDe(o), g)).map((r) => ({ ref: r.ref, titulo: r.titulo, emitidas: num(r.emitidas), diseno: r.diseno, ...(r.vertical ? { vertical: r.vertical } : {}) }));
   const base: Array<{ ref: string; titulo: string }> =
     g === "webinars"
       ? [...db().webinarsNuevos, ...db().historial].filter((w) => w.slug !== NEXT_SLUG).map((w) => ({ ref: w.slug, titulo: w.titulo }))
@@ -81,10 +86,14 @@ export async function listarOpciones(g: GrupoConstancias, o: OpcionesConstancias
   const mapa = new Map<string, OpcionConstancia>();
   const tpls = plantillasDe(g);
   const disenoDe = (ref: string) => tpls.find((t) => t.estado === "published" && t.cursos.includes(ref))?.id ?? null;
-  for (const b of base) if (!mapa.has(b.ref)) mapa.set(b.ref, { ...b, emitidas: 0, diseno: disenoDe(b.ref) });
+  const verticalDe = (ref: string) => {
+    const v = db().verticales[`${g}:${ref}`];
+    return v ? { vertical: v } : {};
+  };
+  for (const b of base) if (!mapa.has(b.ref)) mapa.set(b.ref, { ...b, emitidas: 0, diseno: disenoDe(b.ref), ...verticalDe(b.ref) });
   for (const c of db().constancias) {
     if (!enGrupo(g, c.tipo)) continue;
-    const m = mapa.get(c.ref) ?? { ref: c.ref, titulo: c.titulo, emitidas: 0, diseno: disenoDe(c.ref) };
+    const m = mapa.get(c.ref) ?? { ref: c.ref, titulo: c.titulo, emitidas: 0, diseno: disenoDe(c.ref), ...verticalDe(c.ref) };
     m.emitidas++;
     mapa.set(c.ref, m);
   }
@@ -94,7 +103,7 @@ export async function listarOpciones(g: GrupoConstancias, o: OpcionesConstancias
 /* ---------- Diseños ---------- */
 const usosDe = (clave: string, opts: OpcionConstancia[], porDiseno: Map<string, number>): OpcionConstancia[] =>
   opts
-    .filter((x) => x.diseno === clave || porDiseno.has(`${clave}\u0000${x.ref}`))
+    .filter((x) => x.diseno === clave || x.vertical === clave || porDiseno.has(`${clave}\u0000${x.ref}`))
     .map((x) => ({ ...x, emitidas: porDiseno.get(`${clave}\u0000${x.ref}`) ?? 0 }));
 
 const demoADiseno = (t: CertTemplate, opts: OpcionConstancia[], porDiseno: Map<string, number>): DisenoConstancia => {
@@ -246,4 +255,82 @@ export async function asignarDiseno(clave: string, refs: string[], o: OpcionesCo
       }
   }
   return { diseno: await disenoCompleto(clave, o), actualizadas };
+}
+
+/* ---------- Constancia de cada curso o webinar (decisión del 10/12/2026) ----------
+   Desde la fila del webinar o del curso: la plantilla horizontal (con la que se emiten sus constancias) y una vertical
+   opcional que el médico puede elegir al descargar. Cada plantilla es un diseño normal (aparece en la galería) y su espacio
+   del nombre se edita con PATCH /constancias/disenos/:clave. */
+const ORIENTACION_TXT: Record<OrientacionDiseno, string> = { horizontal: "Horizontal", vertical: "Vertical" };
+
+async function opcionDe(g: GrupoConstancias, ref: string, o: OpcionesConstancias): Promise<OpcionConstancia> {
+  const x = (await listarOpciones(g, o)).find((r) => r.ref === ref);
+  if (!x) throw notFound(g === "webinars" ? "Webinar no encontrado" : "Curso no encontrado");
+  return x;
+}
+
+export async function constanciaDeRef(g: GrupoConstancias, ref: string, o: OpcionesConstancias = {}): Promise<ConstanciaDeRef> {
+  const x = await opcionDe(g, ref, o);
+  const disenos = await listarDisenos(g, o);
+  const de = (clave: string | null | undefined) => (clave ? (disenos.find((d) => d.clave === clave) ?? null) : null);
+  return { grupo: g, ref, titulo: x.titulo, emitidas: x.emitidas, horizontal: de(x.diseno), vertical: de(x.vertical) };
+}
+
+async function ponerVertical(g: GrupoConstancias, ref: string, clave: string | null, o: OpcionesConstancias): Promise<void> {
+  if (usarBase(o)) {
+    if (!(await repo.asignarVertical(marcaDe(o), g, ref, clave))) throw notFound(g === "webinars" ? "Webinar no encontrado" : "Curso no encontrado");
+    return;
+  }
+  const k = `${g}:${ref}`;
+  if (clave) db().verticales[k] = clave;
+  else delete db().verticales[k];
+}
+
+/* Sube la plantilla de una orientación y la deja como la de ese curso o webinar. La horizontal la toman también sus
+   constancias ya emitidas sin diseño (como al asignar desde la galería); la anterior se queda en la galería. */
+export async function subirDisenoRef(g: GrupoConstancias, ref: string, orientacion: OrientacionDiseno, alta: DisenoRefAlta, o: OpcionesConstancias = {}): Promise<ConstanciaDeRef> {
+  const x = await opcionDe(g, ref, o);
+  if (orientacionDe(alta.ancho, alta.alto) !== orientacion)
+    throw badRequest(orientacion === "horizontal" ? "La plantilla horizontal debe ser más ancha que alta" : "La plantilla vertical debe ser más alta que ancha");
+  const nombre = `${x.titulo} · ${ORIENTACION_TXT[orientacion]}`.slice(0, 200);
+  const d = await crearDiseno(g, { ...alta, nombre }, o);
+  if (orientacion === "horizontal") await asignarDiseno(d.clave, [ref], o);
+  else await ponerVertical(g, ref, d.clave, o);
+  return constanciaDeRef(g, ref, o);
+}
+
+/* Quita la versión vertical: el médico vuelve a descargar solo la horizontal. El diseño se queda en la galería. */
+export async function quitarVertical(g: GrupoConstancias, ref: string, o: OpcionesConstancias = {}): Promise<ConstanciaDeRef> {
+  await opcionDe(g, ref, o);
+  await ponerVertical(g, ref, null, o);
+  return constanciaDeRef(g, ref, o);
+}
+
+/* ---------- Borrar un diseño sin emitir (10/12/2026) ----------
+   Solo si ninguna constancia emitida lo usa (se dibuja al abrirlas). Se quita de los cursos y webinars que lo tenían, en
+   horizontal o vertical. La imagen se borra de Storage solo si la subió el administrador (diseno_*): los diseños originales
+   de WordPress conservan su archivo. */
+export const DISENO_CON_EMITIDAS = "Este diseño ya tiene constancias emitidas: no se puede borrar";
+
+export async function borrarDiseno(clave: string, o: OpcionesConstancias = {}): Promise<void> {
+  const d = await disenoCompleto(clave, o);
+  if (d.emitidas > 0) throw conflict(DISENO_CON_EMITIDAS);
+  if (usarBase(o)) {
+    let ruta: string | null;
+    try {
+      ruta = await repo.borrarDiseno(marcaDe(o), clave);
+    } catch (e) {
+      if (e instanceof Error && /constancias emitidas/.test(`${e.message} ${String((e as { cause?: unknown }).cause ?? "")}`)) throw conflict(DISENO_CON_EMITIDAS);
+      throw e;
+    }
+    if (!ruta) throw notFound("Diseño no encontrado");
+    const almacen = o.almacenDisenos !== undefined ? o.almacenDisenos : almacenDisenosSupabase();
+    if (almacen && clave.startsWith("diseno_")) await almacen.borrar(ruta);
+    return;
+  }
+  const s = db();
+  if (s.constancias.some((c) => c.plantilla === clave)) throw conflict(DISENO_CON_EMITIDAS);
+  s.plantillas = s.plantillas.filter((t) => t.id !== clave);
+  delete s.imagenes[clave];
+  for (const [k, v] of Object.entries(s.verticales)) if (v === clave) delete s.verticales[k];
 }

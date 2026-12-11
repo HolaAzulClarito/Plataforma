@@ -1,6 +1,7 @@
 /* Webinars (adminWebinars, APP.webinarNew/webinarSave, APP.webinarStream, APP.attendees).
-   Alta y edición en página propia (WebinarEditor.tsx); por fila: landing, editar, publicar o despublicar, registrados, datos para el
-   ponente y borrar (solo sin registrados). Con sesión real los webinars viven en Supabase. Los eventos se transmiten en
+   Alta y edición en página propia (WebinarEditor.tsx); por fila: landing, editar, publicar o despublicar, registrados,
+   constancia (plantilla horizontal y vertical, 10/12/2026; los datos para el ponente siguen en el editor) y borrar (solo
+   sin registrados). Con sesión real los webinars viven en Supabase. Los eventos se transmiten en
    Facebook Live: la liga se manda a los inscritos y la ven en la landing al registrarse; las grabaciones van en YouTube
    (aclaración del 09/12/2026). */
 import { useCallback, useEffect, useState } from "react";
@@ -20,6 +21,7 @@ import { downloadText } from "../../lib/download";
 import { closeModal, openModal } from "../../state/modal";
 import { toast } from "../../state/toasts";
 import { confirmAction, copyText, EmptyRow, StateTag, useAction, useAdminApi } from "./common";
+import { rutaConstanciaRef } from "./constancias/ConstanciaRef";
 import { MainHead } from "./Shell";
 
 function CopyRow({ id, label, value }: { id: string; label: string; value: string }) {
@@ -201,9 +203,9 @@ function Acciones({ w }: { w: AdminWebinar }) {
       <button type="button" className="mini" onClick={() => openRegistrados(w)}>
         <Icon name="users" /> {t("Registrados")}
       </button>{" "}
-      <button type="button" className="mini" onClick={() => openStream(w)}>
-        <Icon name="video" /> {t("Datos para el ponente")}
-      </button>{" "}
+      <Link className="mini" to={rutaConstanciaRef("webinars", w.slug)} aria-label={`${t("Constancia")} · ${w.titulo}`}>
+        <Icon name="award" /> {t("Constancia")}
+      </Link>{" "}
       {w.registrados === 0 ? (
         <button type="button" className="mini" onClick={borrar} disabled={busy}>
           <Icon name="trash-2" /> {t("Borrar")}

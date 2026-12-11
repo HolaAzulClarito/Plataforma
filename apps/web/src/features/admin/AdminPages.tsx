@@ -4,6 +4,7 @@
 import { Navigate, useParams } from "react-router";
 import { AcademiaAdmin, isAcademiaTab } from "./academia/Academia";
 import { ClubPage } from "./Club";
+import { ConstanciaRefPage } from "./constancias/ConstanciaRef";
 import { ConstanciasPage, leerRutaConstancias, rutaConstancias } from "./constancias/Constancias";
 import { EditorView } from "./editor/Editor";
 import { PaginasPage } from "./Paginas";
@@ -34,6 +35,16 @@ export function AdminPage() {
     return (
       <AdminShell section="webinars">
         <WebinarEditorPage key={editing ?? "nuevo"} slug={editing} />
+      </AdminShell>
+    );
+  }
+  /* /admin/constancias/:grupo/de/:ref: constancia de un webinar o curso (10/12/2026); el menú queda en su sección. */
+  if (sub === "constancias" && parts[2] === "de" && parts[3]) {
+    const grupo = parts[1] === "webinars" ? "webinars" : "cursos";
+    const ref = decodeURIComponent(parts[3]);
+    return (
+      <AdminShell section={grupo === "webinars" ? "webinars" : "academia"}>
+        <ConstanciaRefPage key={`${grupo}:${ref}`} grupo={grupo} refCurso={ref} />
       </AdminShell>
     );
   }
