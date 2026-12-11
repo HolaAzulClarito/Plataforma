@@ -16,7 +16,7 @@ import {
 import { Icon } from "../../../components/Icon";
 import { ApiStatus } from "../../../components/ui";
 import { useI18n, useT } from "../../../i18n";
-import { apiPatch, apiPost, apiPut } from "../../../lib/api";
+import { apiDelete, apiPatch, apiPost, apiPut } from "../../../lib/api";
 import { cx } from "../../../lib/cx";
 import { closeModal, openModal } from "../../../state/modal";
 import { toast } from "../../../state/toasts";
@@ -345,6 +345,26 @@ export function EditorCaja({ d, conNombre = true, onSucio, extra }: { d: DisenoC
   );
 }
 
+/* Borrar un diseño que todavía no tiene constancias emitidas (10/12/2026). Se quita de los cursos o webinars que lo
+   usaban; con emitidas, la API lo rechaza (su diseño se dibuja al abrirlas). */
+function useBorrarDiseno() {
+  const t = useT();
+  const { busy, run } = useAction();
+  const borrar = (d: DisenoConstancia, despues?: () => void) =>
+    confirmAction({
+      title: "Eliminar diseño",
+      message: d.usos.length
+        ? t("«{d}» se quita de {n} cursos o webinars, que vuelven al diseño por defecto. Esta acción no se puede deshacer.").replace("{d}", d.nombre).replace("{n}", num(d.usos.length))
+        : t("Se elimina «{d}». Esta acción no se puede deshacer.").replace("{d}", d.nombre),
+      confirm: "Eliminar",
+      onConfirm: async () => {
+        const r = await run(() => apiDelete(`/admin/constancias/disenos/${d.clave}`).then(() => true), "Diseño eliminado");
+        if (r) despues?.();
+      },
+    });
+  return { busy, borrar };
+}
+
 function EditorDiseno({ d, opciones, onVolver }: { d: DisenoConstancia; opciones: OpcionConstancia[]; onVolver: () => void }) {
   const t = useT();
   const sucio = useRef(false);
@@ -355,6 +375,7 @@ function EditorDiseno({ d, opciones, onVolver }: { d: DisenoConstancia; opciones
     sucio.current
       ? confirmAction({ title: "Cambios sin guardar", message: t("Los cambios a este diseño no se han guardado. ¿Salir sin guardarlos?"), confirm: "Salir sin guardar", onConfirm: onVolver })
       : onVolver();
+  const eliminar = useBorrarDiseno();
   return (
     <>
       <div className="main-head dz-ed-head">
@@ -368,6 +389,13 @@ function EditorDiseno({ d, opciones, onVolver }: { d: DisenoConstancia; opciones
             {d.emitidas ? ` · ${t("los cambios también se ven en ellas al descargarlas")}` : ""}
           </p>
         </div>
+        {d.emitidas === 0 ? (
+          <div className="ce-actions">
+            <button type="button" className="btn btn-ghost btn-sm dz-borrar-btn" disabled={eliminar.busy} onClick={() => eliminar.borrar(d, onVolver)}>
+              <Icon name="trash-2" /> {t("Eliminar diseño")}
+            </button>
+          </div>
+        ) : null}
       </div>
       <EditorCaja d={d} onSucio={marcar} extra={<Asignacion key={opciones.map((x) => `${x.ref}:${x.diseno ?? ""}`).join("|")} d={d} opciones={opciones} />} />
     </>
@@ -383,6 +411,7 @@ export function Disenos({ grupo }: { grupo: GrupoConstancias }) {
   const [filtro, setFiltro] = useState("");
   const [soloEnUso, setSoloEnUso] = useState(false);
   const webinars = grupo === "webinars";
+  const eliminar = useBorrarDiseno();
   const elegido = sel ? lista.data?.find((x) => x.clave === sel) : undefined;
   if (elegido && opciones.data) return <EditorDiseno key={elegido.clave} d={elegido} opciones={opciones.data} onVolver={() => setSel(null)} />;
 
@@ -420,7 +449,7 @@ export function Disenos({ grupo }: { grupo: GrupoConstancias }) {
       {lista.data?.length && !visibles.length ? <p className="ce-hint">{t("Ningún diseño coincide con la búsqueda.")}</p> : null}
       <ul className="dz-grid">
         {visibles.map((d) => (
-          <li key={d.clave}>
+          <li key={d.clave} className="dz-item">
             <button type="button" className="dz-card" onClick={() => setSel(d.clave)} aria-label={`${t("Editar")} · ${d.nombre}`}>
               <span className="dz-thumb">
                 <Lienzo imagen={d.imagen} aspecto={d.aspecto} caja={d.caja} nombre={MUESTRAS[0]} miniatura altoMax="180px" />
@@ -434,6 +463,12 @@ export function Disenos({ grupo }: { grupo: GrupoConstancias }) {
                 </small>
               </span>
             </button>
+            {/* Solo los que todavía no tienen constancias emitidas. */}
+            {d.emitidas === 0 ? (
+              <button type="button" className="dz-borrar" disabled={eliminar.busy} onClick={() => eliminar.borrar(d)} aria-label={`${t("Eliminar diseño")} · ${d.nombre}`} title={t("Eliminar diseño")}>
+                <Icon name="trash-2" />
+              </button>
+            ) : null}
           </li>
         ))}
       </ul>

@@ -339,3 +339,10 @@ a.mini{text-decoration:none}
 .cr-plantilla{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
 .cr-plantilla .ce-hint{flex-basis:100%;margin:4px 0 0}
 label.busy{opacity:.6;pointer-events:none}
+/* Eliminar un diseño sin emitir desde la galería (10/12/2026). */
+.dz-item{position:relative}
+.dz-borrar{position:absolute;top:10px;right:10px;z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:#fff;color:var(--danger);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--shadow-card)}
+.dz-borrar:hover{border-color:var(--danger)}
+.dz-borrar:focus-visible{outline:3px solid var(--green-500);outline-offset:2px}
+.dz-borrar .ico{width:16px;height:16px}
+.dz-borrar-btn{color:var(--danger)}

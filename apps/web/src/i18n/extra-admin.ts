@@ -583,6 +583,12 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Filtrar cursos": "Filter courses",
   "Tipo de certificado": "Certificate type",
   "Tu avance se guarda en cualquier dispositivo": "Your progress is saved on any device",
+  /* Eliminar diseños sin emitir (10/12/2026). */
+  "Eliminar diseño": "Delete design",
+  "Diseño eliminado": "Design deleted",
+  "«{d}» se quita de {n} cursos o webinars, que vuelven al diseño por defecto. Esta acción no se puede deshacer.": "«{d}» will be removed from {n} courses or webinars, which go back to the default design. This can't be undone.",
+  "Se elimina «{d}». Esta acción no se puede deshacer.": "«{d}» will be deleted. This can't be undone.",
+  "Este diseño ya tiene constancias emitidas: no se puede borrar": "This design already has issued certificates: it can't be deleted",
   /* Constancia de cada webinar o curso (10/12/2026). */
   "Constancia": "Certificate",
   "Elegir la plantilla horizontal": "Choose the landscape template",

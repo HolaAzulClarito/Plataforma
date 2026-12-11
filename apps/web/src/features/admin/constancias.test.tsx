@@ -112,6 +112,19 @@ describe("Constancias en el administrador", () => {
     await waitFor(() => expect(sent(calls, "PUT", "/api/admin/constancias/disenos/webinar_9/usos")).toEqual([{ refs: ["gabapentina", "dermatitis-atopica"] }]));
   });
 
+  it("elimina un diseño sin constancias emitidas; uno con emitidas no tiene el botón", async () => {
+    const usado: DisenoConstancia = { ...DISENO, clave: "webinar_10", nombre: "Webinar con emitidas", emitidas: 4 };
+    const calls = mockAdmin({ ...API, "/api/admin/constancias/webinars/disenos": [DISENO, usado], "/api/admin/constancias/disenos/webinar_9": () => null });
+    act(() => session.login("admin"));
+    renderApp("/admin/constancias/webinars/disenos");
+    const borrar = await screen.findByRole("button", { name: "Eliminar diseño · Webinar de gabapentina" });
+    expect(screen.queryByRole("button", { name: "Eliminar diseño · Webinar con emitidas" })).not.toBeInTheDocument();
+    fireEvent.click(borrar);
+    expect(await screen.findByText(/se quita de 1 cursos o webinars/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Eliminar" }));
+    await waitFor(() => expect(calls.some((c) => c.init?.method === "DELETE" && c.url === "/api/admin/constancias/disenos/webinar_9")).toBe(true));
+  });
+
   it("la pestaña anterior de Academia lleva a los diseños de cursos", async () => {
     mockAdmin(API);
     act(() => session.login("admin"));
