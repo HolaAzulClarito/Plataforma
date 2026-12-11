@@ -186,10 +186,15 @@ function Asignacion({ d, opciones }: { d: DisenoConstancia; opciones: OpcionCons
   const webinars = d.tipo === "webinar";
   const cambio = sel.length !== inicial.length || sel.some((r) => !inicial.includes(r));
   const q = filtro.trim().toLowerCase();
-  /* Primero los asignados; luego el resto por título. */
+  /* Los que ya tienen otro diseño no se eligen aquí: van al final y desactivados (decisión del 11/12/2026). */
+  const ocupado = (x: OpcionConstancia) => Boolean(x.diseno && x.diseno !== d.clave);
+  /* Primero los asignados, luego los libres y al final los ocupados; cada grupo por título. */
   const lista = opciones
     .filter((x) => !q || x.titulo.toLowerCase().includes(q))
-    .sort((a, b) => Number(sel.includes(b.ref)) - Number(sel.includes(a.ref)) || a.titulo.localeCompare(b.titulo, "es"));
+    .sort(
+      (a, b) =>
+        Number(ocupado(a)) - Number(ocupado(b)) || Number(sel.includes(b.ref)) - Number(sel.includes(a.ref)) || a.titulo.localeCompare(b.titulo, "es"),
+    );
   const guardar = () =>
     run(
       () => apiPut<DisenoUsosRespuesta>(`/admin/constancias/disenos/${d.clave}/usos`, { refs: sel }),
@@ -201,10 +206,15 @@ function Asignacion({ d, opciones }: { d: DisenoConstancia; opciones: OpcionCons
       <input className="input" type="search" value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder={t("Buscar por título")} aria-label={t("Buscar por título")} />
       <div className="dz-lista">
         {lista.map((x) => {
-          const otro = x.diseno && x.diseno !== d.clave;
+          const otro = ocupado(x);
           return (
-            <label className="ce-chk" key={x.ref}>
-              <input type="checkbox" checked={sel.includes(x.ref)} onChange={(e) => setSel((s) => (e.target.checked ? [...s, x.ref] : s.filter((r) => r !== x.ref)))} />
+            <label className={otro ? "ce-chk dz-ocupado" : "ce-chk"} key={x.ref}>
+              <input
+                type="checkbox"
+                checked={sel.includes(x.ref)}
+                disabled={otro}
+                onChange={(e) => setSel((s) => (e.target.checked ? [...s, x.ref] : s.filter((r) => r !== x.ref)))}
+              />
               <span>
                 {x.titulo}
                 <small>
@@ -221,8 +231,8 @@ function Asignacion({ d, opciones }: { d: DisenoConstancia; opciones: OpcionCons
         <Icon name="info" />{" "}
         {t(
           webinars
-            ? "Cada webinar usa un solo diseño: si lo asignas aquí, se quita del otro. Las constancias ya emitidas que usaban el diseño por defecto también toman este."
-            : "Cada curso usa un solo diseño: si lo asignas aquí, se quita del otro. Las constancias ya emitidas que usaban el diseño por defecto también toman este.",
+            ? "Cada webinar usa un solo diseño: los que ya tienen otro aparecen al final y no se pueden elegir. Las constancias ya emitidas que usaban el diseño por defecto también toman este."
+            : "Cada curso usa un solo diseño: los que ya tienen otro aparecen al final y no se pueden elegir. Las constancias ya emitidas que usaban el diseño por defecto también toman este.",
         )}
       </p>
       <button type="button" className="btn btn-primary btn-sm" disabled={!cambio || busy} onClick={guardar}>

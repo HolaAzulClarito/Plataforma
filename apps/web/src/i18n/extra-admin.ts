@@ -533,10 +533,10 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "{n} emitidas": "{n} issued",
   "tiene otro diseño": "has another design",
   "Sin resultados.": "No results.",
-  "Cada webinar usa un solo diseño: si lo asignas aquí, se quita del otro. Las constancias ya emitidas que usaban el diseño por defecto también toman este.":
-    "Each webinar uses a single design: assigning it here removes it from the other one. Issued certificates that used the default design also take this one.",
-  "Cada curso usa un solo diseño: si lo asignas aquí, se quita del otro. Las constancias ya emitidas que usaban el diseño por defecto también toman este.":
-    "Each course uses a single design: assigning it here removes it from the other one. Issued certificates that used the default design also take this one.",
+  "Cada webinar usa un solo diseño: los que ya tienen otro aparecen al final y no se pueden elegir. Las constancias ya emitidas que usaban el diseño por defecto también toman este.":
+    "Each webinar uses a single design: those that already have another one appear at the end and can't be selected. Issued certificates that used the default design also take this one.",
+  "Cada curso usa un solo diseño: los que ya tienen otro aparecen al final y no se pueden elegir. Las constancias ya emitidas que usaban el diseño por defecto también toman este.":
+    "Each course uses a single design: those that already have another one appear at the end and can't be selected. Issued certificates that used the default design also take this one.",
   "Guardar asignación": "Save assignment",
   "Diseño guardado": "Design saved",
   "Cambios sin guardar": "Unsaved changes",

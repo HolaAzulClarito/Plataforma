@@ -34,6 +34,7 @@ const OPC_CURSOS: OpcionConstancia[] = [
   { ref: "oftalmologia", titulo: "Oftalmología", emitidas: 1, diseno: null },
 ];
 const OPC_WEBINARS: OpcionConstancia[] = [
+  { ref: "anestesia", titulo: "Anestesia felina", emitidas: 2, diseno: "webinar_7" },
   { ref: "dermatitis-atopica", titulo: "Dermatitis atópica", emitidas: 1, diseno: null },
   { ref: "gabapentina", titulo: "Gabapentina", emitidas: 0, diseno: "webinar_9" },
 ];
@@ -107,6 +108,10 @@ describe("Constancias en el administrador", () => {
 
     /* Asignación: agrega el webinar que usaba el diseño por defecto. */
     const asignar = screen.getByRole("group", { name: "Webinars que usan este diseño" });
+    /* El que ya tiene otro diseño va al final y no se puede elegir. */
+    const casillas = within(asignar).getAllByRole("checkbox");
+    expect(casillas.map((c) => c.closest("label")?.textContent?.split(/\d/)[0])).toEqual(["Gabapentina", "Dermatitis atópica", "Anestesia felina"]);
+    expect(casillas[2]).toBeDisabled();
     fireEvent.click(within(asignar).getByRole("checkbox", { name: /Dermatitis atópica/ }));
     fireEvent.click(within(asignar).getByRole("button", { name: "Guardar asignación" }));
     await waitFor(() => expect(sent(calls, "PUT", "/api/admin/constancias/disenos/webinar_9/usos")).toEqual([{ refs: ["gabapentina", "dermatitis-atopica"] }]));

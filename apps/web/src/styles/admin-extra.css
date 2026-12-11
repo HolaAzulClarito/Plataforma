@@ -287,6 +287,7 @@ a.mini{text-decoration:none}
 .dz-lista{display:grid;gap:8px;max-height:280px;overflow:auto;padding:2px}
 .dz-lista .ce-chk{align-items:flex-start}
 .dz-lista .ce-chk small{display:block;color:var(--muted);font-size:12px}
+.dz-lista .dz-ocupado{opacity:.55;cursor:not-allowed}
 .dz-subida{display:grid;gap:8px;margin-bottom:14px}
 
 /* Panel del médico: certificados por grupo. */
