@@ -603,7 +603,11 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Esta plantilla también la usan {n} webinars más: los cambios se ven en todos.": "{n} more webinars also use this template: changes apply to all of them.",
   "Esta plantilla también la usan {n} cursos más: los cambios se ven en todos.": "{n} more courses also use this template: changes apply to all of them.",
   "Cambiar plantilla": "Change template",
-  "Con esta plantilla se emiten las constancias. Al cambiarla, las nuevas usan la nueva; las ya emitidas conservan la suya.": "Certificates are issued with this template. If you change it, new ones use the new template; those already issued keep theirs.",
+  "Con esta plantilla se emiten las constancias. Al cambiarla, también cambia en las ya emitidas, con el mismo espacio del nombre.":
+    "Certificates are issued with this template. If you change it, certificates already issued change too, with the same name area.",
+  "Las {n} constancias ya emitidas también cambiarán a la nueva plantilla. Folio, nombre y fecha no cambian.":
+    "The {n} certificates already issued will also switch to the new template. Folio, name and date stay the same.",
+  "Plantilla cambiada · {n} constancias emitidas ya usan la nueva": "Template changed · {n} issued certificates now use the new one",
   "La versión vertical se dibuja con la plantilla vigente: al cambiarla, también cambia para las constancias ya emitidas.": "The portrait version is drawn with the current template: changing it also changes it for certificates already issued.",
   "Orientación de la constancia": "Certificate orientation",
   "por defecto": "default",
