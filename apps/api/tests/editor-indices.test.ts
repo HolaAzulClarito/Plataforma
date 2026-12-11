@@ -101,6 +101,7 @@ describe("Índices posicionales: lecciones con alumnos con avance", () => {
 describe("Índices posicionales: preguntas con intentos o sesiones abiertas", () => {
   const withSession = async () => {
     const c = await create([{ nombre: "M1", lecciones: 1 }]);
+    await admin.patch(`/editor/cursos/${c.id}/examen`, { habilitado: true });
     await publish(c.id);
     await mvz.post("/inscripciones", { curso: c.slug });
     await mvz.post(`/cursos/${c.slug}/lecciones/0/avance`, { pct: 100 });

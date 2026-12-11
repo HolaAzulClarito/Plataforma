@@ -31,6 +31,7 @@ export interface EditorApi {
   ocultar: boolean;
   mut: (fn: () => Promise<EditorCourseDetail>, ok?: string, structural?: boolean) => Promise<EditorCourseDetail | undefined>;
   base: string;
+  disableExam: () => void;
 }
 
 function Issues({ p }: { p: string[] }) {
@@ -89,6 +90,35 @@ function ConfirmDeleteModule({ nombre, lecciones, onConfirm }: { nombre: string;
   );
 }
 
+function ConfirmDisableExam({ preguntas, onConfirm }: { preguntas: number; onConfirm: () => void }) {
+  const t = useT();
+  return (
+    <div className="modal-b">
+      <p style={{ marginTop: 0 }}>
+        {t("Se quitará el examen final del curso")}{" "}
+        {preguntas === 1 ? t("(tiene 1 pregunta).") : `(${t("tiene")} ${preguntas} ${t("preguntas")}).`}{" "}
+        {t("Podrás volver a agregarlo después desde el temario.")}
+      </p>
+      <div style={{ display: "flex", gap: 10 }}>
+        <button type="button" className="btn btn-ghost" style={{ flex: 1 }} onClick={() => closeModal()}>
+          {t("Cancelar")}
+        </button>
+        <button
+          type="button"
+          className="btn btn-primary"
+          style={{ flex: 1 }}
+          onClick={() => {
+            closeModal();
+            onConfirm();
+          }}
+        >
+          <AIcon name="trash" /> {t("Quitar examen")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Outline({ api, mi, li, datos }: { api: EditorApi; mi: number | "examen"; li: number; datos: boolean }) {
   const t = useT();
   const { c, mut, base } = api;
@@ -99,11 +129,6 @@ function Outline({ api, mi, li, datos }: { api: EditorApi; mi: number | "examen"
     const n = c.modulos[a]?.lecciones.length ?? 0;
     const r = await mut(() => apiPost<EditorCourseDetail>(`${base}/modulos/${a}/lecciones`, { titulo: `Lección ${n + 1}` }), undefined, true);
     if (r) navigate(ceHref(id, a, n));
-  };
-  const addModule = async () => {
-    const pos = c.modulos.length;
-    const r = await mut(() => apiPost<EditorCourseDetail>(`${base}/modulos`, { nombre: `Módulo ${pos + 1}` }), undefined, true);
-    if (r) navigate(ceHref(id, pos, 0));
   };
   const removeModule = (a: number) => {
     const m = c.modulos[a];
@@ -137,6 +162,23 @@ function Outline({ api, mi, li, datos }: { api: EditorApi; mi: number | "examen"
       {c.modulos.map((m, a) => (
         <div className="ce-mod" key={a}>
           <div className="ce-mh">
+            <div className="ce-mh-top">
+              <small>
+                {t("Módulo")} {a + 1}
+              </small>
+              {c.modulos.length > 1 ? (
+                <button
+                  type="button"
+                  className="ce-mdel"
+                  aria-label={`${t("Borrar módulo")} ${a + 1}`}
+                  title={t("Borrar módulo")}
+                  disabled={api.busy}
+                  onClick={() => removeModule(a)}
+                >
+                  <AIcon name="trash" />
+                </button>
+              ) : null}
+            </div>
             <input
               className="ce-mname"
               value={names[a] ?? ""}
@@ -148,9 +190,6 @@ function Outline({ api, mi, li, datos }: { api: EditorApi; mi: number | "examen"
                 if (e.key === "Enter") e.currentTarget.blur();
               }}
             />
-            <small>
-              {t("Módulo")} {a + 1}
-            </small>
           </div>
           {m.lecciones.length ? (
             m.lecciones.map((l, b) => (
@@ -172,19 +211,45 @@ function Outline({ api, mi, li, datos }: { api: EditorApi; mi: number | "examen"
           </div>
         </div>
       ))}
-      <div className="ce-mod">
-        <div className="ce-mh">
-          <b>{t("Cierre del curso")}</b>
-          <small />
+      {c.examen.habilitado === false ? (
+        <div className="ce-mod">
+          <div className="ce-madd">
+            <button
+              type="button"
+              disabled={api.busy}
+              onClick={async () => {
+                const r = await mut(() => apiPatch<EditorCourseDetail>(`${base}/examen`, { habilitado: true }), "Examen agregado al curso");
+                if (r) navigate(ceHref(id, "examen"));
+              }}
+            >
+              <Icon name="plus" /> {t("Agregar examen")}
+            </button>
+          </div>
         </div>
-        <Link className={cx("ce-les ex", !datos && mi === "examen" && "on")} to={ceHref(id, "examen")} aria-current={!datos && mi === "examen" ? "page" : undefined}>
-          <Icon name="clipboard-list" />
-          <span>{c.examen.titulo}</span>
-          <em>
-            {c.examen.habilitado === false ? t("Deshabilitado") : `${c.examen.preguntas.length} ${t("preg.")}`}
-          </em>
-        </Link>
-      </div>
+      ) : (
+        <div className="ce-mod">
+          <div className="ce-mh">
+            <div className="ce-mh-top">
+              <b>{t("Cierre del curso")}</b>
+              <button
+                type="button"
+                className="ce-mdel"
+                aria-label={t("Quitar examen")}
+                title={t("Quitar examen")}
+                disabled={api.busy}
+                onClick={api.disableExam}
+              >
+                <AIcon name="trash" />
+              </button>
+            </div>
+          </div>
+          <Link className={cx("ce-les ex", !datos && mi === "examen" && "on")} to={ceHref(id, "examen")} aria-current={!datos && mi === "examen" ? "page" : undefined}>
+            <Icon name="clipboard-list" />
+            <span>{c.examen.titulo}</span>
+            <em>{`${c.examen.preguntas.length} ${t("preg.")}`}</em>
+          </Link>
+        </div>
+      )}
     </aside>
   );
 }
@@ -226,6 +291,27 @@ export function EditorView({ id, mi: miRaw, li: liRaw }: { id: string; mi: strin
   const lesson = !exam && !datos ? m?.lecciones[li] : undefined;
   const showPrev = prev && !datos;
 
+  const mut: EditorApi["mut"] = async (fn, ok, structural) => {
+    setBusy(true);
+    try {
+      const r = await fn();
+      setLocal(r);
+      if (structural) setGen((g) => g + 1);
+      if (ok) toast(ok);
+      return r;
+    } catch (e) {
+      failToast(e);
+      return undefined;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runDisableExam = async () => {
+    const r = await mut(() => apiPatch<EditorCourseDetail>(`${base}/examen`, { habilitado: false }), "Examen quitado del curso", true);
+    if (r && exam) navigate(ceHref(id, 0, 0));
+  };
+
   const api: EditorApi = {
     c,
     pendientes: d.pendientes,
@@ -233,20 +319,24 @@ export function EditorView({ id, mi: miRaw, li: liRaw }: { id: string; mi: strin
     gen,
     ocultar: !!gs.data?.ocultar,
     base,
-    mut: async (fn, ok, structural) => {
-      setBusy(true);
-      try {
-        const r = await fn();
-        setLocal(r);
-        if (structural) setGen((g) => g + 1);
-        if (ok) toast(ok);
-        return r;
-      } catch (e) {
-        failToast(e);
-        return undefined;
-      } finally {
-        setBusy(false);
+    mut,
+    disableExam: () => {
+      if (!c.examen.preguntas.length) {
+        void runDisableExam();
+        return;
       }
+      openModal({
+        title: "Quitar examen",
+        size: "sm",
+        content: (
+          <ConfirmDisableExam
+            preguntas={c.examen.preguntas.length}
+            onConfirm={() => {
+              void runDisableExam();
+            }}
+          />
+        ),
+      });
     },
   };
 

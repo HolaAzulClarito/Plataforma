@@ -353,6 +353,9 @@ export function ExamEditor({ api }: { api: EditorApi }) {
                 }}
               />
             </label>
+            <button type="button" className="icon-btn" aria-label={t("Quitar examen")} title={t("Quitar examen")} disabled={api.busy} onClick={api.disableExam}>
+              <AIcon name="trash" />
+            </button>
           </div>
         </div>
         <p className="ce-hint" style={{ marginTop: 6 }}>

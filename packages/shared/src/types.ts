@@ -61,6 +61,7 @@ export type CourseState = "publicado" | "borrador" | "programado" | "privado" | 
 
 export interface CourseModule {
   k: number;
+  nombre?: string;
   /* Índices de lección, inclusivos. */
   from: number;
   to: number;
