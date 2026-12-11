@@ -150,7 +150,7 @@ export const createEditorCourse = async (b: EditorCourseCreateRequest): Promise<
     nivel: b.nivel,
     precioRegular: b.precioRegular || b.precio,
     precio: b.precio,
-    estado: "publicado",
+    estado: "borrador",
     fecha: hoyMx(),
     fechaProg: "",
     descripcion: "",

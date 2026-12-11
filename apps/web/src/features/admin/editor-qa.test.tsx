@@ -100,6 +100,29 @@ describe("editor: agregar/borrar módulos, quitar examen y programar fechas", ()
     await waitFor(() => expect(sent(calls, "POST", "/api/admin/editor/cursos/abc123/modulos")).toEqual([{ nombre: "Módulo 2" }]));
     expect(await screen.findByLabelText("Nombre del módulo 2")).toHaveValue("Módulo 2");
   });
+
+  it("muestra Pasar a borrador en un curso publicado y cambia su estado desde el editor", async () => {
+    const srv = editorServer();
+    const calls = mockAdmin({
+      ...BASE,
+      ...srv.routes,
+      "/api/admin/editor/cursos/abc123": (m: string, body?: unknown) => {
+        const c = srv.get()!;
+        if (m === "PATCH" && body && typeof body === "object" && "estado" in body) {
+          c.estado = (body as { estado: typeof c.estado }).estado;
+        }
+        return { curso: c, pendientes: editorIssues(c) };
+      },
+    });
+    srv.routes["/api/admin/editor/cursos"]!("POST", NEW);
+    srv.get()!.estado = "publicado";
+    renderApp("/admin/academia/editor/abc123/0/0");
+    const draftBtn = await screen.findByRole("button", { name: /Pasar a borrador/ });
+    fireEvent.click(draftBtn);
+    await waitFor(() => expect(sent(calls, "PATCH", "/api/admin/editor/cursos/abc123")).toEqual([{ estado: "borrador" }]));
+    expect(await screen.findByRole("button", { name: /Publicar curso/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Pasar a borrador/ })).toBeNull();
+  });
 });
 
 describe("webinars: asistentes del historial de ejemplo (hallazgos 6 y 9)", () => {

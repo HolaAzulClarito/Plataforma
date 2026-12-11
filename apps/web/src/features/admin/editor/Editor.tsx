@@ -374,6 +374,11 @@ export function EditorView({ id, mi: miRaw, li: liRaw }: { id: string; mi: strin
     }
   };
 
+  const moveToDraft = async () => {
+    const r = await mut(() => apiPatch<EditorCourseDetail>(base, { estado: "borrador" }), "Curso pasado a borrador");
+    if (r) bumpAdmin();
+  };
+
   const body = datos ? (
     <BasicsForm api={api} onSaved={setLocal} />
   ) : exam ? (
@@ -408,6 +413,11 @@ export function EditorView({ id, mi: miRaw, li: liRaw }: { id: string; mi: strin
               <Icon name={prev ? "pencil" : "eye"} /> {t(prev ? "Volver a editar" : "Vista del alumno")}
             </button>
           )}
+          {c.estado === "publicado" ? (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={moveToDraft} disabled={busy}>
+              <Icon name="file-text" /> {t("Pasar a borrador")}
+            </button>
+          ) : null}
           <button type="button" className="btn btn-primary btn-sm" onClick={publish} disabled={busy}>
             <Icon name="circle-check" /> {t(c.estado === "publicado" ? "Revisar y guardar" : "Publicar curso")}
           </button>
