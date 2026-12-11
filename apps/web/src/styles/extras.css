@@ -36,6 +36,13 @@ html.i18n-loading,html.i18n-loading *{cursor:progress}
 .ce-desc-html{overflow:hidden}
 .ce-desc-html img{max-width:100%;height:auto;border-radius:12px;display:block;margin:12px 0}
 .syllabus .slist{max-height:min(68vh,620px);overflow-y:auto;overscroll-behavior:contain}
+.syllabus .mod-h,
+.syllabus .mod-btn{text-transform:none;font-weight:400;letter-spacing:normal;font-size:13.5px}
+.syllabus .mod-btn{width:100%;display:flex;align-items:center;gap:8px;border:0;border-bottom:1px solid var(--border);cursor:pointer;font-family:inherit;text-align:left}
+.syllabus .mod-btn:hover{background:var(--surface-alt)}
+.syllabus .mod-btn .ico{width:15px;height:15px;flex:none;color:var(--muted)}
+.syllabus .lrow,
+.syllabus .lrow.cur{font-weight:400;text-transform:none}
 
 /* Ficha pública del curso (estilo limpio con tabs y tarjeta flotante a la derecha). */
 .cl-hero{background:var(--surface-alt);border-bottom:1px solid var(--border);padding:32px 0 44px}
@@ -55,4 +62,17 @@ html.i18n-loading,html.i18n-loading *{cursor:progress}
   .cl-hero-in{max-width:none}
   .cl-grid{grid-template-columns:1fr;padding:24px 0 48px}
   .cl-side{margin-top:0;position:static}
+}
+
+/* Modo enfoque en pantalla completa: temario compacto a la izquierda y reproductor grande a la derecha. */
+body.ac-focus .focus-bar .wrap,
+body.ac-focus #view .wrap{max-width:none;padding-left:14px;padding-right:14px}
+body.ac-focus #view .lesson{grid-template-columns:270px minmax(0,1fr);gap:14px;margin-top:12px}
+body.ac-focus #view .lesson>.syllabus{order:-1;position:sticky;top:68px;border-radius:12px}
+body.ac-focus #view .syllabus .slist{max-height:calc(100vh - 165px)}
+body.ac-focus #view .player{border-radius:12px;aspect-ratio:auto;height:calc(100vh - 104px);min-height:460px}
+@media(max-width:960px){
+  body.ac-focus #view .lesson{grid-template-columns:1fr}
+  body.ac-focus #view .lesson>.syllabus{order:0;position:static}
+  body.ac-focus #view .player{aspect-ratio:16/9;height:auto;min-height:0}
 }

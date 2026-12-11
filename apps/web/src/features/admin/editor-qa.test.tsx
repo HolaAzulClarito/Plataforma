@@ -35,6 +35,7 @@ describe("editor: 409 al publicar", () => {
     /* Curso completo en la copia local: sin pendientes, así que el editor sí llama a publicar. */
     const c = srv.get()!;
     for (const m of c.modulos) for (const l of m.lecciones) Object.assign(l, { video: { lib: "1", vid: "x" }, dur: "10:00" });
+    c.examen.habilitado = true;
     c.examen.preguntas.push({ tipo: "om", texto: "P", puntos: 1, requerida: true, mezclar: false, explicacion: "", opciones: ["A", "B"], correctas: [0], pares: [], modelo: "" });
     expect(editorIssues(c)).toEqual([]);
     const pendiente = "El examen final no tiene preguntas que se califiquen solas";
@@ -54,19 +55,37 @@ describe("editor: 409 al publicar", () => {
   });
 });
 
-describe("editor: módulos programados sin creación manual", () => {
-  it("no muestra botón de agregar/borrar módulos y permite programar fechas y estado del examen", async () => {
+describe("editor: borrar módulos, quitar examen y programar fechas", () => {
+  it("permite borrar un módulo con 2+, quitar examen y programar fechas del examen", async () => {
     const srv = editorServer();
-    const calls = mockAdmin({ ...BASE, ...srv.routes });
+    const calls = mockAdmin({
+      ...BASE,
+      ...srv.routes,
+      "/api/admin/editor/cursos/abc123/modulos/1": (m: string) => {
+        const c = srv.get()!;
+        if (m === "DELETE") c.modulos.splice(1, 1);
+        return { curso: c, pendientes: editorIssues(c) };
+      },
+    });
     srv.routes["/api/admin/editor/cursos"]!("POST", NEW);
+    srv.get()!.examen.habilitado = true;
     renderApp("/admin/academia/editor/abc123/examen/0");
     expect(await screen.findByRole("switch", { name: "Habilitar examen" })).toHaveAttribute("aria-checked", "true");
     expect(screen.queryByRole("button", { name: /Agregar módulo/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Borrar módulo/ })).toBeNull();
-    fireEvent.click(screen.getByRole("switch", { name: "Habilitar examen" }));
-    await waitFor(() => expect(sent(calls, "PATCH", "/api/admin/editor/cursos/abc123/examen")).toEqual([{ habilitado: false }]));
+
+    /* Borrar módulo 2 cuando hay más de 1 módulo; al quedar 1, ya no se muestra el botón. */
+    fireEvent.click(screen.getByRole("button", { name: "Borrar módulo 2" }));
+    const dialog = await screen.findByRole("dialog", { name: "Borrar módulo" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Borrar módulo" }));
+    await waitFor(() => expect(sent(calls, "DELETE", "/api/admin/editor/cursos/abc123/modulos/1")).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Borrar módulo/ })).toBeNull());
+
+    /* Programar fecha de cierre y quitar examen desde el botón de la cabecera. */
     fireEvent.change(screen.getByLabelText("Se cierra el"), { target: { value: "2027-02-28" } });
     await waitFor(() => expect(sent(calls, "PATCH", "/api/admin/editor/cursos/abc123/examen").at(-1)).toEqual({ cierre: "2027-02-28" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Quitar examen" })[0]!);
+    await waitFor(() => expect(sent(calls, "PATCH", "/api/admin/editor/cursos/abc123/examen").at(-1)).toEqual({ habilitado: false }));
+    expect(await screen.findByRole("button", { name: "Agregar examen" })).toBeInTheDocument();
   });
 });
 

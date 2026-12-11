@@ -202,17 +202,19 @@ export const editorIssues = (c: Pick<EditorCourse, "modulos" | "examen">): strin
       if (!lessonIsPending(l) && !DURATION_RE.test(l.dur || "")) p.push(`${w}: falta la duración del video`);
     }),
   );
-  const w = `Cierre · ${c.examen.titulo}`;
-  if (!c.examen.preguntas.length) p.push(`${w}: sin preguntas`);
-  else if (!gradableQuestions(c.examen.preguntas).length) p.push("El examen final no tiene preguntas que se califiquen solas");
-  c.examen.preguntas.forEach((q, k) => {
-    const n = k + 1;
-    if (!q.texto.trim()) p.push(`${w}: la pregunta ${n} no tiene texto`);
-    if ((q.tipo === "om" || q.tipo === "rm") && (!q.correctas.length || q.opciones.filter((o) => o.trim()).length < 2))
-      p.push(`${w}: la pregunta ${n} necesita al menos dos opciones y una correcta`);
-    if (q.tipo === "vf" && q.correctas.length !== 1) p.push(`${w}: la pregunta ${n} necesita marcar verdadero o falso`);
-    if (q.tipo === "rel" && q.pares.some((x) => !x[0].trim() || !x[1].trim())) p.push(`${w}: la pregunta ${n} tiene parejas incompletas`);
-  });
+  if (c.examen.habilitado !== false) {
+    const w = `Cierre · ${c.examen.titulo}`;
+    if (!c.examen.preguntas.length) p.push(`${w}: sin preguntas`);
+    else if (!gradableQuestions(c.examen.preguntas).length) p.push("El examen final no tiene preguntas que se califiquen solas");
+    c.examen.preguntas.forEach((q, k) => {
+      const n = k + 1;
+      if (!q.texto.trim()) p.push(`${w}: la pregunta ${n} no tiene texto`);
+      if ((q.tipo === "om" || q.tipo === "rm") && (!q.correctas.length || q.opciones.filter((o) => o.trim()).length < 2))
+        p.push(`${w}: la pregunta ${n} necesita al menos dos opciones y una correcta`);
+      if (q.tipo === "vf" && q.correctas.length !== 1) p.push(`${w}: la pregunta ${n} necesita marcar verdadero o falso`);
+      if (q.tipo === "rel" && q.pares.some((x) => !x[0].trim() || !x[1].trim())) p.push(`${w}: la pregunta ${n} tiene parejas incompletas`);
+    });
+  }
   return p;
 };
 

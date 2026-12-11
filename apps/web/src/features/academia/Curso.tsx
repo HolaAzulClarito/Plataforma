@@ -55,16 +55,27 @@ function useFocusMode(on: boolean) {
   }, [on]);
 }
 
-function FocusBar() {
+function FocusBar({ title, onExit, filesAction }: { title: string; onExit?: () => void; filesAction?: ReactNode }) {
   const t = useT();
   return (
     <div className="focus-bar">
-      <div className="wrap">
-        <Link to="/academia">
-          <Icon name="arrow-left" /> {t("Salir del curso")}
-        </Link>
-        <img src="/img/kiron-logo.png" alt="Kirón" width={62} height={36} />
-        <span className="fb-note">{t("Modo enfoque")}</span>
+      <div className="wrap" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+          <Link to="/academia" aria-label={t("Salir del curso")} title={t("Salir del curso")}>
+            <Icon name="arrow-left" />
+          </Link>
+          <img src="/img/kiron-logo.png" alt="Kirón" width={62} height={36} style={{ flex: "none" }} />
+          <b style={{ color: "var(--web-navy)", fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</b>
+        </div>
+        <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10, flex: "none" }}>
+          {filesAction}
+          <span className="fb-note">{t("Modo enfoque")}</span>
+          {onExit ? (
+            <button type="button" className="icon-btn" aria-label={t("Salir del modo enfoque")} title={t("Salir del modo enfoque")} onClick={onExit}>
+              <Icon name="x" />
+            </button>
+          ) : null}
+        </div>
       </div>
     </div>
   );
@@ -183,7 +194,7 @@ function SyllabusSummary({ temario, modulos }: { temario: LessonInfo[]; modulos:
   const k = Math.min(end, 5);
   return (
     <div className="lrows">
-      {modulos.length > 1 ? <div className="mod-h">{t("Módulo 1")}</div> : null}
+      {modulos.length > 1 ? <div className="mod-h">{m1?.nombre || t("Módulo 1")}</div> : null}
       {temario.slice(0, k).map((l) => (
         <div className="lrow" key={l.i}>
           <span className="st">
@@ -207,7 +218,7 @@ function SyllabusSummary({ temario, modulos }: { temario: LessonInfo[]; modulos:
       ) : modulos.length === 2 ? (
         <div className="lrow">
           <span className="st" />
-          {t("Módulo 2")}
+          {modulos[1]?.nombre || t("Módulo 2")}
         </div>
       ) : null}
       <div className="lrow mexam">
@@ -524,9 +535,13 @@ function LessonView({
   const [sel, setSel] = useState<number | null>(null);
   const [player, setPlayer] = useState<Player>(null);
   const [live, setLive] = useState("");
+  const [userFocus, setUserFocus] = useState<boolean | null>(null);
+  const [openMods, setOpenMods] = useState<Record<number, boolean>>({});
+  const focusOn = userFocus ?? focus;
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const playerRef = useRef<HTMLDivElement>(null);
-  useFocusMode(focus);
+  const filesRef = useRef<HTMLDivElement>(null);
+  useFocusMode(focusOn);
 
   useEffect(
     () => () => {
@@ -624,7 +639,10 @@ function LessonView({
       return;
     }
     setSel(i);
-    playerRef.current?.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    if (playerRef.current) {
+      const top = playerRef.current.getBoundingClientRect().top;
+      if (top < 60) window.scrollTo({ top: Math.max(0, window.scrollY + top - 80), behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    }
   };
 
   const fLock = examen?.estado === "programado";
@@ -749,27 +767,49 @@ function LessonView({
   );
   const barPct = finished ? 100 : playing ? playing.p * 100 : viewExam || drip || pending ? 0 : (lesson?.visto ?? 0);
 
-  const rows: ReactNode[] = [];
-  lessons.forEach((l, i) => {
-    const m = modulos.find((x) => x.from === i);
-    if (m && modulos.length > 1)
-      rows.push(
-        <div className="mod-h" key={`m${m.k}`}>
-          {t(`Módulo ${m.k}`)}
-        </div>,
-      );
+  const activeMod = modulos.find((m) => cur >= m.from && cur <= m.to)?.k ?? modulos[0]?.k ?? 1;
+  const isModOpen = (k: number) => (modulos.length <= 1 ? true : (openMods[k] ?? k === activeMod));
+  const toggleMod = (k: number) => setOpenMods((prev) => ({ ...prev, [k]: !isModOpen(k) }));
+
+  const renderLessonRow = (l: LessonState, i: number) => {
     const isCur = i === cur;
-    rows.push(
+    return (
       <button key={i} type="button" className={`lrow ${l.hecha ? "done" : ""} ${isCur ? "cur" : ""}`} onClick={() => goLesson(i)} aria-current={isCur ? "step" : undefined}>
         <span className="st">
           {l.hecha ? <Icon name="check" /> : l.bloqueadaHasta ? <Icon name="lock" /> : l.pendiente ? <Icon name="clock" /> : isCur ? <Icon name="play" /> : null}
         </span>
         {lessonTitle(l, t)}
         {l.hecha ? <span className="sr"> · {t("completada")}</span> : null}
+        {l.adjuntos?.length ? (
+          <span title={t("Archivos de la lección")} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 11.5, color: "var(--muted)", marginLeft: 4 }}>
+            <Icon name="file-text" /> {l.adjuntos.length}
+          </span>
+        ) : null}
         <span className="d">{l.bloqueadaHasta ? isoToMx(l.bloqueadaHasta) : l.pendiente && !l.hecha ? t("Próximamente") : l.duracion}</span>
-      </button>,
+      </button>
     );
-  });
+  };
+
+  const rows: ReactNode[] = [];
+  if (modulos.length > 1) {
+    modulos.forEach((m) => {
+      const open = isModOpen(m.k);
+      const modLessons = lessons.slice(m.from, m.to + 1);
+      const doneInMod = modLessons.filter((l) => l.hecha).length;
+      rows.push(
+        <button key={`m${m.k}`} type="button" className="mod-h mod-btn" aria-expanded={open} onClick={() => toggleMod(m.k)}>
+          <span style={{ flex: 1, textAlign: "left" }}>{m.nombre || t(`Módulo ${m.k}`)}</span>
+          <small style={{ color: "var(--muted)", fontWeight: 500 }}>
+            {doneInMod}/{modLessons.length}
+          </small>
+          <Icon name={open ? "chevron-down" : "chevron-right"} />
+        </button>,
+      );
+      if (open) modLessons.forEach((l, idx) => rows.push(renderLessonRow(l, m.from + idx)));
+    });
+  } else {
+    lessons.forEach((l, i) => rows.push(renderLessonRow(l, i)));
+  }
   rows.push(
     <button key="exam" type="button" className={`lrow mexam ${passed ? "done" : ""} ${viewExam && !passed ? "cur" : ""}`} onClick={() => goLesson(L)}>
       <span className="st">{passed ? <Icon name="check" /> : allL && !exBlocked ? <Icon name="list-checks" /> : <Icon name="lock" />}</span>
@@ -786,19 +826,41 @@ function LessonView({
     </button>,
   );
 
+  const filesAction =
+    lesson && !viewExam && !finished ? (
+      lesson.adjuntos?.length ? (
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          onClick={() => filesRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" })}
+        >
+          <Icon name="download" /> {t(`Ver ${lesson.adjuntos.length} archivos`)}
+        </button>
+      ) : lesson.video ? (
+        <span className="badge" style={{ background: "var(--surface-alt)", color: "var(--muted)" }}>
+          {t("Sin archivos adjuntos")}
+        </span>
+      ) : null
+    ) : null;
+
   return (
     <>
-      {focus ? <FocusBar /> : null}
+      {focusOn ? <FocusBar title={c.title} filesAction={filesAction} onExit={focus ? undefined : () => setUserFocus(false)} /> : null}
       <div className="wrap">
-        {focus ? null : (
-          <nav className="crumbs" aria-label={t("Ruta")}>
-            <Link to="/academia">{t("Academia")}</Link>
-            <Icon name="chevron-right" />
-            <span>{c.title}</span>
-          </nav>
+        {focusOn ? null : (
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
+            <nav className="crumbs" aria-label={t("Ruta")} style={{ margin: 0 }}>
+              <Link to="/academia">{t("Academia")}</Link>
+              <Icon name="chevron-right" />
+              <span>{c.title}</span>
+            </nav>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setUserFocus(true)}>
+              <Icon name="eye" /> {t("Activar modo enfoque")}
+            </button>
+          </div>
         )}
         {adminPrev ? (
-          <div className="notice warn" style={{ margin: `${focus ? "18px" : "0"} 0 18px` }}>
+          <div className="notice warn" style={{ margin: `${focusOn ? "18px" : "0"} 0 18px` }}>
             <Icon name="shield-check" />
             <span>{t("Vista de administrador sin inscripción. Puedes recorrer el contenido; no se guarda avance.")}</span>
           </div>
@@ -809,21 +871,25 @@ function LessonView({
         <div className="lesson">
           <div>
             <div className="player rv" id="lvid" ref={playerRef} data-i={cur}>
-              <span className="ptitle">
-                {c.title} · {t(finished ? "Curso terminado" : viewExam ? "Examen final" : `Lección ${fileN}`)}
-              </span>
+              {bunny ? null : (
+                <span className="ptitle">
+                  {c.title} · {t(finished ? "Curso terminado" : viewExam ? "Examen final" : `Lección ${fileN}`)}
+                </span>
+              )}
               {pbody}
-              <div
-                className="bar"
-                role="progressbar"
-                aria-label={t("Avance del video")}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(barPct)}
-              >
-                <i style={{ width: `${barPct}%` }} />
-              </div>
-              {finished || viewExam || drip || pending ? null : (
+              {bunny ? null : (
+                <div
+                  className="bar"
+                  role="progressbar"
+                  aria-label={t("Avance del video")}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(barPct)}
+                >
+                  <i style={{ width: `${barPct}%` }} />
+                </div>
+              )}
+              {bunny || finished || viewExam || drip || pending ? null : (
                 <span className="ptime">
                   {fmtSecs(Math.round((playing ? playing.p : 0) * tot))} / {lesson?.duracion}
                 </span>
@@ -831,7 +897,10 @@ function LessonView({
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "24px 0 8px", gap: 16, flexWrap: "wrap" }}>
               <h1 className="h-md">{c.title}</h1>
-              <div className="lact">{lessonAction}</div>
+              <div className="lact" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                {filesAction}
+                {lessonAction}
+              </div>
             </div>
             <div className="progress" style={{ margin: "10px 0 6px" }}>
               <i style={{ width: `${pct}%` }} />
@@ -867,7 +936,7 @@ function LessonView({
                   </button>
                 ) : null}
               </div>
-              <div className="panel">
+              <div className="panel" ref={filesRef}>
                 <h3>{t("Archivos de la lección")}</h3>
                 <p className="sub">{t("Ejercicios y documentación de la clase")}</p>
                 {lesson?.adjuntos?.length ? (
@@ -928,7 +997,7 @@ function LessonView({
           </div>
           <aside className="syllabus rv" data-lenis-prevent aria-label={t("Temario")}>
             <div className="sh">
-              <b style={{ color: "var(--web-navy)" }}>{t("Temario")}</b>
+              <b style={{ color: "var(--web-navy)" }}>{focusOn ? c.title : t("Temario")}</b>
               <p style={{ fontSize: 13, color: "var(--muted)", margin: "4px 0 10px" }}>
                 {L ? t(`${hechas} de ${L} lecciones`) : t("Examen final")}
               </p>

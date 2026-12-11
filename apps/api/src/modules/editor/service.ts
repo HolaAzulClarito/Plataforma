@@ -145,7 +145,7 @@ export const createEditorCourse = async (b: EditorCourseCreateRequest): Promise<
     descripcion: "",
     portada: b.portada ?? null,
     modulos: b.modulos.map((m) => ({ nombre: m.nombre, lecciones: Array.from({ length: m.lecciones }, (_, k) => newLesson(`Lección ${k + 1}`)) })),
-    examen: { ...EXAM_DEFAULTS, titulo: "Examen final", preguntas: [] },
+    examen: { ...EXAM_DEFAULTS, habilitado: false, titulo: "Examen final", preguntas: [] },
   };
   db().editor.unshift(c);
   return detail(c);
@@ -336,6 +336,7 @@ export const deleteAttachment = async (id: string, mi: number, li: number, k: nu
 
 export const updateExam = async (id: string, b: EditorExamUpdateRequest): Promise<EditorCourseDetail> => {
   const c = courseOf(id);
+  if (b.habilitado === false && c.examen.habilitado !== false) assertExamEditable(c);
   if (db().ajustes.ocultar && b.retro === "revelar") throw badRequest("Con el ajuste Ocultar activo no se pueden revelar las respuestas");
   const nextStart = b.desbloqueo !== undefined ? b.desbloqueo : c.examen.desbloqueo;
   const nextEnd = b.cierre !== undefined ? b.cierre : (c.examen.cierre ?? "");

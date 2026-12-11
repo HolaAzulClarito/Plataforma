@@ -106,7 +106,7 @@ export const modulesOf = (r: CourseRef): CourseModule[] => {
   const out: CourseModule[] = [];
   let from = 0;
   r.editor.modulos.forEach((m, k) => {
-    if (m.lecciones.length) out.push({ k: k + 1, from, to: from + m.lecciones.length - 1 });
+    if (m.lecciones.length) out.push({ k: k + 1, nombre: m.nombre, from, to: from + m.lecciones.length - 1 });
     from += m.lecciones.length;
   });
   return out;
@@ -283,6 +283,7 @@ export const setCatalogState = async (slug: string, estado: CourseState, fecha?:
 
 export const bulkCourseState = async (claves: string[], estado: CourseState): Promise<{ actualizados: number; omitidos: number }> => {
   if (estado === "programado") throw badRequest("Programa los cursos uno por uno, con su fecha");
+  await syncDbCourses();
   let actualizados = 0;
   let omitidos = 0;
   for (const key of new Set(claves)) {
@@ -302,6 +303,7 @@ export const bulkCourseState = async (claves: string[], estado: CourseState): Pr
       }
       e.estado = estado;
       e.fechaProg = "";
+      await saveDbCourse(e);
       actualizados++;
     } else omitidos++;
   }

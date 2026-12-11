@@ -287,8 +287,8 @@ describe("editor de cursos", () => {
     fireEvent.blur(dur);
     await waitFor(() => expect(srv.get()!.modulos[0]!.lecciones[0]!.dur).toBe("12:40"));
 
-    /* 3. Examen final: una pregunta de verdadero o falso con texto. */
-    fireEvent.click(screen.getByRole("link", { name: /Examen final/ }));
+    /* 3. Examen final (opcional): se agrega desde el temario y se añade una pregunta de verdadero o falso. */
+    fireEvent.click(screen.getByRole("button", { name: "Agregar examen" }));
     await waitFor(() => expect(where()).toBe("/admin/academia/editor/abc123/examen/0"));
     fireEvent.click(await screen.findByRole("button", { name: "Verdadero o falso" }));
     const q = await screen.findByLabelText("Pregunta 1");
@@ -344,6 +344,7 @@ describe("editor de cursos", () => {
       precio: 0,
       modulos: [{ nombre: "M1", lecciones: 1 }],
     });
+    srv.get()!.examen.habilitado = true;
     renderApp("/admin/academia/editor/abc123/0/0");
     fireEvent.click(await screen.findByRole("button", { name: "Publicar curso" }));
     const dialog = await screen.findByRole("dialog", { name: "Antes de publicar" });

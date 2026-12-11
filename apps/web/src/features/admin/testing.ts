@@ -137,8 +137,12 @@ export function editorServer(id = "abc123") {
         descripcion: "",
         portada: null,
         modulos: r.modulos.map((m) => ({ nombre: m.nombre, lecciones: Array.from({ length: m.lecciones }, (_, k) => ({ titulo: `Lección ${k + 1}`, video: { lib: "", vid: "" }, dur: "", adjuntos: [], desbloqueo: "" })) })),
-        examen: { ...EXAM_DEFAULTS, titulo: "Examen final", preguntas: [] },
+        examen: { ...EXAM_DEFAULTS, habilitado: false, titulo: "Examen final", preguntas: [] },
       };
+      return detail();
+    },
+    [`${base}/examen`]: (_m, b) => {
+      Object.assign(c!.examen, b);
       return detail();
     },
     [base]: () => detail(),

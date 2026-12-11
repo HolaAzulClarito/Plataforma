@@ -27,6 +27,7 @@ const complete = async (id: string) => {
   const c = (await admin.get(`/editor/cursos/${id}`)).body.curso;
   for (const [mi, m] of c.modulos.entries())
     for (const li of m.lecciones.keys()) await admin.patch(`/editor/cursos/${id}/modulos/${mi}/lecciones/${li}`, { video: VID, dur: "12:40" });
+  await admin.patch(`/editor/cursos/${id}/examen`, { habilitado: true });
   await admin.post(`/editor/cursos/${id}/examen/preguntas`, { tipo: "om" });
   await admin.put(`/editor/cursos/${id}/examen/preguntas/0`, { tipo: "om", texto: "¿Cuál es correcta?", opciones: ["A", "B", "C"], correctas: [1] });
 };
@@ -37,8 +38,8 @@ describe("Editor de cursos nuevos", () => {
     expect(r.status).toBe(201);
     expect(r.body.curso).toMatchObject({ estado: "borrador", slug: "medicina-interna-felina", fecha: "26/11/2026" });
     expect(r.body.curso.modulos.map((m: { lecciones: unknown[] }) => m.lecciones.length)).toEqual([2, 1]);
-    expect(r.body.curso.examen).toMatchObject({ titulo: "Examen final", aprobatoria: 80, preguntas: [] });
-    expect(r.body.pendientes.length).toBeGreaterThan(0);
+    expect(r.body.curso.examen).toMatchObject({ habilitado: false, titulo: "Examen final", aprobatoria: 80, preguntas: [] });
+    expect(r.body.pendientes).toEqual([]);
     expect((await admin.get("/cursos")).body.items[0]).toMatchObject({ key: `n:${r.body.curso.id}`, nuevo: true, lecciones: 3 });
   });
 
@@ -52,6 +53,7 @@ describe("Editor de cursos nuevos", () => {
 
   it("no publica con pendientes y publica al completarlo", async () => {
     const c = await create();
+    await admin.patch(`/editor/cursos/${c.id}/examen`, { habilitado: true });
     const p = await admin.post(`/editor/cursos/${c.id}/publicar`);
     expect(p.status).toBe(409);
     expect(p.body.pendientes.length).toBeGreaterThan(0);
