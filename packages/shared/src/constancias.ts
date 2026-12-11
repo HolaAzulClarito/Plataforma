@@ -146,6 +146,8 @@ export interface ConstanciaDeRef {
   horizontal: DisenoConstancia | null;
   /* null = sin versión vertical. */
   vertical: DisenoConstancia | null;
+  /* Solo al cambiar la plantilla horizontal: constancias ya emitidas que tomaron la nueva (decisión del 11/12/2026). */
+  actualizadas?: number;
 }
 
 /* Plantilla nueva de un curso o webinar: el nombre del diseño lo pone la API (título y orientación). */

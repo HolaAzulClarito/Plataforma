@@ -143,6 +143,15 @@ export async function asignar(marca: string, g: GrupoConstancias, clave: string,
   return Number(r?.n ?? 0);
 }
 
+/* Plantilla nueva de un curso o webinar (20261228000000_reemplazar_plantilla_constancia.sql): la deja asignada y se la da
+   a todas sus constancias emitidas. Devuelve cuántas cambiaron de diseño. */
+export async function reemplazarPlantilla(marca: string, g: GrupoConstancias, ref: string, clave: string): Promise<number> {
+  const [r] = await withDb(async (db) =>
+    filas<{ n: number }>(await db.execute(sql`select public.admin_reemplazar_plantilla_constancia(${marca}::text, ${g}::text, ${ref}::text, ${clave}::text) as n`)),
+  );
+  return Number(r?.n ?? 0);
+}
+
 /* ---------- Versión vertical de cada curso o webinar (20261226000000_constancia_vertical.sql) ---------- */
 const tablaDe = (g: GrupoConstancias) =>
   g === "webinars"
