@@ -116,6 +116,11 @@
   .hx-webinar,.hx-reps{grid-column:span 6}
   .hx-club,.hx-verif,.hx-farma{grid-column:span 4}
 }
+@media (max-width:900px) and (min-width:761px){
+  .hx-head{grid-template-columns:1fr;gap:12px}
+  .hx-club{grid-column:span 12}
+  .hx-verif,.hx-farma{grid-column:span 6}
+}
 @media (max-width:760px){
   .hp-sec{padding-top:56px;padding-bottom:56px}
   .hp-captura{border-radius:12px}
@@ -137,7 +142,20 @@
 
 /* Buscador bajo los banners del inicio */
 .hf-inicio .wrap{padding-top:28px}
-@media (max-width:640px){.hf-inicio .wrap{padding-top:20px}}
+.hf-btn>.ico{display:none;width:20px;height:20px}
+@media (max-width:640px){
+  .hf-inicio .wrap{padding-top:20px}
+  .hf-inicio .hero-search{padding-left:16px}
+  .hf-inicio .hero-search input{padding:12px 6px 12px 8px}
+  .hf-inicio .hero-search input::placeholder{font-size:14px}
+  .hf-btn{width:46px;height:46px;padding:0;justify-content:center;flex:none}
+  .hf-btn-t{display:none}
+  .hf-btn>.ico{display:block}
+  .hf-inicio .hero-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}
+  .hf-inicio .hero-chips::-webkit-scrollbar{display:none}
+  .hf-inicio .hero-chips a{flex:none}
+}
+@media (max-width:380px){.hf-inicio .hero-search input::placeholder{font-size:13px}}
 
 /* Presencia internacional: carrusel infinito de banderas bajo el título y el CTA (15/12/2026). */
 .intl{padding-bottom:72px}
@@ -187,6 +205,10 @@
 @media (max-width:760px){
   .contacto{padding:26px 22px}
   .contacto h2{font-size:26px}
+}
+/* Tablet: la tarjeta ocupa todo el ancho, así que las dos vías van lado a lado. */
+@media (max-width:1100px) and (min-width:761px){
+  .contacto ul{grid-template-columns:1fr 1fr}
 }
 @media (prefers-reduced-motion:reduce){
   .contacto-op,.contacto-op>.ico{transition:none}

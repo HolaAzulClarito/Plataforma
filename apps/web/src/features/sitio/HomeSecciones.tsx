@@ -29,8 +29,9 @@ export function BuscadorInicio() {
         <form className="hero-search" role="search" onSubmit={onSubmit}>
           <Icon name="search" />
           <input name="q" placeholder={t("Busca por producto o clasificación")} aria-label={t("Busca por producto o clasificación")} />
-          <button className="btn btn-accent" type="submit">
-            {t("Buscar")}
+          <button className="btn btn-accent hf-btn" type="submit" aria-label={t("Buscar")}>
+            <span className="hf-btn-t">{t("Buscar")}</span>
+            <Icon name="arrow-right" />
           </button>
         </form>
         <div className="hero-chips">
