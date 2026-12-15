@@ -107,7 +107,7 @@ export function certificateHtml(doc: CertificateDocument, t: TFunction): string 
     );
   const webinar = c.tipo === "webinar";
   return (
-    `<div style="text-align:center;padding:30px 0"><p style="font:700 13px Montserrat;letter-spacing:.2em;color:#689901">${esc(t(webinar ? "CONSTANCIA DE ASISTENCIA" : "CERTIFICADO DE PARTICIPACIÓN Y APROBACIÓN"))}</p>` +
+    `<div style="text-align:center;padding:30px 0"><p style="font:700 13px Montserrat;letter-spacing:.2em;color:#577F00">${esc(t(webinar ? "CONSTANCIA DE ASISTENCIA" : "CERTIFICADO DE PARTICIPACIÓN Y APROBACIÓN"))}</p>` +
     `<p style="margin-top:22px;color:#69727D">${esc(t("Se otorga a"))}</p><h1 style="font-size:40px">${esc(datos.nombre)}</h1>` +
     `<p style="color:#69727D">${esc(t(webinar ? "por asistir al webinar" : "por aprobar el curso"))}</p><h2 style="font-size:24px;margin-top:8px">${esc(datos.curso)}</h2>` +
     `<div style="display:flex;justify-content:center;align-items:center;gap:28px;margin-top:34px"><div>${qrSvg(datos.folio, 110)}</div>` +
