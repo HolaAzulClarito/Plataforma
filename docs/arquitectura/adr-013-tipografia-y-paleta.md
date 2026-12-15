@@ -56,3 +56,11 @@ Cómo se reemplazó lo demás:
 - **Texto verde pequeño sobre #F0F4F5:** pasa a #181818, porque #577F00 sobre #F0F4F5 da 4.27:1, debajo de 4.5:1.
 
 **Excepción pendiente de confirmar:** el rojo de error (#B42318 y sus fondos claros) se conserva solo en mensajes de error, botones de borrar y respuestas incorrectas. Sin él, esos estados no se distinguen.
+
+## Adenda 15/12/2026: solo cuatro verdes
+El cliente pidió usar únicamente los cuatro verdes de la paleta: #8CC802, #689901, #A9CA48 y #ACCA57. Sin excepciones.
+
+- Se quitan #3A5806 (fondos oscuros) y #577F00 (enlaces y texto verde). Los dos pasan a #689901.
+- Los tokens `--green-700`, `--green-800`, `--green-900`, `--pp-navy`, `--ocean`, `--web-blue` y `--success` valen #689901. Las sombras usan `rgba(104,153,1,a)`.
+- Como pide el PDF, el texto sobre #689901 va en negro (#181818). `styles/paleta-verdes.css`, al final de la cascada, cambia a negro el texto blanco de esas superficies: botones y pestañas activas, chat, bloques de color, próximo webinar y saldo de puntos.
+- Pendiente de aprobación del cliente: los enlaces y el texto verde chico sobre blanco quedan en #689901, con contraste de 3.4:1, debajo del 4.5:1 recomendado para texto normal. Si se prefiere, pueden ir en negro con subrayado verde.
