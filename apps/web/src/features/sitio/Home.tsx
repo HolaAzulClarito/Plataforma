@@ -9,17 +9,14 @@ import { ProductCard } from "../../components/ProductCard";
 import { ApiStatus, ExtLink } from "../../components/ui";
 import { useT } from "../../i18n";
 import { esAuthReal } from "../../lib/authMode";
-import { scrollToId } from "../../lib/motion";
 import { useCuenta } from "../../state/cuenta";
 import { useNow } from "../../lib/time";
 import { GatedLink } from "../auth";
 import { useMyPoints } from "../panel/useMe";
 import { NextWebinar, webinarIsPast } from "../webinars";
 import { LINKS, SAMPLE_FOLIO } from "../../app/links";
-import { useCategorias, useCursos, usePaises, useProductos, useRepresentantes, useWebinarProximo } from "./data";
-import { HeroCarousel } from "./HeroCarousel";
-
-export const HERO_PRODUCT_SLUG = "spirocard-duo-10";
+import { useBanners, useCategorias, useCursos, usePaises, useProductos, useWebinarProximo } from "./data";
+import { BannerHero, BannerHold } from "./BannerHero";
 
 export function Home() {
   const t = useT();
@@ -27,9 +24,9 @@ export function Home() {
   const productos = useProductos();
   const categorias = useCategorias();
   const paises = usePaises();
-  const reps = useRepresentantes();
   const cursos = useCursos();
   const webinar = useWebinarProximo();
+  const banners = useBanners();
   const [coursePage, setCoursePage] = useState(0);
 
   const all = productos.data ?? [];
@@ -38,44 +35,15 @@ export function Home() {
   const coursePages = Math.max(1, Math.ceil(allCourses.length / PAGE_SIZE));
   const safeCoursePage = Math.min(coursePage, coursePages - 1);
   const visibleCourses = allCourses.slice(safeCoursePage * PAGE_SIZE, (safeCoursePage + 1) * PAGE_SIZE);
-  const heroProduct = all.find((p) => p.slug === HERO_PRODUCT_SLUG) ?? all.find((p) => p.featured);
   const featured = all.filter((p) => p.featured);
   const avg = cursos.data ? averageRating(cursos.data) : null;
   const activos = paises.data?.activos ?? [];
   const soon = paises.data?.proximamente ?? [];
 
-  const stat = (to: string, value: number | string | null, label: string, count: boolean, onClick?: () => void) => (
-    <Link
-      className="stat"
-      to={to}
-      onClick={
-        onClick
-          ? (e) => {
-              e.preventDefault();
-              onClick();
-            }
-          : undefined
-      }
-    >
-      {value === null ? <b aria-hidden="true">–</b> : count ? <b data-count={value} key={String(value)}>{value}</b> : <b>{value}</b>}
-      <span>
-        {t(label)} <Icon name="arrow-right" />
-      </span>
-    </Link>
-  );
-
   return (
     <>
-      <HeroCarousel product={heroProduct} webinar={webinar.data} course={cursos.data?.[0]}>
-        <div className="hero-stats">
-          <div className="wrap">
-            {stat("/productos", productos.data ? all.length : null, "productos en catálogo", true)}
-            {stat("/", paises.data ? activos.length : null, "países con presencia", true, () => scrollToId("intl"))}
-            {stat("/representantes", reps.data ? reps.data.zonas.length : null, "zonas de representación", true)}
-            {stat("/academia", avg, "calificación de nuestros cursos", false)}
-          </div>
-        </div>
-      </HeroCarousel>
+      {/* El inicio abre solo con el carrusel de banners (decisión del 15/12/2026). Sin banners publicados no hay cabecera. */}
+      {banners.data?.length ? <BannerHero banners={banners.data} /> : banners.data === undefined && !banners.error ? <BannerHold /> : null}
 
       <section className="sec">
         <div className="wrap showcase">

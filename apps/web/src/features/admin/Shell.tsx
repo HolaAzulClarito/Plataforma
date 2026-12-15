@@ -10,7 +10,7 @@ import { iniciales, useCuenta } from "../../state/cuenta";
 import { cerrarSesion } from "../auth/sesionReal";
 import { useAdminApi } from "./common";
 
-export type AdminSection = "" | "medicos" | "webinars" | "club" | "academia" | "constancias" | "productos" | "representantes" | "paginas";
+export type AdminSection = "" | "medicos" | "webinars" | "club" | "academia" | "constancias" | "productos" | "representantes" | "banners" | "paginas";
 
 const LINKS: Array<[AdminSection, IconName, string, string?]> = [
   ["", "chart-column", "Tablero"],
@@ -21,6 +21,7 @@ const LINKS: Array<[AdminSection, IconName, string, string?]> = [
   ["constancias", "award", "Constancias"],
   ["productos", "package", "Productos"],
   ["representantes", "map-pin", "Representantes"],
+  ["banners", "layers", "Banners", "hide-m"],
   ["paginas", "pencil", "Páginas", "hide-m"],
 ];
 

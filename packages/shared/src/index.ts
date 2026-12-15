@@ -7,3 +7,4 @@ export * from "./auth";
 export * from "./productos";
 export * from "./usuarios";
 export * from "./constancias";
+export * from "./banners";

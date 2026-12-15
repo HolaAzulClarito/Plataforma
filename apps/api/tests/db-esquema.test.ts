@@ -50,6 +50,7 @@ describe("Migraciones", () => {
       "20261227000000_borrar_diseno_constancia.sql",
       "20261228000000_reemplazar_plantilla_constancia.sql",
       "20261229000000_disenos_webinar_nombre.sql",
+      "20261230000000_banners.sql",
     ]);
   });
 
@@ -84,6 +85,8 @@ describe("Seguridad", () => {
     expect(pol.filter((p) => p.cmd === "SELECT").map((p) => p.tablename)).toEqual([
       "academia_cursos",
       "academia_registros",
+      "banner_imagenes",
+      "banners",
       "categorias",
       "constancias",
       "constancias_cursos",
@@ -107,6 +110,11 @@ describe("Seguridad", () => {
       "academia_registros:DELETE",
       "academia_registros:INSERT",
       "academia_registros:UPDATE",
+      "banner_imagenes:DELETE",
+      "banner_imagenes:INSERT",
+      "banners:DELETE",
+      "banners:INSERT",
+      "banners:UPDATE",
       "intentos_login:INSERT",
       "perfiles:UPDATE",
       "plantillas_constancia:INSERT",
