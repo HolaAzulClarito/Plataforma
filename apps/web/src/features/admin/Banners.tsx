@@ -4,7 +4,7 @@
      banners). Se suben imágenes nuevas y se borran las subidas que ningún banner usa.
    - Cada banner tiene dos versiones: web (12:5) y móvil (4:5, opcional; sin ella el celular muestra la web). Se arman y
      editan en el editor a pantalla completa (BannerEditor.tsx, /admin/banners/nuevo y /admin/banners/editar/:id). */
-import { useRef, useState } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
   BANNER_MAX_BYTES,
@@ -12,6 +12,7 @@ import {
   BANNER_MEDIDA_MOVIL,
   BANNERS_MAX,
   estiloEncuadre,
+  normalize,
   type Banner,
   type BannerEncuadre,
   type BannerImagen,
@@ -67,9 +68,13 @@ export function Biblioteca({ onElegir, elegida, movil }: { onElegir?: (img: Bann
   const { busy, run } = useAction();
   const [filtro, setFiltro] = useState<BannerOrigen | "">("");
   const [q, setQ] = useState("");
+  const deferredQ = useDeferredValue(q);
   const ref = useRef<HTMLInputElement>(null);
-  const filtradas = (data ?? []).filter((i) => (!filtro || i.origen === filtro) && i.nombre.toLowerCase().includes(q.trim().toLowerCase()));
-  const lista = movil ? [...filtradas.filter(esVertical), ...filtradas.filter((i) => !esVertical(i))] : filtradas;
+  const lista = useMemo(() => {
+    const nq = normalize(deferredQ.trim());
+    const filtradas = (data ?? []).filter((i) => (!filtro || i.origen === filtro) && (!nq || normalize(i.nombre).includes(nq)));
+    return movil ? [...filtradas.filter(esVertical), ...filtradas.filter((i) => !esVertical(i))] : filtradas;
+  }, [data, filtro, deferredQ, movil]);
 
   const subir = async (file: File | undefined) => {
     const alta = await leerArchivo(file);

@@ -248,11 +248,12 @@ export const adminCourseList = async (f: AdminCourseFilter): Promise<AdminCourse
   await syncDbCourses();
   const all = allCourses().map(rowOf);
   const st = f.estado ?? "todos";
+  const q = f.q ? normalize(f.q) : "";
   const items = all.filter(
     (r) =>
       (st === "todos" ? r.estado !== "papelera" : r.estado === st) &&
       (!f.cat || r.cat === f.cat) &&
-      (!f.q || normalize(r.titulo).includes(normalize(f.q))) &&
+      (!q || normalize(`${r.titulo} ${r.autor ?? ""}`).includes(q)) &&
       (!r.fecha || inRange(r.fecha, f.rango ?? "")),
   );
   const conteo = { todos: all.filter((r) => r.estado !== "papelera").length } as Record<CourseStateFilter, number>;

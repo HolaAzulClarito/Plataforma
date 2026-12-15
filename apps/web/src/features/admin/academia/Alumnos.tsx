@@ -152,10 +152,10 @@ export function AlumnosTab() {
           onChange={set("orden")}
         />
         <span className="grow" />
-        <SearchBox value={f.q} placeholder="Buscar nombre o correo" onSearch={set("q")} />
+        <SearchBox value={f.q} placeholder="Buscar nombre o correo" onSearch={set("q")} loading={students.loading && Boolean(students.data)} />
       </div>
       <ApiStatus loading={students.loading && !students.data} error={students.error} onRetry={students.refetch} />
-      <div className="tbl-wrap">
+      <div className={students.loading && students.data ? "tbl-wrap is-loading" : "tbl-wrap"}>
         <table className="tbl">
           <thead>
             <tr>

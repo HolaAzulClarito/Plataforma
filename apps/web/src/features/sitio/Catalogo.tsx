@@ -1,7 +1,7 @@
 /* /productos: catálogo con filtro por clasificación, búsqueda sin acentos, orden y conteo anunciado (productos()). */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { ApiStatus, Notice, PageHead } from "../../components/ui";
+import { ApiStatus, PageHead } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 import { ProductCard } from "../../components/ProductCard";
 import { useT } from "../../i18n";
@@ -10,6 +10,8 @@ import { useCategorias, useProductos } from "./data";
 
 /* Último filtro usado en la sesión (el demo lo guardaba en su estado S). */
 let lastFilter: CatalogFilter = { cat: ALL, q: "", sort: "rel" };
+
+const CATALOGO_PDF = "/docs/Catalogo_de_Productos_Kiron_2026.pdf";
 
 export function Catalogo() {
   const { search } = useLocation();
@@ -37,8 +39,9 @@ function CatalogoView() {
     return () => clearTimeout(id);
   }, [params]);
 
+  const deferredQ = useDeferredValue(filter.q);
   const all = useMemo(() => productos.data ?? [], [productos.data]);
-  const list = useMemo(() => filterProducts(all, filter), [all, filter]);
+  const list = useMemo(() => filterProducts(all, { ...filter, q: deferredQ }), [all, filter, deferredQ]);
   const cats = [ALL, ...(categorias.data ?? [])];
   const parts = resultParts(list.length, filter.q, filter.cat);
 
@@ -52,7 +55,29 @@ function CatalogoView() {
   return (
     <>
       <PageHead eyebrow="Catálogo" title="Nuestros productos" lead="Busca por nombre o clasificación." />
-      <section className="sec" style={{ paddingTop: 40 }}>
+      <section className="sec" style={{ paddingTop: 32 }}>
+        <div className="wrap">
+          <div className="catalog-banner" role="region" aria-label={t("Catálogo de Productos Kirón 2026")}>
+            <div className="catalog-banner-main">
+              <span className="catalog-banner-ico" aria-hidden="true">
+                <Icon name="book-open" />
+              </span>
+              <div className="catalog-banner-copy">
+                <span className="catalog-banner-tag">{t("Catálogo PDF · 2026")}</span>
+                <h2>{t("Catálogo de Productos Kirón 2026")}</h2>
+                <p>{t("Consulta o descarga el catálogo completo en formato PDF con toda nuestra línea veterinaria.")}</p>
+              </div>
+            </div>
+            <div className="catalog-banner-actions">
+              <a className="btn catalog-banner-btn-primary" href={CATALOGO_PDF} download="Catalogo_de_Productos_Kiron_2026.pdf">
+                <Icon name="download" /> {t("Descargar PDF")}
+              </a>
+              <a className="btn catalog-banner-btn-ghost" href={CATALOGO_PDF} target="_blank" rel="noopener noreferrer">
+                <Icon name="external-link" /> {t("Ver en línea")}
+              </a>
+            </div>
+          </div>
+        </div>
         <div className="wrap catalog">
           <aside className="filters" aria-label={t("Filtros")}>
             <h4 id="cat-h">{t("Clasificación")}</h4>
@@ -64,9 +89,6 @@ function CatalogoView() {
                 </label>
               ))}
             </div>
-            <Notice style={{ marginTop: 16 }}>
-              {t("Catálogo tomado de kironmexico.com el 18/11/2026. Los filtros por especie, forma y vía se activan con las fichas estructuradas.")}
-            </Notice>
           </aside>
           <div>
             <form

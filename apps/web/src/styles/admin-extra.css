@@ -196,8 +196,8 @@
 /* Modal de Inscripción manual (estilo Manual Enrollment) */
 .enr-modal .form-row{margin-bottom:14px}
 .enr-search{position:relative;display:flex;align-items:center}
-.enr-search .ico{position:absolute;left:12px;width:16px;height:16px;color:var(--muted);pointer-events:none}
-.enr-search .input{padding-left:38px;background:var(--surface-alt)}
+.enr-search>.ico{position:absolute;left:12px;width:16px;height:16px;color:var(--muted);pointer-events:none}
+.enr-search .input{padding-left:38px;padding-right:34px;background:var(--surface-alt)}
 .enr-search .input:focus{background:var(--surface)}
 .enr-chips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
 .enr-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--green-200);border-radius:var(--r-pill);background:var(--green-50);font:600 12px var(--f-body);color:var(--pp-navy)}

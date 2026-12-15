@@ -1,6 +1,6 @@
 /* Pestaña Inscripciones (APP.enrF, enrSel, enrAll, enrSet, enrBulk, enrNew, enrNewSave). La inscripción aprobada es el
    único control de acceso; el precio no interviene. */
-import { useMemo, useState, type FormEvent } from "react";
+import { useDeferredValue, useMemo, useState, type FormEvent } from "react";
 import type {
   AdminEnrollRequest,
   AdminEnrollment,
@@ -126,7 +126,7 @@ export function InscripcionesTab() {
         />
         <FilterSelect id="ef3" label="Fecha" value={f.rango} options={FECHAS} onChange={(v) => setFilter("rango", v)} />
         <span className="grow" />
-        <SearchBox value={f.q} placeholder="Buscar alumno o correo" onSearch={(v) => setFilter("q", v)} />
+        <SearchBox value={f.q} placeholder="Buscar alumno o correo" onSearch={(v) => setFilter("q", v)} loading={loading && Boolean(data)} />
       </div>
       <div className="bulk" id="bulkE">
         <label className="ce-chk">
@@ -147,7 +147,7 @@ export function InscripcionesTab() {
         </button>
       </div>
       <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
-      <div className="tbl-wrap">
+      <div className={loading && data ? "tbl-wrap is-loading" : "tbl-wrap"}>
         <table className="tbl">
           <thead>
             <tr>
@@ -200,15 +200,16 @@ export function EnrollForm({ preselect }: { preselect?: string }) {
   const students = useAdminApi<StudentRow[]>("/admin/academia/alumnos");
   const [curso, setCurso] = useState("");
   const [filter, setFilter] = useState("");
+  const deferredFilter = useDeferredValue(filter);
   const [picked, setPicked] = useState<Set<string>>(new Set(preselect ? [preselect] : []));
   const { busy, run } = useAction();
 
   const allStudents = students.data ?? [];
   const byEmail = useMemo(() => new Map(allStudents.map((s) => [s.correo, s])), [allStudents]);
   const visible = useMemo(() => {
-    const q = normalize(filter.trim());
+    const q = normalize(deferredFilter.trim());
     return allStudents.filter((s) => !q || normalize(`${s.nombre} ${s.correo}`).includes(q));
-  }, [allStudents, filter]);
+  }, [allStudents, deferredFilter]);
 
   const toggle = (correo: string) =>
     setPicked((p) => {
@@ -270,6 +271,11 @@ export function EnrollForm({ preselect }: { preselect?: string }) {
             onChange={(e) => setFilter(e.target.value)}
             autoComplete="off"
           />
+          {filter ? (
+            <button type="button" className="srch-clear" onClick={() => setFilter("")} aria-label={t("Limpiar búsqueda")}>
+              <Icon name="x" />
+            </button>
+          ) : null}
         </div>
       </div>
 

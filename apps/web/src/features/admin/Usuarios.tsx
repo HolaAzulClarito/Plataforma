@@ -271,7 +271,7 @@ const openAdminForm = () => openModal({ title: "Agregar administrador", size: "s
 type Vista = "medicos" | "admin";
 
 /* Lista paginada: una petición por página (USUARIOS_POR_PAGINA). Cambiar de vista, nivel o búsqueda regresa a la página 1;
-   la búsqueda se manda al presionar Enter, no con cada tecla. */
+   la búsqueda es AJAX en vivo con debounce desde SearchBox. */
 function Tabla({ vista, onResumen }: { vista: Vista; onResumen: (r: UsuariosPagina["resumen"]) => void }) {
   const t = useT();
   const [buscar, setBuscar] = useState("");
@@ -319,10 +319,10 @@ function Tabla({ vista, onResumen }: { vista: Vista; onResumen: (r: UsuariosPagi
           <FilterSelect id="usNv" label="Nivel" value={nivel} options={[["", "Todos los niveles"], ...(Object.entries(NIVEL) as Array<[string, string]>)]} onChange={(v) => filtrar(() => setNivel(v))} />
         )}
         <span className="grow" />
-        <SearchBox value={buscar} placeholder="Nombre, correo o cédula" onSearch={(q) => filtrar(() => setBuscar(q))} />
+        <SearchBox value={buscar} placeholder="Nombre, correo o cédula" onSearch={(q) => filtrar(() => setBuscar(q))} loading={loading && Boolean(data)} />
       </div>
       <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
-      <div className="tbl-wrap">
+      <div className={loading && data ? "tbl-wrap is-loading" : "tbl-wrap"}>
         <table className="tbl">
           <thead>
             <tr>

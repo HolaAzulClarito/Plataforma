@@ -754,6 +754,24 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Agregar banner": "Add banner",
   "La imagen debe ser WebP, JPG o PNG": "The image must be WebP, JPG or PNG",
   "La imagen pesa más de 1.5 MB": "The image is larger than 1.5 MB",
+  /* Editor visual de descripción del curso (15/12/2026). */
+  "Contenido visual del curso (temario, ponentes e información)": "Visual course content (syllabus, speakers and info)",
+  "Subir imágenes": "Upload images",
+  "Subiendo...": "Uploading...",
+  "Agregar texto": "Add text",
+  "Texto": "Text",
+  "Subir bloque": "Move block up",
+  "Bajar bloque": "Move block down",
+  "Subir": "Move up",
+  "Bajar": "Move down",
+  "Eliminar bloque": "Delete block",
+  "Imagen del curso": "Course image",
+  "Descripción breve de la imagen (opcional)": "Brief image description (optional)",
+  "Escribe aquí información adicional del curso...": "Write additional course information here...",
+  "Agrega imágenes del temario, ponentes o bloques de texto. No necesitas escribir HTML.": "Add syllabus images, speaker cards or text blocks. No HTML needed.",
+  "Sube las imágenes del temario, ponentes o información visual del curso.": "Upload the syllabus, speaker cards or visual info images for this course.",
+  "JPG, PNG o WebP hasta 5 MB. También puedes arrastrar imágenes aquí.": "JPG, PNG or WebP up to 5 MB. You can also drag images here.",
+  "Imagen agregada al contenido": "Image added to content",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */
