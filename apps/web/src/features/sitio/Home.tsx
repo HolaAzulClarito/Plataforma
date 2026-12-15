@@ -53,17 +53,21 @@ export function Home() {
               <h2 className="h-lg">{t("Productos destacados")}</h2>
               <p className="lead">{t("Cada producto con su clasificación y su ficha técnica para médicos registrados.")}</p>
             </div>
-            <Link className="btn btn-ghost" to="/productos">
+            <Link className="btn btn-ghost sec-mas" to="/productos">
               {t("Ver más productos")} <Icon name="arrow-right" />
             </Link>
           </div>
           <ApiStatus loading={productos.loading && !productos.data} error={productos.error} onRetry={productos.refetch} />
-          <div className="grid-p">
+          {/* En tablet y móvil la rejilla pasa a carrusel con seis productos como máximo y el botón "Ver más" abajo. */}
+          <div className="grid-p carril lim6">
             {featured.map((p) => (
               <ProductCard key={p.slug} product={p} />
             ))}
           </div>
-          <div className="cat-strip" style={{ marginTop: 36 }}>
+          <Link className="btn btn-primary carril-mas" to="/productos">
+            {t("Ver más productos")} <Icon name="arrow-right" />
+          </Link>
+          <div className="cat-strip cat-carril" style={{ marginTop: 36 }}>
             {(categorias.data ?? []).map((c) => (
               <Link key={c} className="cat-pill rv" to={`/productos?cat=${encodeURIComponent(c)}`}>
                 {t(c)}
@@ -80,18 +84,21 @@ export function Home() {
               <span className="eyebrow">{t("Academia")}</span>
               <h2 className="h-lg">{t("Cursos y diplomados")}</h2>
             </div>
-            <Link className="btn btn-ghost" to="/academia">
+            <Link className="btn btn-ghost sec-mas" to="/academia">
               {t("Ver academia")} <Icon name="arrow-right" />
             </Link>
           </div>
           <ApiStatus loading={cursos.loading && !cursos.data} error={cursos.error} onRetry={cursos.refetch} />
-          <div className="grid-p three">
+          <div className="grid-p three carril lim6">
             {visibleCourses.map((c) => (
               <CourseCard key={c.slug} c={c} />
             ))}
           </div>
+          <Link className="btn btn-primary carril-mas" to="/academia?tab=cursos">
+            {t("Ver más cursos")} <Icon name="arrow-right" />
+          </Link>
           {coursePages > 1 ? (
-            <div className="pills" role="group" aria-label={t("Páginas de cursos")} style={{ marginTop: 28, justifyContent: "center" }}>
+            <div className="pills cursos-pag" role="group" aria-label={t("Páginas de cursos")} style={{ marginTop: 28, justifyContent: "center" }}>
               {Array.from({ length: coursePages }, (_, idx) => (
                 <button key={idx} type="button" className={safeCoursePage === idx ? "on" : ""} aria-pressed={safeCoursePage === idx} onClick={() => setCoursePage(idx)}>
                   {t(`Página ${idx + 1}`)}
