@@ -96,7 +96,7 @@ export function CursosTab() {
       <div className="tool-row">
         <FilterSelect id="cf2" label="Fecha" value={rango} options={FECHAS} onChange={(v) => filter(() => setRango(v as DateRange))} />
         <span className="grow" />
-        <SearchBox value={q} placeholder="Buscar curso" onSearch={(v) => filter(() => setQ(v))} />
+        <SearchBox value={q} placeholder="Buscar curso" onSearch={(v) => filter(() => setQ(v))} loading={loading && Boolean(data)} />
       </div>
       <div className="bulk">
         <label className="ce-chk">
@@ -124,7 +124,7 @@ export function CursosTab() {
         </button>
       </div>
       <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
-      <div className="tbl-wrap">
+      <div className={loading && data ? "tbl-wrap is-loading" : "tbl-wrap"}>
         <table className="tbl">
           <thead>
             <tr>

@@ -41,10 +41,18 @@ import {
   updateLesson,
 } from "./service";
 
+import { uploadCourseDescImage } from "./storage";
+
 const base = "/editor/cursos/:id";
 const les = `${base}/modulos/:mi/lecciones/:li`;
 
+const CourseImageBody = z.object({
+  filename: z.string().trim().min(1).max(200),
+  dataUrl: z.string().min(20).max(8_000_000),
+});
+
 export const editorAdmin = new Hono()
+  .post("/editor/imagenes", v("json", CourseImageBody), async (c) => c.json(await uploadCourseDescImage(c.req.valid("json")), 201))
   .get("/editor/cursos", async (c) => c.json(await listEditorCourses()))
   .post("/editor/cursos", v("json", CreateBody), async (c) => c.json(await createEditorCourse(c.req.valid("json")), 201))
   /* Pasa un curso del catálogo al editor para poder editarlo (una sola vez; después responde el del editor). */

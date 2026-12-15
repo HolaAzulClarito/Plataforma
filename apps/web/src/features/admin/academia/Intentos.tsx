@@ -85,10 +85,10 @@ export function IntentosTab() {
         <FilterSelect id="qf1" label="Curso" value={f.curso} options={[["", "Todos los cursos"], ...copts]} translate={(v) => v === ""} onChange={set("curso")} />
         <FilterSelect id="qf2" label="Fecha" value={f.rango} options={FECHAS} onChange={set("rango")} />
         <span className="grow" />
-        <SearchBox value={f.q} placeholder="Buscar alumno" onSearch={set("q")} />
+        <SearchBox value={f.q} placeholder="Buscar alumno" onSearch={set("q")} loading={loading && Boolean(data)} />
       </div>
       <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
-      <div className="tbl-wrap">
+      <div className={loading && data ? "tbl-wrap is-loading" : "tbl-wrap"}>
         <table className="tbl">
           <thead>
             <tr>

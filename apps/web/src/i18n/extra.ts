@@ -293,6 +293,11 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Tus cursos": "Your courses",
   "Certificado listo": "Certificate ready",
   "Capacitación, certificados y servicios para tu práctica diaria, en un mismo lugar.": "Training, certificates and services for your daily practice, all in one place.",
+  /* Búsqueda AJAX en vivo (15/12/2026). */
+  "Buscando...": "Searching...",
+  "Resultados sugeridos": "Suggested results",
+  "Ver todos los resultados": "See all results",
+  "Sin resultados para": "No results for",
 };
 
 /* Reglas nuevas con expresión regular (se prueban antes que las del demo). */

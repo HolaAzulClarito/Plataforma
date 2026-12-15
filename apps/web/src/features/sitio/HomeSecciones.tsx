@@ -4,17 +4,19 @@
      cifras inventadas: solo datos reales o etiquetas neutras).
    - Lo que encuentras aquí: mosaico con datos reales (calificación y portadas de la academia, fecha del próximo
      webinar, zonas de representación). */
-import { useState, type FormEvent } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { DEMO_USER, type Course, type NextWebinar as NextWebinarData } from "@kiron/shared";
+import { DEMO_USER, type Course, type NextWebinar as NextWebinarData, type Product } from "@kiron/shared";
 import { Icon, type IconName } from "../../components/Icon";
 import { useT } from "../../i18n";
+import { useApi } from "../../lib/api";
 import { esAuthReal } from "../../lib/authMode";
 import { useNow } from "../../lib/time";
 import { useCuenta } from "../../state/cuenta";
 import { SAMPLE_FOLIO } from "../../app/links";
 import { GatedLink } from "../auth";
 import { webinarIsPast } from "../webinars";
+import { ALL, filterProducts } from "./catalog";
 
 /* ---------- Buscador ---------- */
 
@@ -23,21 +25,138 @@ const CHIPS = ["Oftálmicos", "Cardiológicos", "Endoparasiticidas", "Biológico
 export function BuscadorInicio() {
   const t = useT();
   const navigate = useNavigate();
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const [touched, setTouched] = useState(false);
+  const [active, setActive] = useState(-1);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const deferredQ = useDeferredValue(q);
+  const productos = useApi<Product[]>(touched ? "/productos" : null);
+
+  const trimmed = deferredQ.trim();
+  const matches = useMemo(
+    () => (trimmed && productos.data ? filterProducts(productos.data, { cat: ALL, q: trimmed, sort: "rel" }) : []),
+    [productos.data, trimmed],
+  );
+  const top = matches.slice(0, 6);
+  const showPanel = open && q.trim().length > 0;
+
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, []);
+
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
-    navigate("/productos?q=" + encodeURIComponent(q));
+    const val = q.trim();
+    setOpen(false);
+    navigate("/productos?q=" + encodeURIComponent(val));
   };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (!showPanel || !top.length) {
+      if (e.key === "Escape") setOpen(false);
+      return;
+    }
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive((i) => (i + 1) % top.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((i) => (i <= 0 ? top.length - 1 : i - 1));
+    } else if (e.key === "Escape") {
+      setOpen(false);
+      setActive(-1);
+    } else if (e.key === "Enter" && active >= 0 && top[active]) {
+      e.preventDefault();
+      setOpen(false);
+      navigate(`/producto/${top[active]!.slug}`);
+    }
+  };
+
   return (
     <div className="hero-find hf-inicio">
       <div className="wrap">
-        <form className="hero-search" role="search" onSubmit={onSubmit}>
-          <Icon name="search" />
-          <input name="q" placeholder={t("Busca por producto o clasificación")} aria-label={t("Busca por producto o clasificación")} />
-          <button className="btn btn-accent" type="submit">
-            {t("Buscar")}
-          </button>
-        </form>
+        <div className="hero-search-wrap" ref={boxRef}>
+          <form className="hero-search" role="search" onSubmit={onSubmit}>
+            <Icon name="search" />
+            <input
+              ref={inputRef}
+              name="q"
+              value={q}
+              onFocus={() => {
+                setTouched(true);
+                setOpen(true);
+              }}
+              onChange={(e) => {
+                setTouched(true);
+                setQ(e.target.value);
+                setOpen(true);
+                setActive(-1);
+              }}
+              onKeyDown={onKeyDown}
+              placeholder={t("Busca por producto o clasificación")}
+              aria-label={t("Busca por producto o clasificación")}
+              aria-expanded={showPanel}
+              aria-autocomplete="list"
+              autoComplete="off"
+            />
+            {q ? (
+              <button
+                type="button"
+                className="hero-search-clear"
+                aria-label={t("Limpiar búsqueda")}
+                onClick={() => {
+                  setQ("");
+                  setActive(-1);
+                  inputRef.current?.focus();
+                }}
+              >
+                <Icon name="x" />
+              </button>
+            ) : null}
+            <button className="btn btn-accent" type="submit">
+              {t("Buscar")}
+            </button>
+          </form>
+          {showPanel ? (
+            <div className="hero-suggest" role="listbox" aria-label={t("Resultados sugeridos")}>
+              {productos.loading && !productos.data ? (
+                <div className="hero-suggest-empty">{t("Buscando...")}</div>
+              ) : top.length ? (
+                <>
+                  {top.map((p, idx) => (
+                    <Link
+                      key={p.slug}
+                      to={`/producto/${p.slug}`}
+                      role="option"
+                      aria-selected={idx === active}
+                      className={idx === active ? "hero-suggest-item on" : "hero-suggest-item"}
+                      onClick={() => setOpen(false)}
+                    >
+                      <span className="hero-suggest-main">
+                        <b>{p.name}</b>
+                        {p.active ? <small>{p.active}</small> : null}
+                      </span>
+                      <span className="hero-suggest-cat">{t(p.cat)}</span>
+                    </Link>
+                  ))}
+                  <Link className="hero-suggest-all" to={`/productos?q=${encodeURIComponent(q.trim())}`} onClick={() => setOpen(false)}>
+                    {t("Ver todos los resultados")} ({matches.length}) <Icon name="arrow-right" />
+                  </Link>
+                </>
+              ) : (
+                <div className="hero-suggest-empty">
+                  {t("Sin resultados para")} “{q.trim()}”
+                </div>
+              )}
+            </div>
+          ) : null}
+        </div>
         <div className="hero-chips">
           {CHIPS.map((c) => (
             <Link key={c} to={`/productos?q=${encodeURIComponent(c)}`}>

@@ -2,10 +2,11 @@
    editor del espacio del nombre (arrastrar, posición, ancho, tamaño, peso y color) con vista previa en vivo y asignación a
    cursos o webinars. Editar un diseño cambia cómo se ven todas sus constancias, también las ya emitidas: el diseño se
    dibuja al abrirlas (solo cambia la imagen y el lugar del nombre; folio, titular y fecha no cambian). */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   CAJA_NOMBRE_INICIAL,
   DISENO_MAX_BYTES,
+  normalize,
   type CajaNombre,
   type CertificateDocument,
   type DisenoConstancia,
@@ -182,15 +183,16 @@ function Asignacion({ d, opciones }: { d: DisenoConstancia; opciones: OpcionCons
   const inicial = useMemo(() => opciones.filter((x) => x.diseno === d.clave).map((x) => x.ref), [opciones, d.clave]);
   const [sel, setSel] = useState<string[]>(inicial);
   const [filtro, setFiltro] = useState("");
+  const deferredFiltro = useDeferredValue(filtro);
   const { busy, run } = useAction();
   const webinars = d.tipo === "webinar";
   const cambio = sel.length !== inicial.length || sel.some((r) => !inicial.includes(r));
-  const q = filtro.trim().toLowerCase();
+  const q = normalize(deferredFiltro.trim());
   /* Los que ya tienen otro diseño no se eligen aquí: van al final y desactivados (decisión del 11/12/2026). */
   const ocupado = (x: OpcionConstancia) => Boolean(x.diseno && x.diseno !== d.clave);
   /* Primero los asignados, luego los libres y al final los ocupados; cada grupo por título. */
   const lista = opciones
-    .filter((x) => !q || x.titulo.toLowerCase().includes(q))
+    .filter((x) => !q || normalize(x.titulo).includes(q))
     .sort(
       (a, b) =>
         Number(ocupado(a)) - Number(ocupado(b)) || Number(sel.includes(b.ref)) - Number(sel.includes(a.ref)) || a.titulo.localeCompare(b.titulo, "es"),
@@ -411,14 +413,15 @@ export function Disenos({ grupo }: { grupo: GrupoConstancias }) {
   const opciones = useAdminApi<OpcionConstancia[]>(`/admin/constancias/${grupo}/opciones`);
   const [sel, setSel] = useState<string | null>(null);
   const [filtro, setFiltro] = useState("");
+  const deferredFiltro = useDeferredValue(filtro);
   const [soloEnUso, setSoloEnUso] = useState(false);
   const webinars = grupo === "webinars";
   const eliminar = useBorrarDiseno();
   const elegido = sel ? lista.data?.find((x) => x.clave === sel) : undefined;
   if (elegido && opciones.data) return <EditorDiseno key={elegido.clave} d={elegido} opciones={opciones.data} onVolver={() => setSel(null)} />;
 
-  const q = filtro.trim().toLowerCase();
-  const visibles = (lista.data ?? []).filter((d) => (!q || d.nombre.toLowerCase().includes(q) || d.usos.some((u) => u.titulo.toLowerCase().includes(q))) && (!soloEnUso || d.usos.length > 0));
+  const q = normalize(deferredFiltro.trim());
+  const visibles = (lista.data ?? []).filter((d) => (!q || normalize(d.nombre).includes(q) || d.usos.some((u) => normalize(u.titulo).includes(q))) && (!soloEnUso || d.usos.length > 0));
   const sinDiseno = (opciones.data ?? []).filter((x) => !x.diseno).length;
   const subir = () =>
     openModal({ title: webinars ? "Subir diseño de webinar" : "Subir diseño de curso", content: <SubirDiseno grupo={grupo} onListo={(d) => setSel(d.clave)} /> });

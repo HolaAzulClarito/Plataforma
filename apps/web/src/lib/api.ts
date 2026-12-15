@@ -92,9 +92,25 @@ export const apiPatch = <T>(path: string, body: unknown) => apiRequest<T>("PATCH
 export const apiPut = <T>(path: string, body: unknown) => apiRequest<T>("PUT", path, body);
 export const apiDelete = <T = void>(path: string) => apiRequest<T>("DELETE", path);
 
-/* Caché en memoria de lecturas GET por rol + ruta: evita parpadeos al volver a una página. Siempre se revalida. */
+/* Caché en memoria de lecturas GET por rol + ruta (acotada para búsquedas AJAX en vivo): evita parpadeos al volver a una página. Siempre se revalida. */
+const CACHE_MAX = 120;
 const cache = new Map<string, unknown>();
+const setCache = (key: string, value: unknown) => {
+  if (cache.has(key)) cache.delete(key);
+  else if (cache.size >= CACHE_MAX) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  cache.set(key, value);
+};
 export const clearApiCache = () => cache.clear();
+
+/* Ruta base sin rol ni query string: permite conservar los datos visibles mientras se revalida una búsqueda o filtro. */
+const baseRoute = (key: string): string => {
+  const path = key.slice(key.indexOf(" ") + 1);
+  const q = path.indexOf("?");
+  return q === -1 ? path : path.slice(0, q);
+};
 
 export interface ApiState<T> {
   data: T | undefined;
@@ -132,9 +148,10 @@ export function useApi<T>(path: string | null): ApiState<T> {
   /* Si cambió la llave, el estado anterior no aplica: se ajusta durante el render (patrón documentado de React). */
   if (state.key !== key) {
     const next = initial<T>(key);
-    /* Si solo cambió el rol (misma ruta), conserva los datos visibles mientras revalida: evita parpadeos al iniciar sesión. */
-    const samePath = state.key !== null && key !== null && state.key.slice(state.key.indexOf(" ")) === key.slice(key.indexOf(" "));
-    setState(samePath && next.data === undefined ? { ...next, data: state.data } : next);
+    /* Si la ruta base coincide (cambió el rol o solo los parámetros de búsqueda/filtro), conserva los datos visibles
+       mientras revalida para evitar parpadeos al teclear en los buscadores AJAX. */
+    const sameEndpoint = state.key !== null && key !== null && baseRoute(state.key) === baseRoute(key);
+    setState(sameEndpoint && next.data === undefined ? { ...next, data: state.data } : next);
   }
 
   useEffect(() => {
@@ -143,7 +160,7 @@ export function useApi<T>(path: string | null): ApiState<T> {
     setState((s) => (s.key === key ? { ...s, loading: true, error: null, status: null } : s));
     apiGet<T>(path, ctrl.signal).then(
       (data) => {
-        cache.set(key, data);
+        setCache(key, data);
         setState({ key, data, error: null, status: null, loading: false });
       },
       (e: unknown) => {

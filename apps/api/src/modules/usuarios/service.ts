@@ -7,6 +7,7 @@
 import { sql } from "drizzle-orm";
 import {
   DEMO_ADMIN,
+  normalize,
   USUARIOS_POR_PAGINA,
   type AltaAdministrador,
   type AltaAdministradorRespuesta,
@@ -139,8 +140,8 @@ const resumenDe = (lista: UsuarioFila[]): UsuariosResumen => ({
 });
 
 const cumple = (u: UsuarioFila, f: FiltroUsuarios): boolean => {
-  const q = f.buscar?.trim().toLowerCase();
-  if (q && !u.correo.toLowerCase().includes(q) && !(u.nombre ?? "").toLowerCase().includes(q) && u.cedula !== q) return false;
+  const q = f.buscar?.trim() ? normalize(f.buscar.trim()) : "";
+  if (q && !normalize(u.correo).includes(q) && !normalize(u.nombre ?? "").includes(q) && !normalize(u.cedula ?? "").includes(q)) return false;
   if (f.nivel && u.nivel !== f.nivel) return false;
   switch (f.estado ?? "todos") {
     case "activos":

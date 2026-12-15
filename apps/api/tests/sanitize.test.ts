@@ -16,6 +16,13 @@ describe("sanitizeHtml", () => {
     expect(sanitizeHtml('<a href="data:text/html,hi">x</a>')).toBe("<a>x</a>");
   });
 
+  it("solo deja imágenes https o data:image seguras sin manejadores de eventos", () => {
+    expect(sanitizeHtml('<img src="https://ltosuaoejbmkqpcerjli.supabase.co/storage/v1/object/public/cursos/descripciones/a.webp" alt="Temario" onerror="alert(1)" />')).toBe(
+      '<img src="https://ltosuaoejbmkqpcerjli.supabase.co/storage/v1/object/public/cursos/descripciones/a.webp" alt="Temario" />',
+    );
+    expect(sanitizeHtml('<img src="javascript:alert(1)" alt="x" />')).toBe("");
+  });
+
   it("escapa los signos sueltos y etiquetas sin cerrar", () => {
     expect(sanitizeHtml("3 < 5 y <scr<script>ipt>")).toBe("3 &lt; 5 y &lt;scr");
     expect(sanitizeHtml('<p title="a>b">x</p>')).toBe("<p>b&quot;&gt;x</p>");

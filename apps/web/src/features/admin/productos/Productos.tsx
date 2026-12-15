@@ -95,10 +95,10 @@ export function ProductosPage() {
         <FilterSelect id="pf1" label="Categoría" value={cat} options={[["", "Todas"], ...(cats.data ?? []).map((x): [string, string] => [x, x])]} onChange={setCat} />
         <FilterSelect id="pf2" label="Inventario" value={inventory} options={INVENTORY_OPTIONS} onChange={(v) => setInventory(v as ProductListInventory)} />
         <span className="grow" />
-        <SearchBox value={q} placeholder="Buscar por nombre o SKU" onSearch={setQ} />
+        <SearchBox value={q} placeholder="Buscar por nombre o SKU" onSearch={setQ} loading={loading && Boolean(data)} />
       </div>
       <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
-      <div className="tbl-wrap">
+      <div className={loading && data ? "tbl-wrap is-loading" : "tbl-wrap"}>
         <table className="tbl prod-tbl">
           <thead>
             <tr>
