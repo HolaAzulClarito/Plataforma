@@ -4,7 +4,6 @@
 import type {
   AcademySettings,
   AnswerResult,
-  Banner,
   AttemptRequest,
   Automation,
   BankQuestion,
@@ -173,8 +172,31 @@ export interface DemoState {
   puntos: Record<string, number>;
   movimientos: (PointsMovement & { u: string })[];
   canjeados: { u: string; premio: string }[];
-  /* Banners del inicio (imagen como data URL). */
-  banners: Banner[];
+  /* Banners del inicio (con referencia a su imagen) y biblioteca de imágenes subidas (data URL). */
+  banners: DemoBanner[];
+  bannerImagenes: DemoBannerImagen[];
+}
+
+export interface DemoBanner {
+  id: string;
+  titulo: string;
+  enlace: string | null;
+  imagen: string;
+  imagen_movil: string | null;
+  ajuste: "completa" | "rellenar";
+  pos_x: number;
+  pos_y: number;
+  zoom: number;
+  fondo: string;
+  orden: number;
+  publicado: boolean;
+}
+export interface DemoBannerImagen {
+  id: string;
+  nombre: string;
+  url: string;
+  ancho: number;
+  alto: number;
 }
 
 const clone = <T>(x: unknown): T => structuredClone(x) as T;
@@ -229,6 +251,7 @@ const buildState = (): DemoState => {
     editor: [],
     webinarsNuevos: [],
     banners: [],
+    bannerImagenes: [],
     historial: clone(webinarsHistorial),
     registros: medico.webinarsRegistrados.map((slug) => ({ u: Object.keys(medico.puntos)[0]!, slug })),
     asistencias: medico.webinarsAsistidos.map((slug) => ({ u: Object.keys(medico.puntos)[0]!, slug })),

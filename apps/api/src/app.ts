@@ -117,7 +117,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
   /* Administración de constancias: misma fuente que webinars y constancias del médico. */
   const constancias: OpcionesConstancias = { persistente: webinars.persistente, marca: webinars.marca, ...deps.constancias };
   /* Banners del inicio: misma fuente que webinars. */
-  const banners: OpcionesBanners = { persistente: webinars.persistente, marca: webinars.marca, ...deps.banners };
+  const banners: OpcionesBanners = { persistente: webinars.persistente, marca: webinars.marca, webinars, ...deps.banners };
 
   const base = new Hono<SesionVars>()
     .use("*", secureHeaders())

@@ -1,13 +1,17 @@
-/* Banners del inicio. Con sesión real y base de datos: Postgres + Storage (bucket "banners"). En demo (ADR-003): en
-   memoria, con la imagen como data URL. La imagen se valida por su firma en ambos casos. */
+/* Banners del inicio y su biblioteca. Con sesión real y base de datos: Postgres + Storage (bucket "banners"). En demo
+   (ADR-003): en memoria, con la imagen como data URL.
+   La biblioteca junta tres orígenes: imágenes subidas para banners, flyers de webinars y portadas de cursos. Un banner
+   guarda la referencia ("subida:<id>", "webinar:<slug>", "curso:<slug>") y la URL se resuelve al responder. */
 import { randomUUID } from "node:crypto";
-import { BANNERS_MAX, type Banner } from "@kiron/shared";
+import { BANNERS_MAX, ENCUADRE_INICIAL, type Banner, type BannerEncuadre, type BannerImagen } from "@kiron/shared";
 import { env, type Env } from "../../env";
 import { badRequest, conflict, HttpError, notFound } from "../../lib/http";
-import { db } from "../../store";
+import { db, type DemoBannerImagen } from "../../store";
+import { allCourses } from "../cursos/service";
+import { adminWebinars, listWebinars, type OpcionesWebinars } from "../webinars/service";
 import { almacenBannersSupabase, leerImagenBanner, rutaBanner, type AlmacenBanners } from "./almacen";
 import * as repo from "./repository";
-import type { BannerAltaInput, BannerEdicionInput } from "./schemas";
+import type { BannerEdicionInput, BannerGuardarInput, BannerImagenAltaInput } from "./schemas";
 
 type Marca = Env["MARCA"];
 
@@ -16,142 +20,200 @@ export interface OpcionesBanners {
   marca?: Marca;
   /* Storage; en pruebas se inyecta uno en memoria. */
   almacen?: AlmacenBanners | null;
+  /* Para leer los flyers de los webinars. */
+  webinars?: OpcionesWebinars;
 }
 
-export const LIMITE_BANNERS = `Ya hay ${BANNERS_MAX} banners. Borra uno antes de subir otro.`;
+export const LIMITE_BANNERS = `Ya hay ${BANNERS_MAX} banners. Borra uno antes de agregar otro.`;
+export const IMAGEN_EN_USO = "Un banner usa esta imagen. Cámbiala o borra el banner antes de quitarla de la biblioteca.";
+export const IMAGEN_NO_DISPONIBLE = "Esa imagen ya no está en la biblioteca. Elige otra.";
 
 const usarBase = (o: OpcionesBanners): boolean => o.persistente?.() ?? false;
 const marcaDe = (o: OpcionesBanners): Marca => o.marca ?? env.MARCA;
 const almacen = (o: OpcionesBanners): AlmacenBanners => {
   const a = o.almacen !== undefined ? o.almacen : almacenBannersSupabase();
-  if (!a) throw new HttpError(503, "No se pudo guardar el banner. Intenta de nuevo en unos minutos.");
+  if (!a) throw new HttpError(503, "No se pudo guardar la imagen. Intenta de nuevo en unos minutos.");
   return a;
 };
+const opWebinars = (o: OpcionesBanners): OpcionesWebinars => o.webinars ?? { asistenciaSimulada: !usarBase(o), persistente: o.persistente, marca: o.marca };
 
-const deFila = (f: repo.FilaBanner, a: AlmacenBanners): Banner => ({
+/* ---------- Biblioteca ---------- */
+
+type Fuente = Omit<BannerImagen, "enUso">;
+
+const deSubida = (i: { id: string; nombre: string; ancho: number; alto: number }, url: string): Fuente => ({
+  ref: `subida:${i.id}`,
+  origen: "subida",
+  id: i.id,
+  nombre: i.nombre,
+  url,
+  ancho: i.ancho,
+  alto: i.alto,
+});
+
+async function fuentes(o: OpcionesBanners): Promise<Fuente[]> {
+  const subidas: Fuente[] = usarBase(o)
+    ? await (async () => {
+        const a = almacen(o);
+        return (await repo.imagenes(marcaDe(o))).map((i) => deSubida(i, a.url(i.ruta)));
+      })()
+    : db().bannerImagenes.map((i) => deSubida(i, i.url));
+  const ow = opWebinars(o);
+  const vistos = new Set<string>();
+  const webinars: Fuente[] = [];
+  for (const w of [...(await adminWebinars(ow)).nuevos, ...(await listWebinars(ow))]) {
+    if (!w.flyer || vistos.has(w.slug)) continue;
+    vistos.add(w.slug);
+    webinars.push({ ref: `webinar:${w.slug}`, origen: "webinar", id: null, nombre: w.titulo, url: w.flyer, ancho: null, alto: null });
+  }
+  const cursos: Fuente[] = allCourses()
+    .filter((r) => r.estado !== "papelera" && !!r.course.img)
+    .map((r) => ({ ref: `curso:${r.course.slug}`, origen: "curso", id: null, nombre: r.course.title, url: r.course.img!, ancho: null, alto: null }));
+  return [...subidas, ...webinars, ...cursos];
+}
+
+async function filasBanners(o: OpcionesBanners, soloPublicados: boolean): Promise<repo.FilaBanner[]> {
+  if (usarBase(o)) return repo.listar(marcaDe(o), soloPublicados);
+  return [...db().banners].filter((b) => !soloPublicados || b.publicado).sort((x, y) => x.orden - y.orden);
+}
+
+export async function biblioteca(o: OpcionesBanners): Promise<BannerImagen[]> {
+  const usados = await filasBanners(o, false);
+  const uso = (ref: string) => usados.filter((b) => b.imagen === ref || b.imagen_movil === ref).length;
+  return (await fuentes(o)).map((f) => ({ ...f, enUso: uso(f.ref) }));
+}
+
+export async function subirImagen(b: BannerImagenAltaInput, o: OpcionesBanners): Promise<BannerImagen> {
+  const img = leerImagenBanner(b.imagen);
+  if (!usarBase(o)) {
+    const nueva: DemoBannerImagen = { id: randomUUID(), nombre: b.nombre, url: b.imagen, ancho: b.ancho, alto: b.alto };
+    db().bannerImagenes.unshift(nueva);
+    return { ...deSubida(nueva, nueva.url), enUso: 0 };
+  }
+  const marca = marcaDe(o);
+  const a = almacen(o);
+  const ruta = rutaBanner(marca, img.tipo);
+  await a.subir(ruta, img);
+  try {
+    const id = await repo.crearImagen(marca, { nombre: b.nombre, ruta, ancho: b.ancho, alto: b.alto });
+    return { ...deSubida({ id, nombre: b.nombre, ancho: b.ancho, alto: b.alto }, a.url(ruta)), enUso: 0 };
+  } catch (e) {
+    await a.borrar(ruta);
+    throw e;
+  }
+}
+
+export async function borrarImagen(id: string, o: OpcionesBanners): Promise<void> {
+  const ref = `subida:${id}`;
+  if ((await filasBanners(o, false)).some((b) => b.imagen === ref || b.imagen_movil === ref)) throw conflict(IMAGEN_EN_USO);
+  if (!usarBase(o)) {
+    const s = db();
+    const i = s.bannerImagenes.findIndex((x) => x.id === id);
+    if (i < 0) throw notFound("Imagen no encontrada");
+    s.bannerImagenes.splice(i, 1);
+    return;
+  }
+  const marca = marcaDe(o);
+  const actual = await repo.imagenPorId(marca, id);
+  if (!actual) throw notFound("Imagen no encontrada");
+  await repo.borrarImagen(marca, id);
+  await almacen(o).borrar(actual.ruta);
+}
+
+/* ---------- Banners ---------- */
+
+const encuadreDe = (f: repo.FilaBanner): BannerEncuadre => ({ ajuste: f.ajuste, x: f.pos_x, y: f.pos_y, zoom: f.zoom, fondo: f.fondo });
+
+const aBanner = (f: repo.FilaBanner, urls: Map<string, string>): Banner => ({
   id: f.id,
   titulo: f.titulo,
   enlace: f.enlace,
-  imagen: a.url(f.imagen_ruta),
-  imagenMovil: f.imagen_movil_ruta ? a.url(f.imagen_movil_ruta) : null,
-  ancho: f.ancho,
-  alto: f.alto,
+  imagenRef: f.imagen,
+  imagen: urls.get(f.imagen) ?? null,
+  imagenMovilRef: f.imagen_movil,
+  imagenMovil: f.imagen_movil ? (urls.get(f.imagen_movil) ?? null) : null,
+  encuadre: encuadreDe(f),
   orden: f.orden,
   publicado: f.publicado,
 });
 
-const ordenados = (): Banner[] => [...db().banners].sort((x, y) => x.orden - y.orden);
+const mapaUrls = async (o: OpcionesBanners) => new Map((await fuentes(o)).map((f) => [f.ref, f.url]));
 
-/* ---------- Lectura ---------- */
-
+/* Solo los publicados cuya imagen sigue existiendo. */
 export async function bannersPublicos(o: OpcionesBanners): Promise<Banner[]> {
-  if (!usarBase(o)) return ordenados().filter((b) => b.publicado);
-  const a = almacen(o);
-  return (await repo.listar(marcaDe(o), true)).map((f) => deFila(f, a));
+  const filas = await filasBanners(o, true);
+  if (!filas.length) return [];
+  const urls = await mapaUrls(o);
+  return filas.map((f) => aBanner(f, urls)).filter((b) => b.imagen);
 }
 
 export async function bannersAdmin(o: OpcionesBanners): Promise<Banner[]> {
-  if (!usarBase(o)) return ordenados();
-  const a = almacen(o);
-  return (await repo.listar(marcaDe(o), false)).map((f) => deFila(f, a));
+  const urls = await mapaUrls(o);
+  return (await filasBanners(o, false)).map((f) => aBanner(f, urls));
 }
 
-/* ---------- Escritura ---------- */
+async function validarRefs(o: OpcionesBanners, ...refs: (string | null | undefined)[]): Promise<void> {
+  const pedidas = refs.filter((r): r is string => !!r);
+  if (!pedidas.length) return;
+  const urls = await mapaUrls(o);
+  if (pedidas.some((r) => !urls.has(r))) throw badRequest(IMAGEN_NO_DISPONIBLE);
+}
 
-export async function crearBanner(b: BannerAltaInput, o: OpcionesBanners): Promise<Banner> {
-  const img = leerImagenBanner(b.imagen);
-  const movil = b.imagenMovil ? leerImagenBanner(b.imagenMovil) : null;
+const datos = (b: BannerGuardarInput): repo.DatosBanner => {
+  const e = b.encuadre ?? ENCUADRE_INICIAL;
+  return {
+    titulo: b.titulo,
+    enlace: b.enlace ?? null,
+    imagen: b.imagen,
+    imagen_movil: b.imagenMovil ?? null,
+    ajuste: e.ajuste,
+    pos_x: e.x,
+    pos_y: e.y,
+    zoom: e.zoom,
+    fondo: e.fondo,
+    publicado: b.publicado ?? false,
+  };
+};
+
+async function uno(o: OpcionesBanners, id: string): Promise<Banner> {
+  const b = (await bannersAdmin(o)).find((x) => x.id === id);
+  if (!b) throw notFound("Banner no encontrado");
+  return b;
+}
+
+export async function crearBanner(b: BannerGuardarInput, o: OpcionesBanners): Promise<Banner> {
+  await validarRefs(o, b.imagen, b.imagenMovil);
+  const d = datos(b);
   if (!usarBase(o)) {
     const s = db();
     if (s.banners.length >= BANNERS_MAX) throw conflict(LIMITE_BANNERS);
-    const nuevo: Banner = {
-      id: randomUUID(),
-      titulo: b.titulo,
-      enlace: b.enlace ?? null,
-      imagen: b.imagen,
-      imagenMovil: movil ? b.imagenMovil! : null,
-      ancho: b.ancho,
-      alto: b.alto,
-      orden: s.banners.reduce((m, x) => Math.max(m, x.orden + 1), 0),
-      publicado: b.publicado ?? false,
-    };
-    s.banners.push(nuevo);
-    return nuevo;
+    const id = randomUUID();
+    s.banners.push({ ...d, id, orden: s.banners.reduce((m, x) => Math.max(m, x.orden + 1), 0) });
+    return uno(o, id);
   }
   const marca = marcaDe(o);
   if ((await repo.listar(marca, false)).length >= BANNERS_MAX) throw conflict(LIMITE_BANNERS);
-  const a = almacen(o);
-  const ruta = rutaBanner(marca, img.tipo);
-  const rutaMovil = movil ? rutaBanner(marca, movil.tipo) : null;
-  await a.subir(ruta, img);
-  try {
-    if (movil && rutaMovil) await a.subir(rutaMovil, movil);
-    const id = await repo.crear(marca, {
-      titulo: b.titulo,
-      enlace: b.enlace ?? null,
-      imagen_ruta: ruta,
-      imagen_movil_ruta: rutaMovil,
-      ancho: b.ancho,
-      alto: b.alto,
-      publicado: b.publicado ?? false,
-    });
-    return deFila((await repo.porId(marca, id))!, a);
-  } catch (e) {
-    await a.borrar(ruta);
-    if (rutaMovil) await a.borrar(rutaMovil);
-    throw e;
-  }
+  return uno(o, await repo.crear(marca, d));
 }
 
 export async function editarBanner(id: string, b: BannerEdicionInput, o: OpcionesBanners): Promise<Banner> {
-  const img = b.imagen ? leerImagenBanner(b.imagen) : null;
-  const movil = b.imagenMovil ? leerImagenBanner(b.imagenMovil) : null;
-  if (!usarBase(o)) {
-    const actual = db().banners.find((x) => x.id === id);
-    if (!actual) throw notFound("Banner no encontrado");
-    if (b.titulo !== undefined) actual.titulo = b.titulo;
-    if (b.enlace !== undefined) actual.enlace = b.enlace;
-    if (b.publicado !== undefined) actual.publicado = b.publicado;
-    if (img) Object.assign(actual, { imagen: b.imagen, ancho: b.ancho, alto: b.alto });
-    if (b.imagenMovil !== undefined) actual.imagenMovil = movil ? b.imagenMovil : null;
-    return actual;
-  }
-  const marca = marcaDe(o);
-  const actual = await repo.porId(marca, id);
+  const actual = usarBase(o) ? await repo.porId(marcaDe(o), id) : (db().banners.find((x) => x.id === id) ?? null);
   if (!actual) throw notFound("Banner no encontrado");
-  const a = almacen(o);
-  const nuevas: string[] = [];
-  const viejas: string[] = [];
-  const fila = { ...actual };
-  try {
-    if (img) {
-      fila.imagen_ruta = rutaBanner(marca, img.tipo);
-      await a.subir(fila.imagen_ruta, img);
-      nuevas.push(fila.imagen_ruta);
-      viejas.push(actual.imagen_ruta);
-      fila.ancho = b.ancho!;
-      fila.alto = b.alto!;
-    }
-    if (b.imagenMovil !== undefined) {
-      fila.imagen_movil_ruta = movil ? rutaBanner(marca, movil.tipo) : null;
-      if (movil && fila.imagen_movil_ruta) {
-        await a.subir(fila.imagen_movil_ruta, movil);
-        nuevas.push(fila.imagen_movil_ruta);
-      }
-      if (actual.imagen_movil_ruta) viejas.push(actual.imagen_movil_ruta);
-    }
-    if (b.titulo !== undefined) fila.titulo = b.titulo;
-    if (b.enlace !== undefined) fila.enlace = b.enlace;
-    if (b.publicado !== undefined) fila.publicado = b.publicado;
-    await repo.actualizar(marca, id, fila);
-  } catch (e) {
-    for (const r of nuevas) await a.borrar(r);
-    throw e;
-  }
-  for (const r of viejas) await a.borrar(r);
-  return deFila((await repo.porId(marca, id))!, a);
+  await validarRefs(o, b.imagen, b.imagenMovil);
+  const d = datos({
+    titulo: b.titulo ?? actual.titulo,
+    enlace: b.enlace !== undefined ? b.enlace : actual.enlace,
+    publicado: b.publicado ?? actual.publicado,
+    imagen: b.imagen ?? actual.imagen,
+    imagenMovil: b.imagenMovil !== undefined ? b.imagenMovil : actual.imagen_movil,
+    encuadre: b.encuadre ?? encuadreDe(actual),
+  });
+  if (usarBase(o)) await repo.actualizar(marcaDe(o), id, d);
+  else Object.assign(actual, d);
+  return uno(o, id);
 }
 
+/* La imagen se queda en la biblioteca. */
 export async function borrarBanner(id: string, o: OpcionesBanners): Promise<void> {
   if (!usarBase(o)) {
     const s = db();
@@ -161,23 +223,17 @@ export async function borrarBanner(id: string, o: OpcionesBanners): Promise<void
     return;
   }
   const marca = marcaDe(o);
-  const actual = await repo.porId(marca, id);
-  if (!actual) throw notFound("Banner no encontrado");
+  if (!(await repo.porId(marca, id))) throw notFound("Banner no encontrado");
   await repo.borrar(marca, id);
-  const a = almacen(o);
-  await a.borrar(actual.imagen_ruta);
-  if (actual.imagen_movil_ruta) await a.borrar(actual.imagen_movil_ruta);
 }
 
 /* ids: todos los banners, en el orden nuevo. */
 export async function ordenarBanners(ids: string[], o: OpcionesBanners): Promise<Banner[]> {
-  const actuales = await bannersAdmin(o);
+  const actuales = await filasBanners(o, false);
   const mismos = ids.length === actuales.length && new Set(ids).size === ids.length && actuales.every((b) => ids.includes(b.id));
   if (!mismos) throw badRequest("El orden debe incluir cada banner una sola vez");
-  if (!usarBase(o)) {
-    for (const b of db().banners) b.orden = ids.indexOf(b.id);
-    return ordenados();
-  }
-  await repo.ordenar(marcaDe(o), ids);
+  if (usarBase(o)) await repo.ordenar(marcaDe(o), ids);
+  else for (const b of db().banners) b.orden = ids.indexOf(b.id);
   return bannersAdmin(o);
 }
+

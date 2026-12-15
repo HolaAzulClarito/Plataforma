@@ -1,5 +1,5 @@
-/* Banners en Postgres (20261230000000_banners.sql). Solo con sesión real y base de datos; el demo usa el store en
-   memoria (service.ts). SQL directo como kiron_api: todo filtra por marca. */
+/* Banners y su biblioteca en Postgres (20261230000000_banners.sql). Solo con sesión real y base de datos; el demo usa el
+   store en memoria (service.ts). SQL directo como kiron_api: todo filtra por marca. */
 import { sql } from "drizzle-orm";
 import { withDb } from "../../lib/db";
 
@@ -9,15 +9,27 @@ export interface FilaBanner {
   id: string;
   titulo: string;
   enlace: string | null;
-  imagen_ruta: string;
-  imagen_movil_ruta: string | null;
-  ancho: number;
-  alto: number;
+  imagen: string;
+  imagen_movil: string | null;
+  ajuste: "completa" | "rellenar";
+  pos_x: number;
+  pos_y: number;
+  zoom: number;
+  fondo: string;
   orden: number;
   publicado: boolean;
 }
+export type DatosBanner = Omit<FilaBanner, "id" | "orden">;
 
-const COLUMNAS = sql`b.id::text as id, b.titulo, b.enlace, b.imagen_ruta, b.imagen_movil_ruta, b.ancho, b.alto, b.orden, b.publicado`;
+export interface FilaImagen {
+  id: string;
+  nombre: string;
+  ruta: string;
+  ancho: number;
+  alto: number;
+}
+
+const COLUMNAS = sql`b.id::text as id, b.titulo, b.enlace, b.imagen, b.imagen_movil, b.ajuste, b.pos_x, b.pos_y, b.zoom, b.fondo, b.orden, b.publicado`;
 
 export async function listar(marca: string, soloPublicados: boolean): Promise<FilaBanner[]> {
   return withDb(async (db) =>
@@ -34,11 +46,11 @@ export async function porId(marca: string, id: string): Promise<FilaBanner | nul
   return b ?? null;
 }
 
-export async function crear(marca: string, b: Omit<FilaBanner, "id" | "orden">): Promise<string> {
+export async function crear(marca: string, b: DatosBanner): Promise<string> {
   const [r] = await withDb(async (db) =>
     filas<{ id: string }>(
-      await db.execute(sql`insert into public.banners (marca, titulo, enlace, imagen_ruta, imagen_movil_ruta, ancho, alto, publicado, orden)
-        values (${marca}, ${b.titulo}, ${b.enlace}, ${b.imagen_ruta}, ${b.imagen_movil_ruta}, ${b.ancho}, ${b.alto}, ${b.publicado},
+      await db.execute(sql`insert into public.banners (marca, titulo, enlace, imagen, imagen_movil, ajuste, pos_x, pos_y, zoom, fondo, publicado, orden)
+        values (${marca}, ${b.titulo}, ${b.enlace}, ${b.imagen}, ${b.imagen_movil}, ${b.ajuste}, ${b.pos_x}, ${b.pos_y}, ${b.zoom}, ${b.fondo}, ${b.publicado},
           (select coalesce(max(x.orden), -1) + 1 from public.banners x where x.marca = ${marca}))
         returning id::text as id`),
     ),
@@ -46,10 +58,10 @@ export async function crear(marca: string, b: Omit<FilaBanner, "id" | "orden">):
   return r!.id;
 }
 
-export async function actualizar(marca: string, id: string, b: Omit<FilaBanner, "id" | "orden">): Promise<void> {
+export async function actualizar(marca: string, id: string, b: DatosBanner): Promise<void> {
   await withDb(async (db) =>
-    db.execute(sql`update public.banners set titulo = ${b.titulo}, enlace = ${b.enlace}, imagen_ruta = ${b.imagen_ruta},
-      imagen_movil_ruta = ${b.imagen_movil_ruta}, ancho = ${b.ancho}, alto = ${b.alto}, publicado = ${b.publicado}
+    db.execute(sql`update public.banners set titulo = ${b.titulo}, enlace = ${b.enlace}, imagen = ${b.imagen}, imagen_movil = ${b.imagen_movil},
+      ajuste = ${b.ajuste}, pos_x = ${b.pos_x}, pos_y = ${b.pos_y}, zoom = ${b.zoom}, fondo = ${b.fondo}, publicado = ${b.publicado}
       where marca = ${marca} and id = ${id}::uuid`),
   );
 }
@@ -63,4 +75,32 @@ export async function ordenar(marca: string, ids: string[]): Promise<void> {
   await withDb(async (db) => {
     for (const [i, id] of ids.entries()) await db.execute(sql`update public.banners set orden = ${i} where marca = ${marca} and id = ${id}::uuid`);
   });
+}
+
+/* ---------- Biblioteca ---------- */
+
+export async function imagenes(marca: string): Promise<FilaImagen[]> {
+  return withDb(async (db) =>
+    filas<FilaImagen>(await db.execute(sql`select id::text as id, nombre, ruta, ancho, alto from public.banner_imagenes where marca = ${marca} order by creado_en desc`)),
+  );
+}
+
+export async function imagenPorId(marca: string, id: string): Promise<FilaImagen | null> {
+  const [r] = await withDb(async (db) =>
+    filas<FilaImagen>(await db.execute(sql`select id::text as id, nombre, ruta, ancho, alto from public.banner_imagenes where marca = ${marca} and id = ${id}::uuid`)),
+  );
+  return r ?? null;
+}
+
+export async function crearImagen(marca: string, i: Omit<FilaImagen, "id">): Promise<string> {
+  const [r] = await withDb(async (db) =>
+    filas<{ id: string }>(
+      await db.execute(sql`insert into public.banner_imagenes (marca, nombre, ruta, ancho, alto) values (${marca}, ${i.nombre}, ${i.ruta}, ${i.ancho}, ${i.alto}) returning id::text as id`),
+    ),
+  );
+  return r!.id;
+}
+
+export async function borrarImagen(marca: string, id: string): Promise<void> {
+  await withDb(async (db) => db.execute(sql`delete from public.banner_imagenes where marca = ${marca} and id = ${id}::uuid`));
 }

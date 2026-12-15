@@ -1,5 +1,6 @@
-/* Imágenes de los banners en Supabase Storage (bucket público "banners", 20261230000000_banners.sql). Mismo criterio que
-   los flyers: el tipo se decide por la firma del archivo y en la base solo va la ruta (<marca>/banner-<aleatorio>.<ext>). */
+/* Imágenes de la biblioteca de banners en Supabase Storage (bucket público "banners", 20261230000000_banners.sql). Mismo
+   criterio que los flyers: el tipo se decide por la firma del archivo y en la base solo va la ruta
+   (<marca>/banner-<aleatorio>.<ext>). */
 import { randomBytes } from "node:crypto";
 import { BANNER_MAX_BYTES } from "@kiron/shared";
 import { env } from "../../env";

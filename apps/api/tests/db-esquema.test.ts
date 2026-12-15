@@ -85,6 +85,7 @@ describe("Seguridad", () => {
     expect(pol.filter((p) => p.cmd === "SELECT").map((p) => p.tablename)).toEqual([
       "academia_cursos",
       "academia_registros",
+      "banner_imagenes",
       "banners",
       "categorias",
       "constancias",
@@ -109,6 +110,8 @@ describe("Seguridad", () => {
       "academia_registros:DELETE",
       "academia_registros:INSERT",
       "academia_registros:UPDATE",
+      "banner_imagenes:DELETE",
+      "banner_imagenes:INSERT",
       "banners:DELETE",
       "banners:INSERT",
       "banners:UPDATE",

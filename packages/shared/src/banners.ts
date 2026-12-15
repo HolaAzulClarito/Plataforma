@@ -1,12 +1,32 @@
-/* Banners del inicio (decisión del 15/12/2026): imágenes a todo lo ancho de la pantalla que el equipo sube desde el
-   administrador (las manda el equipo de diseño en WebP). Reemplazan al carrusel de destacados mientras haya alguno
-   publicado.
-   GET    /api/banners                     (público) -> Banner[] (solo publicados, en su orden)
-   GET    /api/admin/banners               (admin)   -> Banner[] (todos)
-   POST   /api/admin/banners               (admin)   BannerAlta -> 201 Banner
-   PATCH  /api/admin/banners/:id           (admin)   BannerEdicion -> Banner
-   DELETE /api/admin/banners/:id           (admin)   -> 204
-   PUT    /api/admin/banners/orden         (admin)   { ids } -> Banner[] */
+/* Banners del inicio (decisión del 15/12/2026): imágenes a todo lo ancho que el equipo arma desde el administrador.
+   - La imagen sale de la biblioteca: flyers de webinars, portadas de cursos o imágenes subidas para banners. Se guarda
+     una referencia ("subida:<id>", "webinar:<slug>", "curso:<slug>"), no la URL: si el flyer cambia, el banner también.
+   - Encuadre: todos los banners miden lo mismo en pantalla (BANNER_MEDIDA). Como las imágenes llegan de distintos
+     tamaños, cada banner dice cómo acomodarla: completa (con fondo de color) o rellenando, con zoom y posición.
+   GET    /api/banners                              (público) -> Banner[] (publicados, en su orden)
+   GET    /api/admin/banners                        (admin)   -> Banner[]
+   POST   /api/admin/banners                        (admin)   BannerGuardar -> 201 Banner
+   PATCH  /api/admin/banners/:id                    (admin)   Partial<BannerGuardar> -> Banner
+   DELETE /api/admin/banners/:id                    (admin)   -> 204 (la imagen se queda en la biblioteca)
+   PUT    /api/admin/banners/orden                  (admin)   { ids } -> Banner[]
+   GET    /api/admin/banners/biblioteca             (admin)   -> BannerImagen[]
+   POST   /api/admin/banners/biblioteca             (admin)   BannerImagenAlta -> 201 BannerImagen
+   DELETE /api/admin/banners/biblioteca/:id         (admin)   -> 204; 409 si algún banner la usa */
+
+export type BannerAjuste = "completa" | "rellenar";
+export type BannerOrigen = "subida" | "webinar" | "curso";
+
+export interface BannerEncuadre {
+  /* completa: se ve toda la imagen y el espacio sobrante toma el color de fondo. rellenar: cubre todo el banner. */
+  ajuste: BannerAjuste;
+  /* Punto de la imagen que queda al centro, en % (0 = izquierda/arriba, 100 = derecha/abajo). */
+  x: number;
+  y: number;
+  /* Zoom en %, de 100 a 300. */
+  zoom: number;
+  /* Color de fondo (#rrggbb). */
+  fondo: string;
+}
 
 export interface Banner {
   id: string;
@@ -14,47 +34,63 @@ export interface Banner {
   titulo: string;
   /* A dónde lleva al hacer clic: ruta del sitio (/academia) o https://…; null = sin enlace. */
   enlace: string | null;
-  /* URL pública de la imagen de escritorio. */
-  imagen: string;
-  /* Versión para celular (vertical), opcional. */
+  imagenRef: string;
+  /* URL de la imagen; null si su origen ya no existe (el banner no se muestra en el inicio). */
+  imagen: string | null;
+  /* Versión para celular (opcional); en celular se muestra completa, sin encuadre. */
+  imagenMovilRef: string | null;
   imagenMovil: string | null;
-  ancho: number;
-  alto: number;
+  encuadre: BannerEncuadre;
   orden: number;
   publicado: boolean;
 }
 
-export interface BannerAlta {
+export interface BannerGuardar {
   titulo: string;
   enlace?: string | null;
   publicado?: boolean;
-  /* Data URL WebP, JPG o PNG de hasta BANNER_MAX_BYTES. */
+  imagen: string;
+  imagenMovil?: string | null;
+  encuadre?: BannerEncuadre;
+}
+
+export interface BannerImagen {
+  ref: string;
+  origen: BannerOrigen;
+  /* Solo las subidas tienen id (se pueden borrar). */
+  id: string | null;
+  nombre: string;
+  url: string;
+  ancho: number | null;
+  alto: number | null;
+  /* Banners que la usan. */
+  enUso: number;
+}
+
+export interface BannerImagenAlta {
+  nombre: string;
   imagen: string;
   ancho: number;
   alto: number;
-  imagenMovil?: string | null;
-}
-
-/* imagen: undefined = se conserva. imagenMovil: undefined = se conserva; null = se quita. */
-export interface BannerEdicion {
-  titulo?: string;
-  enlace?: string | null;
-  publicado?: boolean;
-  imagen?: string;
-  ancho?: number;
-  alto?: number;
-  imagenMovil?: string | null;
 }
 
 export const BANNER_MAX_BYTES = 1_500_000;
-export const BANNERS_MAX = 8;
-/* Medidas recomendadas: escritorio 1920 × 640 (3:1) y celular 1080 × 1350 (4:5). */
+export const BANNERS_MAX = 12;
+/* Medida del banner en pantalla de escritorio (3:1) y de la versión para celular (4:5). */
 export const BANNER_MEDIDA = { ancho: 1920, alto: 640 } as const;
 export const BANNER_MEDIDA_MOVIL = { ancho: 1080, alto: 1350 } as const;
+export const ENCUADRE_INICIAL: BannerEncuadre = { ajuste: "rellenar", x: 50, y: 50, zoom: 100, fondo: "#ffffff" };
 
-/* Ruta del sitio o enlace https. */
+export const REF_BANNER = /^(subida:[0-9a-f-]{36}|webinar:[a-z0-9-]{1,120}|curso:[a-z0-9-]{1,160})$/;
+export const origenDeRef = (ref: string): BannerOrigen => ref.slice(0, ref.indexOf(":")) as BannerOrigen;
+
+/* Ruta del sitio (/academia) o dirección https://. Nada de javascript:, //otro.sitio ni http://. */
 export const esEnlaceBanner = (s: string): boolean => s.length <= 500 && (/^\/(?!\/)[^\s]*$/.test(s) || /^https:\/\/[^\s]+$/.test(s));
 
-/* true si la proporción se aleja más de 5 % de la recomendada (aviso, no error). */
-export const proporcionDistinta = (ancho: number, alto: number, ref: { ancho: number; alto: number }): boolean =>
-  Math.abs(ancho / alto / (ref.ancho / ref.alto) - 1) > 0.05;
+/* Estilo de la imagen dentro del banner (object-fit + object-position + zoom desde ese mismo punto). */
+export const estiloEncuadre = (e: BannerEncuadre) => ({
+  objectFit: e.ajuste === "completa" ? ("contain" as const) : ("cover" as const),
+  objectPosition: `${e.x}% ${e.y}%`,
+  transform: e.zoom === 100 ? undefined : `scale(${e.zoom / 100})`,
+  transformOrigin: `${e.x}% ${e.y}%`,
+});
