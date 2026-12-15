@@ -32,15 +32,45 @@ export interface FilaWebinar {
   flyer_ruta: string | null;
   publicado: boolean;
   registrados: number;
+  asistentes: number;
 }
 
 /* Lo que se escribe al crear o editar (todo salvo id y conteos). */
-export type DatosWebinar = Omit<FilaWebinar, "id" | "registrados">;
+export type DatosWebinar = Omit<FilaWebinar, "id" | "registrados" | "asistentes">;
 
-const COLUMNAS = sql`w.id, w.slug, w.titulo, w.titulo_en, w.subtitulo, w.subtitulo_en, w.descripcion, w.descripcion_en, w.grado, w.ponente,
+const esFaltaColumna = (e: unknown): boolean => {
+  const c = e as { code?: string; cause?: { code?: string } };
+  return c?.code === "42703" || c?.cause?.code === "42703";
+};
+
+let tieneColAcceso: boolean | null = null;
+
+const COLUMNAS_CON_ACCESO = sql`w.id, w.slug, w.titulo, w.titulo_en, w.subtitulo, w.subtitulo_en, w.descripcion, w.descripcion_en, w.grado, w.ponente,
   to_char(w.inicio at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as inicio, w.duracion, w.umbral, w.modo,
   w.youtube_id, w.zoom_url, w.facebook_url, w.grabacion_id, w.flyer_ruta, w.publicado,
-  (select count(*)::int from public.webinar_registros r where r.webinar_id = w.id) as registrados`;
+  (select count(*)::int from public.webinar_registros r where r.webinar_id = w.id) as registrados,
+  (select count(*)::int from public.webinar_registros r where r.webinar_id = w.id and r.entro_transmision_en is not null) as asistentes`;
+
+const COLUMNAS_SIN_ACCESO = sql`w.id, w.slug, w.titulo, w.titulo_en, w.subtitulo, w.subtitulo_en, w.descripcion, w.descripcion_en, w.grado, w.ponente,
+  to_char(w.inicio at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as inicio, w.duracion, w.umbral, w.modo,
+  w.youtube_id, w.zoom_url, w.facebook_url, w.grabacion_id, w.flyer_ruta, w.publicado,
+  (select count(*)::int from public.webinar_registros r where r.webinar_id = w.id) as registrados,
+  0::int as asistentes`;
+
+const consultarWebinars = async (q: (cols: ReturnType<typeof sql>) => ReturnType<typeof sql>): Promise<FilaWebinar[]> =>
+  withDb(async (db) => {
+    if (tieneColAcceso !== false) {
+      try {
+        const res = filas<FilaWebinar>(await db.execute(q(COLUMNAS_CON_ACCESO)));
+        tieneColAcceso = true;
+        return res;
+      } catch (e) {
+        if (!esFaltaColumna(e)) throw e;
+        tieneColAcceso = false;
+      }
+    }
+    return filas<FilaWebinar>(await db.execute(q(COLUMNAS_SIN_ACCESO)));
+  });
 
 /* Unicidad de (marca, slug): la API ya revisa antes, pero dos altas simultáneas pueden chocar. */
 const esDuplicado = (e: unknown): boolean => {
@@ -50,35 +80,31 @@ const esDuplicado = (e: unknown): boolean => {
 const YA_EXISTE = "Ya existe un webinar con esa dirección; cámbiala";
 
 export async function listar(marca: string): Promise<FilaWebinar[]> {
-  return withDb(async (db) => filas<FilaWebinar>(await db.execute(sql`select ${COLUMNAS} from public.webinars w where w.marca = ${marca} order by w.inicio desc`)));
+  return consultarWebinars((cols) => sql`select ${cols} from public.webinars w where w.marca = ${marca} order by w.inicio desc`);
 }
 
 export async function porSlug(marca: string, slug: string): Promise<FilaWebinar | null> {
-  const [w] = await withDb(async (db) => filas<FilaWebinar>(await db.execute(sql`select ${COLUMNAS} from public.webinars w where w.marca = ${marca} and w.slug = ${slug}`)));
+  const [w] = await consultarWebinars((cols) => sql`select ${cols} from public.webinars w where w.marca = ${marca} and w.slug = ${slug}`);
   return w ?? null;
 }
 
 /* Siguiente webinar publicado que no ha terminado (el que está en vivo cuenta). */
 export async function proximo(marca: string, ahora: Date): Promise<FilaWebinar | null> {
-  const [w] = await withDb(async (db) =>
-    filas<FilaWebinar>(
-      await db.execute(sql`select ${COLUMNAS} from public.webinars w
+  const [w] = await consultarWebinars(
+    (cols) => sql`select ${cols} from public.webinars w
         where w.marca = ${marca} and w.publicado and w.inicio + make_interval(mins => w.duracion) > ${ahora.toISOString()}::timestamptz
-        order by w.inicio limit 1`),
-    ),
+        order by w.inicio limit 1`,
   );
   return w ?? null;
 }
 
 /* Webinars anteriores con video: publicados, ya concluidos y con grabación; del más reciente al más antiguo. */
 export async function grabaciones(marca: string, ahora: Date): Promise<FilaWebinar[]> {
-  return withDb(async (db) =>
-    filas<FilaWebinar>(
-      await db.execute(sql`select ${COLUMNAS} from public.webinars w
+  return consultarWebinars(
+    (cols) => sql`select ${cols} from public.webinars w
         where w.marca = ${marca} and w.publicado and w.grabacion_id is not null
           and w.inicio + make_interval(mins => w.duracion) <= ${ahora.toISOString()}::timestamptz
-        order by w.inicio desc`),
-    ),
+        order by w.inicio desc`,
   );
 }
 
@@ -157,4 +183,42 @@ export async function nombresRegistrados(marca: string, webinarId: string): Prom
         where r.webinar_id = ${webinarId}::uuid order by r.registrado_en, r.id`),
     ),
   );
+}
+
+/* Registra que el médico hizo clic en "Ver la transmisión en Facebook" (idempotente por cuenta). */
+export async function registrarAccesoTransmision(webinarId: string, cuentaId: string): Promise<void> {
+  if (tieneColAcceso === false) return;
+  await withDb(async (db) => {
+    try {
+      await db.execute(sql`insert into public.webinar_registros (webinar_id, cuenta_id, entro_transmision_en)
+        values (${webinarId}::uuid, ${cuentaId}::uuid, now())
+        on conflict (webinar_id, cuenta_id) do update
+          set entro_transmision_en = coalesce(public.webinar_registros.entro_transmision_en, now())`);
+      tieneColAcceso = true;
+    } catch (e) {
+      if (!esFaltaColumna(e)) throw e;
+      tieneColAcceso = false;
+    }
+  });
+}
+
+/* Nombres de quienes entraron a la transmisión en vivo (Facebook Live). */
+export async function nombresAsistentes(marca: string, webinarId: string): Promise<{ nombre: string | null; eliminada: boolean }[]> {
+  if (tieneColAcceso === false) return [];
+  return withDb(async (db) => {
+    try {
+      const res = filas<{ nombre: string | null; eliminada: boolean }>(
+        await db.execute(sql`select p.nombre, r.cuenta_id is null as eliminada from public.webinar_registros r
+          left join public.perfiles p on p.cuenta_id = r.cuenta_id and p.marca = ${marca}
+          where r.webinar_id = ${webinarId}::uuid and r.entro_transmision_en is not null
+          order by r.entro_transmision_en, r.id`),
+      );
+      tieneColAcceso = true;
+      return res;
+    } catch (e) {
+      if (!esFaltaColumna(e)) throw e;
+      tieneColAcceso = false;
+      return [];
+    }
+  });
 }

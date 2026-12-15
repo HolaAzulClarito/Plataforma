@@ -53,6 +53,18 @@ describe("Cursos (público y administración)", () => {
     await admin.patch("/academia/ajustes", { resumen: false });
     expect((await get("/api/cursos/oftalmologia")).body.temario).toBeNull();
   });
+
+  it("reordena los cursos y refleja el orden en público y administración", async () => {
+    const before = (await get("/api/cursos")).body.map((c: { slug: string }) => c.slug);
+    const next = [before[2], before[0], before[1], ...before.slice(3)];
+    const r = await admin.put("/cursos/orden", { slugs: next });
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ ok: true, total: next.length });
+    const afterPublic = (await get("/api/cursos")).body.map((c: { slug: string }) => c.slug);
+    const afterAdmin = (await admin.get("/cursos")).body.items.map((c: { slug: string }) => c.slug);
+    expect(afterPublic.slice(0, 3)).toEqual(next.slice(0, 3));
+    expect(afterAdmin.slice(0, 3)).toEqual(next.slice(0, 3));
+  });
 });
 
 describe("Inscripciones", () => {

@@ -327,7 +327,13 @@ export function WebinarPage() {
           </p>
           <div className="hc-ctas">
             {facebook && st?.transmision ? (
-              <a className="btn btn-accent" href={st.transmision} target="_blank" rel="noopener noreferrer">
+              <a
+                className="btn btn-accent"
+                href={st.transmision}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => void apiPost(`/me/webinars/${encodeURIComponent(slug)}/transmision`).catch(() => {})}
+              >
                 <Icon name="circle-play" /> {t("Ver la transmisión en Facebook")}
               </a>
             ) : null}

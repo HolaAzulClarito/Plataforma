@@ -267,8 +267,8 @@ const filaAAdmin = (f: FilaWebinar, o: OpcionesWebinars): AdminWebinar => {
     landing: landingBase(o) + f.slug,
     estado: estadoWebinar(base, now().getTime()),
     registrados: f.registrados,
-    /* La asistencia se mide en la fase 3 (reproductor). */
-    asistentes: null,
+    /* En Facebook Live cuenta los médicos que hicieron clic en "Ver la transmisión en Facebook". */
+    asistentes: f.modo === "facebook" ? f.asistentes : null,
   };
 };
 
@@ -397,6 +397,20 @@ export const grabaciones = async (o: OpcionesWebinars): Promise<WebinarGrabacion
     .map(({ s, video }) => ({ ...s, video: video! }));
 };
 
+/* Registra cuando un médico registrado entra a la transmisión en Facebook Live ("Ver la transmisión en Facebook"). */
+export const recordStreamAccess = async (u: string, slug: string, o: OpcionesWebinars): Promise<{ ok: true }> => {
+  if (usarBase(o)) {
+    const f = await publicoBase(o, slug);
+    await repo.registrarAccesoTransmision(f.id, u);
+    return { ok: true };
+  }
+  publicWebinar(slug);
+  const s = db();
+  if (!s.registros.some((r) => r.u === u && r.slug === slug)) s.registros.push({ u, slug });
+  if (!s.asistencias.some((r) => r.u === u && r.slug === slug)) s.asistencias.push({ u, slug });
+  return { ok: true };
+};
+
 /* Asistencia: en la plataforma la reporta el reproductor al cumplir el umbral de minutos en vivo (fase 3).
    Solo en demo (asistencia simulada, sin validar la ventana de tiempo). Con sesión real: 409 sin registrar nada. */
 export const attend = async (u: string, slug: string, o: OpcionesWebinars): Promise<MyWebinarStatus> => {
@@ -436,8 +450,9 @@ export const adminWebinars = async (o: OpcionesWebinars): Promise<AdminWebinarLi
 
 export const attendees = async (slug: string, o: OpcionesWebinars = { asistenciaSimulada: false }): Promise<string[]> => {
   if (usarBase(o)) {
-    if (!(await repo.porSlug(marcaDe(o), slug))) throw notFound("Webinar no encontrado");
-    return [];
+    const f = await repo.porSlug(marcaDe(o), slug);
+    if (!f) throw notFound("Webinar no encontrado");
+    return (await repo.nombresAsistentes(marcaDe(o), f.id)).map((r) => (r.eliminada ? CUENTA_ELIMINADA : (r.nombre ?? SIN_NOMBRE)));
   }
   const s = db();
   /* Cada fila del historial de ejemplo tiene slug estable en los datos semilla; nunca se busca por título. */

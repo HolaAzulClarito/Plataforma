@@ -1,5 +1,5 @@
 /* Pestaña Cursos: estados, filtros, acciones en lote (APP.crsF, crsSel, crsAll, crsBulk) y examen de cada curso. */
-import { useState } from "react";
+import { useEffect, useState, type DragEvent, type KeyboardEvent } from "react";
 import { Link } from "react-router";
 import {
   type AdminCourseList,
@@ -14,7 +14,8 @@ import { Icon } from "../../../components/Icon";
 import { Price } from "../../../components/ProductCard";
 import { ApiStatus } from "../../../components/ui";
 import { useT } from "../../../i18n";
-import { apiPost } from "../../../lib/api";
+import { apiPost, apiPut } from "../../../lib/api";
+import { cx } from "../../../lib/cx";
 import { navigate } from "../../../state/session";
 import { toast } from "../../../state/toasts";
 import { CST_CLS, CSTATES, EmptyRow, FECHAS, FilterSelect, qs, SearchBox, StateTag, useAction, useAdminApi } from "../common";
@@ -51,11 +52,65 @@ export function CursosTab() {
   const all = useAdminApi<AdminCourseList>("/admin/cursos");
   const { data, loading, error, refetch } = useAdminApi<AdminCourseList>("/admin/cursos" + qs({ estado: st, q, rango }));
   const { busy, run } = useAction();
-  const rows = data?.items ?? [];
+  const [localRows, setLocalRows] = useState<AdminCourseRow[] | null>(null);
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [overIdx, setOverIdx] = useState<number | null>(null);
+  useEffect(() => {
+    setLocalRows(null);
+  }, [data]);
+  const rows = localRows ?? data?.items ?? [];
+  const canReorder = st === "todos" && !rango && !q && rows.length > 1;
   /* Cambiar un filtro limpia la selección, como el demo. */
   const filter = (fn: () => void) => {
     fn();
     setSel(new Set());
+  };
+  const commitOrder = async (from: number, to: number) => {
+    if (from === to || from < 0 || to < 0 || from >= rows.length || to >= rows.length) return;
+    const prev = rows;
+    const next = [...rows];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved!);
+    setLocalRows(next);
+    const ok = await run(() => apiPut<{ ok: true; total: number }>("/admin/cursos/orden", { slugs: next.map((x) => x.slug) }), "Orden de cursos guardado");
+    if (!ok) setLocalRows(prev);
+  };
+  const onDragStart = (idx: number) => (e: DragEvent<HTMLTableRowElement>) => {
+    if (!canReorder || busy) {
+      e.preventDefault();
+      return;
+    }
+    setDragIdx(idx);
+    setOverIdx(idx);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", String(idx));
+  };
+  const onDragOver = (idx: number) => (e: DragEvent<HTMLTableRowElement>) => {
+    if (dragIdx === null || !canReorder) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    if (overIdx !== idx) setOverIdx(idx);
+  };
+  const onDrop = (idx: number) => (e: DragEvent<HTMLTableRowElement>) => {
+    e.preventDefault();
+    const from = dragIdx ?? Number(e.dataTransfer.getData("text/plain"));
+    setDragIdx(null);
+    setOverIdx(null);
+    if (Number.isInteger(from) && from !== idx) void commitOrder(from, idx);
+  };
+  const onDragEnd = () => {
+    setDragIdx(null);
+    setOverIdx(null);
+  };
+  const onHandleKey = (idx: number) => (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (!canReorder || busy) return;
+    if (e.key === "ArrowUp" && idx > 0) {
+      e.preventDefault();
+      void commitOrder(idx, idx - 1);
+    } else if (e.key === "ArrowDown" && idx < rows.length - 1) {
+      e.preventDefault();
+      void commitOrder(idx, idx + 1);
+    }
   };
   const toggle = (key: string, on: boolean) =>
     setSel((s) => {
@@ -128,6 +183,9 @@ export function CursosTab() {
         <table className="tbl">
           <thead>
             <tr>
+              <th className="crs-drag-col" scope="col">
+                <span className="sr">{t("Ordenar")}</span>
+              </th>
               <th className="chk" scope="col">
                 <span className="sr">{t("Seleccionar")}</span>
               </th>
@@ -143,8 +201,35 @@ export function CursosTab() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={r.key}>
+            {rows.map((r, idx) => (
+              <tr
+                key={r.key}
+                draggable={canReorder && !busy}
+                onDragStart={onDragStart(idx)}
+                onDragOver={onDragOver(idx)}
+                onDrop={onDrop(idx)}
+                onDragEnd={onDragEnd}
+                className={cx(
+                  dragIdx === idx && "crs-dragging",
+                  overIdx === idx && dragIdx !== null && dragIdx !== idx && (dragIdx > idx ? "crs-over-top" : "crs-over-bottom"),
+                )}
+              >
+                <td className="crs-drag-col">
+                  <button
+                    type="button"
+                    className="crs-handle"
+                    disabled={!canReorder || busy}
+                    title={canReorder ? t("Arrastra para ordenar (o usa flechas ↑ ↓)") : t("Quita los filtros para ordenar")}
+                    aria-label={`${t("Mover curso")} · ${r.titulo}`}
+                    onKeyDown={onHandleKey(idx)}
+                  >
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                      <line x1="4" y1="7" x2="20" y2="7" />
+                      <line x1="4" y1="12" x2="20" y2="12" />
+                      <line x1="4" y1="17" x2="20" y2="17" />
+                    </svg>
+                  </button>
+                </td>
                 <td className="chk">
                   <input type="checkbox" aria-label={`${t("Seleccionar curso")} · ${r.titulo}`} checked={sel.has(r.key)} onChange={(e) => toggle(r.key, e.target.checked)} />
                 </td>
@@ -232,7 +317,7 @@ export function CursosTab() {
                 </td>
               </tr>
             ))}
-            {data && !rows.length ? <EmptyRow cols={8}>{t("No hay cursos con esos filtros.")}</EmptyRow> : null}
+            {data && !rows.length ? <EmptyRow cols={9}>{t("No hay cursos con esos filtros.")}</EmptyRow> : null}
           </tbody>
         </table>
       </div>

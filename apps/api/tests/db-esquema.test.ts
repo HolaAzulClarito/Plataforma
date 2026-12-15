@@ -51,6 +51,8 @@ describe("Migraciones", () => {
       "20261228000000_reemplazar_plantilla_constancia.sql",
       "20261229000000_disenos_webinar_nombre.sql",
       "20261230000000_banners.sql",
+      "20261231000000_cursos_orden.sql",
+      "20261231000100_webinar_accesos_transmision.sql",
     ]);
   });
 
@@ -126,6 +128,7 @@ describe("Seguridad", () => {
       "representantes:INSERT",
       "representantes:UPDATE",
       "webinar_registros:INSERT",
+      "webinar_registros:UPDATE",
       "webinars:DELETE",
       "webinars:INSERT",
       "webinars:UPDATE",
