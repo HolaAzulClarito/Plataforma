@@ -6,6 +6,7 @@ export const LINKS = {
   yt: "https://www.youtube.com/channel/UCfU6J7bw_hjd8xcke5NGZlQ",
   li: "https://www.linkedin.com/company/68292601/",
   wa: "https://wa.me/525543705139?text=" + encodeURIComponent("Hola, me pongo en contacto desde la página de Kirón"),
+  waLabel: "55 4370 5139",
   tel: "tel:+525551127743",
   telLabel: "55 5112 7743",
   mailDist: "esantiago@kironmexico.com",
