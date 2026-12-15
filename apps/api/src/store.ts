@@ -4,6 +4,7 @@
 import type {
   AcademySettings,
   AnswerResult,
+  Banner,
   AttemptRequest,
   Automation,
   BankQuestion,
@@ -172,6 +173,8 @@ export interface DemoState {
   puntos: Record<string, number>;
   movimientos: (PointsMovement & { u: string })[];
   canjeados: { u: string; premio: string }[];
+  /* Banners del inicio (imagen como data URL). */
+  banners: Banner[];
 }
 
 const clone = <T>(x: unknown): T => structuredClone(x) as T;
@@ -225,6 +228,7 @@ const buildState = (): DemoState => {
     estados: {},
     editor: [],
     webinarsNuevos: [],
+    banners: [],
     historial: clone(webinarsHistorial),
     registros: medico.webinarsRegistrados.map((slug) => ({ u: Object.keys(medico.puntos)[0]!, slug })),
     asistencias: medico.webinarsAsistidos.map((slug) => ({ u: Object.keys(medico.puntos)[0]!, slug })),

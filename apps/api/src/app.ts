@@ -12,6 +12,8 @@ import { readSession, requireSession, verificarOrigen, type OpcionesSesion, type
 import { usuarioDemo, usuarioDeSesion } from "./lib/usuario";
 import { authRoutes } from "./modules/auth/routes";
 import type { OpcionesAuth } from "./modules/auth/service";
+import { bannersAdminRoutes, bannersPublic } from "./modules/banners/routes";
+import type { OpcionesBanners } from "./modules/banners/service";
 import { academiaAdmin } from "./modules/academia/routes";
 import { configurarPersistencia, persistenciaAcademia } from "./modules/academia/persistencia";
 import { catalogoAdmin, catalogoPublic } from "./modules/catalogo/routes";
@@ -47,6 +49,8 @@ export interface DepsApp {
   usuarios?: Partial<OpcionesUsuarios>;
   /* Storage de los diseños de constancia. */
   constancias?: Partial<OpcionesConstancias>;
+  /* Storage de los banners del inicio. */
+  banners?: Partial<OpcionesBanners>;
 }
 
 /* Prefijos: /api (público), /api/me (rol mvz) y /api/admin (rol admin). Ver packages/shared/src/api.ts.
@@ -112,6 +116,8 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
   configurarPersistencia({ persistente: () => real && hasDatabase(), marca: e.MARCA });
   /* Administración de constancias: misma fuente que webinars y constancias del médico. */
   const constancias: OpcionesConstancias = { persistente: webinars.persistente, marca: webinars.marca, ...deps.constancias };
+  /* Banners del inicio: misma fuente que webinars. */
+  const banners: OpcionesBanners = { persistente: webinars.persistente, marca: webinars.marca, ...deps.banners };
 
   const base = new Hono<SesionVars>()
     .use("*", secureHeaders())
@@ -152,6 +158,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .route("/api", webinarsPublic(webinars))
     .route("/api", constanciasPublic(webinars))
     .route("/api", clubPublic)
+    .route("/api", bannersPublic(banners))
     /* Rol mvz */
     .route("/api/me", inscripcionesMe)
     .route("/api/me", progresoMe)
@@ -174,6 +181,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .route("/api/admin", paginasAdmin)
     .route("/api/admin", tableroAdmin(webinars))
     .route("/api/admin", catalogoAdmin)
+    .route("/api/admin", bannersAdminRoutes(banners))
     .notFound((c) => c.json({ error: "No encontrado" }, 404))
     .onError((err, c) => {
       if (err instanceof HttpError) return c.json({ error: err.message, ...err.extra }, err.status);
