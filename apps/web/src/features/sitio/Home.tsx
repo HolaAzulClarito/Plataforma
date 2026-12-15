@@ -137,21 +137,36 @@ export function Home() {
               ) : null}
             </p>
           </div>
-          <div className="cta-band rv" style={{ gridTemplateColumns: "1fr", padding: 48 }}>
-            <div className="ring" />
-            <h2 className="h-md" style={{ fontSize: 32 }}>
-              {t("¿Hablamos?")}
-            </h2>
+          <aside className="contacto rv" aria-labelledby="contactoT">
+            <h2 id="contactoT">{t("¿Hablamos?")}</h2>
             <p>{t("Escríbenos o llámanos. Te atiende el equipo de Kirón.")}</p>
-            <div className="acts" style={{ justifyContent: "flex-start", marginTop: 22, flexWrap: "wrap" }}>
-              <ExtLink href={LINKS.wa} className="btn btn-accent">
-                <Icon name="whatsapp" /> {t("Mensaje de WhatsApp")}
-              </ExtLink>
-              <a className="btn btn-outline-light" href={LINKS.tel}>
-                <Icon name="phone" /> {LINKS.telLabel}
-              </a>
-            </div>
-          </div>
+            <ul>
+              <li>
+                <ExtLink href={LINKS.wa} className="contacto-op wa">
+                  <span className="contacto-i">
+                    <Icon name="whatsapp" />
+                  </span>
+                  <span className="contacto-t">
+                    <small>{t("WhatsApp")}</small>
+                    <b>{LINKS.waLabel}</b>
+                  </span>
+                  <Icon name="arrow-right" />
+                </ExtLink>
+              </li>
+              <li>
+                <a className="contacto-op" href={LINKS.tel}>
+                  <span className="contacto-i">
+                    <Icon name="phone" />
+                  </span>
+                  <span className="contacto-t">
+                    <small>{t("Teléfono")}</small>
+                    <b>{LINKS.telLabel}</b>
+                  </span>
+                  <Icon name="arrow-right" />
+                </a>
+              </li>
+            </ul>
+          </aside>
         </div>
         <Banderas paises={activos} />
       </section>
