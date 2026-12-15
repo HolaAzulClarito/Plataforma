@@ -2,7 +2,7 @@
    - Buscador: el de siempre (APP.search) con sus cuatro píldoras; manda al catálogo con ?q=.
    - Tu panel: bloque verde oscuro con los cuatro beneficios numerados y una vista del panel del médico (decorativa, sin
      cifras inventadas: solo datos reales o etiquetas neutras).
-   - Lo que encuentras aquí: mosaico con datos reales (calificación y portadas de la academia, fecha del próximo
+   - Lo que encuentras aquí: mosaico con datos reales (calificación, cifras y cursos mejor calificados de la academia, fecha del próximo
      webinar, zonas de representación). */
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
@@ -233,7 +233,13 @@ function Portada({ src }: { src: string }) {
 
 export function ExploraSeccion({ rating, cursos, webinar, zonas }: { rating: string | null; cursos: Course[]; webinar?: NextWebinarData; zonas: number | null }) {
   const t = useT();
-  const portadas = cursos.filter((c) => c.img).slice(0, 3);
+  /* Cifras reales del catálogo y los tres cursos mejor calificados (con reseñas y portada). */
+  const gratuitos = cursos.filter((c) => c.price === 0).length;
+  const lecciones = cursos.reduce((n, c) => n + Math.max(0, c.lessons - 1), 0);
+  const destacados = cursos
+    .filter((c) => c.img && c.reviews > 0)
+    .sort((a, b) => b.rating - a.rating || b.reviews - a.reviews)
+    .slice(0, 3);
   return (
     <section className="sec sec-alt hx-sec">
       <div className="wrap">
@@ -247,32 +253,64 @@ export function ExploraSeccion({ rating, cursos, webinar, zonas }: { rating: str
 
         <div className="hx-grid">
           <Link className="hx hx-academia rv" to="/academia">
-            <span className="hx-ico">
-              <Icon name="graduation-cap" />
-            </span>
-            <h3>{t("Academia Kirón")}</h3>
-            <p>{t("Cursos, diplomados y webinars con certificado verificable por QR.")}</p>
-            <div className="hx-rating">
-              <b>{rating ?? "–"}</b>
-              <span>
+            <div className="hx-ac-top">
+              <div>
+                <span className="hx-ico">
+                  <Icon name="graduation-cap" />
+                </span>
+                <h3>{t("Academia Kirón")}</h3>
+                <p>{t("Cursos, diplomados y webinars con certificado verificable por QR.")}</p>
+              </div>
+              <div className="hx-rating">
+                <b>{rating ?? "–"}</b>
                 <span className="hx-stars" aria-hidden="true">
                   {Array.from({ length: 5 }, (_, i) => (
                     <Icon key={i} name="star" />
                   ))}
                 </span>
                 <small>{t("calificación promedio de los cursos con reseñas")}</small>
-              </span>
+              </div>
             </div>
-            <Ir>Ver academia</Ir>
-            {portadas.length ? (
-              <span className="hx-portadas" aria-hidden="true">
-                {portadas.map((c) => (
-                  <span key={c.slug}>
-                    <Portada src={c.img!} />
-                  </span>
-                ))}
-              </span>
+            {cursos.length ? (
+              <dl className="hx-ac-cifras">
+                <div>
+                  <dt>{t("cursos y diplomados")}</dt>
+                  <dd>{cursos.length}</dd>
+                </div>
+                <div>
+                  <dt>{t("gratuitos")}</dt>
+                  <dd>{gratuitos}</dd>
+                </div>
+                <div>
+                  <dt>{t("lecciones")}</dt>
+                  <dd>{lecciones}</dd>
+                </div>
+              </dl>
             ) : null}
+            {destacados.length ? (
+              <div className="hx-ac-lista">
+                <small>{t("Mejor calificados")}</small>
+                <ol>
+                  {destacados.map((c, i) => (
+                    <li key={c.slug}>
+                      <span className="hx-ac-n">{i + 1}</span>
+                      <span className="hx-ac-img">
+                        <Portada src={c.img!} />
+                      </span>
+                      <span className="hx-ac-t">
+                        <b>{c.title}</b>
+                        <small>
+                          <Icon name="star" /> {c.rating.toFixed(1)} · {c.reviews} {t("reseñas")}
+                          {c.lessons > 1 ? ` · ${c.lessons - 1} ${t("lecciones")}` : ""}
+                        </small>
+                      </span>
+                      {c.price === 0 ? <span className="hx-ac-tag">{t("Gratuito")}</span> : null}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : null}
+            <Ir>Ver academia</Ir>
           </Link>
 
           <Link className="hx hx-webinar rv" to="/academia?tab=webinars">
