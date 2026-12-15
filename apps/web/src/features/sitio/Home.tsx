@@ -127,14 +127,14 @@ export function Home() {
 
       <ExploraSeccion rating={avg} cursos={allCourses} webinar={webinar.data} zonas={reps.data ? reps.data.zonas.length : null} />
 
-      <section className="sec sec-dark intl" id="intl">
+      <section className="sec intl" id="intl">
         <div className="wrap split">
           <div>
-            <span className="eyebrow light">{t("Presencia internacional")}</span>
+            <span className="eyebrow">{t("Presencia internacional")}</span>
             <h2 className="h-lg" style={{ marginTop: 16 }}>
               {paises.data ? t(`Presencia en ${activos.length} países`) : t("Presencia internacional")}
             </h2>
-            <p className="lead" style={{ color: "#E5E5E5", marginTop: 16 }}>
+            <p className="lead" style={{ marginTop: 16 }}>
               {t("México, Centroamérica, Sudamérica, Medio Oriente y África occidental.")}
               {soon.length ? (
                 <>

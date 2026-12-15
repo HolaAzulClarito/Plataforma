@@ -201,16 +201,17 @@
 .flag-img .ico{width:26px;height:26px}
 .flag:hover .flag-img{transform:translateY(-4px)}
 .flag-n{font:500 13px var(--f-body);color:#E5E5E5;white-space:nowrap}
-/* Banderas sobre franja blanca (15/12/2026): la sección oscura termina en la franja, sin espacio abajo. */
+/* Presencia internacional en blanco (15/12/2026): sección, banderas y textos sobre fondo blanco; la tarjeta de contacto sigue en verde. */
+.intl{background:#fff}
 .intl:has(.flags-banda){padding-bottom:0}
-.flags-banda{margin-top:56px;padding:36px 0 32px;background:#fff}
+.flags-banda{margin-top:56px;padding:24px 0 80px;background:#fff}
 .flags-banda .flags{margin-top:0}
 .flags-banda .flag-img{background:var(--surface-alt);box-shadow:0 0 0 1px var(--border),0 8px 20px rgba(24,24,24,.12);color:var(--green-700)}
 .flags-banda .flag-n{color:var(--ink)}
 @keyframes flags-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (max-width:760px){
   .flags{margin-top:40px}
-  .flags-banda{margin-top:40px;padding:26px 0 24px}
+  .flags-banda{margin-top:40px;padding:16px 0 56px}
   .flag{margin-right:30px;gap:10px}
   .flag-img{width:78px;height:44px;border-radius:8px}
   .flag-n{font-size:12px}
