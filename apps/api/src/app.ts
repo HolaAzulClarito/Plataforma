@@ -23,6 +23,7 @@ import type { OpcionesConstancias } from "./modules/constancias/service";
 import { cursosAdmin, cursosPublic } from "./modules/cursos/routes";
 import { demoPublic, demoReset } from "./modules/demo/routes";
 import { editorAdmin } from "./modules/editor/routes";
+import { farmacovigilanciaAdmin, farmacovigilanciaPublic } from "./modules/farmacovigilancia/routes";
 import { examenesAdmin, examenesMe } from "./modules/examenes/routes";
 import { inscripcionesAdmin, inscripcionesMe } from "./modules/inscripciones/routes";
 import { medicosAdmin } from "./modules/medicos/routes";
@@ -158,6 +159,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .route("/api", webinarsPublic(webinars))
     .route("/api", constanciasPublic(webinars))
     .route("/api", clubPublic)
+    .route("/api", farmacovigilanciaPublic)
     .route("/api", bannersPublic(banners))
     /* Rol mvz */
     .route("/api/me", inscripcionesMe)
@@ -174,6 +176,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .route("/api/admin", plantillasAdmin)
     .route("/api/admin", constanciasAdmin(constancias))
     .route("/api/admin", editorAdmin)
+    .route("/api/admin", farmacovigilanciaAdmin)
     .route("/api/admin", webinarsAdmin(webinars))
     .route("/api/admin", clubAdmin)
     .route("/api/admin", medicosAdmin)
