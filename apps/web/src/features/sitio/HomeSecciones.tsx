@@ -1,10 +1,11 @@
-/* Secciones del inicio rediseñadas (15/12/2026): "Tu panel" y "Lo que encuentras aquí".
+/* Secciones del inicio rediseñadas (15/12/2026): buscador bajo los banners, "Tu panel" y "Lo que encuentras aquí".
+   - Buscador: el de siempre (APP.search) con sus cuatro píldoras; manda al catálogo con ?q=.
    - Tu panel: bloque verde oscuro con los cuatro beneficios numerados y una vista del panel del médico (decorativa, sin
      cifras inventadas: solo datos reales o etiquetas neutras).
    - Lo que encuentras aquí: mosaico con datos reales (calificación y portadas de la academia, fecha del próximo
      webinar, zonas de representación). */
-import { useState } from "react";
-import { Link } from "react-router";
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
 import { DEMO_USER, type Course, type NextWebinar as NextWebinarData } from "@kiron/shared";
 import { Icon, type IconName } from "../../components/Icon";
 import { useT } from "../../i18n";
@@ -14,6 +15,40 @@ import { useCuenta } from "../../state/cuenta";
 import { SAMPLE_FOLIO } from "../../app/links";
 import { GatedLink } from "../auth";
 import { webinarIsPast } from "../webinars";
+
+/* ---------- Buscador ---------- */
+
+const CHIPS = ["Oftálmicos", "Cardiológicos", "Endoparasiticidas", "Biológicos"];
+
+export function BuscadorInicio() {
+  const t = useT();
+  const navigate = useNavigate();
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
+    navigate("/productos?q=" + encodeURIComponent(q));
+  };
+  return (
+    <div className="hero-find hf-inicio">
+      <div className="wrap">
+        <form className="hero-search" role="search" onSubmit={onSubmit}>
+          <Icon name="search" />
+          <input name="q" placeholder={t("Busca por producto o clasificación")} aria-label={t("Busca por producto o clasificación")} />
+          <button className="btn btn-accent" type="submit">
+            {t("Buscar")}
+          </button>
+        </form>
+        <div className="hero-chips">
+          {CHIPS.map((c) => (
+            <Link key={c} to={`/productos?q=${encodeURIComponent(c)}`}>
+              {t(c)}
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /* ---------- Tu panel ---------- */
 

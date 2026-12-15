@@ -1,4 +1,4 @@
-/* Inicio: carrusel de banners, "Tu panel", destacados, categorías, cursos, próximo webinar, "Lo que encuentras aquí",
+/* Inicio: carrusel de banners, buscador, "Tu panel", destacados, categorías, cursos, próximo webinar, "Lo que encuentras aquí",
    presencia internacional y CTA. Las secciones "Tu panel" y "Lo que encuentras aquí" viven en HomeSecciones.tsx. */
 import { useState } from "react";
 import { Link } from "react-router";
@@ -13,7 +13,7 @@ import { NextWebinar } from "../webinars";
 import { LINKS } from "../../app/links";
 import { useBanners, useCategorias, useCursos, usePaises, useProductos, useRepresentantes, useWebinarProximo } from "./data";
 import { BannerHero, BannerHold } from "./BannerHero";
-import { ExploraSeccion, PanelSeccion } from "./HomeSecciones";
+import { BuscadorInicio, ExploraSeccion, PanelSeccion } from "./HomeSecciones";
 
 export function Home() {
   const t = useT();
@@ -40,8 +40,9 @@ export function Home() {
 
   return (
     <>
-      {/* El inicio abre solo con el carrusel de banners (decisión del 15/12/2026). Sin banners publicados no hay cabecera. */}
+      {/* El inicio abre con el carrusel de banners y, debajo, el buscador con sus píldoras (15/12/2026). Sin banners publicados queda solo el buscador. */}
       {banners.data?.length ? <BannerHero banners={banners.data} /> : banners.data === undefined && !banners.error ? <BannerHold /> : null}
+      <BuscadorInicio />
 
       <PanelSeccion webinar={webinar.data} points={points} />
 

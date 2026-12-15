@@ -1,4 +1,4 @@
-/* Banners del inicio: es lo único que lleva la cabecera del inicio, a todo lo ancho y con su encuadre y el administrador
+/* Banners del inicio: abren el inicio (con el buscador debajo), a todo lo ancho y con su encuadre y el administrador
    los arma con imágenes de la biblioteca, los publica, ordena y borra. */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -59,19 +59,21 @@ describe("inicio con banners", () => {
     expect(img.closest("picture")?.querySelector("source")).toHaveAttribute("srcset", "/img/am.webp");
     expect(screen.getByRole("img", { name: "Banner b", hidden: true }).closest("a")).toHaveAttribute("target", "_blank");
     expect(screen.getByRole("button", { name: "Ir al destacado 2" })).toBeInTheDocument();
-    /* Solo el carrusel de banners: sin el carrusel de destacados, la búsqueda ni las estadísticas. */
+    /* El carrusel de banners y, debajo, el buscador con sus píldoras; sin el carrusel de destacados ni las estadísticas. */
     expect(document.querySelector("#hcar")).toBeNull();
-    expect(document.querySelector(".hero-find")).toBeNull();
+    expect(screen.getByRole("search")).toBeInTheDocument();
+    expect(document.querySelector(".hf-inicio .hero-chips a")).toHaveAttribute("href", "/productos?q=Oft%C3%A1lmicos");
     expect(document.querySelector(".hero-stats")).toBeNull();
   });
 
-  it("sin banners publicados, el inicio no lleva cabecera", async () => {
+  it("sin banners publicados, el inicio abre con el buscador", async () => {
     mockAdmin({ "/api/banners": [] });
     session.logout();
     renderApp("/");
     await waitFor(() => expect(document.querySelector(".bnr-hold")).toBeNull());
     expect(document.querySelector(".hero-banners")).toBeNull();
     expect(document.querySelector("#hcar")).toBeNull();
+    expect(screen.getByRole("search")).toBeInTheDocument();
   });
 });
 

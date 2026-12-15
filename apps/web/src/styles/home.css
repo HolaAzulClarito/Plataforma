@@ -163,3 +163,7 @@
   .hp-live-b i{animation:none}
   .hx,.hx-portadas>span,.hx-ico,.hp-benef-a{transition:none}
 }
+
+/* Buscador bajo los banners del inicio */
+.hf-inicio .wrap{padding-top:28px}
+@media (max-width:640px){.hf-inicio .wrap{padding-top:20px}}
