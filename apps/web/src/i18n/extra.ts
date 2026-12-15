@@ -290,6 +290,7 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Todo tu aprendizaje,": "All your learning,",
   "en una sola cuenta": "in one account",
   "Conoce la academia": "Explore the academy",
+  "Países con presencia": "Countries where we operate",
   "Tus cursos": "Your courses",
   "Certificado listo": "Certificate ready",
   "Capacitación, certificados y servicios para tu práctica diaria, en un mismo lugar.": "Training, certificates and services for your daily practice, all in one place.",
