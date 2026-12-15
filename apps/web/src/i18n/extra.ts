@@ -28,7 +28,6 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "¿Qué producto buscas?": "What product are you looking for?",
   "Escribe el nombre, el principio activo o la indicación y verás coincidencias al instante.": "Type the name, active ingredient or indication and see matches instantly.",
   "Más buscados": "Most searched",
-  "Pulsa / para buscar": "Press / to search",
   "Diplomados y Cursos": "Diplomas and courses",
   "Versión en español": "Versión en español",
   "Versión en inglés": "English version",

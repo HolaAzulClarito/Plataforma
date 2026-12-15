@@ -42,19 +42,6 @@ export function BuscadorInicio() {
   const top = matches.slice(0, 6);
   const showPanel = open && q.trim().length > 0;
 
-  /* Atajo de escritorio: "/" enfoca el buscador si no se está escribiendo en otro campo. */
-  useEffect(() => {
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
-      const el = e.target as HTMLElement | null;
-      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
-      e.preventDefault();
-      inputRef.current?.focus();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
-
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
       if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
@@ -138,11 +125,7 @@ export function BuscadorInicio() {
               >
                 <Icon name="x" />
               </button>
-            ) : (
-              <kbd className="hf-kbd" title={t("Pulsa / para buscar")} aria-hidden="true">
-                /
-              </kbd>
-            )}
+            ) : null}
             <button className="btn btn-accent hf-btn" type="submit" aria-label={t("Buscar")}>
               <span className="hf-btn-t">{t("Buscar")}</span>
               <Icon name="arrow-right" />
