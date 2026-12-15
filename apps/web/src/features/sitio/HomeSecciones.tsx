@@ -1,6 +1,6 @@
 /* Secciones del inicio rediseñadas (15/12/2026): buscador bajo los banners, "Tu panel" y "Lo que encuentras aquí".
    - Buscador: el de siempre (APP.search) con sus cuatro píldoras; manda al catálogo con ?q=.
-   - Tu panel: lista de lo que guarda la cuenta y dos constancias reales de la academia.
+   - Tu panel: lista de lo que guarda la cuenta y una captura real del panel del médico.
    - Lo que encuentras aquí: mosaico con datos reales (calificación, cifras y cursos mejor calificados de la academia, fecha del próximo
      webinar, zonas de representación). */
 import { useState, type FormEvent } from "react";
@@ -47,7 +47,8 @@ export function BuscadorInicio() {
 
 /* ---------- Tu panel ----------
    Rediseño del 15/12/2026: sin maqueta inventada. A la izquierda, lo que guarda la cuenta en una lista sobria; a la
-   derecha, dos constancias reales de la academia (KirOftal 2.0 y Dental Plus), que es lo que el médico se lleva. */
+   derecha, una captura real del panel del médico (demo, con datos de ejemplo). Si el panel cambia mucho, se vuelve a
+   tomar: public/img/academia/panel-medico.webp, 1600 × 928, sin el encabezado del sitio. */
 
 const BENEFICIOS: Array<{ to: string; title: string; text: string; gated?: boolean }> = [
   { to: "/academia?tab=webinars", title: "Webinars en vivo", text: "Se ven dentro del sitio y tu asistencia se registra sola." },
@@ -101,11 +102,15 @@ export function PanelSeccion() {
           </div>
         </div>
         <figure className="hp-fig">
-          <div className="hp-docs">
-            <img className="hp-doc atras" src="/img/academia/constancia-dental-plus.webp" alt="" width={640} height={828} loading="lazy" />
-            <img className="hp-doc" src="/img/academia/constancia-kiroftal.webp" alt={t("Constancia del curso KirOftal 2.0 de la Academia Kirón")} width={640} height={828} loading="lazy" />
-          </div>
-          <figcaption>{t("Constancias de la Academia Kirón. Cada una lleva folio y código QR para verificarla.")}</figcaption>
+          <img
+            className="hp-captura"
+            src="/img/academia/panel-medico.webp"
+            alt={t("Panel del médico: cursos en curso con su avance y certificados recientes para descargar en PDF")}
+            width={1600}
+            height={928}
+            loading="lazy"
+          />
+          <figcaption>{t("Así se ve el panel del médico en la plataforma (datos de ejemplo).")}</figcaption>
         </figure>
       </div>
     </section>
