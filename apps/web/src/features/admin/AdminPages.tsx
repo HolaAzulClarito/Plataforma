@@ -3,6 +3,7 @@
    /admin/academia/editor/:ci/:mi/:li (ci = id del curso en el editor; mi = módulo, "datos" o "examen"). */
 import { Navigate, useParams } from "react-router";
 import { AcademiaAdmin, isAcademiaTab } from "./academia/Academia";
+import { BannersPage } from "./Banners";
 import { ClubPage } from "./Club";
 import { ConstanciaRefPage } from "./constancias/ConstanciaRef";
 import { ConstanciasPage, leerRutaConstancias, rutaConstancias } from "./constancias/Constancias";
@@ -63,10 +64,10 @@ export function AdminPage() {
         <AcademiaAdmin tab="cursos" />
       </AdminShell>
     );
-  const section: AdminSection = sub === "medicos" || sub === "webinars" || sub === "club" || sub === "representantes" || sub === "paginas" ? sub : "";
+  const section: AdminSection = sub === "medicos" || sub === "webinars" || sub === "club" || sub === "representantes" || sub === "banners" || sub === "paginas" ? sub : "";
   return (
     <AdminShell section={section}>
-      {section === "medicos" ? <UsuariosPage /> : section === "webinars" ? <WebinarsPage /> : section === "club" ? <ClubPage /> : section === "representantes" ? <RepresentantesPage /> : section === "paginas" ? <PaginasPage /> : <TableroPage />}
+      {section === "medicos" ? <UsuariosPage /> : section === "webinars" ? <WebinarsPage /> : section === "club" ? <ClubPage /> : section === "representantes" ? <RepresentantesPage /> : section === "banners" ? <BannersPage /> : section === "paginas" ? <PaginasPage /> : <TableroPage />}
     </AdminShell>
   );
 }

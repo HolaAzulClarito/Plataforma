@@ -60,6 +60,10 @@ const API = {
   } satisfies AdminWebinarList,
   "/api/club/reglas": RULES,
   "/api/club/premios": rewards(),
+  "/api/admin/banners": [
+    { id: "b1", titulo: "Banner de prueba", enlace: "/productos", imagen: "/img/b1.webp", imagenMovil: "/img/b1m.webp", ancho: 1920, alto: 640, orden: 0, publicado: true },
+    { id: "b2", titulo: "Banner oculto", enlace: null, imagen: "/img/b2.webp", imagenMovil: null, ancho: 1920, alto: 640, orden: 1, publicado: false },
+  ],
   "/api/admin/paginas": [{ id: 1, titulo: "Inicio", url: "/", estado: "Publicada", edicion: "30/10/2026", bloques: ["Héroe"], seo: { titulo: "Inicio · Kirón", descripcion: "Laboratorio veterinario mexicano", idioma: "es" } }] satisfies PageList,
   "/api/admin/inscripciones": enrollments(),
   "/api/admin/academia/alumnos": [{ nombre: "MVZ Paola Ruiz", correo: "paola.ruiz@correo-ejemplo.mx", registro: "02/02/2025", cursos: 2 }] satisfies StudentRow[],
@@ -104,6 +108,7 @@ const ROUTES = [
   "/admin/webinars/nuevo",
   "/admin/club",
   "/admin/paginas",
+  "/admin/banners",
   "/admin/productos",
   "/admin/productos/nuevo",
   "/admin/productos/editar/kiroftal",
