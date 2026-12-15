@@ -50,6 +50,16 @@ export const normalizarNivel = (texto: string | null | undefined, variantes = VA
 export const CEDULA_RE = /^[0-9]{1,8}$/;
 
 /* Quita espacios y guiones. Vacío -> null (opcional: puede estar en trámite). Formato inválido -> "invalida". */
+/* Teléfono: se quitan espacios, guiones, puntos y paréntesis; queda solo dígitos con "+" opcional al inicio, de 10 a 15
+   (10 en México; con lada internacional, hasta 15). Igual que el check de public.perfiles (20261231000000). */
+export const TELEFONO_RE = /^\+?[0-9]{10,15}$/;
+
+export const normalizarTelefono = (raw: string | null | undefined): string | null | "invalido" => {
+  const s = (raw ?? "").replace(/[\s().-]/g, "");
+  if (!s) return null;
+  return TELEFONO_RE.test(s) ? s : "invalido";
+};
+
 export const normalizarCedula = (raw: string | null | undefined): string | null | "invalida" => {
   const s = (raw ?? "").replace(/[\s-]/g, "");
   if (!s) return null;
