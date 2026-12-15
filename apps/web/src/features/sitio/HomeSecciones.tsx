@@ -42,6 +42,19 @@ export function BuscadorInicio() {
   const top = matches.slice(0, 6);
   const showPanel = open && q.trim().length > 0;
 
+  /* Atajo de escritorio: "/" enfoca el buscador si no se está escribiendo en otro campo. */
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      e.preventDefault();
+      inputRef.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
       if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
@@ -81,6 +94,13 @@ export function BuscadorInicio() {
   return (
     <div className="hero-find hf-inicio">
       <div className="wrap">
+        <div className="hf-caja">
+        <div className="hf-intro">
+          <span className="eyebrow">{t("Catálogo")}</span>
+          <h2 className="hf-titulo">{t("¿Qué producto buscas?")}</h2>
+          <p>{t("Escribe el nombre, el principio activo o la indicación y verás coincidencias al instante.")}</p>
+        </div>
+        <div className="hf-busqueda">
         <div className="hero-search-wrap" ref={boxRef}>
           <form className="hero-search" role="search" onSubmit={onSubmit}>
             <Icon name="search" />
@@ -118,7 +138,11 @@ export function BuscadorInicio() {
               >
                 <Icon name="x" />
               </button>
-            ) : null}
+            ) : (
+              <kbd className="hf-kbd" title={t("Pulsa / para buscar")} aria-hidden="true">
+                /
+              </kbd>
+            )}
             <button className="btn btn-accent hf-btn" type="submit" aria-label={t("Buscar")}>
               <span className="hf-btn-t">{t("Buscar")}</span>
               <Icon name="arrow-right" />
@@ -159,11 +183,14 @@ export function BuscadorInicio() {
           ) : null}
         </div>
         <div className="hero-chips">
+          <span className="hf-chips-t">{t("Más buscados")}</span>
           {CHIPS.map((c) => (
             <Link key={c} to={`/productos?q=${encodeURIComponent(c)}`}>
               {t(c)}
             </Link>
           ))}
+        </div>
+        </div>
         </div>
       </div>
     </div>
