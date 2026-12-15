@@ -182,3 +182,30 @@
 /* Buscador bajo los banners del inicio */
 .hf-inicio .wrap{padding-top:28px}
 @media (max-width:640px){.hf-inicio .wrap{padding-top:20px}}
+
+/* Presencia internacional: carrusel infinito de banderas bajo el título y el CTA (15/12/2026). */
+.intl{padding-bottom:72px}
+.flags{position:relative;margin-top:56px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.flags-track{display:flex;width:max-content;animation:flags-scroll 45s linear infinite}
+.flags:hover .flags-track{animation-play-state:paused}
+.flags-list{display:flex;margin:0;padding:0;list-style:none}
+.flag{display:flex;flex-direction:column;align-items:center;gap:12px;margin-right:48px;flex:none}
+.flag-img{display:flex;align-items:center;justify-content:center;width:106px;height:60px;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.06);box-shadow:0 0 0 1px rgba(255,255,255,.14),0 10px 24px rgba(0,0,0,.35);color:var(--green-400);transition:transform .3s var(--ease)}
+.flag-img img{width:100%;height:100%;object-fit:cover;display:block}
+.flag-img .ico{width:26px;height:26px}
+.flag:hover .flag-img{transform:translateY(-4px)}
+.flag-n{font:500 13px var(--f-body);color:#E5E5E5;white-space:nowrap}
+@keyframes flags-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (max-width:760px){
+  .flags{margin-top:40px}
+  .flag{margin-right:30px;gap:10px}
+  .flag-img{width:78px;height:44px;border-radius:8px}
+  .flag-n{font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  .flags{-webkit-mask-image:none;mask-image:none}
+  .flags-track{animation:none;width:auto;justify-content:center}
+  .flags-list{flex-wrap:wrap;justify-content:center;row-gap:24px;padding:0 20px}
+  .flags-list[aria-hidden]{display:none}
+  .flag{margin:0 18px}
+}
