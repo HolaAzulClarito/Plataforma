@@ -286,6 +286,13 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Ver todas las zonas": "View all zones",
   "¿No encuentras tu zona?": "Can't find your zone?",
   "El equipo nacional te atiende desde cualquier estado.": "The national team can help you from any state.",
+  /* Inicio: secciones Tu panel y Lo que encuentras aquí (15/12/2026). */
+  "Todo tu aprendizaje,": "All your learning,",
+  "en una sola cuenta": "in one account",
+  "Conoce la academia": "Explore the academy",
+  "Tus cursos": "Your courses",
+  "Certificado listo": "Certificate ready",
+  "Capacitación, certificados y servicios para tu práctica diaria, en un mismo lugar.": "Training, certificates and services for your daily practice, all in one place.",
 };
 
 /* Reglas nuevas con expresión regular (se prueban antes que las del demo). */
