@@ -30,7 +30,7 @@ import {
 import { db } from "../../store";
 import { hoyIso } from "../../lib/clock";
 import { badRequest, forbidden, notFound } from "../../lib/http";
-import { getCachedDbCourses, saveDbCourse, syncDbCourses } from "./repository";
+import { dbCreadoEn, getCachedDbCourses, reorderDbCourses, saveDbCourse, syncDbCourses } from "./repository";
 
 export interface CourseRef {
   course: Course;
@@ -165,11 +165,25 @@ export const hasPublishedTemplate = (slug: string): boolean =>
 
 /* ---------- Público ---------- */
 
+/* DD/MM/AAAA → AAAA-MM-DD; "" si no viene con ese formato. */
+const isoDeFecha = (f: string): string => {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(f);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
+};
+
+/* Fecha de creación: la que el editor guarda al crear el curso; si no hay (cursos migrados), el mes en que se subió la
+   portada; y como último recurso, creado_en de Supabase (los migrados pueden compartirlo). */
+const creadoDe = (r: CourseRef): string =>
+  (r.editor && isoDeFecha(r.editor.fecha)) || isoDeFecha(catalogDate(r.course)) || (r.editor ? dbCreadoEn(r.editor.id).slice(0, 10) : "");
+
 export const listPublicCourses = async (todos: boolean): Promise<Course[]> => {
   await syncDbCourses();
   return allCourses()
     .filter((r) => todos || isVisible(r))
-    .map((r) => r.course);
+    .map((r) => {
+      const creado = creadoDe(r);
+      return creado ? { ...r.course, creado } : r.course;
+    });
 };
 
 export const courseDetail = async (slug: string, opts: { admin: boolean; withSession: boolean; full?: boolean }): Promise<CourseDetail> => {
@@ -198,7 +212,8 @@ export const courseDetail = async (slug: string, opts: { admin: boolean; withSes
 /* ---------- Administración ---------- */
 
 export const catalogDate = (c: Course): string => {
-  const m = /uploads\/(\d{4})\/(\d{2})\//.exec(c.img ?? "");
+  /* Mes de subida de la portada: .../uploads/AAAA/MM/ (WordPress) o .../descripciones/AAAA/MM/ (Supabase Storage). */
+  const m = /\/(?:uploads|descripciones)\/(\d{4})\/(\d{2})\//.exec(c.img ?? "");
   return m ? `01/${m[2]}/${m[1]}` : "";
 };
 
@@ -309,6 +324,23 @@ export const bulkCourseState = async (claves: string[], estado: CourseState): Pr
     } else omitidos++;
   }
   return { actualizados, omitidos };
+};
+
+export const reorderCourses = async (slugs: string[]): Promise<{ ok: true; total: number }> => {
+  await syncDbCourses();
+  const unique = [...new Set(slugs)];
+  const rank = new Map(unique.map((s, i) => [s, i]));
+  const sortByRank = <T extends { slug: string }>(arr: T[]) => {
+    const sorted = arr
+      .map((item, idx) => ({ item, idx, r: rank.get(item.slug) ?? Number.MAX_SAFE_INTEGER }))
+      .sort((a, b) => a.r - b.r || a.idx - b.idx)
+      .map((x) => x.item);
+    arr.splice(0, arr.length, ...sorted);
+  };
+  sortByRank(db().editor);
+  sortByRank(db().cursos);
+  await reorderDbCourses(unique);
+  return { ok: true, total: unique.length };
 };
 
 export const adminPreview = async (slug: string): Promise<CourseDetail> => {

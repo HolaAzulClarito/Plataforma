@@ -1,15 +1,17 @@
 /* Completar el perfil del médico (Etapa 2, Bloque 8). Contrato: PATCH /api/me/perfil PerfilBody -> 200 SesionInfo.
    Solo existe con AUTH_MODE=supabase. Escribe en public.perfiles como kiron_api, que solo puede cambiar nombre, cédula,
-   nivel, perfil_completo y actualizado_en (20261204000200_auth_kiron_api.sql); el rol nunca se toca aquí.
+   nivel, perfil_completo, actualizado_en (20261204000200_auth_kiron_api.sql), teléfono y foto (20261231000000); el rol
+   nunca se toca aquí.
 
    El perfil queda completo cuando tiene nombre y nivel (la cédula es opcional: puede estar en trámite). El nombre puede
    omitirse si el perfil ya lo tiene; si no lo tiene, es obligatorio, porque sin nombre no se descarga la constancia. */
 import { sql } from "drizzle-orm";
-import { AUTH_MENSAJES, type PerfilDatos } from "@kiron/shared";
+import { AUTH_MENSAJES, type PerfilDatos, type PerfilVista } from "@kiron/shared";
 import { env, type Env } from "../../env";
 import { withDb } from "../../lib/db";
 import { HttpError } from "../../lib/http";
 import type { SesionActual } from "../../lib/session";
+import { almacenAvataresSupabase, esRutaDelBucket, leerFotoPerfil, rutaFoto, urlFoto, type AlmacenAvatares } from "./avatares";
 
 type Marca = Env["MARCA"];
 
@@ -24,6 +26,7 @@ export async function completarPerfil(cuentaId: string, datos: PerfilDatos, marc
            set nombre = coalesce(${datos.nombre ?? null}::text, nombre),
                cedula = ${datos.cedula},
                nivel = ${datos.nivel},
+               telefono = case when ${datos.telefono !== undefined} then ${datos.telefono ?? null}::text else telefono end,
                perfil_completo = true
          where cuenta_id = ${cuentaId} and marca = ${marca}
            and coalesce(${datos.nombre ?? null}::text, nombre) is not null
@@ -58,4 +61,68 @@ export async function registrarPerfil(cuentaId: string, datos: DatosAlta, marca:
     ),
   );
   return r?.creado === true;
+}
+
+/* ---------- Mi perfil: lectura, teléfono y foto (15/12/2026) ---------- */
+
+const sinPerfil = () => new HttpError(401, AUTH_MENSAJES.sinSesion);
+
+export async function leerPerfil(cuentaId: string, marca: Marca = env.MARCA, almacen = almacenAvataresSupabase()): Promise<PerfilVista> {
+  const [p] = await withDb(async (db) =>
+    filas<Omit<PerfilVista, "foto"> & { foto: string | null }>(
+      await db.execute(sql`
+        select nombre, cedula, nivel, telefono, foto
+          from public.perfiles
+         where cuenta_id = ${cuentaId} and marca = ${marca}`),
+    ),
+  );
+  if (!p) throw sinPerfil();
+  return { nombre: p.nombre, cedula: p.cedula, nivel: p.nivel, telefono: p.telefono, foto: urlFoto(p.foto, almacen) };
+}
+
+const fotoActual = async (cuentaId: string, marca: Marca): Promise<string | null> => {
+  const [p] = await withDb(async (db) =>
+    filas<{ foto: string | null }>(await db.execute(sql`select foto from public.perfiles where cuenta_id = ${cuentaId} and marca = ${marca}`)),
+  );
+  if (!p) throw sinPerfil();
+  return p.foto;
+};
+
+const escribirFoto = async (cuentaId: string, marca: Marca, foto: string | null): Promise<void> => {
+  await withDb(async (db) => db.execute(sql`update public.perfiles set foto = ${foto} where cuenta_id = ${cuentaId} and marca = ${marca}`));
+};
+
+/* Sin Storage configurado (pruebas, entorno local) la foto va en la base como data URL; el navegador ya la reduce a ~400 px. */
+const FOTO_EN_LINEA_MAX = 300_000;
+
+export async function guardarFoto(
+  cuentaId: string,
+  dataUrl: string,
+  marca: Marca = env.MARCA,
+  almacen: AlmacenAvatares | null = almacenAvataresSupabase(),
+): Promise<string | null> {
+  const f = leerFotoPerfil(dataUrl);
+  const anterior = await fotoActual(cuentaId, marca);
+  if (almacen) {
+    const ruta = rutaFoto(marca, cuentaId, f.tipo);
+    await almacen.subir(ruta, f);
+    try {
+      await escribirFoto(cuentaId, marca, ruta);
+    } catch (e) {
+      await almacen.borrar(ruta);
+      throw e;
+    }
+    if (anterior && esRutaDelBucket(anterior)) await almacen.borrar(anterior);
+    return almacen.url(ruta);
+  }
+  if (dataUrl.length > FOTO_EN_LINEA_MAX) throw new HttpError(400, AUTH_MENSAJES.fotoInvalida);
+  await escribirFoto(cuentaId, marca, dataUrl);
+  return dataUrl;
+}
+
+export async function quitarFoto(cuentaId: string, marca: Marca = env.MARCA, almacen: AlmacenAvatares | null = almacenAvataresSupabase()): Promise<void> {
+  const anterior = await fotoActual(cuentaId, marca);
+  if (!anterior) return;
+  await escribirFoto(cuentaId, marca, null);
+  if (almacen && esRutaDelBucket(anterior)) await almacen.borrar(anterior);
 }

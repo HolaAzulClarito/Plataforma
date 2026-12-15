@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { RoleVars } from "../../lib/demo-role";
 import { v } from "../../lib/http";
 import { ExamConfigSchema, SlugParam } from "../../lib/schemas";
-import { AdminCoursesQuery, CourseBulkBody, CourseStateBody, PublicCoursesQuery } from "./schemas";
+import { AdminCoursesQuery, CourseBulkBody, CourseOrderBody, CourseStateBody, PublicCoursesQuery } from "./schemas";
 import {
   adminCourseList,
   adminPreview,
@@ -11,6 +11,7 @@ import {
   getExamConfig,
   listPublicCourses,
   putExamConfig,
+  reorderCourses,
   setCatalogState,
 } from "./service";
 
@@ -30,6 +31,7 @@ export const cursosAdmin = new Hono()
     const b = c.req.valid("json");
     return c.json(await bulkCourseState(b.claves, b.estado));
   })
+  .put("/cursos/orden", v("json", CourseOrderBody), async (c) => c.json(await reorderCourses(c.req.valid("json").slugs)))
   .patch("/cursos/:slug", v("param", SlugParam), v("json", CourseStateBody), async (c) => {
     const b = c.req.valid("json");
     return c.json(await setCatalogState(c.req.valid("param").slug, b.estado, b.fecha));

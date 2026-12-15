@@ -108,6 +108,10 @@ export const perfiles = pgTable(
     ocupacionOriginal: text("ocupacion_original"),
     perfilCompleto: boolean("perfil_completo").notNull().default(false),
     rol: text("rol", { enum: ROLES_PERFIL }).notNull().default("mvz"),
+    /* Solo dígitos con "+" opcional, 10 a 15 (TelefonoSchema de @kiron/shared). Opcional (20261231000000). */
+    telefono: text("telefono"),
+    /* Ruta en el bucket "avatares", URL absoluta (cuentas migradas) o data URL pequeño sin Storage. Opcional. */
+    foto: text("foto"),
     /* Cuándo aceptó el aviso de privacidad al registrarse desde la plataforma (LFPDPPP). Nulo en cuentas migradas. */
     privacidadAceptadaEn: timestamp("privacidad_aceptada_en", { withTimezone: true }),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
@@ -189,6 +193,8 @@ export const academiaCursos = pgTable("academia_cursos", {
   plantillaConstancia: text("plantilla_constancia"),
   /* Plantilla vertical opcional (20261226000000_constancia_vertical.sql). */
   plantillaConstanciaVertical: text("plantilla_constancia_vertical"),
+  /* Orden manual en Academia y administrador (20261231000000_cursos_orden.sql). */
+  orden: integer("orden").notNull().default(0),
   creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
   actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
 });

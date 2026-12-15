@@ -55,6 +55,8 @@ export interface Course {
   was?: number;
   tone: CourseTone;
   img?: string;
+  /* Fecha de creación ISO (AAAA-MM-DD o con hora); solo la trae el listado público, para ordenar del más nuevo al más viejo. */
+  creado?: string;
 }
 
 export type CourseState = "publicado" | "borrador" | "programado" | "privado" | "papelera";

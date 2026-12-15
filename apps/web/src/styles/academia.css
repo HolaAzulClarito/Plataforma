@@ -97,25 +97,20 @@
 .lrow span.d{margin-left:auto;font-size:12px;color:var(--muted)}
 
 
-/* Próximo webinar con flyer en móvil (15/12/2026): flyer, luego título y ponente, y al final el bloque verde con la
-   etiqueta, la fecha, los horarios, la cuenta regresiva a lo ancho y el botón. La fecha del pie sobra (ya está arriba). */
+/* Próximo webinar con flyer en móvil (15/12/2026): flyer, título y ponente con la fecha, y abajo, en blanco, solo la
+   cuenta regresiva a lo ancho y el botón. La etiqueta, la fecha en bloque y los horarios ya vienen en el flyer. */
 @media (max-width:680px){
-  .next-webinar.nw-con-flyer{display:flex;flex-direction:column;border-radius:20px}
+  .next-webinar.nw-con-flyer{display:flex;flex-direction:column;border-radius:20px;background:#fff}
   .nw-con-flyer .nw-media{display:contents}
   .nw-con-flyer .nw-flyer{order:0}
-  .nw-con-flyer .nw-pie{order:1;padding:16px 20px 18px;border-bottom:1px solid var(--border)}
+  .nw-con-flyer .nw-pie{order:1;padding:16px 20px 4px}
   .next-webinar.nw-con-flyer .nw-pie h3{font-size:16px}
-  .nw-con-flyer .nw-pie-fecha{display:none}
-  .nw-con-flyer .nw-top{order:2;display:flex;flex-direction:column;align-items:stretch;gap:18px;padding:20px 20px 22px}
-  .nw-top-fecha{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-  .nw-top .pp-date{padding:6px 16px 6px 12px}
-  .nw-top .pp-date .d{font-size:38px;line-height:34px}
-  .nw-top .pp-date .ym{font-size:13px;line-height:16px}
-  .nw-top .tz{width:100%;border-collapse:collapse}
-  .nw-top .tz th{width:84px;padding:6px 12px 6px 0;white-space:nowrap;vertical-align:top}
-  .nw-top .tz td{padding:6px 0 6px 14px;line-height:1.45}
+  .nw-con-flyer .nw-top{order:2;display:block;padding:16px 20px 20px;background:#fff}
+  .nw-con-flyer .nw-top-fecha,.nw-con-flyer .nw-top .tz{display:none}
   .nw-top-accion{align-items:stretch;gap:12px}
   .nw-top .countdown{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-  .nw-top .countdown div{min-width:0}
+  .nw-top .countdown div{min-width:0;background:var(--surface-alt);border-color:var(--border)}
+  .nw-top .countdown b{color:var(--green-800)}
+  .nw-top .countdown span{color:var(--muted)}
   .nw-top-accion .btn{justify-content:center;width:100%}
 }
