@@ -1,5 +1,5 @@
 /* Inicio: carrusel de banners, buscador, "Tu panel", destacados, categorías, cursos, próximo webinar, "Lo que encuentras aquí",
-   presencia internacional y CTA. Las secciones "Tu panel" y "Lo que encuentras aquí" viven en HomeSecciones.tsx. */
+   presencia internacional (con el carrusel de banderas) y CTA. Las secciones "Tu panel" y "Lo que encuentras aquí" viven en HomeSecciones.tsx. */
 import { useState } from "react";
 import { Link } from "react-router";
 import { averageRating } from "@kiron/shared";
@@ -12,6 +12,7 @@ import { NextWebinar } from "../webinars";
 import { LINKS } from "../../app/links";
 import { useBanners, useCategorias, useCursos, usePaises, useProductos, useRepresentantes, useWebinarProximo } from "./data";
 import { BannerHero, BannerHold } from "./BannerHero";
+import { Banderas } from "./Banderas";
 import { BuscadorInicio, ExploraSeccion, PanelSeccion } from "./HomeSecciones";
 
 export function Home() {
@@ -119,7 +120,7 @@ export function Home() {
 
       <ExploraSeccion rating={avg} cursos={allCourses} webinar={webinar.data} zonas={reps.data ? reps.data.zonas.length : null} />
 
-      <section className="sec sec-dark" id="intl">
+      <section className="sec sec-dark intl" id="intl">
         <div className="wrap split">
           <div>
             <span className="eyebrow light">{t("Presencia internacional")}</span>
@@ -135,13 +136,6 @@ export function Home() {
                 </>
               ) : null}
             </p>
-            <div className="countries">
-              {activos.map((c) => (
-                <span key={c} className="country rv">
-                  {t(c)}
-                </span>
-              ))}
-            </div>
           </div>
           <div className="cta-band rv" style={{ gridTemplateColumns: "1fr", padding: 48 }}>
             <div className="ring" />
@@ -159,6 +153,7 @@ export function Home() {
             </div>
           </div>
         </div>
+        <Banderas paises={activos} />
       </section>
     </>
   );
