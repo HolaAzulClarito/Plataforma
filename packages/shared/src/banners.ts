@@ -1,7 +1,7 @@
 /* Banners del inicio (decisión del 15/12/2026): imágenes a todo lo ancho que el equipo arma desde el administrador.
    - La imagen sale de la biblioteca: flyers de webinars, portadas de cursos o imágenes subidas para banners. Se guarda
      una referencia ("subida:<id>", "webinar:<slug>", "curso:<slug>"), no la URL: si el flyer cambia, el banner también.
-   - Dos versiones: web (BANNER_MEDIDA, 3:1) y móvil (BANNER_MEDIDA_MOVIL, 4:5, en pantallas de hasta 640 px). La móvil
+   - Dos versiones: web (BANNER_MEDIDA, 12:5) y móvil (BANNER_MEDIDA_MOVIL, 4:5, en pantallas de hasta 640 px). La móvil
      es opcional: sin ella, el celular muestra la web con su encuadre.
    - Encuadre: todos los banners miden lo mismo en pantalla. Como las imágenes llegan de distintos tamaños, cada versión
      dice cómo acomodarla: completa (con fondo de color) o rellenando, con zoom y posición.
@@ -80,8 +80,8 @@ export interface BannerImagenAlta {
 
 export const BANNER_MAX_BYTES = 1_500_000;
 export const BANNERS_MAX = 12;
-/* Medida del banner en pantalla de escritorio (3:1) y de la versión para celular (4:5). */
-export const BANNER_MEDIDA = { ancho: 1920, alto: 640 } as const;
+/* Medida del banner en pantalla de escritorio (12:5) y de la versión para celular (4:5). */
+export const BANNER_MEDIDA = { ancho: 1920, alto: 800 } as const;
 export const BANNER_MEDIDA_MOVIL = { ancho: 1080, alto: 1350 } as const;
 export const ENCUADRE_INICIAL: BannerEncuadre = { ajuste: "rellenar", x: 50, y: 50, zoom: 100, fondo: "#ffffff" };
 

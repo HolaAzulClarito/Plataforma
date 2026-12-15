@@ -2,7 +2,7 @@
    - Pestaña Banners: los que abren la página de inicio, con orden, publicación, edición y borrado.
    - Pestaña Biblioteca: imágenes que se pueden reutilizar (flyers de webinars, portadas de cursos y las subidas para
      banners). Se suben imágenes nuevas y se borran las subidas que ningún banner usa.
-   - Cada banner tiene dos versiones: web (3:1) y móvil (4:5, opcional; sin ella el celular muestra la web). Para cada una
+   - Cada banner tiene dos versiones: web (12:5) y móvil (4:5, opcional; sin ella el celular muestra la web). Para cada una
      se elige la imagen de la biblioteca (o se sube ahí mismo) y se ajusta su encuadre: completa o rellenando, zoom,
      posición (arrastrando la vista previa) y color de fondo. Así se acomodan las imágenes que llegan de otros tamaños. Sin banners publicados, el inicio se muestra sin cabecera. */
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
@@ -279,7 +279,7 @@ function BannerForm({ banner }: { banner: Banner | null }) {
     return (
       <div className="modal-b bn-form">
         <p className="bn-paso">
-          {t(eligiendo === "imagen" ? "Elige la versión web del banner (1920 × 640 px recomendado) o sube una nueva." : "Elige la versión móvil (vertical, 1080 × 1350 px recomendado) o sube una nueva.")}
+          {t(eligiendo === "imagen" ? "Elige la versión web del banner (1920 × 800 px recomendado) o sube una nueva." : "Elige la versión móvil (vertical, 1080 × 1350 px recomendado) o sube una nueva.")}
         </p>
         <Biblioteca
           movil={eligiendo === "movil"}
@@ -512,7 +512,7 @@ export function BannersPage() {
       ) : (
         <>
           <p className="bn-intro">
-            <Icon name="info" /> {t("Flyers de webinars, portadas de cursos e imágenes subidas para banners. Recomendado: 1920 × 640 px (3:1), WebP de hasta 1.5 MB; las de otra medida se acomodan con el encuadre.")}
+            <Icon name="info" /> {t("Flyers de webinars, portadas de cursos e imágenes subidas para banners. Recomendado: 1920 × 800 px (12:5), WebP de hasta 1.5 MB; las de otra medida se acomodan con el encuadre.")}
           </p>
           <Biblioteca />
         </>

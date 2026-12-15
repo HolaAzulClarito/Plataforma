@@ -25,7 +25,7 @@ El equipo de diseño de Kirón manda banners terminados en WebP, con el texto ya
    - Si cambia el flyer, cambia el banner. Si el origen desaparece, el banner deja de mostrarse en el inicio y el administrador lo marca.
    - Borrar un banner no borra su imagen.
 3. **Dos versiones por banner**, como las manda diseño:
-   - **Web:** 1920 × 640 (3:1).
+   - **Web:** 1920 × 800 (12:5). Hasta el 15/12/2026 fue 1920 × 640 (3:1); se subió la altura para que el flyer muestre más información.
    - **Móvil:** 1080 × 1350 (4:5). Se usa en pantallas de hasta 640 px. Es opcional: sin ella, el celular muestra la versión web con su encuadre.
    - En el formulario cada versión tiene su pestaña, con su imagen y su encuadre.
    - Al elegir la versión móvil, la biblioteca muestra primero las imágenes verticales.
@@ -41,7 +41,7 @@ El equipo de diseño de Kirón manda banners terminados en WebP, con el texto ya
    - con fundido entre uno y otro;
    - con flechas y puntos si hay más de uno.
    - El autoplay sigue las reglas del carrusel anterior: cada 7 s, se pausa con hover, foco o un modal abierto, y se apaga con movimiento reducido.
-   - Es lo único que lleva la cabecera del inicio: se quitaron el carrusel de destacados, la búsqueda con sus chips y la franja de estadísticas.
+   - Abre el inicio: se quitaron el carrusel de destacados y la franja de estadísticas. La búsqueda con sus cuatro píldoras se quitó y volvió el 15/12/2026, debajo del carrusel; sin banners publicados, el inicio abre con ella.
 6. **Sin banners.** Si no hay banners publicados, o si la API no responde, el inicio se muestra sin cabecera. Mientras cargan, se reserva el espacio.
 7. **Enlace.** Se acepta una ruta del sitio (`/academia`) o una dirección `https://`, que abre en otra pestaña. Se rechaza cualquier otra cosa.
 8. **Persistencia** (migración `20261230000000_banners.sql`):

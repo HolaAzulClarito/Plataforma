@@ -1,8 +1,8 @@
 /* Banners del inicio (decisión del 15/12/2026) y su página del administrador. */
 
-/* Inicio: a todo lo ancho y a la misma altura (3:1); cada imagen con su encuadre. Las diapositivas se apilan y cruzan con fundido. */
+/* Inicio: a todo lo ancho y a la misma altura (12:5); cada imagen con su encuadre. Las diapositivas se apilan y cruzan con fundido. */
 .hero-banners{padding:0;background:#fff}
-.bnr-stage{position:relative;width:100%;aspect-ratio:1920/640;overflow:hidden;background:var(--surface-alt)}
+.bnr-stage{position:relative;width:100%;aspect-ratio:1920/800;overflow:hidden;background:var(--surface-alt)}
 .bnr-slide{position:absolute;inset:0;overflow:hidden;background:var(--bnr-bg-d,#fff);opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s linear .6s}
 .bnr-slide.on{opacity:1;visibility:visible;transition:opacity .6s ease}
 .bnr-slide picture,.bnr-link{display:block;width:100%;height:100%}
@@ -16,7 +16,7 @@
 .bnr-dots{position:absolute;left:50%;bottom:clamp(10px,2vw,22px);transform:translateX(-50%);z-index:2;display:flex;gap:8px;padding:7px 10px;border-radius:var(--r-pill);background:rgba(0,0,0,.28);backdrop-filter:blur(4px)}
 .bnr-dots button{width:9px;height:9px;border-radius:50%;border:0;background:rgba(255,255,255,.6);cursor:pointer;padding:0;transition:width .25s,background .25s}
 .bnr-dots button.on{width:26px;border-radius:var(--r-pill);background:#fff}
-.bnr-hold{display:block;width:100%;aspect-ratio:1920/640;background:var(--surface-alt)}
+.bnr-hold{display:block;width:100%;aspect-ratio:1920/800;background:var(--surface-alt)}
 @media (max-width:640px){
   /* Versión móvil (4:5) con su propio encuadre. */
   .bnr-stage.m-alt{aspect-ratio:1080/1350}
