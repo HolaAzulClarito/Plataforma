@@ -61,8 +61,8 @@ const API = {
   "/api/club/reglas": RULES,
   "/api/club/premios": rewards(),
   "/api/admin/banners": [
-    { id: "b1", titulo: "Banner de prueba", enlace: "/productos", imagenRef: "curso:oftalmologia", imagen: "/img/b1.webp", imagenMovilRef: null, imagenMovil: null, encuadre: { ajuste: "rellenar", x: 50, y: 50, zoom: 100, fondo: "#ffffff" }, orden: 0, publicado: true },
-    { id: "b2", titulo: "Banner oculto", enlace: null, imagenRef: "webinar:x", imagen: null, imagenMovilRef: null, imagenMovil: null, encuadre: { ajuste: "completa", x: 50, y: 50, zoom: 100, fondo: "#ffffff" }, orden: 1, publicado: false },
+    { id: "b1", titulo: "Banner de prueba", enlace: "/productos", imagenRef: "curso:oftalmologia", imagen: "/img/b1.webp", imagenMovilRef: null, imagenMovil: null, encuadre: { ajuste: "rellenar", x: 50, y: 50, zoom: 100, fondo: "#ffffff" }, encuadreMovil: { ajuste: "rellenar", x: 50, y: 50, zoom: 100, fondo: "#ffffff" }, orden: 0, publicado: true },
+    { id: "b2", titulo: "Banner oculto", enlace: null, imagenRef: "webinar:x", imagen: null, imagenMovilRef: null, imagenMovil: null, encuadre: { ajuste: "completa", x: 50, y: 50, zoom: 100, fondo: "#ffffff" }, encuadreMovil: { ajuste: "rellenar", x: 50, y: 50, zoom: 100, fondo: "#ffffff" }, orden: 1, publicado: false },
   ],
   "/api/admin/paginas": [{ id: 1, titulo: "Inicio", url: "/", estado: "Publicada", edicion: "30/10/2026", bloques: ["Héroe"], seo: { titulo: "Inicio · Kirón", descripcion: "Laboratorio veterinario mexicano", idioma: "es" } }] satisfies PageList,
   "/api/admin/inscripciones": enrollments(),

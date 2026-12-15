@@ -2,13 +2,14 @@
    - Pestaña Banners: los que abren la página de inicio, con orden, publicación, edición y borrado.
    - Pestaña Biblioteca: imágenes que se pueden reutilizar (flyers de webinars, portadas de cursos y las subidas para
      banners). Se suben imágenes nuevas y se borran las subidas que ningún banner usa.
-   - Al armar un banner se elige la imagen de la biblioteca (o se sube ahí mismo) y se ajusta el encuadre: completa o
-     rellenando, zoom, posición (arrastrando la vista previa) y color de fondo. Así se acomodan las imágenes que llegan
-     de otros tamaños. Sin banners publicados, el inicio muestra el carrusel de destacados. */
+   - Cada banner tiene dos versiones: web (3:1) y móvil (4:5, opcional; sin ella el celular muestra la web). Para cada una
+     se elige la imagen de la biblioteca (o se sube ahí mismo) y se ajusta su encuadre: completa o rellenando, zoom,
+     posición (arrastrando la vista previa) y color de fondo. Así se acomodan las imágenes que llegan de otros tamaños. Sin banners publicados, el inicio muestra el carrusel de destacados. */
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   BANNER_MAX_BYTES,
   BANNER_MEDIDA,
+  BANNER_MEDIDA_MOVIL,
   BANNERS_MAX,
   ENCUADRE_INICIAL,
   esEnlaceBanner,
@@ -33,7 +34,9 @@ import { MainHead } from "./Shell";
 const TIPOS = /^image\/(webp|jpeg|png)$/;
 const MENSAJES = { type: "La imagen debe ser WebP, JPG o PNG", size: "La imagen pesa más de 1.5 MB" };
 const ORIGENES: Record<BannerOrigen, string> = { subida: "Subida", webinar: "Webinar", curso: "Curso" };
-const RATIO = `${BANNER_MEDIDA.ancho} / ${BANNER_MEDIDA.alto}`;
+const RATIO_WEB = `${BANNER_MEDIDA.ancho} / ${BANNER_MEDIDA.alto}`;
+const RATIO_MOVIL = `${BANNER_MEDIDA_MOVIL.ancho} / ${BANNER_MEDIDA_MOVIL.alto}`;
+const esVertical = (i: BannerImagen) => !!i.ancho && !!i.alto && i.alto > i.ancho;
 
 /* Lee el archivo (sin convertirlo: se sube tal cual llega de diseño) con su medida real. */
 async function leerArchivo(file: File | undefined): Promise<BannerImagenAlta | null> {
@@ -51,9 +54,9 @@ async function leerArchivo(file: File | undefined): Promise<BannerImagenAlta | n
 }
 
 /* El banner tal como se verá en el inicio (misma proporción y encuadre). */
-function Vista({ url, encuadre, className }: { url: string | null; encuadre: BannerEncuadre; className?: string }) {
+function Vista({ url, encuadre, className, movil }: { url: string | null; encuadre: BannerEncuadre; className?: string; movil?: boolean }) {
   return (
-    <div className={cx("bn-vista", className)} style={{ aspectRatio: RATIO, background: encuadre.fondo }}>
+    <div className={cx("bn-vista", movil && "movil", className)} style={{ aspectRatio: movil ? RATIO_MOVIL : RATIO_WEB, background: encuadre.fondo }}>
       {url ? <img src={url} alt="" style={estiloEncuadre(encuadre)} draggable={false} /> : <Icon name="layers" />}
     </div>
   );
@@ -61,14 +64,16 @@ function Vista({ url, encuadre, className }: { url: string | null; encuadre: Ban
 
 /* ---------- Biblioteca ---------- */
 
-function Biblioteca({ onElegir, elegida }: { onElegir?: (img: BannerImagen) => void; elegida?: string | null }) {
+/* movil: al elegir la versión móvil, las imágenes verticales van primero. */
+function Biblioteca({ onElegir, elegida, movil }: { onElegir?: (img: BannerImagen) => void; elegida?: string | null; movil?: boolean }) {
   const t = useT();
   const { data, loading, error, refetch } = useAdminApi<BannerImagen[]>("/admin/banners/biblioteca");
   const { busy, run } = useAction();
   const [filtro, setFiltro] = useState<BannerOrigen | "">("");
   const [q, setQ] = useState("");
   const ref = useRef<HTMLInputElement>(null);
-  const lista = (data ?? []).filter((i) => (!filtro || i.origen === filtro) && i.nombre.toLowerCase().includes(q.trim().toLowerCase()));
+  const filtradas = (data ?? []).filter((i) => (!filtro || i.origen === filtro) && i.nombre.toLowerCase().includes(q.trim().toLowerCase()));
+  const lista = movil ? [...filtradas.filter(esVertical), ...filtradas.filter((i) => !esVertical(i))] : filtradas;
 
   const subir = async (file: File | undefined) => {
     const alta = await leerArchivo(file);
@@ -130,6 +135,7 @@ function Biblioteca({ onElegir, elegida }: { onElegir?: (img: BannerImagen) => v
                     <small>
                       {t(ORIGENES[i.origen])}
                       {i.ancho && i.alto ? ` · ${i.ancho} × ${i.alto} px` : ""}
+                      {esVertical(i) ? ` · ${t("Vertical")}` : ""}
                     </small>
                     {i.enUso ? <small className="bn-uso">{t(i.enUso === 1 ? "En uso en 1 banner" : `En uso en ${i.enUso} banners`)}</small> : null}
                   </span>
@@ -170,7 +176,7 @@ function Biblioteca({ onElegir, elegida }: { onElegir?: (img: BannerImagen) => v
 
 /* ---------- Encuadre ---------- */
 
-function Encuadre({ url, valor, onCambiar }: { url: string; valor: BannerEncuadre; onCambiar: (e: BannerEncuadre) => void }) {
+function Encuadre({ url, valor, onCambiar, movil }: { url: string; valor: BannerEncuadre; onCambiar: (e: BannerEncuadre) => void; movil?: boolean }) {
   const t = useT();
   const arrastre = useRef<{ x: number; y: number; ex: number; ey: number; w: number; h: number } | null>(null);
   const set = (p: Partial<BannerEncuadre>) => onCambiar({ ...valor, ...p });
@@ -194,10 +200,10 @@ function Encuadre({ url, valor, onCambiar }: { url: string; valor: BannerEncuadr
 
   return (
     <div className="bn-enc">
-      <div className="bn-enc-prev" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} title={t("Arrastra para acomodar la imagen")}>
-        <Vista url={url} encuadre={valor} />
+      <div className={cx("bn-enc-prev", movil && "movil")} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} title={t("Arrastra para acomodar la imagen")}>
+        <Vista url={url} encuadre={valor} movil={movil} />
       </div>
-      <p className="bn-nota">{t("Así se verá en el inicio. Arrastra la imagen para acomodarla.")}</p>
+      <p className="bn-nota">{t(movil ? "Así se verá en celular. Arrastra la imagen para acomodarla." : "Así se verá en el inicio. Arrastra la imagen para acomodarla.")}</p>
       <div className="bn-enc-ctrl">
         <div className="bn-seg" role="radiogroup" aria-label={t("Ajuste")}>
           {(
@@ -254,6 +260,8 @@ function BannerForm({ banner }: { banner: Banner | null }) {
   const [imagen, setImagen] = useState<Elegida | null>(banner ? { ref: banner.imagenRef, url: banner.imagen } : null);
   const [movil, setMovil] = useState<Elegida | null>(banner?.imagenMovilRef ? { ref: banner.imagenMovilRef, url: banner.imagenMovil } : null);
   const [encuadre, setEncuadre] = useState<BannerEncuadre>(banner?.encuadre ?? ENCUADRE_INICIAL);
+  const [encuadreMovil, setEncuadreMovil] = useState<BannerEncuadre>(banner?.encuadreMovil ?? ENCUADRE_INICIAL);
+  const [version, setVersion] = useState<"web" | "movil">("web");
   const [eligiendo, setEligiendo] = useState<"imagen" | "movil" | null>(banner ? null : "imagen");
   const enlaceOk = enlace.trim() === "" || esEnlaceBanner(enlace.trim());
 
@@ -261,7 +269,7 @@ function BannerForm({ banner }: { banner: Banner | null }) {
     if (!imagen) return toast("Elige la imagen del banner");
     if (!titulo.trim()) return toast("Escribe el texto alternativo del banner");
     if (!enlaceOk) return toast("El enlace debe ser una ruta del sitio (/academia) o una dirección https://");
-    const body: BannerGuardar = { titulo: titulo.trim(), enlace: enlace.trim() || null, publicado, imagen: imagen.ref, imagenMovil: movil?.ref ?? null, encuadre };
+    const body: BannerGuardar = { titulo: titulo.trim(), enlace: enlace.trim() || null, publicado, imagen: imagen.ref, imagenMovil: movil?.ref ?? null, encuadre, encuadreMovil };
     const ok = await run(() => (banner ? apiPatch<Banner>(`/admin/banners/${banner.id}`, body) : apiPost<Banner>("/admin/banners", body)), banner ? "Banner actualizado" : "Banner agregado");
     if (ok) closeModal();
   };
@@ -271,16 +279,21 @@ function BannerForm({ banner }: { banner: Banner | null }) {
     return (
       <div className="modal-b bn-form">
         <p className="bn-paso">
-          {t(eligiendo === "imagen" ? "Elige la imagen del banner o sube una nueva." : "Elige la versión para celular (vertical, 1080 × 1350 px recomendado).")}
+          {t(eligiendo === "imagen" ? "Elige la versión web del banner (1920 × 640 px recomendado) o sube una nueva." : "Elige la versión móvil (vertical, 1080 × 1350 px recomendado) o sube una nueva.")}
         </p>
         <Biblioteca
+          movil={eligiendo === "movil"}
           elegida={actual?.ref ?? null}
           onElegir={(i) => {
             const e = { ref: i.ref, url: i.url };
             if (eligiendo === "imagen") {
               setImagen(e);
               if (!titulo.trim()) setTitulo(i.nombre);
-            } else setMovil(e);
+              setVersion("web");
+            } else {
+              setMovil(e);
+              setVersion("movil");
+            }
             setEligiendo(null);
           }}
         />
@@ -299,29 +312,53 @@ function BannerForm({ banner }: { banner: Banner | null }) {
     <div className="modal-b bn-form">
       <div className="form-row">
         <div className="bn-fila">
-          <span className="l">{t("Imagen y encuadre")}</span>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEligiendo("imagen")}>
-            <Icon name="layers" /> {t("Cambiar imagen")}
-          </button>
-        </div>
-        {imagen?.url ? <Encuadre url={imagen.url} valor={encuadre} onCambiar={setEncuadre} /> : <p className="bn-aviso">{t("Esa imagen ya no está en la biblioteca. Elige otra.")}</p>}
-      </div>
-      <div className="form-row">
-        <span className="l">{t("Versión para celular (opcional)")}</span>
-        <div className="bn-movil">
-          <div className="bn-movil-img">{movil?.url ? <img src={movil.url} alt="" /> : <Icon name="rectangle-vertical" />}</div>
-          <div className="bn-acts">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEligiendo("movil")}>
-              <Icon name="layers" /> {t(movil ? "Cambiar" : "Elegir de la biblioteca")}
-            </button>
-            {movil ? (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMovil(null)}>
-                <Icon name="x" /> {t("Quitar")}
+          <div className="bn-versiones" role="tablist" aria-label={t("Versiones del banner")}>
+            {(
+              [
+                ["web", "rectangle-horizontal", "Versión web"],
+                ["movil", "rectangle-vertical", "Versión móvil"],
+              ] as const
+            ).map(([k, ic, label]) => (
+              <button key={k} type="button" role="tab" aria-selected={version === k} className={version === k ? "on" : undefined} onClick={() => setVersion(k)}>
+                <Icon name={ic} /> {t(label)}
+                {k === "movil" && !movil ? <small>{t("opcional")}</small> : null}
               </button>
-            ) : null}
-            <p className="bn-nota">{t("Vertical, 1080 × 1350 px recomendado. Sin ella, en celular se usa la de escritorio con su encuadre.")}</p>
+            ))}
           </div>
+          {version === "web" || movil ? (
+            <span className="bn-acts">
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEligiendo(version === "web" ? "imagen" : "movil")}>
+                <Icon name="layers" /> {t("Cambiar imagen")}
+              </button>
+              {version === "movil" ? (
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMovil(null)}>
+                  <Icon name="x" /> {t("Quitar versión móvil")}
+                </button>
+              ) : null}
+            </span>
+          ) : null}
         </div>
+        {version === "web" ? (
+          imagen?.url ? (
+            <Encuadre url={imagen.url} valor={encuadre} onCambiar={setEncuadre} />
+          ) : (
+            <p className="bn-aviso">{t("Esa imagen ya no está en la biblioteca. Elige otra.")}</p>
+          )
+        ) : movil ? (
+          movil.url ? (
+            <Encuadre url={movil.url} valor={encuadreMovil} onCambiar={setEncuadreMovil} movil />
+          ) : (
+            <p className="bn-aviso">{t("Esa imagen ya no está en la biblioteca. Elige otra.")}</p>
+          )
+        ) : (
+          <div className="bn-sin-movil">
+            <Icon name="rectangle-vertical" />
+            <p>{t("Sin versión móvil, en celular se muestra la versión web con su encuadre. Recomendado: vertical, 1080 × 1350 px (4:5).")}</p>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setEligiendo("movil")}>
+              <Icon name="layers" /> {t("Elegir versión móvil")}
+            </button>
+          </div>
+        )}
       </div>
       <div className="bn-dos">
         <div className="form-row">
@@ -395,12 +432,15 @@ function ListaBanners() {
           <ol className="bn-list">
             {lista.map((b, i) => (
               <li key={b.id} className={b.publicado ? "bn-item" : "bn-item off"}>
-                <Vista url={b.imagen} encuadre={b.encuadre} className="bn-thumb" />
+                <div className="bn-thumbs">
+                  <Vista url={b.imagen} encuadre={b.encuadre} className="bn-thumb" />
+                  {b.imagenMovilRef ? <Vista url={b.imagenMovil} encuadre={b.encuadreMovil} className="bn-thumb" movil /> : <span className="bn-thumb-sin" title={t("Sin versión móvil")}><Icon name="rectangle-vertical" /></span>}
+                </div>
                 <div className="bn-info">
                   <b>{b.titulo}</b>
                   <span>
                     <StateTag cls={b.publicado ? "st-ok" : "st-draft"}>{t(b.publicado ? "Publicado" : "Oculto")}</StateTag>
-                    {b.imagenMovil ? <small>{t("Con versión para celular")}</small> : null}
+                    <small>{t(b.imagenMovilRef ? "Web y móvil" : "Solo versión web")}</small>
                     {!b.imagen ? <small className="bn-uso">{t("Su imagen ya no existe")}</small> : null}
                   </span>
                   {b.enlace ? <code>{b.enlace}</code> : <small className="bn-sin">{t("Sin enlace")}</small>}

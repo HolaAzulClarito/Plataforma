@@ -24,14 +24,18 @@ El equipo de diseño de Kirón manda banners terminados en WebP, con el texto ya
    - Guarda una referencia (`subida:<id>`, `webinar:<slug>` o `curso:<slug>`), no la URL. La URL se resuelve al responder.
    - Si cambia el flyer, cambia el banner. Si el origen desaparece, el banner deja de mostrarse en el inicio y el administrador lo marca.
    - Borrar un banner no borra su imagen.
-3. **Encuadre.** Todos los banners miden lo mismo en pantalla: 1920 × 640 (3:1). Como las imágenes llegan de distintos tamaños, cada banner guarda cómo acomodarla:
+3. **Dos versiones por banner**, como las manda diseño:
+   - **Web:** 1920 × 640 (3:1).
+   - **Móvil:** 1080 × 1350 (4:5). Se usa en pantallas de hasta 640 px. Es opcional: sin ella, el celular muestra la versión web con su encuadre.
+   - En el formulario cada versión tiene su pestaña, con su imagen y su encuadre.
+   - Al elegir la versión móvil, la biblioteca muestra primero las imágenes verticales.
+   - La lista muestra las dos miniaturas.
+4. **Encuadre por versión.** Como las imágenes llegan de distintos tamaños, cada versión guarda cómo acomodarla:
    - **Rellenar:** cubre todo el banner y recorta lo que sobra.
    - **Completa:** se ve toda la imagen y el espacio libre toma un color de fondo.
    - Zoom (100 a 300 %) y posición: se arrastra la vista previa o se usan los controles.
-   - La vista previa del formulario es el mismo cálculo que usa el inicio (`estiloEncuadre` en `packages/shared`).
-4. **Versión para celular (opcional).** También sale de la biblioteca.
-   - En pantallas de hasta 640 px se muestra en 4:5, rellenando y centrada.
-   - Sin ella, en celular se usa la de escritorio con su encuadre.
+   - La vista previa del formulario usa el mismo cálculo que el inicio (`estiloEncuadre` y `varsEncuadre` en `packages/shared`).
+   - En el inicio hay una sola `<img>` dentro de `<picture>`: el encuadre de cada versión va en variables CSS y la hoja de estilos toma el móvil en celular.
 5. **En el inicio**, los banners publicados se muestran:
    - a todo lo ancho, en su orden;
    - con fundido entre uno y otro;

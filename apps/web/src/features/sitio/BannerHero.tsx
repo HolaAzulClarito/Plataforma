@@ -1,11 +1,13 @@
 /* Banners del inicio (decisión del 15/12/2026): imágenes a todo lo ancho de la pantalla que el equipo arma desde el
-   administrador. Todos miden lo mismo (BANNER_MEDIDA, 3:1) y cada uno trae su encuadre (completa o rellenando, zoom y
-   posición), porque las imágenes llegan de distintos tamaños. En celular, la versión vertical si la hay (4:5).
+   administrador, en dos versiones: web (3:1) y móvil (4:5, hasta 640 px; sin ella, el celular muestra la web). Cada
+   versión trae su encuadre (completa o rellenando, zoom y posición), porque las imágenes llegan de distintos tamaños.
+   Una sola <img> dentro de <picture>: el encuadre va en variables CSS y la hoja de estilos elige el de cada pantalla.
    Con más de uno: flechas, puntos y autoplay con las reglas del carrusel anterior (pausa con hover, foco o modal;
    apagado con movimiento reducido). La búsqueda y las estadísticas del inicio van debajo (`children`). */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { estiloEncuadre, type Banner } from "@kiron/shared";
+import { varsEncuadre, type Banner } from "@kiron/shared";
+import type { CSSProperties } from "react";
 import { Icon } from "../../components/Icon";
 import { ExtLink } from "../../components/ui";
 import { useT } from "../../i18n";
@@ -50,7 +52,7 @@ export function BannerHero({ banners, children }: { banners: Banner[]; children?
           <div
             key={b.id}
             className={["bnr-slide", i === actual && "on", b.imagenMovil && "has-m"].filter(Boolean).join(" ")}
-            style={{ background: b.encuadre.fondo }}
+            style={{ ...varsEncuadre("d", b.encuadre), ...(b.imagenMovil ? varsEncuadre("m", b.encuadreMovil) : {}) } as CSSProperties}
             role={n > 1 ? "group" : undefined}
             aria-roledescription={n > 1 ? "diapositiva" : undefined}
             aria-label={n > 1 ? t(`${i + 1} de ${n}`) : undefined}
@@ -60,7 +62,7 @@ export function BannerHero({ banners, children }: { banners: Banner[]; children?
             <BannerLink enlace={b.enlace}>
               <picture>
                 {b.imagenMovil ? <source media={`(max-width: ${BANNER_MOVIL_MAX}px)`} srcSet={b.imagenMovil} /> : null}
-                <img src={b.imagen ?? ""} alt={b.titulo} style={estiloEncuadre(b.encuadre)} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} decoding="async" />
+                <img src={b.imagen ?? ""} alt={b.titulo} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} decoding="async" />
               </picture>
             </BannerLink>
           </div>

@@ -17,6 +17,7 @@ const banner = (id: string, extra: Partial<Banner> = {}): Banner => ({
   imagenMovilRef: null,
   imagenMovil: null,
   encuadre: ENCUADRE_INICIAL,
+  encuadreMovil: ENCUADRE_INICIAL,
   orden: 0,
   publicado: true,
   ...extra,
@@ -27,21 +28,33 @@ const BIBLIOTECA: BannerImagen[] = [
   { ref: "webinar:dermatitis", origen: "webinar", id: null, nombre: "Dermatitis atópica", url: "/img/flyer.webp", ancho: null, alto: null, enUso: 0 },
   { ref: "curso:oftalmologia", origen: "curso", id: null, nombre: "Oftalmología", url: "/img/curso.webp", ancho: null, alto: null, enUso: 0 },
 ];
+const VERTICAL: BannerImagen = { ref: "subida:33333333-3333-3333-3333-333333333333", origen: "subida", id: "33333333-3333-3333-3333-333333333333", nombre: "Vibix vertical", url: "/img/vibix-m.webp", ancho: 1080, alto: 1350, enUso: 0 };
+BIBLIOTECA.push(VERTICAL);
 
 describe("inicio con banners", () => {
-  it("muestra los banners publicados a todo lo ancho, con su encuadre, enlace y versión para celular", async () => {
+  it("muestra los banners publicados a todo lo ancho, con el encuadre de cada versión, enlace y versión móvil", async () => {
     mockAdmin({
       "/api/banners": [
-        banner("a", { imagenMovil: "/img/am.webp", encuadre: { ajuste: "completa", x: 20, y: 80, zoom: 150, fondo: "#f4f8ec" } }),
+        banner("a", {
+          imagenMovil: "/img/am.webp",
+          imagenMovilRef: "curso:x",
+          encuadre: { ajuste: "completa", x: 20, y: 80, zoom: 150, fondo: "#f4f8ec" },
+          encuadreMovil: { ajuste: "rellenar", x: 60, y: 40, zoom: 120, fondo: "#000000" },
+        }),
         banner("b", { enlace: "https://kironmexico.com/promo" }),
       ],
     });
     session.logout();
     renderApp("/");
     const img = await screen.findByRole("img", { name: "Banner a" });
-    expect(img.style.objectFit).toBe("contain");
-    expect(img.style.objectPosition).toBe("20% 80%");
-    expect(img.style.transform).toBe("scale(1.5)");
+    const slide = img.closest(".bnr-slide") as HTMLElement;
+    expect(slide.style.getPropertyValue("--bnr-fit-d")).toBe("contain");
+    expect(slide.style.getPropertyValue("--bnr-pos-d")).toBe("20% 80%");
+    expect(slide.style.getPropertyValue("--bnr-tr-d")).toBe("scale(1.5)");
+    expect(slide.style.getPropertyValue("--bnr-bg-d")).toBe("#f4f8ec");
+    expect(slide.style.getPropertyValue("--bnr-fit-m")).toBe("cover");
+    expect(slide.style.getPropertyValue("--bnr-pos-m")).toBe("60% 40%");
+    expect(slide).toHaveClass("has-m");
     expect(img.closest("a")).toHaveAttribute("href", "/productos");
     expect(img.closest("picture")?.querySelector("source")).toHaveAttribute("srcset", "/img/am.webp");
     expect(screen.getByRole("img", { name: "Banner b", hidden: true }).closest("a")).toHaveAttribute("target", "_blank");
@@ -80,7 +93,7 @@ describe("administrador de banners", () => {
     await waitFor(() => expect(calls.some((c) => c.init?.method === "DELETE" && c.url === "/api/admin/banners/b")).toBe(true));
   });
 
-  it("arma un banner con una imagen de la biblioteca y su encuadre", async () => {
+  it("arma un banner con versión web y móvil, cada una con su encuadre", async () => {
     const calls = mockAdmin({ ...base(), "/api/admin/banners": (m: string) => (m === "POST" ? banner("n") : []) });
     session.login("admin");
     renderApp("/admin/banners");
@@ -92,10 +105,25 @@ describe("administrador de banners", () => {
     expect(await screen.findByLabelText("Texto alternativo")).toHaveValue("Vibix");
     fireEvent.click(screen.getByRole("radio", { name: "Completa" }));
     fireEvent.change(screen.getByRole("slider", { name: /Zoom/ }), { target: { value: "150" } });
+    fireEvent.click(screen.getByRole("tab", { name: /Versión móvil/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Elegir versión móvil" }));
+    const opciones = await screen.findAllByRole("button", { name: /^Elegir · / });
+    expect(opciones[0]).toHaveAccessibleName("Elegir · Vibix vertical");
+    fireEvent.click(opciones[0]!);
+    expect(await screen.findByText("Así se verá en celular. Arrastra la imagen para acomodarla.")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("slider", { name: /Horizontal/ }), { target: { value: "30" } });
     fireEvent.click(screen.getByRole("button", { name: "Agregar banner" }));
     await waitFor(() =>
       expect(sent(calls, "POST", "/api/admin/banners")).toEqual([
-        { titulo: "Vibix", enlace: null, publicado: true, imagen: BIBLIOTECA[0]!.ref, imagenMovil: null, encuadre: { ...ENCUADRE_INICIAL, ajuste: "completa", zoom: 150 } },
+        {
+          titulo: "Vibix",
+          enlace: null,
+          publicado: true,
+          imagen: BIBLIOTECA[0]!.ref,
+          imagenMovil: VERTICAL.ref,
+          encuadre: { ...ENCUADRE_INICIAL, ajuste: "completa", zoom: 150 },
+          encuadreMovil: { ...ENCUADRE_INICIAL, x: 30 },
+        },
       ]),
     );
   });
@@ -121,7 +149,9 @@ describe("administrador de banners", () => {
     renderApp("/admin/banners");
     fireEvent.click(await screen.findByRole("button", { name: "Edit · Banner a" }));
     expect(await screen.findByLabelText("Alt text")).toHaveValue("Banner a");
-    fireEvent.click(screen.getAllByRole("button", { name: "Change image" })[0]!);
+    fireEvent.click(screen.getByRole("tab", { name: /Mobile version/ }));
+    expect(await screen.findByText("This is how it will look on phones. Drag the image to position it.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Change image" }));
     expect(await screen.findByText("Vibix")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Library" }));
     expect(getMissing()).toEqual([]);
