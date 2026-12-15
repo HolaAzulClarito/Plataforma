@@ -6,7 +6,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { type Course, type NextWebinar as NextWebinarData, type Product } from "@kiron/shared";
-import { Icon } from "../../components/Icon";
+import { Icon, type IconName } from "../../components/Icon";
 import { useT } from "../../i18n";
 import { useApi } from "../../lib/api";
 import { SAMPLE_FOLIO } from "../../app/links";
@@ -15,7 +15,12 @@ import { ALL, filterProducts } from "./catalog";
 
 /* ---------- Buscador ---------- */
 
-const CHIPS = ["Oftálmicos", "Cardiológicos", "Endoparasiticidas", "Biológicos"];
+const CHIPS = [
+  "Oftálmicos",
+  "Cardiológicos",
+  "Endoparasiticidas",
+  "Biológicos",
+];
 
 export function BuscadorInicio() {
   const t = useT();
@@ -114,8 +119,9 @@ export function BuscadorInicio() {
                 <Icon name="x" />
               </button>
             ) : null}
-            <button className="btn btn-accent" type="submit">
-              {t("Buscar")}
+            <button className="btn btn-accent hf-btn" type="submit" aria-label={t("Buscar")}>
+              <span className="hf-btn-t">{t("Buscar")}</span>
+              <Icon name="arrow-right" />
             </button>
           </form>
           {showPanel ? (
@@ -169,11 +175,39 @@ export function BuscadorInicio() {
    derecha, una captura real del panel del médico (demo, con datos de ejemplo). Si el panel cambia mucho, se vuelve a
    tomar: public/img/academia/panel-medico.webp, 1600 × 928, sin el encabezado del sitio. */
 
-const BENEFICIOS: Array<{ to: string; title: string; text: string; gated?: boolean }> = [
-  { to: "/academia?tab=webinars", title: "Webinars en vivo", text: "Se ven dentro del sitio y tu asistencia se registra sola." },
-  { to: "/academia?tab=cursos", title: "Cursos y diplomados", text: "Avanzas a tu ritmo y retomas donde te quedaste, en el celular o en la computadora." },
-  { to: "/panel/constancias", title: "Constancias con folio y QR", text: "Se quedan en tu cuenta y cualquiera puede verificarlas en el sitio.", gated: true },
-  { to: "/panel/club", title: "Club MVZ", text: "Cada curso suma puntos que cambias por cursos y promociones.", gated: true },
+const BENEFICIOS: Array<{
+  to: string;
+  title: string;
+  text: string;
+  icon: IconName;
+  gated?: boolean;
+}> = [
+  {
+    to: "/academia?tab=webinars",
+    title: "Webinars en vivo",
+    text: "Se ven dentro del sitio y tu asistencia se registra sola.",
+    icon: "video",
+  },
+  {
+    to: "/academia?tab=cursos",
+    title: "Cursos y diplomados",
+    text: "Avanzas a tu ritmo y retomas donde te quedaste, en el celular o en la computadora.",
+    icon: "graduation-cap",
+  },
+  {
+    to: "/panel/constancias",
+    title: "Constancias con folio y QR",
+    text: "Se quedan en tu cuenta y cualquiera puede verificarlas en el sitio.",
+    icon: "qr-code",
+    gated: true,
+  },
+  {
+    to: "/panel/club",
+    title: "Club MVZ",
+    text: "Cada curso suma puntos que cambias por cursos y promociones.",
+    icon: "gift",
+    gated: true,
+  },
 ];
 
 export function PanelSeccion() {
@@ -183,12 +217,22 @@ export function PanelSeccion() {
       <div className="wrap hp">
         <div className="hp-txt">
           <span className="eyebrow">{t("Academia Kirón")}</span>
-          <h2 className="h-lg hp-h">{t("Lo que estudias se queda en tu cuenta")}</h2>
-          <p className="lead hp-lead">{t("Entras con tu correo y ahí está todo: los cursos que llevas, los webinars a los que asististe, tus constancias y tus puntos.")}</p>
+          <h2 className="h-lg hp-h">
+            {t("Lo que estudias se queda en tu cuenta")}
+          </h2>
+          <p className="lead hp-lead">
+            {t(
+              "Entras con tu correo y ahí está todo: los cursos que llevas, los webinars a los que asististe, tus constancias y tus puntos.",
+            )}
+          </p>
           <ul className="hp-lista">
             {BENEFICIOS.map((b) => {
               const cuerpo = (
                 <>
+                  {/* El ícono solo se ve en móvil, donde la lista pasa a mosaico. */}
+                  <i className="hp-ico" aria-hidden="true">
+                    <Icon name={b.icon} />
+                  </i>
                   <span>
                     <b>{t(b.title)}</b>
                     <small>{t(b.text)}</small>
@@ -224,12 +268,18 @@ export function PanelSeccion() {
           <img
             className="hp-captura"
             src="/img/academia/panel-medico.webp"
-            alt={t("Panel del médico: cursos en curso con su avance y certificados recientes para descargar en PDF")}
+            alt={t(
+              "Panel del médico: cursos en curso con su avance y certificados recientes para descargar en PDF",
+            )}
             width={1600}
             height={928}
             loading="lazy"
           />
-          <figcaption>{t("Así se ve el panel del médico en la plataforma (datos de ejemplo).")}</figcaption>
+          <figcaption>
+            {t(
+              "Así se ve el panel del médico en la plataforma (datos de ejemplo).",
+            )}
+          </figcaption>
         </figure>
       </div>
     </section>
@@ -252,10 +302,22 @@ function Ir({ children }: { children: string }) {
 
 function Portada({ src }: { src: string }) {
   const [ok, setOk] = useState(true);
-  return ok ? <img src={src} alt="" loading="lazy" onError={() => setOk(false)} /> : null;
+  return ok ? (
+    <img src={src} alt="" loading="lazy" onError={() => setOk(false)} />
+  ) : null;
 }
 
-export function ExploraSeccion({ rating, cursos, webinar, zonas }: { rating: string | null; cursos: Course[]; webinar?: NextWebinarData; zonas: number | null }) {
+export function ExploraSeccion({
+  rating,
+  cursos,
+  webinar,
+  zonas,
+}: {
+  rating: string | null;
+  cursos: Course[];
+  webinar?: NextWebinarData;
+  zonas: number | null;
+}) {
   const t = useT();
   /* Cifras reales del catálogo y los tres cursos mejor calificados (con reseñas y portada). */
   const gratuitos = cursos.filter((c) => c.price === 0).length;
@@ -272,7 +334,11 @@ export function ExploraSeccion({ rating, cursos, webinar, zonas }: { rating: str
             <span className="eyebrow">{t("Para el médico veterinario")}</span>
             <h2 className="h-lg">{t("Lo que encuentras aquí")}</h2>
           </div>
-          <p className="lead">{t("Capacitación, certificados y servicios para tu práctica diaria, en un mismo lugar.")}</p>
+          <p className="lead">
+            {t(
+              "Capacitación, certificados y servicios para tu práctica diaria, en un mismo lugar.",
+            )}
+          </p>
         </div>
 
         <div className="hx-grid">
@@ -283,7 +349,11 @@ export function ExploraSeccion({ rating, cursos, webinar, zonas }: { rating: str
                   <Icon name="graduation-cap" />
                 </span>
                 <h3>{t("Academia Kirón")}</h3>
-                <p>{t("Cursos, diplomados y webinars con certificado verificable por QR.")}</p>
+                <p>
+                  {t(
+                    "Cursos, diplomados y webinars con certificado verificable por QR.",
+                  )}
+                </p>
               </div>
               <div className="hx-rating">
                 <b>{rating ?? "–"}</b>
@@ -292,7 +362,9 @@ export function ExploraSeccion({ rating, cursos, webinar, zonas }: { rating: str
                     <Icon key={i} name="star" />
                   ))}
                 </span>
-                <small>{t("calificación promedio de los cursos con reseñas")}</small>
+                <small>
+                  {t("calificación promedio de los cursos con reseñas")}
+                </small>
               </div>
             </div>
             {cursos.length ? (
@@ -324,11 +396,16 @@ export function ExploraSeccion({ rating, cursos, webinar, zonas }: { rating: str
                       <span className="hx-ac-t">
                         <b>{c.title}</b>
                         <small>
-                          <Icon name="star" /> {c.rating.toFixed(1)} · {c.reviews} {t("reseñas")}
-                          {c.lessons > 1 ? ` · ${c.lessons - 1} ${t("lecciones")}` : ""}
+                          <Icon name="star" /> {c.rating.toFixed(1)} ·{" "}
+                          {c.reviews} {t("reseñas")}
+                          {c.lessons > 1
+                            ? ` · ${c.lessons - 1} ${t("lecciones")}`
+                            : ""}
                         </small>
                       </span>
-                      {c.price === 0 ? <span className="hx-ac-tag">{t("Gratuito")}</span> : null}
+                      {c.price === 0 ? (
+                        <span className="hx-ac-tag">{t("Gratuito")}</span>
+                      ) : null}
                     </li>
                   ))}
                 </ol>
@@ -337,81 +414,96 @@ export function ExploraSeccion({ rating, cursos, webinar, zonas }: { rating: str
             <Ir>Ver academia</Ir>
           </Link>
 
-          <Link className="hx hx-webinar rv" to="/academia?tab=webinars">
-            <span className="hx-ico">
-              <Icon name="video" />
-            </span>
-            <h3>{t("Webinars en vivo")}</h3>
-            <p>{t("Se transmiten dentro del sitio. Entras con tu cuenta, sin instalar nada.")}</p>
-            {webinar ? (
-              <span className="hx-prox">
-                <span className="hx-fecha">
-                  <b>{webinar.day}</b>
-                  <small>{t(webinar.month).slice(0, 3)}</small>
-                </span>
-                <span className="hx-prox-t">
-                  <small>{t("Próximo webinar")}</small>
-                  <b>{webinar.title}</b>
-                </span>
+          {/* En escritorio no cuenta como caja (display:contents); en tablet y móvil es el carrusel de las demás tarjetas. */}
+          <div className="hx-resto carril">
+            <Link className="hx hx-webinar rv" to="/academia?tab=webinars">
+              <span className="hx-ico">
+                <Icon name="video" />
               </span>
-            ) : null}
-            <Ir>Ver próximo webinar</Ir>
-          </Link>
+              <h3>{t("Webinars en vivo")}</h3>
+              <p>
+                {t(
+                  "Se transmiten dentro del sitio. Entras con tu cuenta, sin instalar nada.",
+                )}
+              </p>
+              {webinar ? (
+                <span className="hx-prox">
+                  <span className="hx-fecha">
+                    <b>{webinar.day}</b>
+                    <small>{t(webinar.month).slice(0, 3)}</small>
+                  </span>
+                  <span className="hx-prox-t">
+                    <small>{t("Próximo webinar")}</small>
+                    <b>{webinar.title}</b>
+                  </span>
+                </span>
+              ) : null}
+              <Ir>Ver próximo webinar</Ir>
+            </Link>
 
-          <Link className="hx hx-reps rv" to="/representantes">
-            <span className="hx-ico">
-              <Icon name="map-pin" />
-            </span>
-            <h3>{t("Representantes")}</h3>
-            <p>{t("El equipo de Kirón en tu zona.")}</p>
-            {zonas !== null ? (
-              <span className="hx-num">
-                <b>{zonas}</b> {t("zonas de representación")}
+            <Link className="hx hx-reps rv" to="/representantes">
+              <span className="hx-ico">
+                <Icon name="map-pin" />
               </span>
-            ) : null}
-            <Ir>Ver representantes</Ir>
-            <span className="hx-pins" aria-hidden="true">
-              <Icon name="map-pin" />
-              <Icon name="map-pin" />
-              <Icon name="map-pin" />
-            </span>
-          </Link>
+              <h3>{t("Representantes")}</h3>
+              <p>{t("El equipo de Kirón en tu zona.")}</p>
+              {zonas !== null ? (
+                <span className="hx-num">
+                  <b>{zonas}</b> {t("zonas de representación")}
+                </span>
+              ) : null}
+              <Ir>Ver representantes</Ir>
+              <span className="hx-pins" aria-hidden="true">
+                <Icon name="map-pin" />
+                <Icon name="map-pin" />
+                <Icon name="map-pin" />
+              </span>
+            </Link>
 
-          <GatedLink role="mvz" to="/panel/club" className="hx hx-club rv">
-            <span className="hx-ico">
-              <Icon name="gift" />
-            </span>
-            <h3>{t("Club MVZ")}</h3>
-            <p>{t("Puntos por capacitarte, canjeables por cursos y promociones.")}</p>
-            <Ir>Ver mis puntos</Ir>
-          </GatedLink>
+            <GatedLink role="mvz" to="/panel/club" className="hx hx-club rv">
+              <span className="hx-ico">
+                <Icon name="gift" />
+              </span>
+              <h3>{t("Club MVZ")}</h3>
+              <p>
+                {t(
+                  "Puntos por capacitarte, canjeables por cursos y promociones.",
+                )}
+              </p>
+              <Ir>Ver mis puntos</Ir>
+            </GatedLink>
 
-          <Link className="hx hx-verif rv" to={`/verificar/${SAMPLE_FOLIO}`}>
-            <span className="hx-ico">
-              <Icon name="qr-code" />
-            </span>
-            <h3>{t("Verificar certificado")}</h3>
-            <p>{t("Cualquier certificado se valida con su folio o su QR.")}</p>
-            <span className="hx-deco" aria-hidden="true">
-              <Icon name="qr-code" />
-            </span>
-            <code className="hx-folio">
-              {t("Folio")} {SAMPLE_FOLIO}
-            </code>
-            <Ir>Verificar</Ir>
-          </Link>
+            <Link className="hx hx-verif rv" to={`/verificar/${SAMPLE_FOLIO}`}>
+              <span className="hx-ico">
+                <Icon name="qr-code" />
+              </span>
+              <h3>{t("Verificar certificado")}</h3>
+              <p>
+                {t("Cualquier certificado se valida con su folio o su QR.")}
+              </p>
+              <span className="hx-deco" aria-hidden="true">
+                <Icon name="qr-code" />
+              </span>
+              <code className="hx-folio">
+                {t("Folio")} {SAMPLE_FOLIO}
+              </code>
+              <Ir>Verificar</Ir>
+            </Link>
 
-          <Link className="hx hx-farma rv" to="/farmacovigilancia">
-            <span className="hx-ico">
-              <Icon name="shield-check" />
-            </span>
-            <h3>{t("Farmacovigilancia")}</h3>
-            <p>{t("Reporta un evento adverso directo al área responsable.")}</p>
-            <span className="hx-deco" aria-hidden="true">
-              <Icon name="shield-check" />
-            </span>
-            <Ir>Hacer un reporte</Ir>
-          </Link>
+            <Link className="hx hx-farma rv" to="/farmacovigilancia">
+              <span className="hx-ico">
+                <Icon name="shield-check" />
+              </span>
+              <h3>{t("Farmacovigilancia")}</h3>
+              <p>
+                {t("Reporta un evento adverso directo al área responsable.")}
+              </p>
+              <span className="hx-deco" aria-hidden="true">
+                <Icon name="shield-check" />
+              </span>
+              <Ir>Hacer un reporte</Ir>
+            </Link>
+          </div>
         </div>
       </div>
     </section>
