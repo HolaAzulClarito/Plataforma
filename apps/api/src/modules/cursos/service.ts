@@ -30,7 +30,7 @@ import {
 import { db } from "../../store";
 import { hoyIso } from "../../lib/clock";
 import { badRequest, forbidden, notFound } from "../../lib/http";
-import { dbCreadoEn, getCachedDbCourses, saveDbCourse, syncDbCourses } from "./repository";
+import { dbCreadoEn, getCachedDbCourses, reorderDbCourses, saveDbCourse, syncDbCourses } from "./repository";
 
 export interface CourseRef {
   course: Course;
@@ -324,6 +324,23 @@ export const bulkCourseState = async (claves: string[], estado: CourseState): Pr
     } else omitidos++;
   }
   return { actualizados, omitidos };
+};
+
+export const reorderCourses = async (slugs: string[]): Promise<{ ok: true; total: number }> => {
+  await syncDbCourses();
+  const unique = [...new Set(slugs)];
+  const rank = new Map(unique.map((s, i) => [s, i]));
+  const sortByRank = <T extends { slug: string }>(arr: T[]) => {
+    const sorted = arr
+      .map((item, idx) => ({ item, idx, r: rank.get(item.slug) ?? Number.MAX_SAFE_INTEGER }))
+      .sort((a, b) => a.r - b.r || a.idx - b.idx)
+      .map((x) => x.item);
+    arr.splice(0, arr.length, ...sorted);
+  };
+  sortByRank(db().editor);
+  sortByRank(db().cursos);
+  await reorderDbCourses(unique);
+  return { ok: true, total: unique.length };
 };
 
 export const adminPreview = async (slug: string): Promise<CourseDetail> => {

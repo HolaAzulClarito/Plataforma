@@ -55,29 +55,7 @@ function CatalogoView() {
   return (
     <>
       <PageHead eyebrow="Catálogo" title="Nuestros productos" lead="Busca por nombre o clasificación." />
-      <section className="sec" style={{ paddingTop: 32 }}>
-        <div className="wrap">
-          <div className="catalog-banner" role="region" aria-label={t("Catálogo de Productos Kirón 2026")}>
-            <div className="catalog-banner-main">
-              <span className="catalog-banner-ico" aria-hidden="true">
-                <Icon name="book-open" />
-              </span>
-              <div className="catalog-banner-copy">
-                <span className="catalog-banner-tag">{t("Catálogo PDF · 2026")}</span>
-                <h2>{t("Catálogo de Productos Kirón 2026")}</h2>
-                <p>{t("Consulta o descarga el catálogo completo en formato PDF con toda nuestra línea veterinaria.")}</p>
-              </div>
-            </div>
-            <div className="catalog-banner-actions">
-              <a className="btn catalog-banner-btn-primary" href={CATALOGO_PDF} download="Catalogo_de_Productos_Kiron_2026.pdf">
-                <Icon name="download" /> {t("Descargar PDF")}
-              </a>
-              <a className="btn catalog-banner-btn-ghost" href={CATALOGO_PDF} target="_blank" rel="noopener noreferrer">
-                <Icon name="external-link" /> {t("Ver en línea")}
-              </a>
-            </div>
-          </div>
-        </div>
+      <section className="sec" style={{ paddingTop: 40 }}>
         <div className="wrap catalog">
           <aside className="filters" aria-label={t("Filtros")}>
             <h4 id="cat-h">{t("Clasificación")}</h4>
@@ -91,6 +69,20 @@ function CatalogoView() {
             </div>
           </aside>
           <div>
+            <div className="catalog-banner" role="region" aria-label={t("Descarga nuestra guía digital")}>
+              <img className="catalog-banner-bg" src="/img/catalogo-kiron-2026.png" alt="" loading="eager" />
+              <div className="catalog-banner-overlay">
+                <h2>{t("Descarga nuestra guía digital")}</h2>
+                <div className="catalog-banner-actions">
+                  <a className="btn catalog-banner-btn-primary" href={CATALOGO_PDF} download="Catalogo_de_Productos_Kiron_2026.pdf">
+                    {t("Guía digital")} <Icon name="download" />
+                  </a>
+                  <a className="btn catalog-banner-btn-ghost" href={CATALOGO_PDF} target="_blank" rel="noopener noreferrer">
+                    {t("Ver en línea")} <Icon name="external-link" />
+                  </a>
+                </div>
+              </div>
+            </div>
             <form
               className="search-big"
               role="search"

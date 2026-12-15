@@ -193,6 +193,8 @@ export const academiaCursos = pgTable("academia_cursos", {
   plantillaConstancia: text("plantilla_constancia"),
   /* Plantilla vertical opcional (20261226000000_constancia_vertical.sql). */
   plantillaConstanciaVertical: text("plantilla_constancia_vertical"),
+  /* Orden manual en Academia y administrador (20261231000000_cursos_orden.sql). */
+  orden: integer("orden").notNull().default(0),
   creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
   actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).notNull().defaultNow(),
 });

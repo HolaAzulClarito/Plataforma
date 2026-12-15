@@ -14,6 +14,7 @@ import {
   listWebinars,
   myWebinar,
   nextWebinar,
+  recordStreamAccess,
   register,
   registrados,
   setPublicado,
@@ -34,6 +35,7 @@ export const webinarsMe = (o: OpcionesWebinars) =>
     .get("/grabaciones", async (c) => c.json(await grabaciones(o)))
     .get("/webinars/:slug", v("param", SlugParam), async (c) => c.json(await myWebinar(usuarioActual(c), c.req.valid("param").slug, o)))
     .post("/webinars/:slug/registro", v("param", SlugParam), async (c) => c.json(await register(usuarioActual(c), c.req.valid("param").slug, o)))
+    .post("/webinars/:slug/transmision", v("param", SlugParam), async (c) => c.json(await recordStreamAccess(usuarioActual(c), c.req.valid("param").slug, o)))
     .post("/webinars/:slug/asistencia", v("param", SlugParam), async (c) => c.json(await attend(usuarioActual(c), c.req.valid("param").slug, o)));
 
 export const webinarsAdmin = (o: OpcionesWebinars) =>

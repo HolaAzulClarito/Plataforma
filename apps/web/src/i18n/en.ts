@@ -1582,6 +1582,14 @@ export const I18N_EN: Readonly<Record<string, string>> = {
   "Vincular a un curso (opcional)": "Link to a course (optional)",
   "Sin curso vinculado": "No linked course",
   "Enlace de destino (opcional)": "Destination link (optional)",
+  "Mover curso": "Move course",
+  "Arrastra para ordenar (o usa flechas ↑ ↓)": "Drag to reorder (or use ↑ ↓ arrow keys)",
+  "Quita los filtros para ordenar": "Clear filters to reorder",
+  "Directo": "Live viewers",
+  "Todavía nadie ha entrado al directo.": "No one has joined the live stream yet.",
+  "Entró a la transmisión en Facebook": "Joined the Facebook Live stream",
+  "Descarga nuestra guía digital": "Download our digital guide",
+  "Guía digital": "Digital guide",
 };
 
 /* Reglas con expresión regular: [patrón, reemplazo con $1, $2…]. Se prueban en este orden. */

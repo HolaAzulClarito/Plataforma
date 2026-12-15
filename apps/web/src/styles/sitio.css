@@ -97,22 +97,24 @@
 .img-fallback .ico{width:42px;height:42px;stroke-width:1.4}
 
 /* Catálogo */
-.catalog-banner{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:24px 30px;margin-bottom:28px;border-radius:var(--r-lg);background:linear-gradient(135deg,var(--abyss) 0%,var(--pp-navy) 100%);color:#fff;box-shadow:var(--shadow-pop);position:relative;overflow:hidden}
-.catalog-banner::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(140,200,2,.22) 0%,rgba(140,200,2,0) 70%);pointer-events:none}
-.catalog-banner-main{display:flex;align-items:center;gap:18px;min-width:0;flex:1 1 360px;position:relative;z-index:1}
-.catalog-banner-ico{width:54px;height:54px;border-radius:14px;background:rgba(140,200,2,.16);border:1px solid rgba(140,200,2,.32);color:var(--green-500);display:inline-flex;align-items:center;justify-content:center;flex:none}
-.catalog-banner-ico .ico{width:26px;height:26px}
-.catalog-banner-copy{min-width:0}
-.catalog-banner-tag{display:inline-block;font:700 11px/1 var(--f-camp);letter-spacing:.1em;text-transform:uppercase;color:var(--cyan);margin-bottom:6px}
-.catalog-banner-copy h2{margin:0 0 4px;font-size:clamp(20px,2.2vw,26px);line-height:1.15;color:#fff}
-.catalog-banner-copy p{margin:0;font-size:14px;line-height:1.5;color:#E5E5E5;max-width:560px}
-.catalog-banner-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:relative;z-index:1}
-.catalog-banner-btn-primary{background:var(--green-500);border-color:var(--green-500);color:var(--ink);font-weight:700}
+.catalog-banner{position:relative;display:flex;align-items:center;justify-content:center;min-height:250px;padding:36px 28px;margin-bottom:26px;border-radius:16px;overflow:hidden;background:var(--abyss);box-shadow:var(--shadow-card);text-align:center}
+.catalog-banner-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 38%;display:block;transition:transform .55s var(--ease)}
+.catalog-banner::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,22,16,.44) 0%,rgba(18,22,16,.64) 100%);z-index:1;opacity:0;transition:opacity .35s var(--ease)}
+.catalog-banner-overlay{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:18px;max-width:600px;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .35s var(--ease),transform .35s var(--ease)}
+.catalog-banner:hover .catalog-banner-bg,.catalog-banner:focus-within .catalog-banner-bg{transform:scale(1.04)}
+.catalog-banner:hover::before,.catalog-banner:focus-within::before{opacity:1}
+.catalog-banner:hover .catalog-banner-overlay,.catalog-banner:focus-within .catalog-banner-overlay{opacity:1;transform:translateY(0);pointer-events:auto}
+.catalog-banner-overlay h2{margin:0;font-size:clamp(24px,3vw,34px);line-height:1.15;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.45)}
+.catalog-banner-actions{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.catalog-banner-btn-primary{background:var(--green-500);border-color:var(--green-500);color:var(--ink);font-weight:700;text-transform:uppercase;letter-spacing:.06em;border-radius:6px;padding:11px 22px}
 .catalog-banner-btn-primary:hover{background:var(--green-600);border-color:var(--green-600);color:var(--ink)}
-.catalog-banner-btn-ghost{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.26);color:#fff}
-.catalog-banner-btn-ghost:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.45);color:#fff}
+.catalog-banner-btn-ghost{background:rgba(24,24,24,.45);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:6px;padding:11px 18px}
+.catalog-banner-btn-ghost:hover{background:rgba(24,24,24,.68);border-color:#fff;color:#fff}
+@media (hover:none){
+  .catalog-banner::before,.catalog-banner-overlay{opacity:1;transform:none;pointer-events:auto}
+}
 @media (max-width:720px){
-  .catalog-banner{padding:20px}
+  .catalog-banner{min-height:210px;padding:28px 18px}
   .catalog-banner-actions{width:100%}
   .catalog-banner-actions .btn{flex:1;justify-content:center}
 }

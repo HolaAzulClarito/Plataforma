@@ -19,3 +19,10 @@ export const CourseBulkBody = z.object({
     .max(500),
   estado: CourseStateSchema,
 });
+
+export const CourseOrderBody = z.object({
+  slugs: z
+    .array(z.string().min(1).max(120).regex(/^[a-z0-9-]+$/))
+    .min(1)
+    .max(500),
+});
