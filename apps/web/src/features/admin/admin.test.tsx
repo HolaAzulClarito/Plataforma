@@ -247,6 +247,29 @@ describe("Club MVZ", () => {
     await waitFor(() => expect(screen.queryByText("Kit clínico de muestras")).toBeNull());
   });
 
+  it("edita un premio existente con fecha de vencimiento", async () => {
+    let list = rewards();
+    const calls = mockAdmin({
+      ...BASE,
+      "/api/club/reglas": RULES,
+      "/api/club/premios": () => list,
+      "/api/admin/club/premios/kit-clinico": (_m: string, b: unknown) => {
+        list = list.map((r) => (r.id === "kit-clinico" ? { ...r, ...(b as Record<string, unknown>) } : r));
+        return list.find((r) => r.id === "kit-clinico");
+      },
+    });
+    renderApp("/admin/club");
+    fireEvent.click(await screen.findByRole("button", { name: "Editar · Kit clínico de muestras" }));
+    const dialog = await screen.findByRole("dialog", { name: "Editar premio" });
+    fireEvent.change(within(dialog).getByLabelText("Nombre del premio"), { target: { value: "Kit clínico 2026" } });
+    fireEvent.change(within(dialog).getByLabelText("Fecha de vencimiento (opcional)"), { target: { value: "2027-03-15" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Guardar cambios" }));
+    await waitFor(() =>
+      expect(sent(calls, "PATCH", "/api/admin/club/premios/kit-clinico").at(-1)).toMatchObject({ nombre: "Kit clínico 2026", venceEl: "2027-03-15" }),
+    );
+    expect(await screen.findByText("Kit clínico 2026")).toBeInTheDocument();
+  });
+
   it("cambiar los puntos de una regla la guarda al salir del campo", async () => {
     const calls = mockAdmin({ ...BASE, "/api/club/reglas": RULES, "/api/club/premios": rewards(), "/api/admin/club/reglas/leccion": { ...RULES[1], puntos: 30 } });
     renderApp("/admin/club");

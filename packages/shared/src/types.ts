@@ -300,12 +300,22 @@ export interface ClubRule {
   frecuencia: string;
 }
 
-/* Si el id coincide con el slug de un curso, el canje inscribe al médico en ese curso. */
+/* Si cursoSlug (o el id) coincide con el slug de un curso, el canje inscribe al médico en ese curso. */
 export interface ClubReward {
   id: string;
   nombre: string;
   puntos: number;
   icono: string;
+  descripcion?: string;
+  imagen?: string | null;
+  /* Fecha ISO YYYY-MM-DD de vencimiento opcional; "" o undefined = sin vencimiento. */
+  venceEl?: string;
+  /* true por defecto; false = pausado para nuevos canjes. */
+  activo?: boolean;
+  /* Slug del curso vinculado (al canjear inscribe al médico y el botón "Ver curso" lo lleva ahí). */
+  cursoSlug?: string;
+  /* Enlace opcional (ruta interna /... o https://...) para premios que no son cursos. */
+  enlace?: string;
 }
 
 /* ---------- Médicos y páginas ---------- */

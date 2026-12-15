@@ -6,6 +6,8 @@ import { useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import {
   DEMO_USER,
+  isoToMx,
+  todayIso,
   type CertificateSummary,
   type ClubReward,
   type ClubRule,
@@ -566,6 +568,42 @@ function InvoiceInfo() {
   );
 }
 
+function RewardDetailModal({ r, have, isExp }: { r: ClubReward; have: boolean; isExp: boolean }) {
+  const t = useT();
+  return (
+    <div className="modal-b">
+      {r.imagen ? (
+        <img src={r.imagen} alt="" style={{ width: "100%", maxHeight: 220, objectFit: "cover", borderRadius: 12, marginBottom: 14, border: "1px solid var(--border)" }} />
+      ) : null}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+        <span className="badge badge-soft">{t(`${fmt(r.puntos)} puntos`)}</span>
+        {have ? (
+          <span className="badge badge-ok">
+            <Icon name="check" /> {t("Canjeado")}
+          </span>
+        ) : null}
+        {r.venceEl ? (
+          <span className={cx("badge", isExp ? "badge-warn" : "badge-soft")}>
+            {isExp ? t("Vencido") : `${t("Vence")} ${isoToMx(r.venceEl)}`}
+          </span>
+        ) : null}
+      </div>
+      <h3 style={{ margin: "0 0 8px", fontSize: 20 }}>{r.nombre}</h3>
+      <p style={{ margin: "0 0 14px", color: "var(--muted)", fontSize: 14, lineHeight: 1.55 }}>
+        {r.descripcion ? r.descripcion : t("Sin descripción adicional.")}
+      </p>
+      {have ? (
+        <p style={{ margin: "0 0 16px", fontSize: 13.5, color: "var(--green-700)", fontWeight: 600 }}>
+          {t("Premio canjeado y activo en tu cuenta.")}
+        </p>
+      ) : null}
+      <button className="btn btn-primary btn-block" type="button" onClick={closeModal}>
+        {t("Entendido")}
+      </button>
+    </div>
+  );
+}
+
 function Club() {
   const t = useT();
   const pts = useApi<PointsBalance>("/api/me/puntos");
@@ -574,35 +612,47 @@ function Club() {
   const cursos = useApi<MyCoursesResponse>("/api/me/cursos");
   const saldo = pts.data?.saldo ?? 0;
   const mine = new Set((cursos.data?.cursos ?? []).map((c) => c.course.slug));
-  const got = (r: ClubReward) => !!pts.data?.canjeados.includes(r.id) || mine.has(r.id);
-  const cheapest = (premios.data ?? [])
-    .filter((r) => !got(r))
+  const courseSlugOf = (r: ClubReward) => r.cursoSlug || (mine.has(r.id) || r.icono === "graduation-cap" ? r.id : "");
+  const got = (r: ClubReward) => {
+    const cs = courseSlugOf(r);
+    return !!pts.data?.canjeados.includes(r.id) || (!!cs && mine.has(cs));
+  };
+  const today = todayIso();
+  const expired = (r: ClubReward) => !!r.venceEl && r.venceEl < today;
+  const visibles = (premios.data ?? []).filter((r) => r.activo !== false || got(r));
+  const cheapest = visibles
+    .filter((r) => !got(r) && !expired(r))
     .map((r) => r.puntos)
     .sort((a, b) => a - b)
     .find((v) => v > saldo);
+  const pctNext = cheapest ? Math.min(100, Math.round((saldo / cheapest) * 100)) : 100;
   const reload = () => {
     pts.refetch();
     cursos.refetch();
+    premios.refetch();
   };
   const redeem = (r: ClubReward) => openModal({ title: "Confirmar canje", size: "sm", content: <RedeemConfirm r={r} saldo={saldo} onDone={reload} /> });
+  const openDetail = (r: ClubReward, have: boolean, isExp: boolean) =>
+    openModal({ title: "Detalle del premio", size: "sm", content: <RewardDetailModal r={r} have={have} isExp={isExp} /> });
+  const movs = pts.data?.movimientos ?? [];
   return (
     <>
       <div className="main-head">
         <div>
           <h1>{t("Club MVZ")}</h1>
-          <p>{t("Suma puntos y canjéalos por cursos y promociones · valores de ejemplo")}</p>
+          <p>{t("Suma puntos y canjéalos por cursos y promociones")}</p>
         </div>
       </div>
       <ApiStatus loading={pts.loading && !pts.data} error={pts.error ?? premios.error ?? reglas.error} onRetry={reload} />
       <div className="two" style={{ marginTop: 0, gridTemplateColumns: "1fr 1.4fr" }}>
-        <div className="panel" style={{ background: "linear-gradient(135deg,var(--pp-navy),#3A5806)", color: "#fff", border: 0 }}>
+        <div className="panel" style={{ background: "linear-gradient(135deg,var(--abyss),var(--pp-navy))", color: "#fff", border: 0 }}>
           <span className="badge badge-dark">{t("Saldo")}</span>
           <div style={{ font: "800 64px/1 var(--f-camp)", margin: "18px 0 6px" }} aria-live="polite">
             {pts.data ? fmt(saldo) : "—"}
           </div>
           <p style={{ color: "#E5E5E5" }}>{t("puntos disponibles")}</p>
           <div className="progress" style={{ marginTop: 22, background: "rgba(255,255,255,.15)" }}>
-            <i style={{ width: `${Math.min(100, saldo / 30)}%`, background: "var(--cyan)" }} />
+            <i style={{ width: `${pctNext}%`, background: "var(--cyan)" }} />
           </div>
           <p style={{ fontSize: 13, color: "#E5E5E5", marginTop: 8 }}>
             {cheapest ? t(`${fmt(cheapest - saldo)} para tu próximo canje`) : t("Ya puedes canjear")}
@@ -637,36 +687,125 @@ function Club() {
         </div>
       </div>
       <h3 style={{ margin: "32px 0 14px", fontSize: 22 }}>{t("Canjes")}</h3>
-      <div className="grid-p three">
-        {(premios.data ?? []).map((r) => {
-          const have = got(r);
-          const can = saldo >= r.puntos;
-          const isCourse = (cursos.data?.cursos ?? []).some((c) => c.course.slug === r.id) || r.icono === "graduation-cap";
-          return (
-            <div className="qa" key={r.id}>
-              <span className="qi">
-                <Icon name={(Object.hasOwn(ICONS, r.icono) ? r.icono : "gift") as IconName} />
-              </span>
-              <b>{r.nombre}</b>
-              <small>{t(`${fmt(r.puntos)} puntos`)}</small>
-              {have ? (
-                <span className="badge badge-ok" style={{ alignSelf: "flex-start" }}>
-                  <Icon name="check" /> {t(isCourse ? "Ya lo tienes" : "Canjeado")}
-                </span>
-              ) : can ? (
-                <button className="btn btn-primary btn-sm" type="button" onClick={() => redeem(r)}>
-                  {t("Canjear")}
+      {visibles.length ? (
+        <div className="grid-p three">
+          {visibles.map((r) => {
+            const have = got(r);
+            const isExp = expired(r);
+            const can = !isExp && r.activo !== false && saldo >= r.puntos;
+            const courseSlug = courseSlugOf(r);
+            const isCourse = !!courseSlug;
+            const safeLink = r.enlace && (/^https?:\/\//i.test(r.enlace) || (r.enlace.startsWith("/") && !r.enlace.startsWith("//"))) ? r.enlace : "";
+            const viewAction = (primary: boolean) => {
+              const cls = cx("btn btn-sm", primary ? "btn-primary" : "btn-ghost");
+              if (isCourse)
+                return (
+                  <Link className={cls} to={`/academia/curso/${encodeURIComponent(courseSlug)}`}>
+                    <Icon name="eye" /> {t(primary ? "Ver curso" : "Ver")}
+                  </Link>
+                );
+              if (safeLink)
+                return safeLink.startsWith("/") ? (
+                  <Link className={cls} to={safeLink}>
+                    <Icon name="eye" /> {t("Ver")}
+                  </Link>
+                ) : (
+                  <a className={cls} href={safeLink} target="_blank" rel="noopener noreferrer">
+                    <Icon name="external-link" /> {t("Ver")}
+                  </a>
+                );
+              return (
+                <button className={cls} type="button" onClick={() => openDetail(r, have, isExp)}>
+                  <Icon name="eye" /> {t("Ver")}
                 </button>
-              ) : (
-                <button className="btn btn-ghost btn-sm" type="button" disabled title={t("Puntos insuficientes")}>
-                  {t(`Te faltan ${fmt(r.puntos - saldo)}`)}
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 12 }}>{t("Kirón agrega y cambia los premios desde su administrador.")}</p>
+              );
+            };
+            return (
+              <article className={cx("rw-card", isExp && !have && "is-exp")} key={r.id}>
+                <div className="rw-media">
+                  {r.imagen ? (
+                    <img src={r.imagen} alt="" loading="lazy" />
+                  ) : (
+                    <span className="rw-ico" aria-hidden="true">
+                      <Icon name={(Object.hasOwn(ICONS, r.icono) ? r.icono : "gift") as IconName} />
+                    </span>
+                  )}
+                  <span className="rw-pts-pill">{t(`${fmt(r.puntos)} puntos`)}</span>
+                </div>
+                <div className="rw-body">
+                  <b>{r.nombre}</b>
+                  {r.descripcion ? <p>{r.descripcion}</p> : null}
+                  {r.venceEl ? (
+                    <small className={cx("rw-exp", isExp && "over")}>
+                      {isExp ? t("Vencido") : `${t("Vence")} ${isoToMx(r.venceEl)}`}
+                    </small>
+                  ) : null}
+                  <div className="rw-foot">
+                    {have ? (
+                      <>
+                        <span className="badge badge-ok">
+                          <Icon name="check" /> {t(isCourse ? "Ya lo tienes" : "Canjeado")}
+                        </span>
+                        {viewAction(true)}
+                      </>
+                    ) : (
+                      <>
+                        {isExp ? (
+                          <button className="btn btn-ghost btn-sm" type="button" disabled>
+                            {t("Vencido")}
+                          </button>
+                        ) : can ? (
+                          <button className="btn btn-primary btn-sm" type="button" onClick={() => redeem(r)}>
+                            {t("Canjear")}
+                          </button>
+                        ) : (
+                          <button className="btn btn-ghost btn-sm" type="button" disabled title={t("Puntos insuficientes")}>
+                            {t(`Te faltan ${fmt(r.puntos - saldo)}`)}
+                          </button>
+                        )}
+                        {viewAction(false)}
+                      </>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="panel">
+          <p style={{ margin: 0, color: "var(--muted)" }}>{t("Sin premios vigentes.")}</p>
+        </div>
+      )}
+      {movs.length ? (
+        <>
+          <h3 style={{ margin: "32px 0 14px", fontSize: 22 }}>{t("Historial de puntos")}</h3>
+          <div className="tbl-wrap">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th scope="col">{t("Fecha")}</th>
+                  <th scope="col">{t("Concepto")}</th>
+                  <th scope="col">{t("Puntos")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {movs.map((m, k) => (
+                  <tr key={`${m.f}-${m.concepto}-${k}`}>
+                    <td className="nowrap">{m.f}</td>
+                    <td>{m.concepto}</td>
+                    <td className="nowrap">
+                      <b style={{ color: m.puntos >= 0 ? "var(--green-700)" : "var(--muted)" }}>
+                        {m.puntos >= 0 ? `+${fmt(m.puntos)}` : fmt(m.puntos)}
+                      </b>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : null}
     </>
   );
 }

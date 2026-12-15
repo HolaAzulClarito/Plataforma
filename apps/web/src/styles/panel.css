@@ -113,3 +113,19 @@
 .me{position:absolute;left:55%;top:52%;width:18px;height:18px;border-radius:50%;background:var(--web-blue);border:3px solid #fff;box-shadow:0 0 0 10px rgba(87,127,0,.18)}
 .rep-card{position:absolute;right:18px;bottom:18px;left:18px;max-width:360px;margin-left:auto;background:#fff;border-radius:16px;box-shadow:var(--shadow-pop);padding:18px;display:flex;gap:14px;align-items:center}
 
+/* Tarjetas visuales de premios (Club MVZ) */
+.rw-card{background:#fff;border:1px solid var(--border);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
+.rw-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-pop)}
+.rw-card.is-exp{opacity:.72}
+.rw-media{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#F0F4F5 0%,#E5EFE0 100%);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.rw-media img{width:100%;height:100%;object-fit:cover;display:block}
+.rw-ico{width:56px;height:56px;border-radius:16px;background:#fff;color:var(--pp-navy);display:inline-flex;align-items:center;justify-content:center;box-shadow:var(--shadow-card)}
+.rw-ico .ico{width:26px;height:26px}
+.rw-pts-pill{position:absolute;right:12px;bottom:12px;background:var(--abyss);color:#fff;font:700 12px/1 var(--f-camp);padding:7px 12px;border-radius:var(--r-pill);box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.rw-body{padding:18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.rw-body b{font-size:16px;line-height:1.25;color:var(--web-navy)}
+.rw-body p{margin:0;font-size:13.5px;line-height:1.45;color:var(--muted)}
+.rw-exp{font-size:12px;font-weight:600;color:var(--green-700)}
+.rw-exp.over{color:var(--danger)}
+.rw-foot{margin-top:auto;padding-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+

@@ -1,6 +1,6 @@
-import type { ClubReward, ClubRule, PointsBalance, RedeemResult, RuleId } from "@kiron/shared";
+import type { ClubReward, ClubRule, PointsBalance, RedeemResult, RewardCreateRequest, RewardUpdateRequest, RuleId } from "@kiron/shared";
 import { db } from "../../store";
-import { hoyMx } from "../../lib/clock";
+import { hoyIso, hoyMx } from "../../lib/clock";
 import { conflict, notFound } from "../../lib/http";
 import { findCourse } from "../cursos/service";
 import { hasApprovedEnrollment, upsertEnrollment } from "../inscripciones/service";
@@ -37,13 +37,16 @@ export const redeem = async (u: string, premioId: string): Promise<RedeemResult>
   const s = db();
   const premio = s.premios.find((p) => p.id === premioId);
   if (!premio) throw notFound("Premio no encontrado");
-  const curso = findCourse(premio.id);
-  if (s.canjeados.some((c) => c.u === u && c.premio === premio.id) || (curso && hasApprovedEnrollment(u, premio.id)))
+  if (premio.activo === false) throw conflict("Este premio no está disponible");
+  if (premio.venceEl && premio.venceEl < hoyIso()) throw conflict("Este premio ya venció");
+  const slugCurso = premio.cursoSlug || premio.id;
+  const curso = findCourse(slugCurso);
+  if (s.canjeados.some((c) => c.u === u && c.premio === premio.id) || (curso && hasApprovedEnrollment(u, slugCurso)))
     throw conflict(curso ? "Ya tienes este curso" : "Ya canjeaste este premio");
   if (balanceOf(u) < premio.puntos) throw conflict("Puntos insuficientes");
   addPoints(u, -premio.puntos, `Canje: ${premio.nombre}`);
   s.canjeados.push({ u, premio: premio.id });
-  const inscripcion = curso ? upsertEnrollment(u, premio.id, "approved", "Canje Club MVZ") : null;
+  const inscripcion = curso ? upsertEnrollment(u, slugCurso, "approved", "Canje Club MVZ") : null;
   return { saldo: balanceOf(u), premio, inscripcion };
 };
 
@@ -54,11 +57,37 @@ export const updateRule = async (id: RuleId, puntos: number): Promise<ClubRule> 
   return r;
 };
 
-export const addReward = async (nombre: string, puntos: number): Promise<ClubReward> => {
+export const addReward = async (b: RewardCreateRequest): Promise<ClubReward> => {
   const s = db();
   const n = s.premios.reduce((m, p) => Math.max(m, Number(/^rw-(\d+)$/.exec(p.id)?.[1] ?? 0)), 0) + 1;
-  const r: ClubReward = { id: `rw-${n}`, nombre, puntos, icono: "gift" };
+  const r: ClubReward = {
+    id: `rw-${n}`,
+    nombre: b.nombre,
+    puntos: b.puntos,
+    icono: b.icono || "gift",
+    ...(b.descripcion ? { descripcion: b.descripcion } : {}),
+    ...(b.imagen ? { imagen: b.imagen } : {}),
+    ...(b.venceEl ? { venceEl: b.venceEl } : {}),
+    ...(b.cursoSlug ? { cursoSlug: b.cursoSlug } : {}),
+    ...(b.enlace ? { enlace: b.enlace } : {}),
+    activo: b.activo ?? true,
+  };
   s.premios.push(r);
+  return r;
+};
+
+export const updateReward = async (id: string, b: RewardUpdateRequest): Promise<ClubReward> => {
+  const r = db().premios.find((p) => p.id === id);
+  if (!r) throw notFound("Premio no encontrado");
+  if (b.nombre !== undefined) r.nombre = b.nombre;
+  if (b.puntos !== undefined) r.puntos = b.puntos;
+  if (b.icono !== undefined) r.icono = b.icono;
+  if (b.descripcion !== undefined) r.descripcion = b.descripcion;
+  if (b.imagen !== undefined) r.imagen = b.imagen;
+  if (b.venceEl !== undefined) r.venceEl = b.venceEl;
+  if (b.activo !== undefined) r.activo = b.activo;
+  if (b.cursoSlug !== undefined) r.cursoSlug = b.cursoSlug;
+  if (b.enlace !== undefined) r.enlace = b.enlace;
   return r;
 };
 
