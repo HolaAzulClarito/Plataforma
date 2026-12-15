@@ -1,9 +1,9 @@
 /* Banners del inicio (decisión del 15/12/2026): imágenes a todo lo ancho de la pantalla que el equipo arma desde el
-   administrador, en dos versiones: web (3:1) y móvil (4:5, hasta 640 px; sin ella, el celular muestra la web). Cada
+   administrador, en dos versiones: web (12:5) y móvil (4:5, hasta 640 px; sin ella, el celular muestra la web). Cada
    versión trae su encuadre (completa o rellenando, zoom y posición), porque las imágenes llegan de distintos tamaños.
    Una sola <img> dentro de <picture>: el encuadre va en variables CSS y la hoja de estilos elige el de cada pantalla.
    Con más de uno: flechas, puntos y autoplay cada 7 s (pausa con hover, foco o modal; apagado con movimiento reducido).
-   Es lo único que lleva la cabecera del inicio. */
+   Abre el inicio; debajo va el buscador con sus píldoras (BuscadorInicio). */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { varsEncuadre, type Banner } from "@kiron/shared";

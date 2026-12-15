@@ -1,22 +1,19 @@
-/* Inicio (home() del demo): carrusel, búsqueda, estadísticas, showcase del panel, destacados, categorías,
-   próximo webinar, bento, presencia internacional y CTA. */
+/* Inicio: carrusel de banners, buscador, "Tu panel", destacados, categorías, cursos, próximo webinar, "Lo que encuentras aquí",
+   presencia internacional y CTA. Las secciones "Tu panel" y "Lo que encuentras aquí" viven en HomeSecciones.tsx. */
 import { useState } from "react";
 import { Link } from "react-router";
-import { averageRating, DEMO_USER, type NextWebinar as NextWebinarData } from "@kiron/shared";
+import { averageRating } from "@kiron/shared";
 import { CourseCard } from "../../components/CourseCard";
-import { Icon, type IconName } from "../../components/Icon";
+import { Icon } from "../../components/Icon";
 import { ProductCard } from "../../components/ProductCard";
 import { ApiStatus, ExtLink } from "../../components/ui";
 import { useT } from "../../i18n";
-import { esAuthReal } from "../../lib/authMode";
-import { useCuenta } from "../../state/cuenta";
-import { useNow } from "../../lib/time";
-import { GatedLink } from "../auth";
 import { useMyPoints } from "../panel/useMe";
-import { NextWebinar, webinarIsPast } from "../webinars";
-import { LINKS, SAMPLE_FOLIO } from "../../app/links";
-import { useBanners, useCategorias, useCursos, usePaises, useProductos, useWebinarProximo } from "./data";
+import { NextWebinar } from "../webinars";
+import { LINKS } from "../../app/links";
+import { useBanners, useCategorias, useCursos, usePaises, useProductos, useRepresentantes, useWebinarProximo } from "./data";
 import { BannerHero, BannerHold } from "./BannerHero";
+import { BuscadorInicio, ExploraSeccion, PanelSeccion } from "./HomeSecciones";
 
 export function Home() {
   const t = useT();
@@ -25,6 +22,7 @@ export function Home() {
   const categorias = useCategorias();
   const paises = usePaises();
   const cursos = useCursos();
+  const reps = useRepresentantes();
   const webinar = useWebinarProximo();
   const banners = useBanners();
   const [coursePage, setCoursePage] = useState(0);
@@ -42,32 +40,11 @@ export function Home() {
 
   return (
     <>
-      {/* El inicio abre solo con el carrusel de banners (decisión del 15/12/2026). Sin banners publicados no hay cabecera. */}
+      {/* El inicio abre con el carrusel de banners y, debajo, el buscador con sus píldoras (15/12/2026). Sin banners publicados queda solo el buscador. */}
       {banners.data?.length ? <BannerHero banners={banners.data} /> : banners.data === undefined && !banners.error ? <BannerHold /> : null}
+      <BuscadorInicio />
 
-      <section className="sec">
-        <div className="wrap showcase">
-          <div>
-            <span className="eyebrow rv">{t("Nuevo · Academia Kirón")}</span>
-            <h2 className="h-lg rv" style={{ marginTop: 16 }}>
-              {t("Tu panel: cursos, webinars, certificados y puntos en una sola cuenta")}
-            </h2>
-            <p className="lead rv" style={{ marginTop: 16 }}>
-              {t("Entra con tu cuenta y encuentra todo en un solo lugar: lo que estás estudiando, tus calificaciones, tus certificados y los puntos que puedes canjear.")}
-            </p>
-            <div className="feat-list">
-              <Feat to="/academia?tab=webinars" icon="video" title="Webinars en vivo dentro del sitio" text="Se entra con un clic desde el panel, sin instalar nada. La asistencia queda registrada." />
-              <Feat to="/academia?tab=cursos" icon="graduation-cap" title="Cursos y diplomados" text="Tu avance se guarda en cualquier dispositivo. Ves tus calificaciones y los intentos de cada examen." />
-              <Feat gated to="/panel/constancias" icon="award" title="Todos tus certificados" text="De cursos, diplomados y webinars. Se quedan en tu cuenta y las descargas cuando quieras." />
-              <Feat gated to="/panel/club" icon="gift" title="Club de puntos" text="Puntos por capacitarse, canjeables por cursos y promociones." />
-            </div>
-            <GatedLink role="mvz" to="/panel" className="btn btn-primary rv">
-              {t("Ver mi panel")} <Icon name="arrow-right" />
-            </GatedLink>
-          </div>
-          <PanelMock webinar={webinar.data} stats={{ points: points ?? undefined }} />
-        </div>
-      </section>
+      <PanelSeccion webinar={webinar.data} points={points} />
 
       <section className="sec sec-alt">
         <div className="wrap">
@@ -142,37 +119,7 @@ export function Home() {
         </div>
       </section>
 
-      <section className="sec sec-alt">
-        <div className="wrap">
-          <div className="sec-head">
-            <div>
-              <span className="eyebrow">{t("Para el médico veterinario")}</span>
-              <h2 className="h-lg">{t("Lo que encuentras aquí")}</h2>
-            </div>
-          </div>
-          <div className="bento">
-            <Link className="tile navy c3 r2 rv" to="/academia">
-              <span className="ti">
-                <Icon name="graduation-cap" />
-              </span>
-              <h3>{t("Academia Kirón")}</h3>
-              <p>{t("Cursos, diplomados y webinars con certificado verificable por QR.")}</p>
-              <div className="big-num" style={{ marginTop: 40 }}>
-                {avg ?? "–"}
-              </div>
-              <p>{t("calificación promedio de los cursos con reseñas")}</p>
-              <span className="tile-go">
-                {t("Ver academia")} <Icon name="arrow-right" />
-              </span>
-            </Link>
-            <Tile to="/academia?tab=webinars" cls="c3" icon="video" title="Webinars en vivo" text="Se transmiten dentro del sitio. Entras con tu cuenta, sin instalar nada." go="Ver próximo webinar" />
-            <Tile to="/representantes" cls="c3" icon="users" title="Representantes" text="El equipo de Kirón en tu zona." go="Ver representantes" />
-            <Tile gated to="/panel/club" cls="abyss c2" icon="gift" title="Club MVZ" text="Puntos por capacitarte, canjeables por cursos y promociones." go="Ver mis puntos" />
-            <Tile to={`/verificar/${SAMPLE_FOLIO}`} cls="c2" icon="qr-code" title="Verificar certificado" text="Cualquier certificado se valida con su folio o su QR." go="Verificar" />
-            <Tile to="/farmacovigilancia" cls="c2" icon="shield-check" title="Farmacovigilancia" text="Reporta un evento adverso directo al área responsable." go="Hacer un reporte" />
-          </div>
-        </div>
-      </section>
+      <ExploraSeccion rating={avg} cursos={allCourses} webinar={webinar.data} zonas={reps.data ? reps.data.zonas.length : null} />
 
       <section className="sec sec-dark" id="intl">
         <div className="wrap split">
@@ -216,118 +163,5 @@ export function Home() {
         </div>
       </section>
     </>
-  );
-}
-
-function Feat({ to, icon, title, text, gated }: { to: string; icon: IconName; title: string; text: string; gated?: boolean }) {
-  const t = useT();
-  const body = (
-    <>
-      <span className="fi">
-        <Icon name={icon} />
-      </span>
-      <div>
-        <h4>
-          {t(title)} <Icon name="arrow-right" />
-        </h4>
-        <p>{t(text)}</p>
-      </div>
-    </>
-  );
-  return gated ? (
-    <GatedLink role="mvz" to={to} className="feat rv">
-      {body}
-    </GatedLink>
-  ) : (
-    <Link className="feat rv" to={to}>
-      {body}
-    </Link>
-  );
-}
-
-function Tile({ to, cls, icon, title, text, go, gated }: { to: string; cls: string; icon: IconName; title: string; text: string; go: string; gated?: boolean }) {
-  const t = useT();
-  const body = (
-    <>
-      <span className="ti">
-        <Icon name={icon} />
-      </span>
-      <h3>{t(title)}</h3>
-      <p>{t(text)}</p>
-      <span className="tile-go">
-        {t(go)} <Icon name="arrow-right" />
-      </span>
-    </>
-  );
-  const className = `tile ${cls} rv`;
-  return gated ? (
-    <GatedLink role="mvz" to={to} className={className}>
-      {body}
-    </GatedLink>
-  ) : (
-    <Link className={className} to={to}>
-      {body}
-    </Link>
-  );
-}
-
-/* Mock del panel del médico (decorativo). Corrección 2: sin cifras fijas. Mientras no haya datos del médico en la API
-   se muestran etiquetas neutras; cuando el agente de panel exponga sus datos, pásalos en `stats`. */
-export interface PanelMockStats {
-  points?: number;
-  courses?: number;
-  certificates?: number;
-}
-
-export function PanelMock({ webinar, stats = {} }: { webinar?: NextWebinarData; stats?: PanelMockStats }) {
-  const t = useT();
-  const now = useNow();
-  const live = webinar && !webinarIsPast(webinar, now);
-  const fmt = (n: number) => n.toLocaleString("es-MX");
-  const cuenta = useCuenta();
-  /* Sesión real: el nombre de la cuenta si hay sesión, si no solo el saludo. Demo: la médica de ejemplo. */
-  const saludoNombre = esAuthReal() ? (cuenta.nombre?.trim().split(/\s+/)[0] ?? null) : DEMO_USER.name.replace("Laura ", "");
-  const cells: Array<[string, string, boolean]> = [
-    ["Puntos", stats.points !== undefined ? fmt(stats.points) : t("Tu saldo"), stats.points !== undefined],
-    ["Cursos en curso", stats.courses !== undefined ? fmt(stats.courses) : t("Tu avance"), stats.courses !== undefined],
-    ["Certificados", stats.certificates !== undefined ? fmt(stats.certificates) : t("Con folio y QR"), stats.certificates !== undefined],
-  ];
-  return (
-    <div className="pmock rv" aria-hidden="true">
-      <div className="pmock-bar">
-        <i />
-        <i />
-        <i />
-        <span>kironmexico.com/mi-panel</span>
-      </div>
-      <div className="pmock-body">
-        <p className="pm-hi">
-          {t("Buenas tardes")}
-          {saludoNombre ? `, ${saludoNombre}` : ""}
-        </p>
-        {webinar ? (
-          <div className="pm-live">
-            <span className="pm-badge">
-              <i /> {live ? t("EN VIVO") : t("Webinar concluido")}
-            </span>
-            <b>{webinar.title}</b>
-            <small>
-              {webinar.deg} {webinar.speaker}
-            </small>
-            <span className="pm-btn">
-              <Icon name="play" /> {live ? t("Entrar") : t("Ver grabaciones")}
-            </span>
-          </div>
-        ) : null}
-        <div className="pm-row">
-          {cells.map(([label, value, isNum]) => (
-            <div key={label}>
-              <small>{t(label)}</small>
-              <b className={isNum ? undefined : "pm-neutral"}>{value}</b>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
   );
 }
