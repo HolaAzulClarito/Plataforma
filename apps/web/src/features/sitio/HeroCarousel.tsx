@@ -199,7 +199,7 @@ function CourseImg({ src }: { src: string }) {
 const CHIPS = ["Oftálmicos", "Cardiológicos", "Endoparasiticidas", "Biológicos"];
 
 /* Búsqueda y chips bajo el carrusel (APP.search). */
-function HeroFind() {
+export function HeroFind() {
   const t = useT();
   const navigate = useNavigate();
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {

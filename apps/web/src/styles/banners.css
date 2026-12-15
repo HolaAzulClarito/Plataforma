@@ -1,0 +1,63 @@
+/* Banners del inicio (decisión del 15/12/2026) y su página del administrador. */
+
+/* Inicio: a todo lo ancho, imagen completa sin recorte. Las diapositivas se apilan en una sola celda y cruzan con fundido. */
+.hero-banners{padding:0;background:#fff}
+.bnr-stage{position:relative;display:grid;width:100%;overflow:hidden;background:var(--surface-alt)}
+.bnr-slide{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s linear .6s}
+.bnr-slide.on{opacity:1;visibility:visible;transition:opacity .6s ease}
+.bnr-slide picture,.bnr-slide img{display:block;width:100%;height:auto}
+.bnr-link{display:block}
+.bnr-link:focus-visible{outline:3px solid var(--green-500);outline-offset:-3px}
+.bnr-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.88);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.16);opacity:.85;transition:opacity .2s,background .2s}
+.bnr-arrow:hover,.bnr-arrow:focus-visible{opacity:1;background:#fff}
+.bnr-arrow .ico{width:22px;height:22px}
+.bnr-arrow.prev{left:clamp(10px,2.5vw,32px)}
+.bnr-arrow.next{right:clamp(10px,2.5vw,32px)}
+.bnr-dots{position:absolute;left:50%;bottom:clamp(10px,2vw,22px);transform:translateX(-50%);z-index:2;display:flex;gap:8px;padding:7px 10px;border-radius:var(--r-pill);background:rgba(0,0,0,.28);backdrop-filter:blur(4px)}
+.bnr-dots button{width:9px;height:9px;border-radius:50%;border:0;background:rgba(255,255,255,.6);cursor:pointer;padding:0;transition:width .25s,background .25s}
+.bnr-dots button.on{width:26px;border-radius:var(--r-pill);background:#fff}
+.hero-banners .hero-find .wrap{padding-top:28px}
+.bnr-hold{display:block;width:100%;aspect-ratio:3/1;background:var(--surface-alt)}
+@media (max-width:640px){
+  .bnr-arrow{width:38px;height:38px}
+  .bnr-arrow .ico{width:18px;height:18px}
+  .bnr-hold{aspect-ratio:4/5}
+  .hero-banners .hero-find .wrap{padding-top:20px}
+}
+@media (prefers-reduced-motion:reduce){
+  .bnr-slide,.bnr-slide.on{transition:none}
+}
+
+/* Administrador: lista de banners y formulario. */
+.bn-intro{display:flex;align-items:center;gap:8px;margin:0 0 16px;color:var(--muted);font-size:14px}
+.bn-intro .ico{width:16px;height:16px;flex:none;color:var(--green-700)}
+.bn-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.bn-item{display:grid;grid-template-columns:minmax(180px,300px) 1fr auto;gap:18px;align-items:center;padding:12px;border:1px solid var(--border);border-radius:var(--r-md,12px);background:#fff}
+.bn-item.off .bn-thumb{opacity:.55}
+.bn-thumb{aspect-ratio:3/1;border-radius:8px;overflow:hidden;background:var(--surface-alt)}
+.bn-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.bn-info{display:grid;gap:6px;min-width:0}
+.bn-info b{color:var(--web-navy,var(--ink));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bn-info span{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bn-info small,.bn-sin{color:var(--muted)}
+.bn-info code{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bn-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.bn-empty{display:grid;justify-items:center;gap:10px;padding:48px 20px;border:1.5px dashed var(--border-strong);border-radius:var(--r-md,12px);color:var(--muted);text-align:center}
+.bn-empty>.ico{width:32px;height:32px;color:var(--green-700)}
+.bn-empty p{margin:0}
+.bn-form{display:grid;gap:4px}
+.bn-drop{width:100%;max-height:220px;border:1.5px dashed var(--border-strong);border-radius:10px;background:var(--surface-alt);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--muted)}
+.bn-drop.movil{width:160px}
+.bn-drop img{width:100%;height:100%;object-fit:contain;display:block}
+.bn-drop .ico{width:26px;height:26px}
+.bn-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bn-medida{color:var(--muted)}
+.bn-nota{margin:6px 0 0;color:var(--muted);font-size:13px}
+.bn-aviso{display:flex;align-items:flex-start;gap:6px;margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#fff7e6;color:#7a4b00;font-size:13px}
+.bn-aviso .ico{width:16px;height:16px;flex:none;margin-top:1px}
+.bn-check{display:flex;align-items:center;gap:8px;margin:6px 0 4px;font-weight:600}
+.bn-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+@media (max-width:860px){
+  .bn-item{grid-template-columns:1fr}
+  .bn-tools{justify-content:flex-start}
+}

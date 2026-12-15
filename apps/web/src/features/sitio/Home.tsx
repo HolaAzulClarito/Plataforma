@@ -16,8 +16,9 @@ import { GatedLink } from "../auth";
 import { useMyPoints } from "../panel/useMe";
 import { NextWebinar, webinarIsPast } from "../webinars";
 import { LINKS, SAMPLE_FOLIO } from "../../app/links";
-import { useCategorias, useCursos, usePaises, useProductos, useRepresentantes, useWebinarProximo } from "./data";
-import { HeroCarousel } from "./HeroCarousel";
+import { useBanners, useCategorias, useCursos, usePaises, useProductos, useRepresentantes, useWebinarProximo } from "./data";
+import { BannerHero, BannerHold } from "./BannerHero";
+import { HeroCarousel, HeroFind } from "./HeroCarousel";
 
 export const HERO_PRODUCT_SLUG = "spirocard-duo-10";
 
@@ -30,6 +31,7 @@ export function Home() {
   const reps = useRepresentantes();
   const cursos = useCursos();
   const webinar = useWebinarProximo();
+  const banners = useBanners();
   const [coursePage, setCoursePage] = useState(0);
 
   const all = productos.data ?? [];
@@ -64,18 +66,32 @@ export function Home() {
     </Link>
   );
 
+  const heroStats = (
+    <div className="hero-stats">
+      <div className="wrap">
+        {stat("/productos", productos.data ? all.length : null, "productos en catálogo", true)}
+        {stat("/", paises.data ? activos.length : null, "países con presencia", true, () => scrollToId("intl"))}
+        {stat("/representantes", reps.data ? reps.data.zonas.length : null, "zonas de representación", true)}
+        {stat("/academia", avg, "calificación de nuestros cursos", false)}
+      </div>
+    </div>
+  );
+
   return (
     <>
-      <HeroCarousel product={heroProduct} webinar={webinar.data} course={cursos.data?.[0]}>
-        <div className="hero-stats">
-          <div className="wrap">
-            {stat("/productos", productos.data ? all.length : null, "productos en catálogo", true)}
-            {stat("/", paises.data ? activos.length : null, "países con presencia", true, () => scrollToId("intl"))}
-            {stat("/representantes", reps.data ? reps.data.zonas.length : null, "zonas de representación", true)}
-            {stat("/academia", avg, "calificación de nuestros cursos", false)}
-          </div>
-        </div>
-      </HeroCarousel>
+      {/* Con banners publicados, el inicio abre con ellos; sin banners (o si la API falla), con el carrusel de destacados. */}
+      {banners.data?.length ? (
+        <BannerHero banners={banners.data}>
+          <HeroFind />
+          {heroStats}
+        </BannerHero>
+      ) : banners.data === undefined && !banners.error ? (
+        <BannerHold />
+      ) : (
+        <HeroCarousel product={heroProduct} webinar={webinar.data} course={cursos.data?.[0]}>
+          {heroStats}
+        </HeroCarousel>
+      )}
 
       <section className="sec">
         <div className="wrap showcase">
