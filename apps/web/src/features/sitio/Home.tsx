@@ -1,5 +1,5 @@
 /* Inicio: carrusel de banners, buscador, "Tu panel", destacados, categorías, cursos, próximo webinar, "Lo que encuentras aquí",
-   presencia internacional y CTA. Las secciones "Tu panel" y "Lo que encuentras aquí" viven en HomeSecciones.tsx. */
+   presencia internacional (con el carrusel de banderas) y CTA. Las secciones "Tu panel" y "Lo que encuentras aquí" viven en HomeSecciones.tsx. */
 import { useState } from "react";
 import { Link } from "react-router";
 import { averageRating } from "@kiron/shared";
@@ -8,16 +8,15 @@ import { Icon } from "../../components/Icon";
 import { ProductCard } from "../../components/ProductCard";
 import { ApiStatus, ExtLink } from "../../components/ui";
 import { useT } from "../../i18n";
-import { useMyPoints } from "../panel/useMe";
 import { NextWebinar } from "../webinars";
 import { LINKS } from "../../app/links";
 import { useBanners, useCategorias, useCursos, usePaises, useProductos, useRepresentantes, useWebinarProximo } from "./data";
 import { BannerHero, BannerHold } from "./BannerHero";
+import { Banderas } from "./Banderas";
 import { BuscadorInicio, ExploraSeccion, PanelSeccion } from "./HomeSecciones";
 
 export function Home() {
   const t = useT();
-  const points = useMyPoints();
   const productos = useProductos();
   const categorias = useCategorias();
   const paises = usePaises();
@@ -44,7 +43,7 @@ export function Home() {
       {banners.data?.length ? <BannerHero banners={banners.data} /> : banners.data === undefined && !banners.error ? <BannerHold /> : null}
       <BuscadorInicio />
 
-      <PanelSeccion webinar={webinar.data} points={points} />
+      <PanelSeccion />
 
       <section className="sec sec-alt">
         <div className="wrap">
@@ -121,7 +120,7 @@ export function Home() {
 
       <ExploraSeccion rating={avg} cursos={allCourses} webinar={webinar.data} zonas={reps.data ? reps.data.zonas.length : null} />
 
-      <section className="sec sec-dark" id="intl">
+      <section className="sec sec-dark intl" id="intl">
         <div className="wrap split">
           <div>
             <span className="eyebrow light">{t("Presencia internacional")}</span>
@@ -137,30 +136,39 @@ export function Home() {
                 </>
               ) : null}
             </p>
-            <div className="countries">
-              {activos.map((c) => (
-                <span key={c} className="country rv">
-                  {t(c)}
-                </span>
-              ))}
-            </div>
           </div>
-          <div className="cta-band rv" style={{ gridTemplateColumns: "1fr", padding: 48 }}>
-            <div className="ring" />
-            <h2 className="h-md" style={{ fontSize: 32 }}>
-              {t("¿Hablamos?")}
-            </h2>
+          <aside className="contacto rv" aria-labelledby="contactoT">
+            <h2 id="contactoT">{t("¿Hablamos?")}</h2>
             <p>{t("Escríbenos o llámanos. Te atiende el equipo de Kirón.")}</p>
-            <div className="acts" style={{ justifyContent: "flex-start", marginTop: 22, flexWrap: "wrap" }}>
-              <ExtLink href={LINKS.wa} className="btn btn-accent">
-                <Icon name="whatsapp" /> {t("Mensaje de WhatsApp")}
-              </ExtLink>
-              <a className="btn btn-outline-light" href={LINKS.tel}>
-                <Icon name="phone" /> {LINKS.telLabel}
-              </a>
-            </div>
-          </div>
+            <ul>
+              <li>
+                <ExtLink href={LINKS.wa} className="contacto-op wa">
+                  <span className="contacto-i">
+                    <Icon name="whatsapp" />
+                  </span>
+                  <span className="contacto-t">
+                    <small>{t("WhatsApp")}</small>
+                    <b>{LINKS.waLabel}</b>
+                  </span>
+                  <Icon name="arrow-right" />
+                </ExtLink>
+              </li>
+              <li>
+                <a className="contacto-op" href={LINKS.tel}>
+                  <span className="contacto-i">
+                    <Icon name="phone" />
+                  </span>
+                  <span className="contacto-t">
+                    <small>{t("Teléfono")}</small>
+                    <b>{LINKS.telLabel}</b>
+                  </span>
+                  <Icon name="arrow-right" />
+                </a>
+              </li>
+            </ul>
+          </aside>
         </div>
+        <Banderas paises={activos} />
       </section>
     </>
   );
