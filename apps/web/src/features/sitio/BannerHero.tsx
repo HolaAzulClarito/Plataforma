@@ -1,10 +1,11 @@
-/* Banners del inicio (decisión del 15/12/2026): imágenes a todo lo ancho de la pantalla que el equipo sube desde el
-   administrador. Se muestran completas, sin recorte (el diseño ya trae el texto). Con más de una: flechas, puntos y
-   autoplay con las mismas reglas del carrusel anterior (pausa con hover, foco o modal; apagado con movimiento reducido).
-   La búsqueda y las estadísticas del inicio van debajo (`children`). */
+/* Banners del inicio (decisión del 15/12/2026): imágenes a todo lo ancho de la pantalla que el equipo arma desde el
+   administrador. Todos miden lo mismo (BANNER_MEDIDA, 3:1) y cada uno trae su encuadre (completa o rellenando, zoom y
+   posición), porque las imágenes llegan de distintos tamaños. En celular, la versión vertical si la hay (4:5).
+   Con más de uno: flechas, puntos y autoplay con las reglas del carrusel anterior (pausa con hover, foco o modal;
+   apagado con movimiento reducido). La búsqueda y las estadísticas del inicio van debajo (`children`). */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import type { Banner } from "@kiron/shared";
+import { estiloEncuadre, type Banner } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
 import { ExtLink } from "../../components/ui";
 import { useT } from "../../i18n";
@@ -44,11 +45,12 @@ export function BannerHero({ banners, children }: { banners: Banner[]; children?
 
   return (
     <section className="hero hero-banners" ref={ref} aria-roledescription={n > 1 ? "carrusel" : undefined} aria-label={t("Destacados de Kirón")}>
-      <div className="bnr-stage">
+      <div className={banners[actual]?.imagenMovil ? "bnr-stage m-alt" : "bnr-stage"}>
         {banners.map((b, i) => (
           <div
             key={b.id}
-            className={i === actual ? "bnr-slide on" : "bnr-slide"}
+            className={["bnr-slide", i === actual && "on", b.imagenMovil && "has-m"].filter(Boolean).join(" ")}
+            style={{ background: b.encuadre.fondo }}
             role={n > 1 ? "group" : undefined}
             aria-roledescription={n > 1 ? "diapositiva" : undefined}
             aria-label={n > 1 ? t(`${i + 1} de ${n}`) : undefined}
@@ -58,7 +60,7 @@ export function BannerHero({ banners, children }: { banners: Banner[]; children?
             <BannerLink enlace={b.enlace}>
               <picture>
                 {b.imagenMovil ? <source media={`(max-width: ${BANNER_MOVIL_MAX}px)`} srcSet={b.imagenMovil} /> : null}
-                <img src={b.imagen} alt={b.titulo} width={b.ancho} height={b.alto} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} decoding="async" />
+                <img src={b.imagen ?? ""} alt={b.titulo} style={estiloEncuadre(b.encuadre)} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} decoding="async" />
               </picture>
             </BannerLink>
           </div>
