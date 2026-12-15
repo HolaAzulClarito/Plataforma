@@ -121,20 +121,100 @@ export function FilterSelect({
   );
 }
 
-/* Caja de búsqueda (srch() del demo): busca al enviar. */
-export function SearchBox({ value, placeholder, onSearch }: { value: string; placeholder: string; onSearch: (q: string) => void }) {
+/* Caja de búsqueda AJAX en vivo: busca automáticamente con debounce al escribir (sin obligar a pulsar un botón),
+   limpia al instante al vaciar o pulsar × y permite Enter para disparar la búsqueda sin espera. */
+export function SearchBox({
+  value,
+  placeholder,
+  onSearch,
+  loading = false,
+  delay = 250,
+}: {
+  value: string;
+  placeholder: string;
+  onSearch: (q: string) => void;
+  loading?: boolean;
+  delay?: number;
+}) {
   const t = useT();
   const [q, setQ] = useState(value);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const onSearchRef = useRef(onSearch);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastSent = useRef(value);
+
+  useEffect(() => {
+    onSearchRef.current = onSearch;
+  }, [onSearch]);
+
+  useEffect(() => {
+    if (value !== lastSent.current) {
+      lastSent.current = value;
+      setQ(value);
+    }
+  }, [value]);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    [],
+  );
+
+  const emit = (next: string) => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    const trimmed = next.trim();
+    if (trimmed === lastSent.current) return;
+    lastSent.current = trimmed;
+    onSearchRef.current(trimmed);
+  };
+
+  const handleChange = (next: string) => {
+    setQ(next);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    const trimmed = next.trim();
+    if (trimmed === lastSent.current) return;
+    if (!trimmed) {
+      emit("");
+      return;
+    }
+    timerRef.current = setTimeout(() => emit(next), delay);
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    onSearch(q.trim());
+    emit(q);
   };
+
+  const clear = () => {
+    setQ("");
+    emit("");
+    inputRef.current?.focus();
+  };
+
   return (
-    <form className="srch" onSubmit={submit} role="search">
-      <input className="input" name="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(placeholder)} aria-label={t(placeholder)} />
-      <button className="icon-btn" type="submit" aria-label={t("Buscar")}>
-        <Icon name="search" />
-      </button>
+    <form className={cx("srch", loading && "is-loading")} onSubmit={submit} role="search">
+      <span className="srch-ico" aria-hidden="true">
+        {loading ? <span className="srch-spin" /> : <Icon name="search" />}
+      </span>
+      <input
+        ref={inputRef}
+        className="input"
+        name="q"
+        value={q}
+        onChange={(e) => handleChange(e.target.value)}
+        placeholder={t(placeholder)}
+        aria-label={t(placeholder)}
+        autoComplete="off"
+      />
+      {q ? (
+        <button type="button" className="srch-clear" onClick={clear} aria-label={t("Limpiar búsqueda")}>
+          <Icon name="x" />
+        </button>
+      ) : null}
     </form>
   );
 }

@@ -7,6 +7,7 @@
 import {
   CAJA_NOMBRE_INICIAL,
   CONSTANCIAS_POR_PAGINA,
+  normalize,
   orientacionDe,
   tipoDisenoDe,
   type CajaNombre,
@@ -59,12 +60,12 @@ export async function listarEmitidas(g: GrupoConstancias, f: FiltroEmitidas, o: 
       demo: false,
     };
   }
-  const q = buscar?.toLowerCase() ?? null;
+  const q = buscar ? normalize(buscar) : null;
   const todas: ConstanciaAdminFila[] = [];
   for (const c of db().constancias) {
     if (!enGrupo(g, c.tipo) || (f.ref && c.ref !== f.ref)) continue;
     const nombre = await nombreTitular(c.u);
-    if (q && c.folio.toLowerCase() !== q && !(nombre ?? "").toLowerCase().includes(q)) continue;
+    if (q && !normalize(c.folio).includes(q) && !normalize(nombre ?? "").includes(q) && !normalize(c.titulo).includes(q)) continue;
     todas.push({ folio: c.folio, tipo: c.tipo, ref: c.ref, titulo: c.titulo, fecha: c.fecha, nombre, correo: null, diseno: c.plantilla });
   }
   todas.sort((a, b) => orden(b.fecha).localeCompare(orden(a.fecha)) || b.folio.localeCompare(a.folio));

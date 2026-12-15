@@ -1,6 +1,6 @@
 /* "Ver más" de la Academia: /academia/webinars/proximos (todos los eventos programados) y /academia/webinars/anteriores
    (todas las grabaciones; cualquiera con sesión iniciada). Con buscador por título o ponente. */
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Icon, PageHead } from "../../components";
 import { useT } from "../../i18n";
@@ -16,6 +16,7 @@ export function ListaWebinarsPage() {
   const t = useT();
   const { tipo = "" } = useParams();
   const [q, setQ] = useState("");
+  const deferredQ = useDeferredValue(q);
   if (tipo !== "proximos" && tipo !== "anteriores") return <NotFound />;
   const p = PAGINAS[tipo];
   return (
@@ -37,7 +38,7 @@ export function ListaWebinarsPage() {
               style={{ flex: "1 1 260px", maxWidth: 420 }}
             />
           </div>
-          {tipo === "proximos" ? <ProximosWebinars busqueda={q} /> : <GrabacionesWebinars busqueda={q} />}
+          {tipo === "proximos" ? <ProximosWebinars busqueda={deferredQ} /> : <GrabacionesWebinars busqueda={deferredQ} />}
         </div>
       </section>
     </>

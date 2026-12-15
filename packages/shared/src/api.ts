@@ -587,6 +587,7 @@ export interface AdminWebinarList {
    POST   /api/me/canjes                   (mvz)     RedeemRequest -> 201 RedeemResult   (409 sin puntos suficientes o ya canjeado)
    PUT    /api/admin/club/reglas/:id       (admin)   RuleUpdateRequest -> ClubRule
    POST   /api/admin/club/premios          (admin)   RewardCreateRequest -> 201 ClubReward
+   PATCH  /api/admin/club/premios/:id      (admin)   RewardUpdateRequest -> ClubReward
    DELETE /api/admin/club/premios/:id      (admin)   -> 204
 */
 export interface PointsMovement {
@@ -619,6 +620,25 @@ export interface RuleUpdateRequest {
 export interface RewardCreateRequest {
   nombre: string;
   puntos: number;
+  descripcion?: string;
+  icono?: string;
+  imagen?: string | null;
+  venceEl?: string;
+  activo?: boolean;
+  cursoSlug?: string;
+  enlace?: string;
+}
+
+export interface RewardUpdateRequest {
+  nombre?: string;
+  puntos?: number;
+  descripcion?: string;
+  icono?: string;
+  imagen?: string | null;
+  venceEl?: string;
+  activo?: boolean;
+  cursoSlug?: string;
+  enlace?: string;
 }
 
 /* ---------- Médicos ----------

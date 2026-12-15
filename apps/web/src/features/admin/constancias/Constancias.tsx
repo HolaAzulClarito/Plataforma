@@ -72,10 +72,10 @@ function Emitidas({ grupo }: { grupo: GrupoConstancias }) {
           onChange={(v) => filtrar(() => setRef(v))}
         />
         <span className="grow" />
-        <SearchBox value={buscar} placeholder="Nombre, correo o folio" onSearch={(q) => filtrar(() => setBuscar(q))} />
+        <SearchBox value={buscar} placeholder="Nombre, correo o folio" onSearch={(q) => filtrar(() => setBuscar(q))} loading={loading && Boolean(data)} />
       </div>
       <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
-      <div className="tbl-wrap">
+      <div className={loading && data ? "tbl-wrap is-loading" : "tbl-wrap"}>
         <table className="tbl">
           <thead>
             <tr>

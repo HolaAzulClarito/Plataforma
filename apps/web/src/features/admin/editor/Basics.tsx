@@ -1,42 +1,19 @@
-/* Datos del curso (ceBasics y APP.ceBasicsSave/ceDescPrev/courseCover).
-   Vista previa de la descripción HTML: NO se inserta en el DOM de la app. Se pinta dentro de un <iframe sandbox="">
-   con srcDoc (origen opaco, sin scripts, sin formularios, sin navegación) y una CSP que bloquea todo salvo imágenes y
-   estilos en línea. Así, aunque el texto escrito aún no pase por la limpieza del servidor, no puede ejecutar código ni
-   leer la sesión. El servidor guarda la versión limpia (lista de etiquetas permitidas). */
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+/* Datos del curso (ceBasics y APP.ceBasicsSave/courseCover).
+   La descripción usa DescEditor (bloques visuales de imágenes en Supabase Storage y texto, sin editar HTML a mano). */
+import { useEffect, useState, type FormEvent } from "react";
 import { todayIso, type CourseKind, type CourseState, type EditorCourseDetail, type EditorCourseUpdateRequest } from "@kiron/shared";
 import { Icon } from "../../../components/Icon";
 import { useT } from "../../../i18n";
 import { apiPatch } from "../../../lib/api";
 import { toast } from "../../../state/toasts";
 import { bumpAdmin, CSTATES, failToast, readImage } from "../common";
-import { COVER_RX, coverMsgs, NIVELES, priceError, useCategories } from "./CourseNew";
+import { COVER_RX, coverMsgs, NIVELES, priceError } from "./CourseNew";
+import { DescEditor } from "./DescEditor";
 import { showIssues, type EditorApi } from "./Editor";
-
-const PREVIEW_CSP = "default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; font-src 'none'";
-const escapeAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-
-/* Documento aislado para la vista previa. El HTML del usuario va solo dentro del <body> del iframe sandbox. */
-export const previewDoc = (html: string, emptyText: string) =>
-  `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${escapeAttr(PREVIEW_CSP)}">` +
-  `<style>body{font:15px/1.6 system-ui,sans-serif;color:#181818;margin:12px}img{max-width:100%;height:auto}</style></head>` +
-  `<body>${html.trim() ? html : `<p>${escapeAttr(emptyText)}</p>`}</body></html>`;
-
-export function DescPreview({ html, open }: { html: string; open: boolean }) {
-  const t = useT();
-  const doc = useMemo(() => previewDoc(html, t("Sin descripción.")), [html, t]);
-  return (
-    <details className="ce-prev" open={open}>
-      <summary>{t("Vista previa de la descripción")}</summary>
-      <iframe className="ce-desc ce-desc-frame" title={t("Vista previa de la descripción")} sandbox="" srcDoc={doc} referrerPolicy="no-referrer" />
-    </details>
-  );
-}
 
 export function BasicsForm({ api, onSaved }: { api: EditorApi; onSaved: (d: EditorCourseDetail) => void }) {
   const t = useT();
   const c = api.c;
-  const cats = useCategories(c.categoria);
   const [f, setF] = useState({
     titulo: c.titulo,
     tituloEn: c.tituloEn,
@@ -113,10 +90,8 @@ export function BasicsForm({ api, onSaved }: { api: EditorApi; onSaved: (d: Edit
         </div>
       </div>
       <div className="form-row">
-        <label className="l" htmlFor="bDe">{t("Descripción del curso (HTML con imágenes: temario, ponentes e información visual)")}</label>
-        <textarea className="input ce-code" id="bDe" rows={8} maxLength={20000} value={f.descripcion} onChange={set("descripcion")} />
+        <DescEditor key={c.id} value={f.descripcion} onChange={(html) => setF((p) => ({ ...p, descripcion: html }))} />
       </div>
-      <DescPreview html={f.descripcion} open={!!c.descripcion} />
       <div className="grid2">
         <div className="form-row">
           <label className="l" htmlFor="bTy">{t("Tipo")}</label>

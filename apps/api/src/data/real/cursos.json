@@ -9,7 +9,7 @@
     "price": 2999,
     "was": 4999,
     "tone": "a",
-    "img": "https://kironmexico.com/wp-content/uploads/2026/07/BLOQUE-I_pages-to-jpg-0001-750x750.webp"
+    "img": "https://ltosuaoejbmkqpcerjli.supabase.co/storage/v1/object/public/cursos/descripciones/2026/07/BLOQUE-I_pages-to-jpg-0001-750x750.webp"
   },
   {
     "slug": "dermatoendocrino",
@@ -21,7 +21,7 @@
     "price": 2999,
     "was": 4999,
     "tone": "c",
-    "img": "https://kironmexico.com/wp-content/uploads/2026/07/1-portada-1-750x750.jpeg"
+    "img": "https://ltosuaoejbmkqpcerjli.supabase.co/storage/v1/object/public/cursos/descripciones/2026/07/1-portada-1-750x750.jpeg"
   },
   {
     "slug": "diplomado-integral",
@@ -33,7 +33,7 @@
     "price": 2999,
     "was": 4999,
     "tone": "b",
-    "img": "https://kironmexico.com/wp-content/uploads/2026/07/Portada-Principal-750x750.webp"
+    "img": "https://ltosuaoejbmkqpcerjli.supabase.co/storage/v1/object/public/cursos/descripciones/2026/07/Portada-Principal-750x750.webp"
   },
   {
     "slug": "inmunologia",
@@ -45,7 +45,7 @@
     "price": 2999,
     "was": 4999,
     "tone": "e",
-    "img": "https://kironmexico.com/wp-content/uploads/2025/05/Diplomado-inmunologia_MOD1-750x750.jpg"
+    "img": "https://ltosuaoejbmkqpcerjli.supabase.co/storage/v1/object/public/cursos/descripciones/2025/05/Diplomado-inmunologia_MOD1-750x750.jpg"
   },
   {
     "slug": "inmunologia-felino",
@@ -57,7 +57,7 @@
     "price": 2999,
     "was": 4999,
     "tone": "d",
-    "img": "https://kironmexico.com/wp-content/uploads/2025/07/Diplomado-inmunologia__MOD2-750x750.webp"
+    "img": "https://ltosuaoejbmkqpcerjli.supabase.co/storage/v1/object/public/cursos/descripciones/2025/07/Diplomado-inmunologia__MOD2-750x750.webp"
   },
   {
     "slug": "inmunologia-canino",
@@ -69,7 +69,7 @@
     "price": 2999,
     "was": 4999,
     "tone": "f",
-    "img": "https://kironmexico.com/wp-content/uploads/2025/10/Diplomado-inmunologia__MOD3-750x750.webp"
+    "img": "https://ltosuaoejbmkqpcerjli.supabase.co/storage/v1/object/public/cursos/descripciones/2025/10/Diplomado-inmunologia__MOD3-750x750.webp"
   },
   {
     "slug": "diplomado-inmunologia",
@@ -81,7 +81,7 @@
     "price": 2999,
     "was": 4999,
     "tone": "b",
-    "img": "https://kironmexico.com/wp-content/uploads/2026/03/Diplomado-inmunologiia_1_Portada-750x750.jpg"
+    "img": "https://ltosuaoejbmkqpcerjli.supabase.co/storage/v1/object/public/cursos/descripciones/2026/03/Diplomado-inmunologiia_1_Portada-750x750.jpg"
   },
   {
     "slug": "kiroftal-2",
@@ -92,7 +92,7 @@
     "reviews": 122,
     "price": 0,
     "tone": "a",
-    "img": "https://kironmexico.com/wp-content/uploads/2024/12/Slider-KirOftal-2_mobil-1-750x750.jpg"
+    "img": "https://ltosuaoejbmkqpcerjli.supabase.co/storage/v1/object/public/cursos/descripciones/2024/12/Slider-KirOftal-2_mobil-1-750x750.jpg"
   },
   {
     "slug": "odontologia",
@@ -103,7 +103,7 @@
     "reviews": 132,
     "price": 0,
     "tone": "c",
-    "img": "https://kironmexico.com/wp-content/uploads/2024/10/Portada-750x750.jpg"
+    "img": "https://ltosuaoejbmkqpcerjli.supabase.co/storage/v1/object/public/cursos/descripciones/2024/10/Portada-750x750.jpg"
   },
   {
     "slug": "simposio-parasitologia-cardiologia",
@@ -114,7 +114,7 @@
     "reviews": 31,
     "price": 0,
     "tone": "e",
-    "img": "https://kironmexico.com/wp-content/uploads/2024/06/SIMPOSIO-MEDIDA-1-750x544.png"
+    "img": "https://ltosuaoejbmkqpcerjli.supabase.co/storage/v1/object/public/cursos/descripciones/2024/06/SIMPOSIO-MEDIDA-1-750x544.png"
   },
   {
     "slug": "jornadas-cardiologia",
@@ -125,7 +125,7 @@
     "reviews": 141,
     "price": 0,
     "tone": "d",
-    "img": "https://kironmexico.com/wp-content/uploads/2024/02/Jornadas_Cardiologia_MiniaturaEvento.png"
+    "img": "https://ltosuaoejbmkqpcerjli.supabase.co/storage/v1/object/public/cursos/descripciones/2024/02/Jornadas_Cardiologia_MiniaturaEvento.png"
   },
   {
     "slug": "parasitologia-practica",
@@ -136,6 +136,6 @@
     "reviews": 7,
     "price": 0,
     "tone": "f",
-    "img": "https://kironmexico.com/wp-content/uploads/2022/03/Curso-de-Parasitologia-2022-Kiron.jpg"
+    "img": "https://ltosuaoejbmkqpcerjli.supabase.co/storage/v1/object/public/cursos/descripciones/2022/03/Curso-de-Parasitologia-2022-Kiron.jpg"
   }
 ]

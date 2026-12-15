@@ -158,7 +158,7 @@
   .hf-inicio .hero-search{padding-left:16px}
   .hf-inicio .hero-search input{padding:12px 6px 12px 8px}
   .hf-inicio .hero-search input::placeholder{font-size:14px}
-  .hf-btn{width:46px;height:46px;padding:0;justify-content:center;flex:none}
+  .hf-inicio .hero-search .hf-btn{width:46px;height:46px;padding:0;justify-content:center;flex:none}
   .hf-btn-t{display:none}
   .hf-btn>.ico{display:block}
   .hf-inicio .hero-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}

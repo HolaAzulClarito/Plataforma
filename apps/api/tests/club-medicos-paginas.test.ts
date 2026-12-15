@@ -32,10 +32,11 @@ describe("Club MVZ", () => {
     expect((await mvz.post("/canjes", { premio: "oftalmologia" })).status).toBe(409);
   });
 
-  it("canjear un curso crea una inscripción aprobada", async () => {
+  it("canjear un curso crea una inscripción aprobada (por id o por cursoSlug)", async () => {
     db().puntos["Dra. Laura Méndez"] = 5000;
-    db().premios.push({ id: "odontologia", nombre: "Temas selectos de odontología", puntos: 1000, icono: "graduation-cap" });
-    const r = await mvz.post("/canjes", { premio: "odontologia" });
+    const p = await admin.post("/club/premios", { nombre: "Temas selectos de odontología", puntos: 1000, icono: "graduation-cap", cursoSlug: "odontologia" });
+    expect(p.status).toBe(201);
+    const r = await mvz.post("/canjes", { premio: p.body.id });
     expect(r.body.inscripcion).toMatchObject({ s: "odontologia", st: "approved", por: "Canje Club MVZ" });
     expect((await mvz.get("/cursos/odontologia/progreso")).status).toBe(200);
   });
@@ -45,13 +46,25 @@ describe("Club MVZ", () => {
     expect((await mvz.post("/canjes", { premio: "<b>" })).status).toBe(400);
   });
 
-  it("admin cambia reglas y administra premios", async () => {
+  it("admin cambia reglas y administra premios (crear, editar, vencimiento, pausar y borrar)", async () => {
     expect((await admin.put("/club/reglas/cedula", { puntos: 250 })).body.puntos).toBe(250);
     expect((await admin.put("/club/reglas/otra", { puntos: 1 })).status).toBe(400);
     expect((await admin.put("/club/reglas/cedula", { puntos: -5 })).status).toBe(400);
-    const p = await admin.post("/club/premios", { nombre: "Diplomado de ejemplo", puntos: 2500 });
+    const p = await admin.post("/club/premios", { nombre: "Diplomado de ejemplo", puntos: 2500, descripcion: "Incluye constancia", venceEl: "2027-06-30" });
     expect(p.status).toBe(201);
+    expect(p.body).toMatchObject({ nombre: "Diplomado de ejemplo", puntos: 2500, descripcion: "Incluye constancia", venceEl: "2027-06-30", activo: true });
     expect(p.body.id).toMatch(/^rw-\d+$/);
+
+    /* Editar premio existente: nombre, puntos y fecha de vencimiento vencida impide canje (409). */
+    const edited = await admin.patch(`/club/premios/${p.body.id}`, { nombre: "Diplomado editado", puntos: 400, venceEl: "2020-01-01" });
+    expect(edited.status).toBe(200);
+    expect(edited.body).toMatchObject({ nombre: "Diplomado editado", puntos: 400, venceEl: "2020-01-01" });
+    expect((await mvz.post("/canjes", { premio: p.body.id })).status).toBe(409);
+
+    /* Pausar un premio también impide canjearlo (409). */
+    expect((await admin.patch(`/club/premios/${p.body.id}`, { venceEl: "", activo: false })).status).toBe(200);
+    expect((await mvz.post("/canjes", { premio: p.body.id })).status).toBe(409);
+
     expect((await admin.del(`/club/premios/${p.body.id}`)).status).toBe(204);
     expect((await admin.del(`/club/premios/${p.body.id}`)).status).toBe(404);
   });

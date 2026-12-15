@@ -33,8 +33,9 @@ html.i18n-loading,html.i18n-loading *{cursor:progress}
 @media (prefers-reduced-motion:reduce){.huellas i{animation:none;opacity:1}}
 
 /* Descripción HTML de cursos importados y temario del alumno con scroll fluido al pasar el cursor. */
-.ce-desc-html{overflow:hidden}
-.ce-desc-html img{max-width:100%;height:auto;border-radius:12px;display:block;margin:12px 0}
+.ce-desc-html{overflow:hidden;display:flex;flex-direction:column;gap:20px}
+.ce-desc-html h1,.ce-desc-html figure,.ce-desc-html p{margin:0}
+.ce-desc-html img{max-width:100%;height:auto;border-radius:12px;display:block;margin:0 auto}
 .syllabus .slist{max-height:min(68vh,620px);overflow-y:auto;overscroll-behavior:contain}
 .syllabus .mod-h,
 .syllabus .mod-btn{text-transform:none;font-weight:400;letter-spacing:normal;font-size:13.5px}
