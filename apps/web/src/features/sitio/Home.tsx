@@ -1,6 +1,5 @@
 /* Inicio: carrusel de banners, buscador, "Tu panel", destacados, categorías, cursos, próximo webinar, "Lo que encuentras aquí",
    presencia internacional (con el carrusel de banderas) y CTA. Las secciones "Tu panel" y "Lo que encuentras aquí" viven en HomeSecciones.tsx. */
-import { useState } from "react";
 import { Link } from "react-router";
 import { averageRating } from "@kiron/shared";
 import { CourseCard } from "../../components/CourseCard";
@@ -24,14 +23,11 @@ export function Home() {
   const reps = useRepresentantes();
   const webinar = useWebinarProximo();
   const banners = useBanners();
-  const [coursePage, setCoursePage] = useState(0);
 
   const all = productos.data ?? [];
   const allCourses = cursos.data ?? [];
-  const PAGE_SIZE = 12;
-  const coursePages = Math.max(1, Math.ceil(allCourses.length / PAGE_SIZE));
-  const safeCoursePage = Math.min(coursePage, coursePages - 1);
-  const visibleCourses = allCourses.slice(safeCoursePage * PAGE_SIZE, (safeCoursePage + 1) * PAGE_SIZE);
+  /* Cursos y diplomados (15/12/2026): solo dos hileras (seis), del más nuevo al más viejo por fecha de creación. */
+  const visibleCourses = [...allCourses].sort((a, b) => (b.creado ?? "").localeCompare(a.creado ?? "")).slice(0, 6);
   const featured = all.filter((p) => p.featured);
   const avg = cursos.data ? averageRating(cursos.data) : null;
   const activos = paises.data?.activos ?? [];
@@ -97,15 +93,6 @@ export function Home() {
           <Link className="btn btn-primary carril-mas" to="/academia?tab=cursos">
             {t("Ver más cursos")} <Icon name="arrow-right" />
           </Link>
-          {coursePages > 1 ? (
-            <div className="pills cursos-pag" role="group" aria-label={t("Páginas de cursos")} style={{ marginTop: 28, justifyContent: "center" }}>
-              {Array.from({ length: coursePages }, (_, idx) => (
-                <button key={idx} type="button" className={safeCoursePage === idx ? "on" : ""} aria-pressed={safeCoursePage === idx} onClick={() => setCoursePage(idx)}>
-                  {t(`Página ${idx + 1}`)}
-                </button>
-              ))}
-            </div>
-          ) : null}
         </div>
       </section>
 
