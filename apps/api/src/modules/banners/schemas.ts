@@ -32,6 +32,7 @@ export const BannerGuardarBody = z.object({
   imagen: ref,
   imagenMovil: ref.nullable().optional(),
   encuadre: EncuadreSchema.optional(),
+  encuadreMovil: EncuadreSchema.optional(),
 });
 export const BannerEdicionBody = BannerGuardarBody.partial();
 

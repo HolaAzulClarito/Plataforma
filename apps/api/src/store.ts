@@ -188,6 +188,11 @@ export interface DemoBanner {
   pos_y: number;
   zoom: number;
   fondo: string;
+  movil_ajuste: "completa" | "rellenar";
+  movil_pos_x: number;
+  movil_pos_y: number;
+  movil_zoom: number;
+  movil_fondo: string;
   orden: number;
   publicado: boolean;
 }

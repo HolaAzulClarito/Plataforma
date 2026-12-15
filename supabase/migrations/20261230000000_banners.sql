@@ -1,7 +1,8 @@
 -- Banners del inicio (decisión del 15/12/2026).
 --   1. public.banner_imagenes: biblioteca de imágenes subidas para banners (Storage; aquí la ruta y su medida).
 --   2. public.banners: banners del inicio. La imagen es una referencia a la biblioteca: "subida:<id>",
---      "webinar:<slug>" (flyer) o "curso:<slug>" (portada). Encuadre (ajuste, posición, zoom y fondo), orden y publicación.
+--      "webinar:<slug>" (flyer) o "curso:<slug>" (portada). Dos versiones, web y móvil (opcional), cada una con su
+--      encuadre (ajuste, posición, zoom y fondo). Orden y publicación.
 --   3. Storage: bucket público "banners" (las imágenes van en la página de inicio), WebP, JPG o PNG de hasta 1.5 MB.
 -- Solo kiron_api y service_role leen y escriben; la API publica los publicados. Idempotente.
 
@@ -30,6 +31,11 @@ create table if not exists public.banners (
   pos_y           smallint    not null default 50 check (pos_y between 0 and 100),
   zoom            smallint    not null default 100 check (zoom between 100 and 300),
   fondo           text        not null default '#ffffff' check (fondo ~ '^#[0-9a-f]{6}$'),
+  movil_ajuste    text        not null default 'rellenar' check (movil_ajuste in ('completa', 'rellenar')),
+  movil_pos_x     smallint    not null default 50 check (movil_pos_x between 0 and 100),
+  movil_pos_y     smallint    not null default 50 check (movil_pos_y between 0 and 100),
+  movil_zoom      smallint    not null default 100 check (movil_zoom between 100 and 300),
+  movil_fondo     text        not null default '#ffffff' check (movil_fondo ~ '^#[0-9a-f]{6}$'),
   orden           integer     not null default 0,
   publicado       boolean     not null default false,
   creado_en       timestamptz not null default now(),

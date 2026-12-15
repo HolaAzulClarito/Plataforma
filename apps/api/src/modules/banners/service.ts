@@ -123,6 +123,7 @@ export async function borrarImagen(id: string, o: OpcionesBanners): Promise<void
 /* ---------- Banners ---------- */
 
 const encuadreDe = (f: repo.FilaBanner): BannerEncuadre => ({ ajuste: f.ajuste, x: f.pos_x, y: f.pos_y, zoom: f.zoom, fondo: f.fondo });
+const encuadreMovilDe = (f: repo.FilaBanner): BannerEncuadre => ({ ajuste: f.movil_ajuste, x: f.movil_pos_x, y: f.movil_pos_y, zoom: f.movil_zoom, fondo: f.movil_fondo });
 
 const aBanner = (f: repo.FilaBanner, urls: Map<string, string>): Banner => ({
   id: f.id,
@@ -133,6 +134,7 @@ const aBanner = (f: repo.FilaBanner, urls: Map<string, string>): Banner => ({
   imagenMovilRef: f.imagen_movil,
   imagenMovil: f.imagen_movil ? (urls.get(f.imagen_movil) ?? null) : null,
   encuadre: encuadreDe(f),
+  encuadreMovil: encuadreMovilDe(f),
   orden: f.orden,
   publicado: f.publicado,
 });
@@ -161,6 +163,7 @@ async function validarRefs(o: OpcionesBanners, ...refs: (string | null | undefin
 
 const datos = (b: BannerGuardarInput): repo.DatosBanner => {
   const e = b.encuadre ?? ENCUADRE_INICIAL;
+  const m = b.encuadreMovil ?? ENCUADRE_INICIAL;
   return {
     titulo: b.titulo,
     enlace: b.enlace ?? null,
@@ -171,6 +174,11 @@ const datos = (b: BannerGuardarInput): repo.DatosBanner => {
     pos_y: e.y,
     zoom: e.zoom,
     fondo: e.fondo,
+    movil_ajuste: m.ajuste,
+    movil_pos_x: m.x,
+    movil_pos_y: m.y,
+    movil_zoom: m.zoom,
+    movil_fondo: m.fondo,
     publicado: b.publicado ?? false,
   };
 };
@@ -207,6 +215,7 @@ export async function editarBanner(id: string, b: BannerEdicionInput, o: Opcione
     imagen: b.imagen ?? actual.imagen,
     imagenMovil: b.imagenMovil !== undefined ? b.imagenMovil : actual.imagen_movil,
     encuadre: b.encuadre ?? encuadreDe(actual),
+    encuadreMovil: b.encuadreMovil ?? encuadreMovilDe(actual),
   });
   if (usarBase(o)) await repo.actualizar(marcaDe(o), id, d);
   else Object.assign(actual, d);

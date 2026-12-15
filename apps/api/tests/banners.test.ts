@@ -27,6 +27,7 @@ const WEBP = "data:image/webp;base64," + Buffer.from("RIFF\x10\x00\x00\x00WEBPVP
 const DISFRAZADO = "data:image/webp;base64," + Buffer.from("GIF89a-no-es-webp").toString("base64");
 const subida = (nombre = "Vibix", imagen = WEBP) => ({ nombre, imagen, ancho: 2400, alto: 900 });
 const ENC = { ajuste: "completa" as const, x: 30, y: 70, zoom: 140, fondo: "#F4F8EC" };
+const ENC_M = { ajuste: "rellenar" as const, x: 65, y: 20, zoom: 110, fondo: "#000000" };
 
 describe("banners en demo", () => {
   useDemo();
@@ -50,8 +51,8 @@ describe("banners en demo", () => {
     expect(a.status).toBe(201);
     expect(a.body).toMatchObject({ imagenRef: img.ref, imagen: WEBP, encuadre: { ...ENC, fondo: "#f4f8ec" }, orden: 0 });
     await admin.post("/banners", { titulo: "Dos", imagen: curso.ref });
-    const b = await admin.post<Banner>("/banners", { titulo: "Tres", publicado: true, enlace: "", imagen: curso.ref, imagenMovil: img.ref });
-    expect(b.body).toMatchObject({ enlace: null, imagen: curso.url, imagenMovil: WEBP, encuadre: { ajuste: "rellenar", x: 50, y: 50, zoom: 100 } });
+    const b = await admin.post<Banner>("/banners", { titulo: "Tres", publicado: true, enlace: "", imagen: curso.ref, imagenMovil: img.ref, encuadreMovil: ENC_M });
+    expect(b.body).toMatchObject({ enlace: null, imagen: curso.url, imagenMovil: WEBP, encuadre: { ajuste: "rellenar", x: 50, y: 50, zoom: 100 }, encuadreMovil: ENC_M });
     expect((await call("GET", "/api/banners")).body.map((x: Banner) => x.titulo)).toEqual(["Uno", "Tres"]);
     const lib = (await admin.get<BannerImagen[]>("/banners/biblioteca")).body;
     expect(lib.find((i) => i.ref === img.ref)!.enUso).toBe(2);
@@ -79,6 +80,9 @@ describe("banners en demo", () => {
     const b = (await admin.post<Banner>("/banners", { titulo: "B", imagen: img.ref })).body;
     const e = await admin.patch<Banner>(`/banners/${a.id}`, { publicado: true, imagen: otra.ref, encuadre: ENC });
     expect(e.body).toMatchObject({ titulo: "A", publicado: true, imagenRef: otra.ref, encuadre: { zoom: 140 } });
+    const m = await admin.patch<Banner>(`/banners/${a.id}`, { imagenMovil: img.ref, encuadreMovil: ENC_M });
+    expect(m.body).toMatchObject({ imagenMovilRef: img.ref, encuadre: { zoom: 140 }, encuadreMovil: ENC_M });
+    expect((await admin.patch<Banner>(`/banners/${a.id}`, { imagenMovil: null })).body.imagenMovil).toBeNull();
     expect((await admin.put<Banner[]>("/banners/orden", { ids: [b.id, a.id] })).body.map((x) => x.titulo)).toEqual(["B", "A"]);
     expect((await admin.put("/banners/orden", { ids: [b.id] })).status).toBe(400);
     const enUso = await admin.del(`/banners/biblioteca/${img.id}`);
@@ -128,8 +132,9 @@ describe("banners con sesión real", () => {
     const img = await subirImagen(subida(), o);
     expect(img.url).toMatch(/^https:\/\/storage\.ficticio\.test\/banners\/kiron\/banner-[a-f0-9]{12}\.webp$/);
     expect([...archivos.values()]).toEqual(["image/webp"]);
-    const b = await crearBanner({ titulo: "A", imagen: img.ref, publicado: true, encuadre: { ...ENC, fondo: "#f4f8ec" } }, o);
-    expect(b).toMatchObject({ imagen: img.url, encuadre: { ajuste: "completa", x: 30, y: 70, zoom: 140, fondo: "#f4f8ec" } });
+    const b = await crearBanner({ titulo: "A", imagen: img.ref, imagenMovil: img.ref, publicado: true, encuadre: { ...ENC, fondo: "#f4f8ec" }, encuadreMovil: ENC_M }, o);
+    expect(b).toMatchObject({ imagen: img.url, imagenMovil: img.url, encuadre: { ajuste: "completa", x: 30, y: 70, zoom: 140, fondo: "#f4f8ec" }, encuadreMovil: ENC_M });
+    expect((await editarBanner(b.id, { titulo: "A2" }, o)).encuadreMovil).toEqual(ENC_M);
     const r = await t.pg.query<{ imagen: string }>("select imagen from public.banners");
     expect(r.rows[0]!.imagen).toBe(img.ref);
     expect((await biblioteca(o)).find((i) => i.ref === img.ref)!.enUso).toBe(1);

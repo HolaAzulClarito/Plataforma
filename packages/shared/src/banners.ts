@@ -1,8 +1,10 @@
 /* Banners del inicio (decisión del 15/12/2026): imágenes a todo lo ancho que el equipo arma desde el administrador.
    - La imagen sale de la biblioteca: flyers de webinars, portadas de cursos o imágenes subidas para banners. Se guarda
      una referencia ("subida:<id>", "webinar:<slug>", "curso:<slug>"), no la URL: si el flyer cambia, el banner también.
-   - Encuadre: todos los banners miden lo mismo en pantalla (BANNER_MEDIDA). Como las imágenes llegan de distintos
-     tamaños, cada banner dice cómo acomodarla: completa (con fondo de color) o rellenando, con zoom y posición.
+   - Dos versiones: web (BANNER_MEDIDA, 3:1) y móvil (BANNER_MEDIDA_MOVIL, 4:5, en pantallas de hasta 640 px). La móvil
+     es opcional: sin ella, el celular muestra la web con su encuadre.
+   - Encuadre: todos los banners miden lo mismo en pantalla. Como las imágenes llegan de distintos tamaños, cada versión
+     dice cómo acomodarla: completa (con fondo de color) o rellenando, con zoom y posición.
    GET    /api/banners                              (público) -> Banner[] (publicados, en su orden)
    GET    /api/admin/banners                        (admin)   -> Banner[]
    POST   /api/admin/banners                        (admin)   BannerGuardar -> 201 Banner
@@ -37,10 +39,11 @@ export interface Banner {
   imagenRef: string;
   /* URL de la imagen; null si su origen ya no existe (el banner no se muestra en el inicio). */
   imagen: string | null;
-  /* Versión para celular (opcional); en celular se muestra completa, sin encuadre. */
+  /* Versión móvil (opcional), con su propio encuadre. */
   imagenMovilRef: string | null;
   imagenMovil: string | null;
   encuadre: BannerEncuadre;
+  encuadreMovil: BannerEncuadre;
   orden: number;
   publicado: boolean;
 }
@@ -52,6 +55,7 @@ export interface BannerGuardar {
   imagen: string;
   imagenMovil?: string | null;
   encuadre?: BannerEncuadre;
+  encuadreMovil?: BannerEncuadre;
 }
 
 export interface BannerImagen {
@@ -86,6 +90,18 @@ export const origenDeRef = (ref: string): BannerOrigen => ref.slice(0, ref.index
 
 /* Ruta del sitio (/academia) o dirección https://. Nada de javascript:, //otro.sitio ni http://. */
 export const esEnlaceBanner = (s: string): boolean => s.length <= 500 && (/^\/(?!\/)[^\s]*$/.test(s) || /^https:\/\/[^\s]+$/.test(s));
+
+/* Variables CSS del encuadre de una versión ("d" = web, "m" = móvil). El inicio usa una sola <img> dentro de <picture> y la
+   hoja de estilos toma las de "m" en celular cuando hay versión móvil. */
+export const varsEncuadre = (v: "d" | "m", e: BannerEncuadre): Record<string, string> => {
+  const s = estiloEncuadre(e);
+  return {
+    [`--bnr-fit-${v}`]: s.objectFit,
+    [`--bnr-pos-${v}`]: s.objectPosition,
+    [`--bnr-tr-${v}`]: s.transform ?? "none",
+    [`--bnr-bg-${v}`]: e.fondo,
+  };
+};
 
 /* Estilo de la imagen dentro del banner (object-fit + object-position + zoom desde ese mismo punto). */
 export const estiloEncuadre = (e: BannerEncuadre) => ({

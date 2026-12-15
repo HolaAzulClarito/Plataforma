@@ -16,6 +16,11 @@ export interface FilaBanner {
   pos_y: number;
   zoom: number;
   fondo: string;
+  movil_ajuste: "completa" | "rellenar";
+  movil_pos_x: number;
+  movil_pos_y: number;
+  movil_zoom: number;
+  movil_fondo: string;
   orden: number;
   publicado: boolean;
 }
@@ -29,7 +34,8 @@ export interface FilaImagen {
   alto: number;
 }
 
-const COLUMNAS = sql`b.id::text as id, b.titulo, b.enlace, b.imagen, b.imagen_movil, b.ajuste, b.pos_x, b.pos_y, b.zoom, b.fondo, b.orden, b.publicado`;
+const COLUMNAS = sql`b.id::text as id, b.titulo, b.enlace, b.imagen, b.imagen_movil, b.ajuste, b.pos_x, b.pos_y, b.zoom, b.fondo,
+  b.movil_ajuste, b.movil_pos_x, b.movil_pos_y, b.movil_zoom, b.movil_fondo, b.orden, b.publicado`;
 
 export async function listar(marca: string, soloPublicados: boolean): Promise<FilaBanner[]> {
   return withDb(async (db) =>
@@ -49,8 +55,10 @@ export async function porId(marca: string, id: string): Promise<FilaBanner | nul
 export async function crear(marca: string, b: DatosBanner): Promise<string> {
   const [r] = await withDb(async (db) =>
     filas<{ id: string }>(
-      await db.execute(sql`insert into public.banners (marca, titulo, enlace, imagen, imagen_movil, ajuste, pos_x, pos_y, zoom, fondo, publicado, orden)
-        values (${marca}, ${b.titulo}, ${b.enlace}, ${b.imagen}, ${b.imagen_movil}, ${b.ajuste}, ${b.pos_x}, ${b.pos_y}, ${b.zoom}, ${b.fondo}, ${b.publicado},
+      await db.execute(sql`insert into public.banners (marca, titulo, enlace, imagen, imagen_movil, ajuste, pos_x, pos_y, zoom, fondo,
+          movil_ajuste, movil_pos_x, movil_pos_y, movil_zoom, movil_fondo, publicado, orden)
+        values (${marca}, ${b.titulo}, ${b.enlace}, ${b.imagen}, ${b.imagen_movil}, ${b.ajuste}, ${b.pos_x}, ${b.pos_y}, ${b.zoom}, ${b.fondo},
+          ${b.movil_ajuste}, ${b.movil_pos_x}, ${b.movil_pos_y}, ${b.movil_zoom}, ${b.movil_fondo}, ${b.publicado},
           (select coalesce(max(x.orden), -1) + 1 from public.banners x where x.marca = ${marca}))
         returning id::text as id`),
     ),
@@ -61,7 +69,8 @@ export async function crear(marca: string, b: DatosBanner): Promise<string> {
 export async function actualizar(marca: string, id: string, b: DatosBanner): Promise<void> {
   await withDb(async (db) =>
     db.execute(sql`update public.banners set titulo = ${b.titulo}, enlace = ${b.enlace}, imagen = ${b.imagen}, imagen_movil = ${b.imagen_movil},
-      ajuste = ${b.ajuste}, pos_x = ${b.pos_x}, pos_y = ${b.pos_y}, zoom = ${b.zoom}, fondo = ${b.fondo}, publicado = ${b.publicado}
+      ajuste = ${b.ajuste}, pos_x = ${b.pos_x}, pos_y = ${b.pos_y}, zoom = ${b.zoom}, fondo = ${b.fondo},
+      movil_ajuste = ${b.movil_ajuste}, movil_pos_x = ${b.movil_pos_x}, movil_pos_y = ${b.movil_pos_y}, movil_zoom = ${b.movil_zoom}, movil_fondo = ${b.movil_fondo}, publicado = ${b.publicado}
       where marca = ${marca} and id = ${id}::uuid`),
   );
 }
