@@ -27,15 +27,21 @@ El equipo de diseño de Kirón manda banners terminados en WebP, con el texto ya
 3. **Dos versiones por banner**, como las manda diseño:
    - **Web:** 1920 × 800 (12:5). Hasta el 15/12/2026 fue 1920 × 640 (3:1); se subió la altura para que el flyer muestre más información.
    - **Móvil:** 1080 × 1350 (4:5). Se usa en pantallas de hasta 640 px. Es opcional: sin ella, el celular muestra la versión web con su encuadre.
-   - En el formulario cada versión tiene su pestaña, con su imagen y su encuadre.
+   - En el editor cada versión tiene su pestaña, con su imagen y su encuadre.
    - Al elegir la versión móvil, la biblioteca muestra primero las imágenes verticales.
    - La lista muestra las dos miniaturas.
 4. **Encuadre por versión.** Como las imágenes llegan de distintos tamaños, cada versión guarda cómo acomodarla:
    - **Rellenar:** cubre todo el banner y recorta lo que sobra.
    - **Completa:** se ve toda la imagen y el espacio libre toma un color de fondo.
    - Zoom (100 a 300 %) y posición: se arrastra la vista previa o se usan los controles.
-   - La vista previa del formulario usa el mismo cálculo que el inicio (`estiloEncuadre` y `varsEncuadre` en `packages/shared`).
+   - El lienzo y la vista previa del editor usan el mismo cálculo que el inicio (`estiloEncuadre` y `varsEncuadre` en `packages/shared`).
    - En el inicio hay una sola `<img>` dentro de `<picture>`: el encuadre de cada versión va en variables CSS y la hoja de estilos toma el móvil en celular.
+4b. **Editor a pantalla completa** (15/12/2026, `BannerEditor.tsx`). Reemplaza al modal: `/admin/banners/nuevo` y `/admin/banners/editar/:id`.
+   - A la izquierda, los demás banners para pasar de uno a otro y crear uno nuevo; al centro, el lienzo con la proporción real; a la derecha, los ajustes.
+   - En el lienzo se arrastra la imagen, la rueda acerca o aleja y las flechas del teclado la mueven. Las guías marcan los tercios y dónde caen las flechas y los puntos del carrusel.
+   - Atajos de posición (esquinas y centro), colores de fondo de la marca y aviso de qué se recorta según la medida de la imagen.
+   - Vista previa con una maqueta del inicio (encabezado, carrusel y buscador) en escritorio y en celular.
+   - Con cambios sin guardar, salir o cambiar de banner pide confirmación; Ctrl+S guarda.
 5. **En el inicio**, los banners publicados se muestran:
    - a todo lo ancho, en su orden;
    - con fundido entre uno y otro;

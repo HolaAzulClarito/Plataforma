@@ -3,6 +3,7 @@
    /admin/academia/editor/:ci/:mi/:li (ci = id del curso en el editor; mi = módulo, "datos" o "examen"). */
 import { Navigate, useParams } from "react-router";
 import { AcademiaAdmin, isAcademiaTab } from "./academia/Academia";
+import { BannerEditorPage } from "./BannerEditor";
 import { BannersPage } from "./Banners";
 import { ClubPage } from "./Club";
 import { ConstanciaRefPage } from "./constancias/ConstanciaRef";
@@ -36,6 +37,15 @@ export function AdminPage() {
     return (
       <AdminShell section="webinars">
         <WebinarEditorPage key={editing ?? "nuevo"} slug={editing} />
+      </AdminShell>
+    );
+  }
+  /* /admin/banners/nuevo y /admin/banners/editar/:id: editor a pantalla completa (15/12/2026). */
+  if (sub === "banners" && (parts[1] === "nuevo" || (parts[1] === "editar" && parts[2]))) {
+    const editing = parts[1] === "editar" ? decodeURIComponent(parts[2]!) : null;
+    return (
+      <AdminShell section="banners">
+        <BannerEditorPage key={editing ?? "nuevo"} id={editing} />
       </AdminShell>
     );
   }

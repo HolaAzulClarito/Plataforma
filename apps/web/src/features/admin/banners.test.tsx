@@ -109,14 +109,17 @@ describe("administrador de banners", () => {
     fireEvent.click(screen.getByRole("button", { name: "Todas" }));
     fireEvent.click(screen.getByRole("button", { name: "Elegir · Vibix" }));
     expect(await screen.findByLabelText("Texto alternativo")).toHaveValue("Vibix");
-    fireEvent.click(screen.getByRole("radio", { name: "Completa" }));
+    /* Editor a pantalla completa: lienzo con la proporción real y ajustes a la derecha. */
+    expect(screen.getByRole("dialog", { name: "Nuevo banner" })).toBeInTheDocument();
+    expect(screen.getByText("Versión web · 1920 × 800 px (12:5)")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: /^Completa/ }));
     fireEvent.change(screen.getByRole("slider", { name: /Zoom/ }), { target: { value: "150" } });
     fireEvent.click(screen.getByRole("tab", { name: /Versión móvil/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Elegir versión móvil" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Elegir versión móvil" })[0]!);
     const opciones = await screen.findAllByRole("button", { name: /^Elegir · / });
     expect(opciones[0]).toHaveAccessibleName("Elegir · Vibix vertical");
     fireEvent.click(opciones[0]!);
-    expect(await screen.findByText("Así se verá en celular. Arrastra la imagen para acomodarla.")).toBeInTheDocument();
+    expect(await screen.findByText("Versión móvil · 1080 × 1350 px (4:5)")).toBeInTheDocument();
     fireEvent.change(screen.getByRole("slider", { name: /Horizontal/ }), { target: { value: "30" } });
     fireEvent.click(screen.getByRole("button", { name: "Agregar banner" }));
     await waitFor(() =>
@@ -147,6 +150,26 @@ describe("administrador de banners", () => {
     await waitFor(() => expect(calls.some((c) => c.init?.method === "DELETE" && c.url === `/api/admin/banners/biblioteca/${BIBLIOTECA[0]!.id}`)).toBe(true));
   });
 
+  it("el editor muestra la vista previa en escritorio y celular y avisa antes de salir con cambios sin guardar", async () => {
+    mockAdmin({ ...base(), "/api/admin/banners": lista() });
+    session.login("admin");
+    renderApp("/admin/banners");
+    fireEvent.click(await screen.findByRole("button", { name: "Editar · Banner a" }));
+    expect(await screen.findByRole("dialog", { name: "Editar banner" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Guardar cambios/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Vista previa" }));
+    expect(screen.getByText("Así se verá en el inicio, en escritorio.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /Versión móvil/ }));
+    expect(screen.getByText("Sin versión móvil: en celular se ve la versión web.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+    fireEvent.click(screen.getByRole("tab", { name: /Versión web/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Arriba a la izquierda" }));
+    expect(screen.getByText("Cambios sin guardar")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Guardar cambios/ })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: /Banner b/ }));
+    expect(await screen.findByText("Tienes cambios sin guardar en este banner. Si sales, se pierden.")).toBeInTheDocument();
+  });
+
   it("la página, la biblioteca y el formulario están traducidos al inglés", async () => {
     mockAdmin({ ...base(), "/api/admin/banners": [banner("a", { imagenMovil: "/img/am.webp", imagenMovilRef: "curso:oftalmologia" })] });
     session.login("admin");
@@ -156,10 +179,12 @@ describe("administrador de banners", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Edit · Banner a" }));
     expect(await screen.findByLabelText("Alt text")).toHaveValue("Banner a");
     fireEvent.click(screen.getByRole("tab", { name: /Mobile version/ }));
-    expect(await screen.findByText("This is how it will look on phones. Drag the image to position it.")).toBeInTheDocument();
+    expect(await screen.findByText("Mobile version · 1080 × 1350 px (4:5)")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Change image" }));
     expect(await screen.findByText("Vibix")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Library" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    expect(await screen.findByText("This is how it will look on phones.")).toBeInTheDocument();
     expect(getMissing()).toEqual([]);
     session.setLang("es");
   });
