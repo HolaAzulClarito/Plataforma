@@ -8,7 +8,6 @@ import { Icon } from "../../components/Icon";
 import { ProductCard } from "../../components/ProductCard";
 import { ApiStatus, ExtLink } from "../../components/ui";
 import { useT } from "../../i18n";
-import { useMyPoints } from "../panel/useMe";
 import { NextWebinar } from "../webinars";
 import { LINKS } from "../../app/links";
 import { useBanners, useCategorias, useCursos, usePaises, useProductos, useRepresentantes, useWebinarProximo } from "./data";
@@ -17,7 +16,6 @@ import { BuscadorInicio, ExploraSeccion, PanelSeccion } from "./HomeSecciones";
 
 export function Home() {
   const t = useT();
-  const points = useMyPoints();
   const productos = useProductos();
   const categorias = useCategorias();
   const paises = usePaises();
@@ -44,7 +42,7 @@ export function Home() {
       {banners.data?.length ? <BannerHero banners={banners.data} /> : banners.data === undefined && !banners.error ? <BannerHold /> : null}
       <BuscadorInicio />
 
-      <PanelSeccion webinar={webinar.data} points={points} />
+      <PanelSeccion />
 
       <section className="sec sec-alt">
         <div className="wrap">
