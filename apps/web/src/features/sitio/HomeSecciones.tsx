@@ -9,7 +9,7 @@ import {
   type Course,
   type NextWebinar as NextWebinarData,
 } from "@kiron/shared";
-import { Icon } from "../../components/Icon";
+import { Icon, type IconName } from "../../components/Icon";
 import { useT } from "../../i18n";
 import { SAMPLE_FOLIO } from "../../app/links";
 import { GatedLink } from "../auth";
@@ -71,28 +71,33 @@ const BENEFICIOS: Array<{
   to: string;
   title: string;
   text: string;
+  icon: IconName;
   gated?: boolean;
 }> = [
   {
     to: "/academia?tab=webinars",
     title: "Webinars en vivo",
     text: "Se ven dentro del sitio y tu asistencia se registra sola.",
+    icon: "video",
   },
   {
     to: "/academia?tab=cursos",
     title: "Cursos y diplomados",
     text: "Avanzas a tu ritmo y retomas donde te quedaste, en el celular o en la computadora.",
+    icon: "graduation-cap",
   },
   {
     to: "/panel/constancias",
     title: "Constancias con folio y QR",
     text: "Se quedan en tu cuenta y cualquiera puede verificarlas en el sitio.",
+    icon: "qr-code",
     gated: true,
   },
   {
     to: "/panel/club",
     title: "Club MVZ",
     text: "Cada curso suma puntos que cambias por cursos y promociones.",
+    icon: "gift",
     gated: true,
   },
 ];
@@ -116,6 +121,10 @@ export function PanelSeccion() {
             {BENEFICIOS.map((b) => {
               const cuerpo = (
                 <>
+                  {/* El ícono solo se ve en móvil, donde la lista pasa a mosaico. */}
+                  <i className="hp-ico" aria-hidden="true">
+                    <Icon name={b.icon} />
+                  </i>
                   <span>
                     <b>{t(b.title)}</b>
                     <small>{t(b.text)}</small>
