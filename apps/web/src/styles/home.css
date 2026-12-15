@@ -145,6 +145,27 @@
   .hx-ac-t small{font-size:11.5px}
   .hx-ac-tag{display:none}
   .hx-academia .hx-go{margin-top:2px}
+  /* Menos verde en móvil (15/12/2026): tarjeta blanca como las demás; el verde queda en íconos, estrellas y enlace. */
+  .hx-academia{background:#fff;border-color:var(--border);color:var(--ink)}
+  .hx-academia h3{color:var(--ink)}
+  .hx-academia p{color:var(--muted)}
+  .hx-academia .hx-ico{background:var(--surface-alt);color:var(--green-700)}
+  .hx-rating{background:var(--surface-alt);border-color:var(--border)}
+  .hx-rating>b{color:var(--green-800)}
+  .hx-rating small{color:var(--muted)}
+  .hx-stars{color:var(--green-500)}
+  .hx-ac-cifras{border-color:var(--border)}
+  .hx-ac-cifras>div{border-left-color:var(--border)}
+  .hx-ac-cifras dd{color:var(--ink)}
+  .hx-ac-cifras dt{color:var(--muted)}
+  .hx-ac-lista{background:var(--surface-alt);border-color:var(--border)}
+  .hx-ac-lista>small{color:var(--green-700)}
+  .hx-ac-img{background:var(--border)}
+  .hx-ac-t b{color:var(--ink)}
+  .hx-ac-t small{color:var(--muted)}
+  .hx-academia:hover .hx-ac-lista li:first-child{background:#fff}
+  .hx-academia .hx-go{color:var(--green-700)}
+  .hx-academia:hover .hx-go-c{background:var(--green-700);border-color:var(--green-700);color:#fff}
 }
 @media (prefers-reduced-motion:reduce){
   .hx,.hx-ico,.hx-ac-lista li,.hp-fila>.ico,.hp-ctas .ico{transition:none}
