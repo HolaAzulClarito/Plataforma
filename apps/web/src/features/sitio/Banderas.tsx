@@ -44,10 +44,13 @@ export function Banderas({ paises }: { paises: string[] }) {
   const t = useT();
   if (!paises.length) return null;
   return (
-    <div className="flags" role="region" aria-label={t("Países con presencia")}>
-      <div className="flags-track">
-        <Lista paises={paises} />
-        <Lista paises={paises} copia />
+    /* Franja blanca a todo lo ancho al pie de la sección oscura (15/12/2026). */
+    <div className="flags-banda">
+      <div className="flags" role="region" aria-label={t("Países con presencia")}>
+        <div className="flags-track">
+          <Lista paises={paises} />
+          <Lista paises={paises} copia />
+        </div>
       </div>
     </div>
   );

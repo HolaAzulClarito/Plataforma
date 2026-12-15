@@ -32,6 +32,10 @@ const toEditorCourse = (r: Row): EditorCourse => ({
 });
 
 let cache: EditorCourse[] | null = null;
+/* creado_en (ISO) por id de curso; lo usa el listado público para ordenar del más nuevo al más viejo. */
+const creados = new Map<string, string>();
+
+export const dbCreadoEn = (id: string): string => creados.get(id) ?? "";
 
 export const getCachedDbCourses = (): EditorCourse[] | null => (hasDatabase() ? cache : null);
 
@@ -41,6 +45,8 @@ export const syncDbCourses = async (): Promise<void> => {
     d.select().from(academiaCursos).where(eq(academiaCursos.marca, "kiron")).orderBy(asc(academiaCursos.creadoEn)),
   );
   cache = rows.map(toEditorCourse);
+  creados.clear();
+  for (const r of rows) creados.set(r.id, new Date(r.creadoEn).toISOString());
   /* Sincroniza db().editor para que el editor (GET/PATCH /api/admin/editor/cursos/:id) vea los cursos de Supabase. */
   store().editor = cache;
 };

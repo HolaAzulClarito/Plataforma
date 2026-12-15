@@ -43,7 +43,7 @@
 .hx-go-c .ico{width:15px;height:15px}
 .hx:hover .hx-go-c{background:var(--green-700);border-color:var(--green-700);color:#fff;transform:translateX(3px)}
 
-/* Academia: verde oscuro, calificación y portadas de cursos. */
+/* Academia: calificación, cifras y portadas de cursos (la versión en blanco va al final de este bloque). */
 .hx-academia{grid-column:span 7;grid-row:span 2;background:var(--green-800);border-color:var(--green-800);color:#fff;padding:36px}
 .hx-academia .hx-ico{background:rgba(140,200,2,.18);color:var(--green-500)}
 .hx-academia{gap:0;background:radial-gradient(120% 70% at 100% 0%,rgba(140,200,2,.22),transparent 60%),var(--green-800)}
@@ -74,6 +74,27 @@
 .hx-stars .ico{width:17px;height:17px;fill:currentColor}
 .hx-academia .hx-go{color:var(--green-500)}
 .hx-academia:hover .hx-go-c{background:var(--green-500);border-color:var(--green-500);color:var(--ink)}
+/* Academia en blanco (15/12/2026), como las demás tarjetas: el verde queda en el ícono, la calificación, las estrellas y el enlace. */
+.hx-academia{background:#fff;border-color:var(--border);color:var(--ink)}
+.hx-academia h3{color:var(--ink)}
+.hx-academia p{color:var(--muted)}
+.hx-academia .hx-ico{background:var(--surface-alt);color:var(--green-700)}
+.hx-rating>b{color:var(--green-800)}
+.hx-rating small{color:var(--muted)}
+.hx-stars{color:var(--green-500)}
+.hx-ac-cifras{border-color:var(--border)}
+.hx-ac-cifras>div{border-left-color:var(--border)}
+.hx-ac-cifras dd{color:var(--ink)}
+.hx-ac-cifras dt{color:var(--muted)}
+.hx-ac-lista{background:var(--surface-alt);border-color:var(--border)}
+.hx-ac-lista>small{color:var(--green-700)}
+.hx-ac-n{color:var(--muted)}
+.hx-ac-img{background:var(--border)}
+.hx-ac-t b{color:var(--ink)}
+.hx-ac-t small{color:var(--muted)}
+.hx-academia:hover .hx-ac-lista li:first-child{background:#fff}
+.hx-academia .hx-go{color:var(--green-700)}
+.hx-academia:hover .hx-go-c{background:var(--green-700);border-color:var(--green-700);color:#fff}
 
 /* Webinars: fecha del próximo. */
 .hx-webinar{grid-column:span 5}
@@ -145,6 +166,7 @@
   .hx-ac-t small{font-size:11.5px}
   .hx-ac-tag{display:none}
   .hx-academia .hx-go{margin-top:2px}
+  .hx-rating{background:var(--surface-alt);border-color:var(--border)}
 }
 @media (prefers-reduced-motion:reduce){
   .hx,.hx-ico,.hx-ac-lista li,.hp-fila>.ico,.hp-ctas .ico{transition:none}
@@ -179,9 +201,17 @@
 .flag-img .ico{width:26px;height:26px}
 .flag:hover .flag-img{transform:translateY(-4px)}
 .flag-n{font:500 13px var(--f-body);color:#E5E5E5;white-space:nowrap}
+/* Presencia internacional en blanco (15/12/2026): sección, banderas y textos sobre fondo blanco; la tarjeta de contacto sigue en verde. */
+.intl{background:#fff}
+.intl:has(.flags-banda){padding-bottom:0}
+.flags-banda{margin-top:56px;padding:24px 0 80px;background:#fff}
+.flags-banda .flags{margin-top:0}
+.flags-banda .flag-img{background:var(--surface-alt);box-shadow:0 0 0 1px var(--border),0 8px 20px rgba(24,24,24,.12);color:var(--green-700)}
+.flags-banda .flag-n{color:var(--ink)}
 @keyframes flags-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (max-width:760px){
   .flags{margin-top:40px}
+  .flags-banda{margin-top:40px;padding:16px 0 56px}
   .flag{margin-right:30px;gap:10px}
   .flag-img{width:78px;height:44px;border-radius:8px}
   .flag-n{font-size:12px}
@@ -235,7 +265,7 @@
   .carril>*{flex:0 0 30%;scroll-snap-align:start}
   .carril.lim6>:nth-child(n+7){display:none}
   .carril-mas{display:flex;width:fit-content;margin:10px auto 0}
-  .sec-mas,.pills.cursos-pag{display:none}
+  .sec-mas{display:none}
 }
 @media (min-width:1081px){.hx-resto.carril{display:contents}}
 @media (max-width:1080px){
