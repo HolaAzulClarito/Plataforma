@@ -32,7 +32,6 @@ export function useAdminCounts() {
 
 export function AdminShell({ section, children }: { section: AdminSection; children: ReactNode }) {
   const t = useT();
-  const counts = useAdminCounts();
   const cuenta = useCuenta();
   /* Con sesión real: la cuenta de la sesión y sin afirmar un doble factor que todavía no existe (TODO(2FA admin)).
      En demo: el administrador de ejemplo. El nombre de una persona nunca pasa por t(). */
@@ -54,20 +53,13 @@ export function AdminShell({ section, children }: { section: AdminSection; child
             )}
           </div>
         </div>
-        {LINKS.map(([s, ic, label, cls]) => {
-          const ct = s === "medicos" ? counts.cedulas : 0;
-          return (
-            <Link key={s || "tablero"} className={cx(section === s && "on", cls)} to={s ? `/admin/${s}` : "/admin"} aria-current={section === s ? "page" : undefined}>
-              <Icon name={ic} />
-              <span>{t(label)}</span>
-              {ct ? (
-                <span className="ct" aria-label={`${ct} ${t("pendientes")}`}>
-                  {ct}
-                </span>
-              ) : null}
-            </Link>
-          );
-        })}
+        {/* Sin contador en Usuarios (15/12/2026): las cédulas por verificar eran del demo. */}
+        {LINKS.map(([s, ic, label, cls]) => (
+          <Link key={s || "tablero"} className={cx(section === s && "on", cls)} to={s ? `/admin/${s}` : "/admin"} aria-current={section === s ? "page" : undefined}>
+            <Icon name={ic} />
+            <span>{t(label)}</span>
+          </Link>
+        ))}
         <div className="bottom hide-m">
           <Link to="/">
             <Icon name="globe" />

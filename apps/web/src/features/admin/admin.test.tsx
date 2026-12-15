@@ -21,8 +21,9 @@ describe("acceso al administrador", () => {
     await waitFor(() => expect(getSession().role).toBe("admin"));
     expect(await screen.findByRole("heading", { level: 1, name: "Tablero" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Administrador" })).toBeInTheDocument();
-    /* Contador de cédulas pendientes en la barra lateral. */
-    expect(await screen.findByLabelText("1 pendientes")).toBeInTheDocument();
+    /* Sin contador de pendientes en Usuarios. */
+    expect(screen.getByRole("link", { name: "Usuarios" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("1 pendientes")).toBeNull();
   });
 
   it("Salir cierra la sesión y vuelve al inicio", async () => {
