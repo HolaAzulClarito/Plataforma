@@ -161,16 +161,26 @@ describe("VITE_AUTH_MODE=supabase", () => {
     expect(de(ll, "POST", "/api/auth/recuperar").map((l) => l.body)).toEqual([{ email: "alguien@ficticio.test" }]);
   });
 
-  it("completar perfil: PATCH /api/me/perfil con nombre, cédula y nivel; actualiza la sesión y vuelve al panel", async () => {
-    const ll = api({ "/api/auth/yo": ok(INCOMPLETO), "PATCH /api/me/perfil": () => ok({ rol: "mvz", perfilCompleto: true, nombre: "María López Ruiz" }), ...PANEL });
+  it("completar perfil: precarga con GET /api/me/perfil y manda nombre, teléfono, cédula y nivel en el PATCH; vuelve al panel", async () => {
+    const ll = api({
+      "/api/auth/yo": ok(INCOMPLETO),
+      "/api/me/perfil": () => ok({ nombre: null, cedula: null, nivel: "sin_dato", telefono: "5500000001", foto: null }),
+      "PATCH /api/me/perfil": () => ok({ rol: "mvz", perfilCompleto: true, nombre: "María López Ruiz" }),
+      ...PANEL,
+    });
     renderApp("/panel/perfil");
     const form = await screen.findByRole("form", { name: "Mi perfil" });
+    expect(within(form).getByLabelText("Teléfono")).toHaveValue("5500000001");
+    expect(within(form).getByRole("button", { name: /Subir foto/ })).toBeInTheDocument();
     fireEvent.change(within(form).getByLabelText("Nombre completo"), { target: { value: "María López Ruiz" } });
+    fireEvent.change(within(form).getByLabelText("Teléfono"), { target: { value: "55 0000 0002" } });
     fireEvent.change(within(form).getByLabelText("Cédula profesional"), { target: { value: "1234-567" } });
     fireEvent.change(within(form).getByLabelText("Nivel académico"), { target: { value: "medico_veterinario" } });
     fireEvent.click(within(form).getByRole("button", { name: "Guardar perfil" }));
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/panel$/));
-    expect(de(ll, "PATCH", "/api/me/perfil").map((l) => l.body)).toEqual([{ nombre: "María López Ruiz", cedula: "1234-567", nivel: "medico_veterinario" }]);
+    expect(de(ll, "PATCH", "/api/me/perfil").map((l) => l.body)).toEqual([
+      { nombre: "María López Ruiz", cedula: "1234-567", nivel: "medico_veterinario", telefono: "55 0000 0002" },
+    ]);
     expect(getCuenta()).toMatchObject({ perfilCompleto: true, nombre: "María López Ruiz" });
   });
 
@@ -188,11 +198,15 @@ describe("VITE_AUTH_MODE=supabase", () => {
     fireEvent.change(within(form).getByLabelText("Cédula profesional"), { target: { value: "123456789" } });
     fireEvent.click(within(form).getByRole("button", { name: "Guardar perfil" }));
     expect(alerta).toHaveTextContent(AUTH_MENSAJES.cedulaInvalida);
-    expect(de(ll, "PATCH", "/api/me/perfil")).toEqual([]);
     fireEvent.change(within(form).getByLabelText("Cédula profesional"), { target: { value: "" } });
+    fireEvent.change(within(form).getByLabelText("Teléfono"), { target: { value: "12345" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Guardar perfil" }));
+    expect(alerta).toHaveTextContent(AUTH_MENSAJES.telefonoInvalido);
+    expect(de(ll, "PATCH", "/api/me/perfil")).toEqual([]);
+    fireEvent.change(within(form).getByLabelText("Teléfono"), { target: { value: "" } });
     fireEvent.click(within(form).getByRole("button", { name: "Guardar perfil" }));
     await waitFor(() => expect(de(ll, "PATCH", "/api/me/perfil")).toHaveLength(1));
-    expect(de(ll, "PATCH", "/api/me/perfil")[0]!.body).toEqual({ nombre: "María", cedula: null, nivel: "estudiante" });
+    expect(de(ll, "PATCH", "/api/me/perfil")[0]!.body).toEqual({ nombre: "María", cedula: null, nivel: "estudiante", telefono: null });
     await waitFor(() => expect(alerta).toHaveTextContent("Escribe tu nombre completo."));
   });
 

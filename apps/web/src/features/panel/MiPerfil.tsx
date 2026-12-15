@@ -1,33 +1,140 @@
 /* /panel/perfil: completar o actualizar el perfil del médico (solo VITE_AUTH_MODE=supabase).
-   PATCH /api/me/perfil PerfilBody -> 200 SesionInfo | 400 { campos: ["nombre"] } (el perfil no tiene nombre y no se envió).
+   GET   /api/me/perfil -> PerfilVista: precarga nombre, cédula, nivel, teléfono y foto.
+   PATCH /api/me/perfil PerfilBody -> 200 SesionInfo | 400 { campos: [...] }.
+   PUT / DELETE /api/me/perfil/foto: la foto se guarda en cuanto se elige (no espera a "Guardar perfil").
    - Nombre: obligatorio si el perfil no lo tiene (sin nombre no se descarga la constancia); si ya lo tiene, se puede dejar.
    - Cédula: opcional (puede estar en trámite); solo dígitos, hasta 8 (CedulaSchema normaliza espacios y guiones).
    - Nivel: médico veterinario, estudiante u otro.
-   SesionInfo no trae cédula ni nivel: el formulario no puede mostrarlos precargados. */
-import { useState, type FormEvent } from "react";
-import { AUTH_MENSAJES, NIVELES_ELEGIBLES, NOMBRE_MAX, PerfilBodySchema } from "@kiron/shared";
+   - Teléfono: opcional; 10 dígitos o con lada internacional hasta 15 (TelefonoSchema quita espacios y guiones).
+   - Foto: el navegador la recorta a cuadrado y la reduce a 400 px antes de subirla. */
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { AUTH_MENSAJES, NIVELES_ELEGIBLES, NOMBRE_MAX, PerfilBodySchema, type PerfilVista } from "@kiron/shared";
 import { Link } from "react-router";
 import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
 import { ApiError, errorField } from "../../lib/api";
-import { useCuenta } from "../../state/cuenta";
+import { iniciales, useCuenta } from "../../state/cuenta";
 import { navigate } from "../../state/session";
 import { toast } from "../../state/toasts";
 import { ETIQUETA_NIVEL } from "../auth/niveles";
-import { completarPerfil, mensajeDeError } from "../auth/sesionReal";
-
+import { completarPerfil, leerPerfil, mensajeDeError, quitarFotoPerfil, subirFotoPerfil } from "../auth/sesionReal";
 
 const FALTA_NOMBRE = "Escribe tu nombre completo.";
 const FALTA_NIVEL = "Elige tu nivel académico.";
+const FOTO_LADO = 400;
 
 const esLista = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
+
+/* Recorta al centro en cuadrado y reduce a 400 × 400. WebP si el navegador lo genera; si no, JPG. */
+async function prepararFoto(archivo: File): Promise<string> {
+  const url = URL.createObjectURL(archivo);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, mal) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => mal(new Error("imagen"));
+      i.src = url;
+    });
+    const lado = Math.min(img.naturalWidth, img.naturalHeight);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = FOTO_LADO;
+    const ctx = canvas.getContext("2d");
+    if (!ctx || !lado) throw new Error("imagen");
+    ctx.drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, FOTO_LADO, FOTO_LADO);
+    const webp = canvas.toDataURL("image/webp", 0.85);
+    return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", 0.85);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function FotoPerfil({ foto, nombre, onCambio }: { foto: string | null; nombre: string | null; onCambio: (foto: string | null) => void }) {
+  const t = useT();
+  const input = useRef<HTMLInputElement>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const elegir = async (e: ChangeEvent<HTMLInputElement>) => {
+    const archivo = e.target.files?.[0];
+    e.target.value = "";
+    if (!archivo) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(archivo.type)) return setError(AUTH_MENSAJES.fotoInvalida);
+    setError(null);
+    setOcupado(true);
+    try {
+      const r = await subirFotoPerfil(await prepararFoto(archivo));
+      onCambio(r.foto);
+      toast("Foto actualizada");
+    } catch (err) {
+      setError(err instanceof ApiError ? mensajeDeError(err) : AUTH_MENSAJES.fotoInvalida);
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const quitar = async () => {
+    setError(null);
+    setOcupado(true);
+    try {
+      await quitarFotoPerfil();
+      onCambio(null);
+      toast("Foto eliminada");
+    } catch (err) {
+      setError(mensajeDeError(err));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  return (
+    <div className="pf-foto">
+      <span className="pf-foto-img" aria-hidden={foto ? undefined : true}>
+        {foto ? <img src={foto} alt={t("Tu foto de perfil")} width={88} height={88} /> : (iniciales(nombre) ?? <Icon name="user" />)}
+      </span>
+      <div className="pf-foto-txt">
+        <b>{t("Foto de perfil")}</b>
+        <small>{t("JPG, PNG o WebP. Se recorta en cuadrado.")}</small>
+        <div className="pf-foto-acc">
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => input.current?.click()} disabled={ocupado}>
+            <Icon name="upload" /> {t(ocupado ? "Guardando…" : foto ? "Cambiar foto" : "Subir foto")}
+          </button>
+          {foto ? (
+            <button type="button" className="pf-foto-quitar" onClick={quitar} disabled={ocupado}>
+              {t("Quitar")}
+            </button>
+          ) : null}
+        </div>
+        {error ? (
+          <small role="alert" className="pf-foto-error">
+            {t(error)}
+          </small>
+        ) : null}
+      </div>
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={elegir} aria-label={t("Elegir foto de perfil")} />
+    </div>
+  );
+}
 
 export function MiPerfil() {
   const t = useT();
   const { nombre, perfilCompleto } = useCuenta();
+  const [perfil, setPerfil] = useState<PerfilVista | null>(null);
+  const [cargado, setCargado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const nombreObligatorio = !nombre;
+
+  useEffect(() => {
+    const ac = new AbortController();
+    leerPerfil(ac.signal)
+      .then(setPerfil)
+      /* Si no se puede leer, el formulario queda vacío y se puede llenar igual. */
+      .catch(() => undefined)
+      .finally(() => {
+        if (!ac.signal.aborted) setCargado(true);
+      });
+    return () => ac.abort();
+  }, []);
 
   const guardar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -41,26 +148,40 @@ export function MiPerfil() {
     if (nombreObligatorio && !nombreNuevo) return setError(FALTA_NOMBRE);
     const nivel = texto("nivel");
     if (!nivel) return setError(FALTA_NIVEL);
-    const datos = PerfilBodySchema.safeParse({ nombre: nombreNuevo || undefined, cedula: texto("cedula") || null, nivel });
+    const cuerpo = { nombre: nombreNuevo || undefined, cedula: texto("cedula") || null, nivel, telefono: texto("telefono") || null };
+    const datos = PerfilBodySchema.safeParse(cuerpo);
     if (!datos.success) {
       const campo = datos.error.issues[0]?.path[0];
-      return setError(campo === "cedula" ? AUTH_MENSAJES.cedulaInvalida : campo === "nombre" ? FALTA_NOMBRE : FALTA_NIVEL);
+      return setError(
+        campo === "cedula" ? AUTH_MENSAJES.cedulaInvalida : campo === "telefono" ? AUTH_MENSAJES.telefonoInvalido : campo === "nombre" ? FALTA_NOMBRE : FALTA_NIVEL,
+      );
     }
     setError(null);
     setEnviando(true);
     try {
       /* Se manda el cuerpo sin transformar: la API aplica el mismo esquema. */
-      await completarPerfil({ nombre: nombreNuevo || undefined, cedula: texto("cedula") || null, nivel: datos.data.nivel });
+      await completarPerfil({ ...cuerpo, nivel: datos.data.nivel });
       toast("Perfil actualizado");
       navigate("/panel");
     } catch (err) {
       const campos = errorField(err, "campos", esLista);
-      if (err instanceof ApiError && err.status === 400) setError(campos?.includes("cedula") ? AUTH_MENSAJES.cedulaInvalida : campos?.includes("nombre") ? FALTA_NOMBRE : FALTA_NIVEL);
+      if (err instanceof ApiError && err.status === 400)
+        setError(
+          campos?.includes("cedula")
+            ? AUTH_MENSAJES.cedulaInvalida
+            : campos?.includes("telefono")
+              ? AUTH_MENSAJES.telefonoInvalido
+              : campos?.includes("nombre")
+                ? FALTA_NOMBRE
+                : FALTA_NIVEL,
+        );
       else setError(mensajeDeError(err));
     } finally {
       setEnviando(false);
     }
   };
+
+  const nivelInicial = perfil && perfil.nivel !== "sin_dato" ? perfil.nivel : "";
 
   return (
     <>
@@ -70,59 +191,92 @@ export function MiPerfil() {
           <p>{t(perfilCompleto ? "Mantén tus datos al día." : "Completa tu perfil para continuar. Tu nombre aparece en tus certificados.")}</p>
         </div>
       </div>
-      <form className="card" style={{ maxWidth: 560 }} onSubmit={guardar} noValidate aria-label={t("Mi perfil")}>
-        <div className="form-row">
-          <label className="l" htmlFor="pf-nombre">
-            {t("Nombre completo")}
-          </label>
-          <input
-            className="input"
-            id="pf-nombre"
-            name="nombre"
-            autoComplete="name"
-            maxLength={NOMBRE_MAX}
-            defaultValue={nombre ?? ""}
-            required={nombreObligatorio}
-            aria-describedby="pf-error"
-          />
+      {!cargado ? (
+        <div className="card" style={{ maxWidth: 560 }} aria-busy="true">
+          {t("Cargando…")}
         </div>
-        <div className="form-row">
-          <label className="l" htmlFor="pf-cedula">
-            {t("Cédula profesional")}
-          </label>
-          <input className="input" id="pf-cedula" name="cedula" inputMode="numeric" maxLength={40} aria-describedby="pf-cedula-ayuda pf-error" />
-          <small id="pf-cedula-ayuda" style={{ color: "var(--muted)", fontSize: 12.5 }}>
-            {t("Opcional. Solo dígitos, hasta 8.")}
-          </small>
-        </div>
-        <div className="form-row">
-          <label className="l" htmlFor="pf-nivel">
-            {t("Nivel académico")}
-          </label>
-          <select className="select" id="pf-nivel" name="nivel" defaultValue="" required aria-describedby="pf-error">
-            <option value="" disabled>
-              {t("Selecciona una opción")}
-            </option>
-            {NIVELES_ELEGIBLES.map((n) => (
-              <option key={n} value={n}>
-                {t(ETIQUETA_NIVEL[n])}
+      ) : (
+        <form className="card" style={{ maxWidth: 560 }} onSubmit={guardar} noValidate aria-label={t("Mi perfil")}>
+          <FotoPerfil foto={perfil?.foto ?? null} nombre={perfil?.nombre ?? nombre} onCambio={(foto) => setPerfil((p) => (p ? { ...p, foto } : p))} />
+          <div className="form-row">
+            <label className="l" htmlFor="pf-nombre">
+              {t("Nombre completo")}
+            </label>
+            <input
+              className="input"
+              id="pf-nombre"
+              name="nombre"
+              autoComplete="name"
+              maxLength={NOMBRE_MAX}
+              defaultValue={perfil?.nombre ?? nombre ?? ""}
+              required={nombreObligatorio}
+              aria-describedby="pf-error"
+            />
+          </div>
+          <div className="form-row">
+            <label className="l" htmlFor="pf-telefono">
+              {t("Teléfono")}
+            </label>
+            <input
+              className="input"
+              id="pf-telefono"
+              name="telefono"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              maxLength={40}
+              defaultValue={perfil?.telefono ?? ""}
+              aria-describedby="pf-telefono-ayuda pf-error"
+            />
+            <small id="pf-telefono-ayuda" style={{ color: "var(--muted)", fontSize: 12.5 }}>
+              {t("Opcional. A 10 dígitos, o con lada internacional.")}
+            </small>
+          </div>
+          <div className="form-row">
+            <label className="l" htmlFor="pf-cedula">
+              {t("Cédula profesional")}
+            </label>
+            <input
+              className="input"
+              id="pf-cedula"
+              name="cedula"
+              inputMode="numeric"
+              maxLength={40}
+              defaultValue={perfil?.cedula ?? ""}
+              aria-describedby="pf-cedula-ayuda pf-error"
+            />
+            <small id="pf-cedula-ayuda" style={{ color: "var(--muted)", fontSize: 12.5 }}>
+              {t("Opcional. Solo dígitos, hasta 8.")}
+            </small>
+          </div>
+          <div className="form-row">
+            <label className="l" htmlFor="pf-nivel">
+              {t("Nivel académico")}
+            </label>
+            <select className="select" id="pf-nivel" name="nivel" defaultValue={nivelInicial} required aria-describedby="pf-error">
+              <option value="" disabled>
+                {t("Selecciona una opción")}
               </option>
-            ))}
-          </select>
-        </div>
-        {/* TODO(LFPDPPP): [FALTA DATO] texto definitivo del aviso de privacidad y, si el equipo lo decide, el mecanismo de
-            consentimiento. Mientras tanto solo se enlaza la página legal existente. */}
-        <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "4px 0 12px" }}>
-          {t("Consulta cómo tratamos tus datos en el")}{" "}
-          <Link to="/legal/privacidad">{t("aviso de privacidad")}</Link>.
-        </p>
-        <p id="pf-error" role="alert" style={{ color: "var(--danger)", fontSize: 13.5, minHeight: "1.2em", margin: "0 0 12px" }}>
-          {error ? t(error) : ""}
-        </p>
-        <button className="btn btn-primary" type="submit" disabled={enviando}>
-          <Icon name="check" /> {t(enviando ? "Guardando…" : "Guardar perfil")}
-        </button>
-      </form>
+              {NIVELES_ELEGIBLES.map((n) => (
+                <option key={n} value={n}>
+                  {t(ETIQUETA_NIVEL[n])}
+                </option>
+              ))}
+            </select>
+          </div>
+          {/* TODO(LFPDPPP): [FALTA DATO] texto definitivo del aviso de privacidad y, si el equipo lo decide, el mecanismo de
+              consentimiento. Mientras tanto solo se enlaza la página legal existente. */}
+          <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "4px 0 12px" }}>
+            {t("Consulta cómo tratamos tus datos en el")} <Link to="/legal/privacidad">{t("aviso de privacidad")}</Link>.
+          </p>
+          <p id="pf-error" role="alert" style={{ color: "var(--danger)", fontSize: 13.5, minHeight: "1.2em", margin: "0 0 12px" }}>
+            {error ? t(error) : ""}
+          </p>
+          <button className="btn btn-primary" type="submit" disabled={enviando}>
+            <Icon name="check" /> {t(enviando ? "Guardando…" : "Guardar perfil")}
+          </button>
+        </form>
+      )}
     </>
   );
 }

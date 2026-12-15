@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CEDULA_RE, normalizarCedula, normalizarNivel, normalizarTexto } from "./perfil";
+import { CEDULA_RE, normalizarCedula, normalizarNivel, normalizarTelefono, normalizarTexto } from "./perfil";
 
 describe("normalizarNivel", () => {
   it("reconoce las variantes de médico veterinario sin importar acentos, mayúsculas, puntos ni espacios", () => {
@@ -45,5 +45,21 @@ describe("Cédula profesional", () => {
     expect(normalizarCedula("12-34-5678")).toBe("12345678");
     expect(normalizarCedula("123456789")).toBe("invalida");
     expect(normalizarCedula("abc")).toBe("invalida");
+  });
+});
+
+describe("normalizarTelefono", () => {
+  it("quita espacios, guiones, puntos y paréntesis y acepta 10 a 15 dígitos con + opcional", () => {
+    expect(normalizarTelefono("(55) 0000-0001")).toBe("5500000001");
+    expect(normalizarTelefono("+52 55 0000 0001")).toBe("+525500000001");
+    expect(normalizarTelefono("55.0000.0001")).toBe("5500000001");
+  });
+  it("vacío o null es null; corto, largo o con letras es inválido", () => {
+    expect(normalizarTelefono("")).toBeNull();
+    expect(normalizarTelefono(null)).toBeNull();
+    expect(normalizarTelefono("12345")).toBe("invalido");
+    expect(normalizarTelefono("1234567890123456")).toBe("invalido");
+    expect(normalizarTelefono("55 0000 000a")).toBe("invalido");
+    expect(normalizarTelefono("55+0000000001")).toBe("invalido");
   });
 });

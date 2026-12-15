@@ -51,6 +51,7 @@ describe("Migraciones", () => {
       "20261228000000_reemplazar_plantilla_constancia.sql",
       "20261229000000_disenos_webinar_nombre.sql",
       "20261230000000_banners.sql",
+      "20261231000000_perfil_telefono_foto.sql",
     ]);
   });
 

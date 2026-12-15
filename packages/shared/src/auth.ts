@@ -11,11 +11,13 @@
    POST  /api/auth/confirmar  ConfirmarBody -> 200 SesionInfo (+ cookies) | 400 enlace inválido
    GET   /api/auth/yo         -> 200 SesionInfo | 401 { error: AUTH_MENSAJES.sinSesion }
    PATCH /api/me/perfil       PerfilBody -> 200 SesionInfo   (rol mvz; completa el perfil del médico migrado)
+   GET   /api/me/perfil       -> 200 PerfilVista             (datos para precargar Mi perfil)
+   PUT   /api/me/perfil/foto  FotoPerfilBody -> 200 FotoPerfilRespuesta; DELETE la quita
 
    Errores de validación: 400 { error, campos } como el resto de la API. Nombre, duración y atributos de las cookies se
    definen en el Bloque 0 (ADR de sesión); no forman parte de este contrato. */
 import { z } from "zod";
-import { normalizarCedula, type NivelAcademico } from "./perfil";
+import { normalizarCedula, normalizarTelefono, type NivelAcademico } from "./perfil";
 import type { Role } from "./types";
 
 /* Mensajes únicos: la API los responde y la web los muestra. No distinguen si la cuenta existe. */
@@ -26,6 +28,8 @@ export const AUTH_MENSAJES = {
   sinPermiso: "No tienes permiso para esta acción",
   recuperacionEnviada: "Si el correo está registrado, te enviaremos instrucciones para restablecer tu contraseña.",
   cedulaInvalida: "La cédula debe tener solo dígitos, hasta 8",
+  telefonoInvalido: "Escribe tu teléfono a 10 dígitos (o con lada internacional, hasta 15).",
+  fotoInvalida: "La foto debe ser una imagen JPG, PNG o WebP de hasta 1 MB.",
   enlaceInvalido: "El enlace para restablecer tu contraseña no es válido o ya venció. Pide uno nuevo.",
   passwordPolitica: "La contraseña debe tener entre 8 y 72 caracteres.",
   passwordRestablecida: "Listo. Ya puedes iniciar sesión con tu nueva contraseña.",
@@ -121,13 +125,51 @@ export const CedulaSchema = z
     return c;
   });
 
+/* Teléfono opcional: undefined = no se toca; null o vacío = se borra. Espacios, guiones y paréntesis se quitan. */
+export const TelefonoSchema = z
+  .string()
+  .max(40)
+  .nullable()
+  .transform((v, ctx) => {
+    const t = normalizarTelefono(v);
+    if (t === "invalido") {
+      ctx.addIssue({ code: "custom", message: AUTH_MENSAJES.telefonoInvalido });
+      return z.NEVER;
+    }
+    return t;
+  });
+
 export const PerfilBodySchema = z.object({
   nombre: z.string().trim().min(1).max(NOMBRE_MAX).optional(),
   cedula: CedulaSchema,
   nivel: z.enum(NIVELES_ELEGIBLES),
+  telefono: TelefonoSchema.optional(),
 });
 export type PerfilBody = z.input<typeof PerfilBodySchema>;
 export type PerfilDatos = z.output<typeof PerfilBodySchema>;
+
+/* GET /api/me/perfil -> 200 PerfilVista: lo que Mi perfil muestra precargado. foto es una URL lista para <img> o null. */
+export interface PerfilVista {
+  nombre: string | null;
+  cedula: string | null;
+  nivel: NivelAcademico;
+  telefono: string | null;
+  foto: string | null;
+}
+
+/* PUT /api/me/perfil/foto FotoPerfilBody -> 200 { foto } | 400 fotoInvalida. DELETE /api/me/perfil/foto -> 200 { foto: null }.
+   El navegador la recorta a cuadrado y la reduce antes de mandarla; el límite protege al servidor. */
+export const FOTO_PERFIL_MAX_BYTES = 1024 * 1024;
+export const FotoPerfilBodySchema = z.object({
+  dataUrl: z
+    .string()
+    .max(Math.ceil((FOTO_PERFIL_MAX_BYTES * 4) / 3) + 64)
+    .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, AUTH_MENSAJES.fotoInvalida),
+});
+export type FotoPerfilBody = z.infer<typeof FotoPerfilBodySchema>;
+export interface FotoPerfilRespuesta {
+  foto: string | null;
+}
 
 /* POST /api/auth/registro RegistroBody -> 202 RegistroResponse  (siempre igual, exista o no el correo)
                                           400 { error, campos }   datos inválidos

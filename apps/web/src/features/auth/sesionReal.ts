@@ -7,11 +7,15 @@
    POST /api/auth/confirmar ConfirmarBody -> 200 SesionInfo (+ cookies) | 400 enlace inválido | 429 | 503
    POST /api/auth/salir     -> 204
    PATCH /api/me/perfil     PerfilBody -> 200 SesionInfo | 400 { campos }
+   GET  /api/me/perfil      -> 200 PerfilVista
+   PUT  /api/me/perfil/foto FotoPerfilBody -> 200 { foto } | 400; DELETE la quita
    La web nunca ve tokens: viajan en cookies httpOnly. Nada aquí guarda el correo ni la contraseña. */
 import {
   AUTH_MENSAJES,
+  type FotoPerfilRespuesta,
   type LoginBody,
   type PerfilBody,
+  type PerfilVista,
   type RecuperarResponse,
   type RegistroBody,
   type RegistroResponse,
@@ -19,7 +23,7 @@ import {
   type RestablecerResponse,
   type SesionInfo,
 } from "@kiron/shared";
-import { ApiError, apiGet, apiPatch, apiPost, clearApiCache } from "../../lib/api";
+import { ApiError, apiDelete, apiGet, apiPatch, apiPost, apiPut, clearApiCache } from "../../lib/api";
 import { esAuthReal } from "../../lib/authMode";
 import { aplicarSesion, fallaVerificacion, limpiarCuenta } from "../../state/cuenta";
 import { session } from "../../state/session";
@@ -78,6 +82,10 @@ export async function completarPerfil(body: PerfilBody): Promise<SesionInfo> {
   aplicarSesion(info);
   return info;
 }
+
+export const leerPerfil = (signal?: AbortSignal) => apiGet<PerfilVista>("/api/me/perfil", signal);
+export const subirFotoPerfil = (dataUrl: string) => apiPut<FotoPerfilRespuesta>("/api/me/perfil/foto", { dataUrl });
+export const quitarFotoPerfil = () => apiDelete<FotoPerfilRespuesta>("/api/me/perfil/foto");
 
 /* "Salir" desde cualquier pantalla. Con sesión real revoca la sesión en la API (si falla, igual se cierra aquí: la API
    también borra las cookies al responder, y sin ellas no hay sesión). */
