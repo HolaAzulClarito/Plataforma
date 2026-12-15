@@ -16,7 +16,6 @@
 .bnr-dots{position:absolute;left:50%;bottom:clamp(10px,2vw,22px);transform:translateX(-50%);z-index:2;display:flex;gap:8px;padding:7px 10px;border-radius:var(--r-pill);background:rgba(0,0,0,.28);backdrop-filter:blur(4px)}
 .bnr-dots button{width:9px;height:9px;border-radius:50%;border:0;background:rgba(255,255,255,.6);cursor:pointer;padding:0;transition:width .25s,background .25s}
 .bnr-dots button.on{width:26px;border-radius:var(--r-pill);background:#fff}
-.hero-banners .hero-find .wrap{padding-top:28px}
 .bnr-hold{display:block;width:100%;aspect-ratio:1920/640;background:var(--surface-alt)}
 @media (max-width:640px){
   /* Versión móvil (4:5) con su propio encuadre. */
@@ -25,7 +24,6 @@
   .bnr-slide.has-m img{object-fit:var(--bnr-fit-m);object-position:var(--bnr-pos-m);transform:var(--bnr-tr-m);transform-origin:var(--bnr-pos-m)}
   .bnr-arrow{width:38px;height:38px}
   .bnr-arrow .ico{width:18px;height:18px}
-  .hero-banners .hero-find .wrap{padding-top:20px}
 }
 @media (prefers-reduced-motion:reduce){
   .bnr-slide,.bnr-slide.on{transition:none}

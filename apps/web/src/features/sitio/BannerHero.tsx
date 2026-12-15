@@ -2,8 +2,8 @@
    administrador, en dos versiones: web (3:1) y móvil (4:5, hasta 640 px; sin ella, el celular muestra la web). Cada
    versión trae su encuadre (completa o rellenando, zoom y posición), porque las imágenes llegan de distintos tamaños.
    Una sola <img> dentro de <picture>: el encuadre va en variables CSS y la hoja de estilos elige el de cada pantalla.
-   Con más de uno: flechas, puntos y autoplay con las reglas del carrusel anterior (pausa con hover, foco o modal;
-   apagado con movimiento reducido). La búsqueda y las estadísticas del inicio van debajo (`children`). */
+   Con más de uno: flechas, puntos y autoplay cada 7 s (pausa con hover, foco o modal; apagado con movimiento reducido).
+   Es lo único que lleva la cabecera del inicio. */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { varsEncuadre, type Banner } from "@kiron/shared";
@@ -13,12 +13,12 @@ import { ExtLink } from "../../components/ui";
 import { useT } from "../../i18n";
 import { prefersReducedMotion } from "../../lib/motion";
 import { isModalOpen } from "../../state/modal";
-import { HERO_INTERVAL } from "./HeroCarousel";
 
 /* Ancho de pantalla hasta el que se usa la versión para celular, si la hay. */
 export const BANNER_MOVIL_MAX = 640;
+export const HERO_INTERVAL = 7000;
 
-export function BannerHero({ banners, children }: { banners: Banner[]; children?: ReactNode }) {
+export function BannerHero({ banners }: { banners: Banner[] }) {
   const t = useT();
   const [cur, setCur] = useState(0);
   const [restart, setRestart] = useState(0);
@@ -46,7 +46,7 @@ export function BannerHero({ banners, children }: { banners: Banner[]; children?
   }, [n, restart]);
 
   return (
-    <section className="hero hero-banners" ref={ref} aria-roledescription={n > 1 ? "carrusel" : undefined} aria-label={t("Destacados de Kirón")}>
+    <section className="hero-banners" ref={ref} aria-roledescription={n > 1 ? "carrusel" : undefined} aria-label={t("Destacados de Kirón")}>
       <div className={banners[actual]?.imagenMovil ? "bnr-stage m-alt" : "bnr-stage"}>
         {banners.map((b, i) => (
           <div
@@ -90,7 +90,6 @@ export function BannerHero({ banners, children }: { banners: Banner[]; children?
           </>
         ) : null}
       </div>
-      {children}
     </section>
   );
 }

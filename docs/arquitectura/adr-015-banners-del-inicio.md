@@ -41,8 +41,8 @@ El equipo de diseño de Kirón manda banners terminados en WebP, con el texto ya
    - con fundido entre uno y otro;
    - con flechas y puntos si hay más de uno.
    - El autoplay sigue las reglas del carrusel anterior: cada 7 s, se pausa con hover, foco o un modal abierto, y se apaga con movimiento reducido.
-   - La búsqueda y las estadísticas quedan debajo.
-6. **Respaldo.** Sin banners publicados, o si la API no responde, el inicio muestra el carrusel de destacados de siempre. Mientras cargan, se reserva el espacio.
+   - Es lo único que lleva la cabecera del inicio: se quitaron el carrusel de destacados, la búsqueda con sus chips y la franja de estadísticas.
+6. **Sin banners.** Si no hay banners publicados, o si la API no responde, el inicio se muestra sin cabecera. Mientras cargan, se reserva el espacio.
 7. **Enlace.** Se acepta una ruta del sitio (`/academia`) o una dirección `https://`, que abre en otra pestaña. Se rechaza cualquier otra cosa.
 8. **Persistencia** (migración `20261230000000_banners.sql`):
    - Tablas `public.banner_imagenes` y `public.banners`: solo `kiron_api` y `service_role`, con RLS.
@@ -53,5 +53,5 @@ El equipo de diseño de Kirón manda banners terminados en WebP, con el texto ya
 ## Consecuencias
 - Cambiar el inicio ya no requiere desarrollo: el equipo reutiliza o sube, acomoda, ordena y publica.
 - El texto del banner vive en la imagen. Por eso el texto alternativo es obligatorio, para lectores de pantalla y buscadores.
-- La migración no está aplicada todavía en Supabase de pruebas. Hasta aplicarla, el inicio con sesión real muestra el carrusel de respaldo.
+- La migración no está aplicada todavía en Supabase de pruebas. Hasta aplicarla, el inicio con sesión real se muestra sin cabecera.
 - Pendiente: quitar metadatos (EXIF) de las imágenes al subirlas, igual que con los flyers.

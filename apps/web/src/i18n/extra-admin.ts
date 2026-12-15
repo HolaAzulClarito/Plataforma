@@ -662,7 +662,7 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Sin enlace": "No link",
   "Su imagen ya no existe": "Its image no longer exists",
   "El inicio muestra los banners publicados en este orden. Con más de uno, cambian solos cada 7 segundos.": "The home page shows the published banners in this order. With more than one, they rotate every 7 seconds.",
-  "No hay banners publicados: el inicio muestra el carrusel de destacados.": "No published banners: the home page shows the highlights carousel.",
+  "No hay banners publicados: el inicio se muestra sin cabecera hasta que publiques uno.": "No published banners: the home page has no header until you publish one.",
   "Todavía no hay banners. Arma el primero con una imagen de la biblioteca o sube una nueva.": "No banners yet. Build the first one with a library image or upload a new one.",
   "Flyers de webinars, portadas de cursos e imágenes subidas para banners. Recomendado: 1920 × 640 px (3:1), WebP de hasta 1.5 MB; las de otra medida se acomodan con el encuadre.": "Webinar flyers, course covers and images uploaded for banners. Recommended: 1920 × 640 px (3:1), WebP up to 1.5 MB; other sizes can be fitted with the framing tools.",
   "Subidas": "Uploads",

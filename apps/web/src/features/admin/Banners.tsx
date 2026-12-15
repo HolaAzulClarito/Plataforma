@@ -4,7 +4,7 @@
      banners). Se suben imágenes nuevas y se borran las subidas que ningún banner usa.
    - Cada banner tiene dos versiones: web (3:1) y móvil (4:5, opcional; sin ella el celular muestra la web). Para cada una
      se elige la imagen de la biblioteca (o se sube ahí mismo) y se ajusta su encuadre: completa o rellenando, zoom,
-     posición (arrastrando la vista previa) y color de fondo. Así se acomodan las imágenes que llegan de otros tamaños. Sin banners publicados, el inicio muestra el carrusel de destacados. */
+     posición (arrastrando la vista previa) y color de fondo. Así se acomodan las imágenes que llegan de otros tamaños. Sin banners publicados, el inicio se muestra sin cabecera. */
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   BANNER_MAX_BYTES,
@@ -427,7 +427,7 @@ function ListaBanners() {
             <Icon name="info" />{" "}
             {publicados
               ? t("El inicio muestra los banners publicados en este orden. Con más de uno, cambian solos cada 7 segundos.")
-              : t("No hay banners publicados: el inicio muestra el carrusel de destacados.")}
+              : t("No hay banners publicados: el inicio se muestra sin cabecera hasta que publiques uno.")}
           </p>
           <ol className="bn-list">
             {lista.map((b, i) => (
