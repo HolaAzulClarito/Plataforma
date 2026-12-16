@@ -232,6 +232,7 @@ describe("VITE_AUTH_MODE=supabase", () => {
     renderApp("/panel");
     /* El panel carga en diferido: el botón Salir del menú lateral llega después del encabezado. */
     fireEvent.click(await screen.findByRole("button", { name: "Salir" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Cerrar sesión" })).getByRole("button", { name: "Cerrar sesión" }));
     await waitFor(() => expect(getSession().role).toBeNull());
     /* signOut corre después de esperar a la API (fuera del act del clic): la navegación se pinta un ciclo después. */
     await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/"));

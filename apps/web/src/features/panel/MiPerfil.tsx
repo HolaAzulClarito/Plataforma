@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { AUTH_MENSAJES, NIVELES_ELEGIBLES, NOMBRE_MAX, PerfilBodySchema, type PerfilVista } from "@kiron/shared";
 import { Link } from "react-router";
+import { confirmAction, textoConfirmacion } from "../../components/Confirmar";
 import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
 import { ApiError, errorField } from "../../lib/api";
@@ -99,7 +100,12 @@ function FotoPerfil({ foto, nombre, onCambio }: { foto: string | null; nombre: s
             <Icon name="upload" /> {t(ocupado ? "Guardando…" : foto ? "Cambiar foto" : "Subir foto")}
           </button>
           {foto ? (
-            <button type="button" className="pf-foto-quitar" onClick={quitar} disabled={ocupado}>
+            <button
+              type="button"
+              className="pf-foto-quitar"
+              onClick={() => confirmAction({ title: "Quitar foto", message: textoConfirmacion("Se quita tu foto de perfil."), confirm: "Quitar", onConfirm: quitar })}
+              disabled={ocupado}
+            >
               {t("Quitar")}
             </button>
           ) : null}

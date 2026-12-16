@@ -7,7 +7,7 @@ import { Avatar } from "../../components/Avatar";
 import { useT } from "../../i18n";
 import { cx } from "../../lib/cx";
 import { session, useSession } from "../../state/session";
-import { cerrarSesion, GatedLink, openLogin } from "../../features/auth";
+import { confirmarCerrarSesion, GatedLink, openLogin } from "../../features/auth";
 import { esAuthReal } from "../../lib/authMode";
 import { iniciales, useCuenta } from "../../state/cuenta";
 import { useMyPoints } from "../../features/panel/useMe";
@@ -124,6 +124,7 @@ function UserMenu() {
     };
   }, [open]);
   const admin = role === "admin";
+  const comoMedico = useSession().comoMedico;
   const points = useMyPoints();
   const cuenta = useCuenta();
   /* Sesión real: nombre de la cuenta (la API no devuelve el correo). Demo: usuarios de ejemplo. El nombre de una persona
@@ -160,9 +161,21 @@ function UserMenu() {
           <small>{who.detalle}</small>
         </div>
         {admin ? (
-          <Link role="menuitem" to="/admin" onClick={close}>
-            <Icon name="shield-check" /> {t("Administrador")}
-          </Link>
+          <>
+            <Link role="menuitem" to="/admin" onClick={close}>
+              <Icon name="shield-check" /> {t("Administrador")}
+            </Link>
+            <button
+              role="menuitem"
+              type="button"
+              onClick={() => {
+                close();
+                session.verComoMedico();
+              }}
+            >
+              <Icon name="user" /> {t("Panel de usuario")}
+            </button>
+          </>
         ) : (
           <>
             <Link role="menuitem" to="/panel" onClick={close}>
@@ -178,15 +191,24 @@ function UserMenu() {
               <Icon name="gift" /> {t("Club MVZ")}
               {points !== null ? ` · ${points.toLocaleString("es-MX")} pts` : ""}
             </Link>
+            {comoMedico ? (
+              <button
+                role="menuitem"
+                type="button"
+                onClick={() => {
+                  close();
+                  session.volverAAdmin();
+                }}
+              >
+                <Icon name="shield-check" /> {t("Panel de administrador")}
+              </button>
+            ) : null}
           </>
         )}
         <button
           role="menuitem"
           type="button"
-          onClick={() => {
-            close();
-            void cerrarSesion();
-          }}
+          onClick={() => confirmarCerrarSesion(close)}
         >
           <Icon name="log-out" /> {t("Cerrar sesión")}
         </button>
@@ -253,10 +275,7 @@ function MobileNav({ open, onClose }: { open: boolean; onClose: () => void }) {
           className="btn btn-ghost"
           type="button"
           style={{ marginTop: 18 }}
-          onClick={() => {
-            onClose();
-            void cerrarSesion();
-          }}
+          onClick={() => confirmarCerrarSesion(onClose)}
         >
           <Icon name="log-out" /> {t("Cerrar sesión")}
         </button>

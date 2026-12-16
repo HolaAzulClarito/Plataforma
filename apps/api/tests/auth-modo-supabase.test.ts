@@ -318,6 +318,9 @@ describe("modo de sesión, administrador y webinars con sesión real", () => {
     expect((await pedir(pruebas, "GET", "/api/admin/cursos", { headers: c })).status).toBe(200);
     /* El médico sigue sin entrar al administrador. */
     expect((await pedir(pruebas, "GET", "/api/admin/cursos", { headers: await entrar(ANA) })).status).toBe(403);
+    /* El admin también usa lo del médico con su propia cuenta ("Panel de usuario", 16/12/2026). */
+    expect((await pedir(pruebas, "GET", "/api/me/inscripciones", { headers: c })).status).toBe(200);
+    expect((await pedir(pruebas, "GET", "/api/me/constancias", { headers: c })).status).toBe(200);
     /* La misma sesión contra una API sin el interruptor: 403 con el aviso de doble factor. */
     const sin = await pedir(app, "GET", "/api/admin/cursos", { headers: c });
     expect(sin.status).toBe(403);

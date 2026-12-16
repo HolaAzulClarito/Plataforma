@@ -65,6 +65,7 @@ const appSesion = (opc: OpcionesSesion) =>
     .use("*", readSession({ seguro: true, marca: "kiron", ...opc }))
     .get("/api/yo", (c) => c.json({ sesion: c.get("sesion"), role: c.get("role") }))
     .get("/api/me/x", requireSession("mvz"), (c) => c.json({ ok: true }))
+    .get("/api/admin/x", requireSession("admin"), (c) => c.json({ ok: true }))
     .onError((err, c) => (err instanceof HttpError ? c.json({ error: err.message }, err.status) : c.json({ error: "Error interno" }, 500)));
 
 const cookies = (pares: Record<string, string>) => ({ Cookie: Object.entries(pares).map(([k, v]) => `${k}=${v}`).join("; ") });
@@ -264,9 +265,14 @@ describe("requireSession", () => {
   });
 
   it("con otro rol: 403 con el mensaje del contrato", async () => {
-    const r = await pedir(appSesion({ proveedor: proveedor({ at: admin }) }), "/api/me/x", cookies({ [SES]: "at" }));
+    const r = await pedir(appSesion({ proveedor: proveedor({ at: mvz }) }), "/api/admin/x", cookies({ [SES]: "at" }));
     expect(r.status).toBe(403);
     expect(await r.json()).toEqual({ error: AUTH_MENSAJES.sinPermiso });
+  });
+
+  it("el administrador también pasa en las rutas del médico (prueba la plataforma con su cuenta)", async () => {
+    const r = await pedir(appSesion({ proveedor: proveedor({ at: admin }) }), "/api/me/x", cookies({ [SES]: "at" }));
+    expect(r.status).toBe(200);
   });
 
   it("con el rol pedido: pasa", async () => {

@@ -338,6 +338,11 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Sin resultados para": "No results for",
   "Quitar filtro": "Clear filter",
   "Cursos para aprender a tu ritmo": "Courses to learn at your own pace",
+  "Panel de usuario": "User dashboard",
+  "Panel de administrador": "Admin dashboard",
+  "¿Seguro que quieres cerrar sesión?": "Are you sure you want to sign out?",
+  "Quitar foto": "Remove photo",
+  "Se quita tu foto de perfil.": "Your profile photo will be removed.",
 };
 
 /* Reglas nuevas con expresión regular (se prueban antes que las del demo). */

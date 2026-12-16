@@ -12,11 +12,14 @@ export interface SessionState {
   lang: Lang;
   demoHidden: boolean;
   role: Role | null;
+  /* Modo médico del administrador (16/12/2026): usa el sitio y el panel como médico para probar sus cambios (inscribirse,
+     examen, constancias). La interfaz lo trata como mvz; con sesión real la API sabe que es admin y le deja usar su cuenta. */
+  comoMedico: boolean;
 }
 
 /* Clave versionada: si cambia la forma del estado, sube la versión para no leer datos viejos. */
 export const SESSION_KEY = "kiron-web-v25";
-export const DEFAULT_SESSION: SessionState = { lang: "es", demoHidden: false, role: null };
+export const DEFAULT_SESSION: SessionState = { lang: "es", demoHidden: false, role: null, comoMedico: false };
 
 function read(): SessionState {
   try {
@@ -27,6 +30,7 @@ function read(): SessionState {
       lang: v.lang === "en" ? "en" : "es",
       demoHidden: v.demoHidden === true,
       role: !esAuthReal() && (v.role === "mvz" || v.role === "admin") ? v.role : null,
+      comoMedico: v.comoMedico === true,
     };
   } catch {
     return DEFAULT_SESSION;
@@ -68,14 +72,23 @@ const ESPERA_MAX_SALIDA_MS = 1500;
 const completarSalida = () => {
   if (salidaPendiente) clearTimeout(salidaPendiente);
   salidaPendiente = null;
-  patch({ role: null });
+  patch({ role: null, comoMedico: false });
   toast("Sesión cerrada");
+};
+
+/* Paso al modo médico en curso: el rol cambia a mvz cuando /panel ya está pintado. Si cambiara con /admin en pantalla,
+   RequireRole (demo) lo volvería a subir a admin. */
+let medicoPendiente = false;
+const completarModoMedico = () => {
+  medicoPendiente = false;
+  if (sessionStore.get().role === "admin") patch({ role: "mvz", comoMedico: true });
 };
 
 /* RouteEffects avisa cada ruta ya pintada. Si hay una salida en curso y la ruta ya es pública, se completa. */
 export function avisarRuta(pathname: string): void {
   rutaActual = pathname;
   if (salidaPendiente && !esPrivada(pathname)) completarSalida();
+  if (medicoPendiente && /^\/panel(\/|$)/.test(pathname)) completarModoMedico();
 }
 
 /* ¿El rol actual cubre el rol pedido? admin también puede ver lo de mvz, como en el demo (APP.gate). */
@@ -93,9 +106,31 @@ export const session = {
   setRole(role: Role | null): void {
     patch({ role });
   },
+  /* Rol que manda la API (sesión real). Un administrador en modo médico sigue viendo la interfaz de médico al recargar. */
+  aplicarRolDeApi(role: Role | null): void {
+    const comoMedico = role === "admin" && sessionStore.get().comoMedico;
+    patch({ role: comoMedico ? "mvz" : role, comoMedico });
+  },
+  /* El administrador pasa al panel de usuario como médico. */
+  verComoMedico(): void {
+    if (sessionStore.get().role !== "admin") return;
+    if (!navigator || (rutaActual !== null && /^\/panel(\/|$)/.test(rutaActual))) return completarModoMedico();
+    medicoPendiente = true;
+    go("/panel");
+  },
+  /* Sale del modo médico y vuelve al administrador. */
+  volverAAdmin(): void {
+    if (!sessionStore.get().comoMedico) return;
+    session.salirModoMedico();
+    go("/admin");
+  },
+  /* Sale del modo médico sin navegar (entró a /admin a mano o con "atrás"). */
+  salirModoMedico(): void {
+    if (sessionStore.get().comoMedico) patch({ role: "admin", comoMedico: false });
+  },
   /* Cierra la sesión y vuelve al inicio. */
   logout(): void {
-    patch({ role: null });
+    patch({ role: null, comoMedico: false });
     go("/");
     toast("Sesión cerrada");
   },
@@ -129,6 +164,7 @@ export const session = {
     if (salidaPendiente) clearTimeout(salidaPendiente);
     salidaPendiente = null;
     rutaActual = null;
+    medicoPendiente = false;
     sessionStore.set(DEFAULT_SESSION);
   },
 };

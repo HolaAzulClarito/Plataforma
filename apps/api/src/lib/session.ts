@@ -230,11 +230,15 @@ export const readSession = (opciones: OpcionesSesion = {}) =>
   });
 
 /* Exige sesión con un rol: sin sesión 401; con otro rol 403. Va después de readSession. */
+/* Un administrador también pasa por lo del médico (16/12/2026): con su propia cuenta se inscribe, hace el examen y
+   descarga sus constancias para probar sus cambios ("Panel de usuario"). Lo del administrador sigue siendo solo suyo. */
+export const cubreRol = (actual: Role, pedido: Role): boolean => actual === pedido || (pedido === "mvz" && actual === "admin");
+
 export const requireSession = (rol: Role) =>
   createMiddleware<SesionVars>(async (c, next) => {
     const sesion = c.get("sesion");
     if (!sesion) return c.json({ error: AUTH_MENSAJES.sinSesion }, 401);
-    if (sesion.rol !== rol) return c.json({ error: AUTH_MENSAJES.sinPermiso }, 403);
+    if (!cubreRol(sesion.rol, rol)) return c.json({ error: AUTH_MENSAJES.sinPermiso }, 403);
     await next();
   });
 
