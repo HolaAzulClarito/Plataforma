@@ -597,6 +597,7 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Sube la plantilla vertical": "Upload the portrait template",
   "Sin plantilla, las constancias usan el diseño por defecto de Kirón.": "Without a template, certificates use Kirón's default design.",
   "Opcional. Si la subes, el médico puede elegir descargar su constancia en vertical.": "Optional. If you upload it, the vet can choose to download their certificate in portrait.",
+  "Opcional. Si la subes, las constancias se emiten en horizontal y la vertical queda como opción al descargar.": "Optional. If you upload it, certificates are issued in landscape and the portrait version remains a download option.",
   "Quitar versión vertical": "Remove portrait version",
   "El médico volverá a descargar solo la versión horizontal. La plantilla se queda en Diseños.": "The vet will only download the landscape version again. The template stays in Designs.",
   "Versión vertical quitada": "Portrait version removed",

@@ -9,6 +9,7 @@ import {
   CONSTANCIAS_POR_PAGINA,
   normalize,
   orientacionDe,
+  orientacionDeDiseno,
   tipoDisenoDe,
   type CajaNombre,
   type CertTemplate,
@@ -270,11 +271,18 @@ async function opcionDe(g: GrupoConstancias, ref: string, o: OpcionesConstancias
   return x;
 }
 
+/* La de por defecto (con la que se emiten) va en la pestaña de su orientación real; la versión alterna solo cuenta si es
+   vertical y la de por defecto horizontal (el médico la descarga como "vertical"). Sin plantilla, la de por defecto es el
+   diseño horizontal de Kirón. */
 export async function constanciaDeRef(g: GrupoConstancias, ref: string, o: OpcionesConstancias = {}): Promise<ConstanciaDeRef> {
   const x = await opcionDe(g, ref, o);
   const disenos = await listarDisenos(g, o);
   const de = (clave: string | null | undefined) => (clave ? (disenos.find((d) => d.clave === clave) ?? null) : null);
-  return { grupo: g, ref, titulo: x.titulo, emitidas: x.emitidas, horizontal: de(x.diseno), vertical: de(x.vertical) };
+  const principal = de(x.diseno);
+  const porDefecto: OrientacionDiseno = principal ? orientacionDeDiseno(principal) : "horizontal";
+  const alterna = de(x.vertical);
+  const vertical = porDefecto === "vertical" ? principal : alterna && alterna.clave !== principal?.clave && orientacionDeDiseno(alterna) === "vertical" ? alterna : null;
+  return { grupo: g, ref, titulo: x.titulo, emitidas: x.emitidas, horizontal: porDefecto === "horizontal" ? principal : null, vertical, porDefecto };
 }
 
 async function ponerVertical(g: GrupoConstancias, ref: string, clave: string | null, o: OpcionesConstancias): Promise<void> {
@@ -295,14 +303,20 @@ export async function subirDisenoRef(g: GrupoConstancias, ref: string, orientaci
     throw badRequest(orientacion === "horizontal" ? "La plantilla horizontal debe ser más ancha que alta" : "La plantilla vertical debe ser más alta que ancha");
   const nombre = `${x.titulo} · ${ORIENTACION_TXT[orientacion]}`.slice(0, 200);
   /* Al cambiar la plantilla, la nueva conserva el espacio del nombre de la anterior (suele ser la misma con correcciones). */
-  const antes = (await constanciaDeRef(g, ref, o))[orientacion];
+  const actual = await constanciaDeRef(g, ref, o);
+  const antes = actual[orientacion];
   const d = await crearDiseno(g, { ...alta, nombre }, o);
   if (antes) await editarDiseno(d.clave, { caja: antes.caja }, o);
-  if (orientacion === "vertical") {
+  /* Vertical con una de por defecto horizontal (o el diseño de Kirón): es la versión alterna, como siempre. */
+  if (orientacion === "vertical" && actual.porDefecto === "horizontal") {
     await ponerVertical(g, ref, d.clave, o);
     return constanciaDeRef(g, ref, o);
   }
+  /* Si no, pasa a ser la de por defecto y la toman las ya emitidas. Una horizontal que entra sobre una vertical deja a la
+     vertical como versión alterna; una vertical que reemplaza a otra vertical quita la alterna (ya no aplica). */
   const actualizadas = await reemplazarHorizontal(g, ref, d.clave, o);
+  if (orientacion === "vertical") await ponerVertical(g, ref, null, o);
+  else if (actual.porDefecto === "vertical") await ponerVertical(g, ref, actual.vertical?.clave ?? null, o);
   return { ...(await constanciaDeRef(g, ref, o)), actualizadas };
 }
 

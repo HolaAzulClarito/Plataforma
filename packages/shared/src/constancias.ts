@@ -31,13 +31,18 @@ export const ESCALA_MINIMA_NOMBRE = 0.5;
 /* Las posiciones y tamaños de la constancia están en unidades de una hoja de 880 de ancho (lienzo del builder de Tutor). */
 export const HOJA_UNIDADES = 880;
 
+/* Un nombre corto no crece más que uno completo de este largo (16/12/2026): el espacio se acomoda con un nombre de ejemplo
+   largo y, sin este tope, "Ana Ruiz" salía al tamaño máximo, mucho más grande que lo que se vio al diseñar. */
+export const NOMBRE_REFERENCIA_CARACTERES = 22;
+
 /* Tamaño de letra del nombre para que quepa en el ancho de su espacio (v.w, % de la hoja). Sin ancho definido, el del
-   diseño. En WordPress los nombres largos se cortaban; aquí se achican en vez de salirse. */
+   diseño. En WordPress los nombres largos se cortaban; aquí se achican en vez de salirse. Los cortos se dibujan como uno
+   de NOMBRE_REFERENCIA_CARACTERES. */
 export function tamNombre(nombre: string, v: Pick<CertVar, "size" | "w" | "peso">): number {
   if (!v.w || !nombre) return v.size;
   const caja = (v.w / 100) * HOJA_UNIDADES;
   const porCaracter = (v.peso ?? 700) >= 600 ? ANCHO_CARACTER.negrita : ANCHO_CARACTER.normal;
-  const cabe = caja / (nombre.length * porCaracter);
+  const cabe = caja / (Math.max(nombre.length, NOMBRE_REFERENCIA_CARACTERES) * porCaracter);
   if (cabe >= v.size) return v.size;
   return Math.max(Math.round(v.size * ESCALA_MINIMA_NOMBRE * 10) / 10, Math.floor(cabe * 10) / 10);
 }
@@ -134,6 +139,8 @@ export type OrientacionDiseno = "horizontal" | "vertical";
 export const ORIENTACIONES: readonly OrientacionDiseno[] = ["horizontal", "vertical"];
 /* Una imagen cuadrada cuenta como horizontal. */
 export const orientacionDe = (ancho: number, alto: number): OrientacionDiseno => (ancho >= alto ? "horizontal" : "vertical");
+/* Orientación de un diseño ya guardado, por la proporción de su imagen. */
+export const orientacionDeDiseno = (d: Pick<DisenoConstancia, "aspecto">): OrientacionDiseno => (d.aspecto >= 1 ? "horizontal" : "vertical");
 export const grupoDeTipo = (tipo: CertificateKind): GrupoConstancias => (tipo === "webinar" ? "webinars" : "cursos");
 
 export interface ConstanciaDeRef {
@@ -142,10 +149,13 @@ export interface ConstanciaDeRef {
   titulo: string;
   /* Constancias emitidas del curso o webinar. */
   emitidas: number;
-  /* null = diseño por defecto de Kirón. */
+  /* Cada plantilla va en la pestaña de su orientación real (16/12/2026): la de los webinars migrados es vertical.
+     horizontal null = sin plantilla horizontal (si además es la de por defecto, se usa el diseño por defecto de Kirón). */
   horizontal: DisenoConstancia | null;
   /* null = sin versión vertical. */
   vertical: DisenoConstancia | null;
+  /* Orientación de la plantilla con la que se emiten las constancias (columna plantilla_constancia). */
+  porDefecto: OrientacionDiseno;
   /* Solo al cambiar la plantilla horizontal: constancias ya emitidas que tomaron la nueva (decisión del 11/12/2026). */
   actualizadas?: number;
 }
