@@ -9,6 +9,7 @@ import { apiDelete, apiPatch, apiPost } from "../../../lib/api";
 import { openModal } from "../../../state/modal";
 import { navigate } from "../../../state/session";
 import { toast } from "../../../state/toasts";
+import { confirmAction } from "../common";
 import { AIcon } from "../icons";
 import { ceHref, type EditorApi } from "./Editor";
 
@@ -72,9 +73,15 @@ export function LessonEditor({ api, mi, li }: { api: EditorApi; mi: number; li: 
     if (j < 0 || j >= c.modulos[mi]!.lecciones.length) return;
     if (await mut(() => apiPost<EditorCourseDetail>(`${path}/mover`, { dir: d }), undefined, true)) navigate(ceHref(c.id, mi, j));
   };
-  const del = async () => {
-    if (await mut(() => apiDelete<EditorCourseDetail>(path), "Elemento eliminado del temario", true)) navigate(ceHref(c.id, mi, Math.max(li - 1, 0)));
-  };
+  const del = () =>
+    confirmAction({
+      title: "Eliminar lección",
+      message: t("Se elimina «{l}» del temario. Esta acción no se puede deshacer.").replace("{l}", l.titulo),
+      confirm: "Eliminar",
+      onConfirm: async () => {
+        if (await mut(() => apiDelete<EditorCourseDetail>(path), "Elemento eliminado del temario", true)) navigate(ceHref(c.id, mi, Math.max(li - 1, 0)));
+      },
+    });
   const addFiles = async (files: FileList | null) => {
     const fs = [...(files ?? [])];
     let bad = 0;
@@ -222,7 +229,14 @@ export function LessonEditor({ api, mi, li }: { api: EditorApi; mi: number; li: 
                 className="icon-btn"
                 aria-label={`${t("Quitar archivo")} · ${a.nombre}`}
                 disabled={busy}
-                onClick={() => mut(() => apiDelete<EditorCourseDetail>(`${path}/adjuntos/${k}`), "Archivo quitado")}
+                onClick={() =>
+                  confirmAction({
+                    title: "Quitar archivo",
+                    message: t("Se quita «{a}» de la lección.").replace("{a}", a.nombre),
+                    confirm: "Quitar",
+                    onConfirm: () => mut(() => apiDelete<EditorCourseDetail>(`${path}/adjuntos/${k}`), "Archivo quitado"),
+                  })
+                }
               >
                 <AIcon name="trash" />
               </button>

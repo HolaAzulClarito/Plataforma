@@ -26,10 +26,25 @@ describe("acceso al administrador", () => {
     expect(screen.queryByLabelText("1 pendientes")).toBeNull();
   });
 
+  it("sin Páginas en el menú; Panel de usuario lleva al panel del médico y desde ahí se vuelve al administrador", async () => {
+    mockAdmin(BASE);
+    session.login("admin");
+    renderApp("/admin");
+    expect(await screen.findByRole("heading", { level: 1, name: "Tablero" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Páginas" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Panel de usuario" }));
+    await waitFor(() => expect(where()).toBe("/panel"));
+    expect(getSession()).toMatchObject({ role: "mvz", comoMedico: true });
+    fireEvent.click(await screen.findByRole("button", { name: "Panel de administrador" }));
+    await waitFor(() => expect(where()).toBe("/admin"));
+    expect(getSession()).toMatchObject({ role: "admin", comoMedico: false });
+  });
+
   it("Salir cierra la sesión y vuelve al inicio", async () => {
     mockAdmin(BASE);
     renderApp("/admin/club");
     fireEvent.click(await screen.findByRole("button", { name: "Salir" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Cerrar sesión" })).getByRole("button", { name: "Cerrar sesión" }));
     await waitFor(() => expect(where()).toBe("/"));
     expect(getSession().role).toBeNull();
   });
@@ -243,6 +258,7 @@ describe("Club MVZ", () => {
     expect(await screen.findByText("Diplomado Medicina Interna Felina")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Quitar · Kit clínico de muestras" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Quitar premio" })).getByRole("button", { name: "Quitar" }));
     await waitFor(() => expect(calls.some((c) => c.init?.method === "DELETE" && c.url === "/api/admin/club/premios/kit-clinico")).toBe(true));
     await waitFor(() => expect(screen.queryByText("Kit clínico de muestras")).toBeNull());
   });

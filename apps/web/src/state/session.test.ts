@@ -13,7 +13,37 @@ describe("store de sesión", () => {
     session.setLang("en");
     session.hideDemo();
     expect(SESSION_KEY).toBe("kiron-web-v25");
-    expect(stored()).toEqual({ lang: "en", demoHidden: true, role: null });
+    expect(stored()).toEqual({ lang: "en", demoHidden: true, role: null, comoMedico: false });
+  });
+
+  it("modo médico del administrador: entra al panel como médico, sobrevive al rol de la API y vuelve al admin", () => {
+    const nav = vi.fn();
+    setNavigator(nav);
+    session.login("mvz");
+    session.verComoMedico();
+    expect(getSession()).toMatchObject({ role: "mvz", comoMedico: false });
+    session.login("admin");
+    session.verComoMedico();
+    /* El rol cambia hasta que /panel está pintado (con /admin en pantalla, RequireRole lo volvería a subir). */
+    expect(getSession()).toMatchObject({ role: "admin" });
+    expect(nav).toHaveBeenLastCalledWith("/panel");
+    avisarRuta("/panel");
+    expect(getSession()).toMatchObject({ role: "mvz", comoMedico: true });
+    session.aplicarRolDeApi("admin");
+    expect(getSession()).toMatchObject({ role: "mvz", comoMedico: true });
+    session.volverAAdmin();
+    expect(getSession()).toMatchObject({ role: "admin", comoMedico: false });
+    expect(nav).toHaveBeenLastCalledWith("/admin");
+    session.verComoMedico();
+    avisarRuta("/panel");
+    session.aplicarRolDeApi("mvz");
+    expect(getSession()).toMatchObject({ role: "mvz", comoMedico: false });
+    session.aplicarRolDeApi("admin");
+    session.verComoMedico();
+    avisarRuta("/panel");
+    session.logout();
+    expect(getSession().comoMedico).toBe(false);
+    setNavigator(null);
   });
 
   it("login fija el rol y navega al destino; logout limpia el rol, vuelve al inicio y avisa", () => {
@@ -105,7 +135,7 @@ describe("store de sesión", () => {
     vi.resetModules();
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({ lang: "en", role: "admin", demoHidden: true }));
     const c = await import("./session");
-    expect(c.getSession()).toEqual({ lang: "en", role: "admin", demoHidden: true });
+    expect(c.getSession()).toEqual({ lang: "en", role: "admin", demoHidden: true, comoMedico: false });
   });
 
   it("si sessionStorage falla, la sesión sigue en memoria", () => {

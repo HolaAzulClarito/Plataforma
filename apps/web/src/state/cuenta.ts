@@ -28,7 +28,7 @@ export const getCuenta = () => cuentaStore.get();
 /* Aplica la respuesta de la API (o null si no hay sesión) a la cuenta y al rol. */
 export function aplicarSesion(info: SesionInfo | null): void {
   cuentaStore.set({ verificada: true, nombre: info?.nombre ?? null, perfilCompleto: info?.perfilCompleto ?? false, foto: info?.foto ?? null, pendientes: info?.pendientes ?? [], error: null });
-  session.setRole(info?.rol ?? null);
+  session.aplicarRolDeApi(info?.rol ?? null);
 }
 
 /* GET /api/auth/yo falló por algo distinto de un 401: no hay sesión en esta pestaña y se guarda el motivo. */

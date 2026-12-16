@@ -63,7 +63,7 @@ export function AppLayout() {
 }
 
 export function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
-  const current = useSession().role;
+  const { role: current, comoMedico } = useSession();
   const { verificada, error } = useCuenta();
   const { pathname, search } = useLocation();
   const real = esAuthReal();
@@ -73,9 +73,11 @@ export function RequireRole({ role, children }: { role: Role; children: ReactNod
   const pedirSesion = real && verificada && !error && !ok && current === null && !adminBloqueado;
   useEffect(() => {
     if (ok) return;
+    /* Administrador en modo médico que vuelve a /admin: sale del modo médico. */
+    if (role === "admin" && comoMedico) return session.salirModoMedico();
     if (!real) session.ensureRole(role);
     else if (pedirSesion) openLogin({ role, dest: pathname + search });
-  }, [ok, real, pedirSesion, role, pathname, search]);
+  }, [ok, real, pedirSesion, role, pathname, search, comoMedico]);
   if (ok) return <>{children}</>;
   if (!real) return null;
   const estado: EstadoSinSesion = !verificada

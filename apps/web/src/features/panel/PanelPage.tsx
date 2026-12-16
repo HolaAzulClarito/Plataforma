@@ -23,12 +23,13 @@ import { cx } from "../../lib/cx";
 import { esAuthReal } from "../../lib/authMode";
 import { iniciales, useCuenta } from "../../state/cuenta";
 import { closeModal, openModal } from "../../state/modal";
+import { session, useSession } from "../../state/session";
 import { toast } from "../../state/toasts";
 import { SAMPLE_FOLIO } from "../../app/links";
 import { downloadCertificate } from "../academia/print";
 import { WebinarCarousel } from "../webinars/Carrusel";
 import { CursosCarrusel } from "./CursosCarrusel";
-import { cerrarSesion } from "../auth/sesionReal";
+import { confirmarCerrarSesion } from "../auth/salir";
 import { AvisoDatos } from "./AvisoDatos";
 import { MiPerfil } from "./MiPerfil";
 import { refreshMe } from "./useMe";
@@ -65,6 +66,8 @@ function Shell({ tab, children }: { tab: Tab; children: ReactNode }) {
   const t = useT();
   const quien = useQuien();
   const tabs = esAuthReal() ? [...TABS, TAB_PERFIL] : TABS;
+  /* Administrador en modo médico: puede volver a su panel. */
+  const admin = useSession().comoMedico;
   return (
     <div className="app pnl">
       <nav className="side" aria-label={t("Mi panel")}>
@@ -84,11 +87,17 @@ function Shell({ tab, children }: { tab: Tab; children: ReactNode }) {
           </Link>
         ))}
         <div className="bottom hide-m">
+          {admin ? (
+            <button type="button" className="side-btn" onClick={() => session.volverAAdmin()}>
+              <Icon name="shield-check" />
+              <span>{t("Panel de administrador")}</span>
+            </button>
+          ) : null}
           <Link to="/academia">
             <Icon name="book-open" />
             <span>{t("Academia")}</span>
           </Link>
-          <button className="side-btn" type="button" onClick={() => void cerrarSesion()}>
+          <button className="side-btn" type="button" onClick={() => confirmarCerrarSesion()}>
             <Icon name="log-out" />
             <span>{t("Salir")}</span>
           </button>

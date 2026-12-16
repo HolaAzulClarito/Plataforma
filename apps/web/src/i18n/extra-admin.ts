@@ -777,6 +777,12 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Todos los tipos": "All types",
   "En la página pública de la Academia los Diplomados y los Cursos se muestran en secciones separadas respetando este orden. Filtra por Diplomados o Cursos para acomodar cada sección exactamente como se verá en la página.":
     "On the public Academy page, Diplomas and Courses appear in separate sections following this order. Filter by Diplomas or Courses to arrange each section exactly as it will appear on the page.",
+  "Quitar premio": "Remove reward",
+  "Se quita «{p}» del Club: los médicos ya no podrán canjearlo.": "«{p}» will be removed from the Club: vets will no longer be able to redeem it.",
+  "Se elimina la pregunta {n} del examen. Esta acción no se puede deshacer.": "Question {n} will be deleted from the exam. This cannot be undone.",
+  "Se elimina «{l}» del temario. Esta acción no se puede deshacer.": "«{l}» will be deleted from the syllabus. This cannot be undone.",
+  "Se quita «{a}» de la lección.": "«{a}» will be removed from the lesson.",
+  "Se quita el archivo «{a}» del producto.": "The «{a}» file will be removed from the product.",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */

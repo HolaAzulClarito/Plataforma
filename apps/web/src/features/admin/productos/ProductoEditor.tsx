@@ -281,7 +281,14 @@ function FichaTecnicaDocs({ slug }: { slug: string }) {
                     <Icon name="upload" /> {t(busy ? "Subiendo..." : current ? "Reemplazar" : "Subir archivo")}
                   </button>
                   {current ? (
-                    <button type="button" className="mini danger" disabled={busy} onClick={() => void onRemove(lang)} aria-label={`${t("Quitar")} ${t(label)}`}>
+                    <button type="button" className="mini danger" disabled={busy} onClick={() =>
+                      confirmAction({
+                        title: "Quitar archivo",
+                        message: t("Se quita el archivo «{a}» del producto.").replace("{a}", t(label)),
+                        confirm: "Quitar",
+                        onConfirm: () => onRemove(lang),
+                      })
+                    } aria-label={`${t("Quitar")} ${t(label)}`}>
                       <Icon name="trash-2" />
                     </button>
                   ) : null}

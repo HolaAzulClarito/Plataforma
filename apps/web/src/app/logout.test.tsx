@@ -6,9 +6,13 @@ import { mockFetch, renderApp } from "../test/utils";
 
 const where = () => screen.getByTestId("location").textContent;
 
+/* Cerrar sesión pide confirmar (16/12/2026). */
+const confirmarSalida = async () => fireEvent.click(within(await screen.findByRole("dialog", { name: "Cerrar sesión" })).getByRole("button", { name: "Cerrar sesión" }));
+
 const logoutFromUserMenu = async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Mi cuenta" }));
   fireEvent.click(within(document.getElementById("umenu-pop")!).getByRole("menuitem", { name: /Cerrar sesión/ }));
+  await confirmarSalida();
 };
 
 const expectLoggedOut = async () => {
@@ -42,6 +46,7 @@ describe("cerrar sesión", () => {
     act(() => session.login("admin"));
     renderApp("/admin");
     fireEvent.click(await screen.findByRole("button", { name: "Salir" }));
+    await confirmarSalida();
     await expectLoggedOut();
   });
 });

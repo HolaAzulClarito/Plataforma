@@ -7,7 +7,7 @@ import { ApiStatus } from "../../components/ui";
 import { useT } from "../../i18n";
 import { apiDelete, apiPatch, apiPost, apiPut } from "../../lib/api";
 import { closeModal, openModal } from "../../state/modal";
-import { EmptyRow, readImage, StateTag, useAction, useAdminApi } from "./common";
+import { confirmAction, EmptyRow, readImage, StateTag, useAction, useAdminApi } from "./common";
 import { MainHead } from "./Shell";
 
 const IMG_RX = /^image\/(jpeg|png|webp)$/;
@@ -474,7 +474,14 @@ export function ClubPage() {
                       className="mini"
                       aria-label={`${t("Quitar")} · ${r.nombre}`}
                       disabled={busy}
-                      onClick={() => run(() => apiDelete(`/admin/club/premios/${r.id}`), `Premio quitado · ${r.nombre}`)}
+                      onClick={() =>
+                        confirmAction({
+                          title: "Quitar premio",
+                          message: t("Se quita «{p}» del Club: los médicos ya no podrán canjearlo.").replace("{p}", r.nombre),
+                          confirm: "Quitar",
+                          onConfirm: () => run(() => apiDelete(`/admin/club/premios/${r.id}`), `Premio quitado · ${r.nombre}`),
+                        })
+                      }
                     >
                       <Icon name="x" /> {t("Quitar")}
                     </button>

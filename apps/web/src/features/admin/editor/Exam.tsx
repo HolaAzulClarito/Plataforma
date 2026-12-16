@@ -9,7 +9,7 @@ import { apiGet, apiPost, apiPut, apiDelete, apiPatch } from "../../../lib/api";
 import { downloadText } from "../../../lib/download";
 import { closeModal, openModal } from "../../../state/modal";
 import { toast } from "../../../state/toasts";
-import { CALC, failToast, LAYOUT, ORDEN, RETRO, Switch, useAdminApi } from "../common";
+import { CALC, confirmAction, failToast, LAYOUT, ORDEN, RETRO, Switch, useAdminApi } from "../common";
 import { QTYPES } from "../academia/Examenes";
 import { AIcon, type AdminIconName } from "../icons";
 import type { EditorApi } from "./Editor";
@@ -174,7 +174,14 @@ function QuestionEditor({ api, i, initial }: { api: EditorApi; i: number; initia
           type="button"
           className="icon-btn"
           aria-label={`${t("Eliminar pregunta")} ${n}`}
-          onClick={() => api.mut(() => apiDelete<EditorCourseDetail>(`${api.base}/examen/preguntas/${i}`), "Pregunta eliminada", true)}
+          onClick={() =>
+            confirmAction({
+              title: "Eliminar pregunta",
+              message: t("Se elimina la pregunta {n} del examen. Esta acción no se puede deshacer.").replace("{n}", String(n)),
+              confirm: "Eliminar",
+              onConfirm: () => api.mut(() => apiDelete<EditorCourseDetail>(`${api.base}/examen/preguntas/${i}`), "Pregunta eliminada", true),
+            })
+          }
         >
           <AIcon name="trash" />
         </button>

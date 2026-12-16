@@ -7,7 +7,8 @@ import { useT } from "../../i18n";
 import { esAuthReal } from "../../lib/authMode";
 import { cx } from "../../lib/cx";
 import { iniciales, useCuenta } from "../../state/cuenta";
-import { cerrarSesion } from "../auth/sesionReal";
+import { session } from "../../state/session";
+import { confirmarCerrarSesion } from "../auth/salir";
 import { useAdminApi } from "./common";
 import { useEtiquetasTablas } from "./tablasMovil";
 
@@ -24,8 +25,8 @@ const LINKS: Array<[AdminSection, IconName, string, string?]> = [
   ["representantes", "map-pin", "Representantes"],
   ["banners", "layers", "Banners", "hide-m"],
   ["farmacovigilancia", "shield-check", "Farmacovigilancia", "hide-m"],
-  ["paginas", "pencil", "Páginas", "hide-m"],
 ];
+/* Páginas salió del menú (16/12/2026); la ruta /admin/paginas sigue respondiendo. */
 
 /* Contadores de pendientes (cédulas e inscripciones). Comparte la lectura del tablero. */
 export function useAdminCounts() {
@@ -74,11 +75,17 @@ export function AdminShell({ section, children }: { section: AdminSection; child
           </Link>
         ))}
         <div className="bottom hide-m">
+          {/* El administrador también usa la plataforma como médico (16/12/2026): se inscribe, hace el examen y descarga sus
+              constancias para probar sus cambios. Con sesión real es su propia cuenta; en demo, el médico de ejemplo. */}
+          <button type="button" className="side-btn" onClick={() => session.verComoMedico()}>
+            <Icon name="user" />
+            <span>{t("Panel de usuario")}</span>
+          </button>
           <Link to="/">
             <Icon name="globe" />
             <span>{t("Ver sitio")}</span>
           </Link>
-          <button type="button" className="side-btn" onClick={() => void cerrarSesion()}>
+          <button type="button" className="side-btn" onClick={() => confirmarCerrarSesion()}>
             <Icon name="log-out" />
             <span>{t("Salir")}</span>
           </button>
