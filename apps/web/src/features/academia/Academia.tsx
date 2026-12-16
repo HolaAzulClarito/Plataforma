@@ -84,7 +84,7 @@ export function AcademiaPage() {
         <div className="sec-head">
           <div>
             <span className="eyebrow">{t("Cursos")}</span>
-            <h2 className="h-lg">{t("Cursos gratuitos para aprender a tu ritmo")}</h2>
+            <h2 className="h-lg">{t("Cursos para aprender a tu ritmo")}</h2>
           </div>
         </div>
         {tab === "cursos" ? status : null}

@@ -328,6 +328,8 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Resultados sugeridos": "Suggested results",
   "Ver todos los resultados": "See all results",
   "Sin resultados para": "No results for",
+  "Quitar filtro": "Clear filter",
+  "Cursos para aprender a tu ritmo": "Courses to learn at your own pace",
 };
 
 /* Reglas nuevas con expresión regular (se prueban antes que las del demo). */

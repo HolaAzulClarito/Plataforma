@@ -35,14 +35,14 @@ export const upsertEnrollment = (u: string, s: string, st: EnrollmentState, por:
 
 export const myEnrollments = async (u: string): Promise<Enrollment[]> => db().inscripciones.filter((e) => e.u === u);
 
-/* Curso gratuito: queda aprobada. Curso con precio: solicitud pendiente que aprueba el equipo (no hay cobro). */
+/* Todos los cursos y diplomados (incluidos los gratuitos) requieren solicitud pendiente que aprueba el administrador. */
 export const requestEnrollment = async (u: string, slug: string): Promise<Enrollment> => {
   const r = findCourse(slug);
   if (!r || !isVisible(r)) throw notFound("Curso no encontrado");
   const e = enrollmentOf(u, slug);
   if (e?.st === "approved") throw conflict("Ya estás inscrito en este curso");
   if (e?.st === "pending") throw conflict("Tu solicitud ya está en revisión");
-  return r.course.price ? upsertEnrollment(u, slug, "pending", "Solicitud del médico") : upsertEnrollment(u, slug, "approved", "Inscripción en línea");
+  return upsertEnrollment(u, slug, "pending", "Solicitud del médico");
 };
 
 const mailOf = (u: string) => db().alumnos.find((a) => a.nombre === u)?.correo ?? "";

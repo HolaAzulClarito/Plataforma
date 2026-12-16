@@ -238,23 +238,9 @@ function Landing({ d, enr, onChange }: { d: CourseDetail; enr?: Enrollment; onCh
   const c = d.course;
   const rewards = useApi<ClubReward[]>(c.price ? "/api/club/premios" : null).data;
   const reward = rewards?.find((r) => r.id === c.slug);
-  const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<"info" | "temario" | "resenas">(d.descripcion ? "info" : "temario");
   const mods = d.modulos.length;
 
-  const enroll = () =>
-    requireSession("mvz", async () => {
-      setBusy(true);
-      try {
-        await apiPost<Enrollment>("/api/me/inscripciones", { curso: c.slug });
-        toast("Inscripción confirmada");
-        onChange();
-      } catch (e) {
-        toast(e instanceof ApiError ? e.message : "No pudimos inscribirte");
-      } finally {
-        setBusy(false);
-      }
-    });
   const checkout = () =>
     requireSession("mvz", () => openModal({ title: "Quiero inscribirme", content: <CheckoutForm c={c} onSent={onChange} /> }));
   const redeem = () =>
@@ -273,7 +259,7 @@ function Landing({ d, enr, onChange }: { d: CourseDetail; enr?: Enrollment; onCh
         <span>{t(`Solicitud enviada el ${enr.f}. El equipo de Academia confirma tu inscripción y te avisa por correo.`)}</span>
       </div>
     );
-  else if (c.price)
+  else
     buy = (
       <>
         {cancelled ? (
@@ -291,15 +277,6 @@ function Landing({ d, enr, onChange }: { d: CourseDetail; enr?: Enrollment; onCh
             <Icon name="gift" /> {t("Canjear con puntos Club MVZ")}
           </button>
         ) : null}
-      </>
-    );
-  else
-    buy = (
-      <>
-        <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "6px 0 16px" }}>{t("Solo necesitas tu cuenta de médico.")}</p>
-        <button className="btn btn-accent btn-block" type="button" onClick={enroll} disabled={busy}>
-          {t(cancelled ? "Inscribirme de nuevo" : "Inscribirme gratis")}
-        </button>
       </>
     );
 
