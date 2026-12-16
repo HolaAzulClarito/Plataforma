@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AUTH_MENSAJES } from "@kiron/shared";
 import { setDbForTests } from "../src/lib/db";
 import { HttpError } from "../src/lib/http";
+import { perfilDeCuenta } from "../src/lib/session";
 import type { AlmacenAvatares } from "../src/modules/perfil/avatares";
 import { completarPerfil, guardarFoto, leerPerfil, quitarFoto } from "../src/modules/perfil/service";
 import { createTestDb, fakeAccount, MIGRATIONS_DIR, type TestDb } from "./db/pglite";
@@ -135,6 +136,13 @@ describe("API de Mi perfil (como kiron_api)", () => {
   it("sin Storage: la foto reducida se guarda en la base como data URL", async () => {
     expect(await guardarFoto(beto, PNG_1PX, "kiron", null)).toBe(PNG_1PX);
     expect((await fila(beto))?.foto).toBe(PNG_1PX);
+  });
+
+  it("la sesión trae la foto para el encabezado y la barra del panel; sin foto, el campo no viaja", async () => {
+    expect((await perfilDeCuenta(beto, "kiron"))?.foto).toBe(PNG_1PX);
+    await quitarFoto(beto, "kiron", null);
+    expect(await perfilDeCuenta(beto, "kiron")).not.toHaveProperty("foto");
+    await guardarFoto(beto, PNG_1PX, "kiron", null);
   });
 
   it("rechaza lo que no es JPG, PNG ni WebP por su firma, aunque diga image/png", async () => {
