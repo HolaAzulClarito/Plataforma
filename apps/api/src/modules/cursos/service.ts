@@ -46,6 +46,7 @@ const editorLessons = (e: EditorCourse) => e.modulos.flatMap((m) => m.lecciones)
 export const editorToCourse = (e: EditorCourse): Course => ({
   slug: e.slug,
   title: e.titulo,
+  tipo: e.tipo,
   cat: e.categoria,
   lessons: editorLessons(e).length + 1,
   rating: e.rating ?? 0,
@@ -182,7 +183,8 @@ export const listPublicCourses = async (todos: boolean): Promise<Course[]> => {
     .filter((r) => todos || isVisible(r))
     .map((r) => {
       const creado = creadoDe(r);
-      return creado ? { ...r.course, creado } : r.course;
+      const tipo = courseKind(r);
+      return creado ? { ...r.course, tipo, creado } : { ...r.course, tipo };
     });
 };
 
@@ -224,6 +226,7 @@ const rowOf = (r: CourseRef): AdminCourseRow =>
         slug: r.editor.slug,
         titulo: r.editor.titulo,
         autor: r.editor.instructor,
+        tipo: r.editor.tipo,
         cat: r.editor.categoria,
         temas: r.editor.modulos.length,
         lecciones: editorLessons(r.editor).length,
@@ -240,6 +243,7 @@ const rowOf = (r: CourseRef): AdminCourseRow =>
         slug: r.course.slug,
         titulo: r.course.title,
         autor: "",
+        tipo: courseKind(r),
         cat: r.course.cat,
         temas: courseModules(r.course).length || 1,
         lecciones: lessonsOf(r),
@@ -254,6 +258,7 @@ const rowOf = (r: CourseRef): AdminCourseRow =>
 
 export interface AdminCourseFilter {
   estado?: CourseStateFilter;
+  tipo?: CourseKind;
   cat?: string;
   q?: string;
   rango?: DateRange;
@@ -267,6 +272,7 @@ export const adminCourseList = async (f: AdminCourseFilter): Promise<AdminCourse
   const items = all.filter(
     (r) =>
       (st === "todos" ? r.estado !== "papelera" : r.estado === st) &&
+      (!f.tipo || r.tipo === f.tipo) &&
       (!f.cat || r.cat === f.cat) &&
       (!q || normalize(`${r.titulo} ${r.autor ?? ""}`).includes(q)) &&
       (!r.fecha || inRange(r.fecha, f.rango ?? "")),
@@ -326,10 +332,21 @@ export const bulkCourseState = async (claves: string[], estado: CourseState): Pr
   return { actualizados, omitidos };
 };
 
+/* Fusiona un subconjunto reordenado (p. ej. solo Diplomados o solo Cursos) dentro del orden global,
+   conservando intactas las posiciones del resto de los cursos. */
+const mergeSubsetOrder = (fullSlugs: string[], subset: string[]): string[] => {
+  const subsetSet = new Set(subset);
+  const queue = subset.filter((s) => fullSlugs.includes(s));
+  let qi = 0;
+  return fullSlugs.map((s) => (subsetSet.has(s) ? queue[qi++]! : s));
+};
+
 export const reorderCourses = async (slugs: string[]): Promise<{ ok: true; total: number }> => {
   await syncDbCourses();
   const unique = [...new Set(slugs)];
-  const rank = new Map(unique.map((s, i) => [s, i]));
+  const currentAll = allCourses().map((r) => r.course.slug);
+  const merged = mergeSubsetOrder(currentAll, unique);
+  const rank = new Map(merged.map((s, i) => [s, i]));
   const sortByRank = <T extends { slug: string }>(arr: T[]) => {
     const sorted = arr
       .map((item, idx) => ({ item, idx, r: rank.get(item.slug) ?? Number.MAX_SAFE_INTEGER }))
@@ -339,7 +356,7 @@ export const reorderCourses = async (slugs: string[]): Promise<{ ok: true; total
   };
   sortByRank(db().editor);
   sortByRank(db().cursos);
-  await reorderDbCourses(unique);
+  await reorderDbCourses(merged);
   return { ok: true, total: unique.length };
 };
 

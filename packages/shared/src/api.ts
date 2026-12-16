@@ -685,6 +685,7 @@ export interface AdminCourseRow {
   slug: string;
   titulo: string;
   autor: string;
+  tipo?: CourseKind;
   cat: string;
   temas: number;
   lecciones: number;
