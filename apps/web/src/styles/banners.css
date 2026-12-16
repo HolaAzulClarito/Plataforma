@@ -1,32 +1,64 @@
 /* Banners del inicio (decisión del 15/12/2026) y su página del administrador. */
 
-/* Inicio: a todo lo ancho y a la misma altura (12:5); cada imagen con su encuadre. Las diapositivas se apilan y cruzan con fundido. */
-.hero-banners{padding:0;background:#fff}
+/* Inicio, opción D (16/12/2026): tarjeta contenida con el banner (12:5, cada imagen con su encuadre; las diapositivas se
+   apilan y cruzan con fundido) y, debajo, la barra de controles. Nada queda encima de la imagen. */
+.hero-banners{padding:16px 0 0;background:#fff}
+.bnr-card{border:1px solid var(--border);border-radius:24px;background:#fff;overflow:hidden;display:flex;flex-direction:column}
 .bnr-stage{position:relative;width:100%;aspect-ratio:1920/800;overflow:hidden;background:var(--surface-alt)}
 .bnr-slide{position:absolute;inset:0;overflow:hidden;background:var(--bnr-bg-d,#fff);opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s linear .6s}
 .bnr-slide.on{opacity:1;visibility:visible;transition:opacity .6s ease}
 .bnr-slide picture,.bnr-link{display:block;width:100%;height:100%}
 .bnr-slide img{display:block;width:100%;height:100%;object-fit:var(--bnr-fit-d,cover);object-position:var(--bnr-pos-d,50% 50%);transform:var(--bnr-tr-d,none);transform-origin:var(--bnr-pos-d,50% 50%)}
 .bnr-link:focus-visible{outline:3px solid var(--green-500);outline-offset:-3px}
-.bnr-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.88);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.16);opacity:.85;transition:opacity .2s,background .2s}
-.bnr-arrow:hover,.bnr-arrow:focus-visible{opacity:1;background:#fff}
-.bnr-arrow .ico{width:22px;height:22px}
-.bnr-arrow.prev{left:clamp(10px,2.5vw,32px)}
-.bnr-arrow.next{right:clamp(10px,2.5vw,32px)}
-.bnr-dots{position:absolute;left:50%;bottom:clamp(10px,2vw,22px);transform:translateX(-50%);z-index:2;display:flex;gap:8px;padding:7px 10px;border-radius:var(--r-pill);background:rgba(0,0,0,.28);backdrop-filter:blur(4px)}
-.bnr-dots button{width:9px;height:9px;border-radius:50%;border:0;background:rgba(255,255,255,.6);cursor:pointer;padding:0;transition:width .25s,background .25s}
-.bnr-dots button.on{width:26px;border-radius:var(--r-pill);background:#fff}
-.bnr-hold{display:block;width:100%;aspect-ratio:1920/800;background:var(--surface-alt)}
+
+/* Barra de controles: contador, barras de progreso, texto del banner y flechas. */
+.bnr-ctrl{display:flex;align-items:center;gap:20px;padding:14px 16px 14px 24px;border-top:1px solid var(--border)}
+.bnr-count{font:600 14px var(--f-display);font-variant-numeric:tabular-nums;letter-spacing:.06em;white-space:nowrap;color:var(--ink)}
+.bnr-count span{color:var(--muted);font-weight:500}
+.bnr-bars{display:flex;gap:6px}
+.bnr-bars button{position:relative;width:36px;height:24px;border:0;background:none;cursor:pointer;padding:0}
+.bnr-bars button::before,.bnr-bars button i{content:"";position:absolute;left:0;top:50%;height:3px;margin-top:-1.5px;border-radius:3px}
+.bnr-bars button::before{right:0;background:var(--border)}
+.bnr-bars button i{width:0;background:var(--green-700)}
+.bnr-bars button.done i{width:100%}
+.bnr-bars button.on i{animation:bnr-fill var(--bnr-int,7s) linear forwards}
+.bnr-bars button:focus-visible{outline:2px solid var(--green-500);outline-offset:2px;border-radius:4px}
+.hero-banners.paused .bnr-bars button.on i{animation-play-state:paused}
+.hero-banners.sin-auto .bnr-bars button.on i{animation:none;width:100%}
+@keyframes bnr-fill{to{width:100%}}
+.bnr-cap{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);white-space:nowrap}
+.bnr-cap>span{overflow:hidden;text-overflow:ellipsis}
+.bnr-cap-link{display:inline-flex;align-items:center;gap:4px;flex:none;color:var(--ink);font-weight:600;text-decoration:none}
+.bnr-cap-link .ico{width:14px;height:14px;transition:transform .2s}
+.bnr-cap-link:hover{color:var(--green-700)}
+.bnr-cap-link:hover .ico{transform:translateX(3px)}
+.bnr-arrows{display:flex;gap:8px;margin-left:auto}
+.bnr-arrow{width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:#fff;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:border-color .2s,transform .15s}
+.bnr-arrow:hover{border-color:var(--ink)}
+.bnr-arrow:active{transform:scale(.94)}
+.bnr-arrow:focus-visible{outline:2px solid var(--green-500);outline-offset:2px}
+.bnr-arrow .ico{width:16px;height:16px}
+.bnr-hold{aspect-ratio:1920/800;background:var(--surface-alt)}
+
+/* Laptop chica: sin el texto del banner; las barras empujan las flechas a la derecha. */
+@media (max-width:1100px){
+  .bnr-cap{display:none}
+}
 @media (max-width:640px){
+  .hero-banners{padding-top:10px}
+  .bnr-card{border-radius:18px}
   /* Versión móvil (4:5) con su propio encuadre. */
   .bnr-stage.m-alt{aspect-ratio:1080/1350}
   .bnr-slide.has-m{background:var(--bnr-bg-m)}
   .bnr-slide.has-m img{object-fit:var(--bnr-fit-m);object-position:var(--bnr-pos-m);transform:var(--bnr-tr-m);transform-origin:var(--bnr-pos-m)}
-  .bnr-arrow{width:38px;height:38px}
-  .bnr-arrow .ico{width:18px;height:18px}
+  .bnr-ctrl{padding:10px 12px 10px 18px;gap:12px}
+  .bnr-bars{flex:1;min-width:0}
+  .bnr-bars button{flex:1;width:auto;min-width:0}
+  .bnr-arrow{width:36px;height:36px}
 }
 @media (prefers-reduced-motion:reduce){
   .bnr-slide,.bnr-slide.on{transition:none}
+  .bnr-bars button.on i{animation:none;width:100%}
 }
 
 /* Administrador: lista, biblioteca, encuadre y formulario. */
@@ -171,13 +203,6 @@ button.bn-grid-pick:hover .bn-grid-img img{transform:scale(1.03)}
 .be-guias-capa .h1,.be-guias-capa .h2{left:0;right:0;height:1px}
 .be-guias-capa .h1{top:33.33%}
 .be-guias-capa .h2{top:66.66%}
-.be-guias-capa span{position:absolute;display:flex;align-items:center;justify-content:center;border:1.5px dashed rgba(255,255,255,.95);background:rgba(24,24,24,.28);color:#fff;font:600 10px var(--f-display);letter-spacing:.06em;text-transform:uppercase;border-radius:999px}
-.be-guias-capa .z-flecha{top:50%;width:6%;aspect-ratio:1;transform:translateY(-50%);min-width:30px}
-.be-guias-capa .z-flecha.izq{left:2%}
-.be-guias-capa .z-flecha.der{right:2%}
-.be-guias-capa .z-puntos{left:50%;bottom:3%;transform:translateX(-50%);width:13%;min-width:70px;height:7%;min-height:22px}
-.be-marco.movil .z-flecha{width:11%}
-.be-marco.movil .z-puntos{width:30%;height:5%}
 .be-ayuda{margin:0;font-size:12.5px;color:var(--muted);text-align:center}
 .be-vacio{display:grid;justify-items:center;gap:12px;max-width:440px;padding:40px 28px;border:1.5px dashed var(--border-strong);border-radius:16px;background:rgba(255,255,255,.85);color:var(--muted);text-align:center}
 .be-vacio>.ico{width:34px;height:34px;color:var(--green-700)}
@@ -250,15 +275,19 @@ button.bn-grid-pick:hover .bn-grid-img img{transform:scale(1.03)}
 .be-mhead>.ico{width:22px;height:22px}
 .be-mnav{display:flex;gap:22px;margin-right:auto;margin-left:28px}
 .be-mnav i{font:600 11px var(--f-display);letter-spacing:.06em;text-transform:uppercase;font-style:normal;color:var(--ink)}
-.be-mban{position:relative}
+/* Maqueta de la opción D: tarjeta contenida y barra de controles debajo. */
+.be-mban{margin:10px 4% 0;border:1px solid var(--border);border-radius:16px;overflow:hidden}
 .be-mban .bn-vista{border-radius:0}
-.be-mflecha{position:absolute;top:50%;transform:translateY(-50%);width:clamp(26px,3.4%,44px);aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.16)}
-.be-mflecha .ico{width:55%;height:55%}
-.be-mflecha.izq{left:2.2%}
-.be-mflecha.der{right:2.2%}
-.be-mpuntos{position:absolute;left:50%;bottom:3.5%;transform:translateX(-50%);display:flex;gap:6px;padding:5px 8px;border-radius:999px;background:rgba(0,0,0,.28)}
-.be-mpuntos i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.6)}
-.be-mpuntos i.on{width:20px;border-radius:999px;background:#fff}
+.be-mctrl{display:flex;align-items:center;gap:12px;padding:8px 10px 8px 14px;border-top:1px solid var(--border)}
+.be-mctrl>b{font:600 11px var(--f-display);letter-spacing:.06em}
+.be-mbarras{display:flex;gap:4px;margin-right:auto}
+.be-mbarras i{width:22px;height:3px;border-radius:3px;background:var(--border)}
+.be-mbarras i.on{background:var(--green-700)}
+.be-mflecha{width:24px;height:24px;border-radius:50%;border:1px solid var(--border);display:flex;align-items:center;justify-content:center}
+.be-mflecha .ico{width:12px;height:12px}
+.be-prev.cel .be-mban{margin:8px 3% 0;border-radius:12px}
+.be-prev.cel .be-mbarras{flex:1}
+.be-prev.cel .be-mbarras i{flex:1;width:auto}
 .be-mbusca{padding:20px 4% 8px}
 .be-minput{display:flex;align-items:center;gap:10px;max-width:560px;padding:6px 6px 6px 16px;border:1.5px solid var(--border-strong);border-radius:999px;font-size:13px;color:var(--muted)}
 .be-minput .ico{width:16px;height:16px}

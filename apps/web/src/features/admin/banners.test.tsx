@@ -59,6 +59,16 @@ describe("inicio con banners", () => {
     expect(img.closest("picture")?.querySelector("source")).toHaveAttribute("srcset", "/img/am.webp");
     expect(screen.getByRole("img", { name: "Banner b", hidden: true }).closest("a")).toHaveAttribute("target", "_blank");
     expect(screen.getByRole("button", { name: "Ir al destacado 2" })).toBeInTheDocument();
+    /* Opción D: tarjeta contenida y barra de controles debajo (contador, barras, texto con enlace y flechas). */
+    expect(img.closest(".wrap .bnr-card")).not.toBeNull();
+    const ctrl = document.querySelector(".bnr-ctrl") as HTMLElement;
+    expect(ctrl.querySelector(".bnr-count")).toHaveTextContent("01 / 02");
+    expect(ctrl.querySelector(".bnr-cap")).toHaveTextContent("Banner a");
+    expect(ctrl.querySelector(".bnr-cap a")).toHaveAttribute("href", "/productos");
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(ctrl.querySelector(".bnr-count")).toHaveTextContent("02 / 02");
+    expect(ctrl.querySelector(".bnr-bars button.done")).not.toBeNull();
+    expect(ctrl.querySelector(".bnr-cap a")).toHaveAttribute("target", "_blank");
     /* El carrusel de banners y, debajo, el buscador con sus píldoras; sin el carrusel de destacados ni las estadísticas. */
     expect(document.querySelector("#hcar")).toBeNull();
     expect(screen.getByRole("search")).toBeInTheDocument();
