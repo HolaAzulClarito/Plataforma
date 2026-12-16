@@ -68,10 +68,10 @@ describe("Cursos (público y administración)", () => {
 });
 
 describe("Inscripciones", () => {
-  it("curso gratuito: la inscripción del médico queda aprobada", async () => {
+  it("curso gratuito: la inscripción del médico queda pendiente de aprobación por el admin", async () => {
     const r = await mvz.post("/inscripciones", { curso: "kiroftal-2" });
     expect(r.status).toBe(201);
-    expect(r.body).toMatchObject({ s: "kiroftal-2", st: "approved", por: "Inscripción en línea" });
+    expect(r.body).toMatchObject({ s: "kiroftal-2", st: "pending", por: "Solicitud del médico" });
   });
 
   it("curso con precio: queda pendiente, sin cobro", async () => {

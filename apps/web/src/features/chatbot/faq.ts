@@ -16,7 +16,7 @@ export const FAQ: readonly FaqEntry[] = [
   },
   {
     keys: ["inscrib", "registr", "enroll", "sign up", "join"],
-    es: "Para inscribirte a un curso entra a Academia, elige el curso y toca Inscribirme. Los cursos gratuitos se activan al momento; en los que tienen costo, el equipo de Academia te contacta para confirmar tu inscripción.",
+    es: "Para inscribirte a un curso entra a Academia, elige el curso y toca Quiero inscribirme. Envías tu solicitud y el equipo de Academia aprueba tu acceso en tu panel.",
     en: "To enroll, go to Academy, pick a course and tap Enroll. Free courses unlock right away; for paid courses the Academy team contacts you to confirm your enrollment.",
   },
   {

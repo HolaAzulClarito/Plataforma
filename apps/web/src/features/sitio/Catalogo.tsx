@@ -28,10 +28,16 @@ function CatalogoView() {
   const [filter, setFilter] = useState<CatalogFilter>(() => filterFromParams(params, lastFilter));
   const [draft, setDraft] = useState(filter.q);
   const inputRef = useRef<HTMLInputElement>(null);
+  const chipsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     lastFilter = filter;
   }, [filter]);
+
+  useEffect(() => {
+    const active = chipsRef.current?.querySelector<HTMLElement>("label:has(input:checked)");
+    active?.scrollIntoView?.({ inline: "center", block: "nearest", behavior: "smooth" });
+  }, [filter.cat]);
 
   useEffect(() => {
     if (!params.has("focus")) return;
@@ -59,10 +65,17 @@ function CatalogoView() {
         <div className="wrap catalog">
           <aside className="filters" aria-label={t("Filtros")}>
             <h4 id="cat-h">{t("Clasificación")}</h4>
-            <div role="radiogroup" aria-labelledby="cat-h">
+            <div ref={chipsRef} role="radiogroup" aria-labelledby="cat-h">
               {cats.map((c) => (
                 <label key={c}>
-                  <input type="radio" name="cat" value={c} checked={filter.cat === c} onChange={() => setFilter((f) => ({ ...f, cat: c }))} /> {t(c)}
+                  <input
+                    type="radio"
+                    name="cat"
+                    value={c}
+                    checked={filter.cat === c}
+                    onChange={() => setFilter((f) => ({ ...f, cat: c }))}
+                  />{" "}
+                  <span>{t(c)}</span>
                   <span className="count">{countByCat(all, c)}</span>
                 </label>
               ))}
@@ -114,25 +127,37 @@ function CatalogoView() {
               </button>
             </form>
             <div className="result-meta">
-              <span id="rcount" aria-live="polite">
-                {productos.data ? (
-                  <>
-                    {t(parts.count)}
-                    {parts.query ? (
-                      <>
-                        {" "}
-                        {t("para")} “{parts.query}”
-                      </>
-                    ) : null}
-                    {parts.inCat ? (
-                      <>
-                        {" "}
-                        {t("en")} {t(parts.inCat)}
-                      </>
-                    ) : null}
-                  </>
+              <div className="result-meta-left">
+                <span id="rcount" aria-live="polite">
+                  {productos.data ? (
+                    <>
+                      {t(parts.count)}
+                      {parts.query ? (
+                        <>
+                          {" "}
+                          {t("para")} “{parts.query}”
+                        </>
+                      ) : null}
+                      {parts.inCat ? (
+                        <>
+                          {" "}
+                          {t("en")} {t(parts.inCat)}
+                        </>
+                      ) : null}
+                    </>
+                  ) : null}
+                </span>
+                {filter.cat !== ALL ? (
+                  <button
+                    type="button"
+                    className="cat-active-chip"
+                    onClick={() => setFilter((f) => ({ ...f, cat: ALL }))}
+                    aria-label={`${t("Quitar filtro")} · ${t(filter.cat)}`}
+                  >
+                    {t(filter.cat)} <Icon name="x" />
+                  </button>
                 ) : null}
-              </span>
+              </div>
               <label className="sortsel">
                 {t("Ordenar por")}{" "}
                 <select id="sort" value={filter.sort} onChange={(e) => setFilter((f) => ({ ...f, sort: e.target.value as CatalogSort }))}>

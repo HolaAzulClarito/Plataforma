@@ -2,7 +2,7 @@
    Portado de legacy/assets/app.css (líneas 22-60). Conserva los nombres de clase del demo. */
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;font:400 15px/1.73 var(--f-body);color:var(--ink);background:var(--surface);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{margin:0;font:400 15px/1.73 var(--f-body);color:var(--ink);background:var(--surface);-webkit-font-smoothing:antialiased;overflow-x:clip}
 img{max-width:100%;display:block}
 a{color:var(--web-blue);text-decoration:none}
 button{font:inherit;cursor:pointer}
