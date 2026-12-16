@@ -668,7 +668,6 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Elige la versión móvil": "Choose the mobile version",
   "Elige la versión web": "Choose the web version",
   "Ese banner ya no existe.": "That banner no longer exists.",
-  "Flecha": "Arrow",
   "Gris claro": "Light gray",
   "Imagen elegida": "Selected image",
   "Imagen móvil": "Mobile image",

@@ -2,7 +2,8 @@
    - Barra superior: volver, versión que se edita (web o móvil), modo (editar o vista previa), publicado y guardar.
    - Izquierda: los demás banners para pasar de uno a otro y "Nuevo banner".
    - Centro: lienzo grande con la proporción real. Se arrastra para mover la imagen, la rueda del mouse acerca o aleja y
-     las flechas del teclado la mueven. Las guías marcan dónde caen las flechas y los puntos del carrusel.
+     las flechas del teclado la mueven. Las guías dividen en tercios (desde la opción D, 16/12/2026, los controles van
+     debajo del banner y nada tapa la imagen).
    - Vista previa: el banner dentro de una maqueta del inicio (encabezado, carrusel y buscador), en escritorio o celular.
    - Derecha: imagen, ajuste, zoom, posición (con atajos de esquina), color de fondo, texto alternativo y enlace.
    Si hay cambios sin guardar, salir o cambiar de banner pide confirmación. Ctrl+S guarda. */
@@ -441,9 +442,6 @@ function Lienzo({ url, valor, onCambiar, movil, guias }: { url: string; valor: B
             <i className="v2" />
             <i className="h1" />
             <i className="h2" />
-            <span className="z-flecha izq">{t("Flecha")}</span>
-            <span className="z-flecha der">{t("Flecha")}</span>
-            <span className="z-puntos">{t("Puntos")}</span>
           </div>
         ) : null}
       </div>
@@ -592,16 +590,19 @@ function Previa({ version, imagen, movil, encuadre, encuadreMovil, titulo }: { v
           </div>
           <div className="be-mban">
             <Vista url={url} encuadre={usaMovil ? encuadreMovil : encuadre} movil={usaMovil} />
-            <span className="be-mflecha izq">
-              <Icon name="chevron-left" />
-            </span>
-            <span className="be-mflecha der">
-              <Icon name="chevron-right" />
-            </span>
-            <span className="be-mpuntos">
-              <i className="on" />
-              <i />
-              <i />
+            <span className="be-mctrl">
+              <b>01</b>
+              <span className="be-mbarras">
+                <i className="on" />
+                <i />
+                <i />
+              </span>
+              <span className="be-mflecha">
+                <Icon name="chevron-left" />
+              </span>
+              <span className="be-mflecha">
+                <Icon name="chevron-right" />
+              </span>
             </span>
           </div>
           <div className="be-mbusca">

@@ -70,9 +70,9 @@ export function PageHead({ eyebrow, title, lead, translateTitle = true }: { eyeb
 }
 
 /* Enlace externo (nueva pestaña, rel=noopener). */
-export function ExtLink({ href, className, children, label }: { href: string; className?: string; children: ReactNode; label?: string }) {
+export function ExtLink({ href, className, children, label, tabIndex }: { href: string; className?: string; children: ReactNode; label?: string; tabIndex?: number }) {
   return (
-    <a className={className} href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
+    <a className={className} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} tabIndex={tabIndex}>
       {children}
     </a>
   );
