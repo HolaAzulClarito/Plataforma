@@ -28,6 +28,7 @@ import {
 import { env } from "../../env";
 import { v } from "../../lib/http";
 import { originMatcher } from "../../lib/origins";
+import { fotoDeSesion } from "../perfil/avatares";
 import {
   escribirCookiesSesion,
   leerCookiesSesion,
@@ -64,7 +65,7 @@ const bloqueo = (c: Context, e: unknown) => {
 };
 
 /* Solo lo que dice el contrato: nunca el id de la cuenta. */
-const info = (s: SesionActual): SesionInfo => ({ rol: s.rol, perfilCompleto: s.perfilCompleto, nombre: s.nombre, ...(s.foto ? { foto: s.foto } : {}) });
+const info = (s: SesionActual): SesionInfo => ({ rol: s.rol, perfilCompleto: s.perfilCompleto, nombre: s.nombre, ...fotoDeSesion(s.foto) });
 
 export const authRoutes = (o: OpcionesRutasAuth = {}) => {
   const sesionOpc: OpcionesSesion = { marca: o.auth?.marca, ...o.sesion };
