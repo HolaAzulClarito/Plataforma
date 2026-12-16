@@ -1,5 +1,5 @@
 /* Marco del administrador (adminShell() del demo): barra lateral con contadores, "Ver sitio" y "Salir". */
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
 import { DEMO_ADMIN, type Dashboard } from "@kiron/shared";
 import { Icon, type IconName } from "../../components/Icon";
@@ -9,6 +9,7 @@ import { cx } from "../../lib/cx";
 import { iniciales, useCuenta } from "../../state/cuenta";
 import { cerrarSesion } from "../auth/sesionReal";
 import { useAdminApi } from "./common";
+import { useEtiquetasTablas } from "./tablasMovil";
 
 export type AdminSection = "" | "medicos" | "webinars" | "club" | "academia" | "constancias" | "productos" | "representantes" | "banners" | "farmacovigilancia" | "paginas";
 
@@ -39,9 +40,19 @@ export function AdminShell({ section, children }: { section: AdminSection; child
      En demo: el administrador de ejemplo. El nombre de una persona nunca pasa por t(). */
   const real = esAuthReal();
   const quien = real ? { nombre: cuenta.nombre ?? t("Administrador"), iniciales: iniciales(cuenta.nombre) ?? "AD" } : { nombre: DEMO_ADMIN.name, iniciales: DEMO_ADMIN.initials };
+  const mainRef = useRef<HTMLElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  useEtiquetasTablas(mainRef);
+  /* En móvil el menú es una barra inferior con desplazamiento: deja a la vista la sección activa. */
+  useEffect(() => {
+    const nav = navRef.current;
+    const on = nav?.querySelector<HTMLElement>("a.on");
+    if (!nav || !on || !window.matchMedia?.("(max-width: 820px)").matches) return;
+    nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
+  }, [section]);
   return (
-    <div className="app">
-      <nav className="side" aria-label={t("Administrador")}>
+    <div className="app adm">
+      <nav className="side" aria-label={t("Administrador")} ref={navRef}>
         <div className="who">
           <span className="avatar" style={{ background: "var(--pp-red)", color: "var(--ink)" }} aria-hidden="true">
             {quien.iniciales}
@@ -73,7 +84,7 @@ export function AdminShell({ section, children }: { section: AdminSection; child
           </button>
         </div>
       </nav>
-      <main className="main" id="admin-main">
+      <main className="main" id="admin-main" ref={mainRef}>
         {children}
       </main>
     </div>
