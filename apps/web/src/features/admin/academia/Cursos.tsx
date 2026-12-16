@@ -5,6 +5,7 @@ import {
   type AdminCourseList,
   type AdminCourseRow,
   type CourseBulkRequest,
+  type CourseKind,
   type CourseState,
   type CourseStateFilter,
   type DateRange,
@@ -42,15 +43,24 @@ const BULK: Array<[string, CourseState, string]> = [
 export const editorHref = (r: Pick<AdminCourseRow, "key">) => `/admin/academia/editor/${r.key.slice(2)}/0/0`;
 const rowHref = (r: AdminCourseRow) => (r.nuevo ? editorHref(r) : `/academia/curso/${r.slug}`);
 
+const TIPOS: Array<["" | CourseKind, string]> = [
+  ["", "Todos los tipos"],
+  ["Diplomado", "Diplomados"],
+  ["Curso", "Cursos"],
+];
+
+const rowKind = (r: AdminCourseRow): CourseKind => r.tipo ?? (r.oferta ? "Diplomado" : "Curso");
+
 export function CursosTab() {
   const t = useT();
   const [st, setSt] = useState<CourseStateFilter>("todos");
+  const [tipo, setTipo] = useState<"" | CourseKind>("");
   const [rango, setRango] = useState<DateRange>("");
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [bulk, setBulk] = useState("publicar");
   const all = useAdminApi<AdminCourseList>("/admin/cursos");
-  const { data, loading, error, refetch } = useAdminApi<AdminCourseList>("/admin/cursos" + qs({ estado: st, q, rango }));
+  const { data, loading, error, refetch } = useAdminApi<AdminCourseList>("/admin/cursos" + qs({ estado: st, tipo, q, rango }));
   const { busy, run } = useAction();
   const [localRows, setLocalRows] = useState<AdminCourseRow[] | null>(null);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
@@ -149,6 +159,7 @@ export function CursosTab() {
         ))}
       </div>
       <div className="tool-row">
+        <FilterSelect id="cf1" label="Tipo" value={tipo} options={TIPOS} onChange={(v) => filter(() => setTipo(v as "" | CourseKind))} />
         <FilterSelect id="cf2" label="Fecha" value={rango} options={FECHAS} onChange={(v) => filter(() => setRango(v as DateRange))} />
         <span className="grow" />
         <SearchBox value={q} placeholder="Buscar curso" onSearch={(v) => filter(() => setQ(v))} loading={loading && Boolean(data)} />
@@ -190,6 +201,7 @@ export function CursosTab() {
                 <span className="sr">{t("Seleccionar")}</span>
               </th>
               <th scope="col">{t("Curso")}</th>
+              <th scope="col">{t("Tipo")}</th>
               <th scope="col">{t("Módulos")}</th>
               <th scope="col">{t("Lecciones")}</th>
               <th scope="col">{t("Precio")}</th>
@@ -273,6 +285,9 @@ export function CursosTab() {
                     </div>
                   </div>
                 </td>
+                <td className="nowrap">
+                  <span className={cx("crs-kind", rowKind(r) === "Diplomado" && "is-dipl")}>{t(rowKind(r))}</span>
+                </td>
                 <td>{r.temas}</td>
                 <td>{r.lecciones}</td>
                 <td className="nowrap">
@@ -317,10 +332,15 @@ export function CursosTab() {
                 </td>
               </tr>
             ))}
-            {data && !rows.length ? <EmptyRow cols={9}>{t("No hay cursos con esos filtros.")}</EmptyRow> : null}
+            {data && !rows.length ? <EmptyRow cols={10}>{t("No hay cursos con esos filtros.")}</EmptyRow> : null}
           </tbody>
         </table>
       </div>
+      <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 12 }}>
+        {t(
+          "En la página pública de la Academia los Diplomados y los Cursos se muestran en secciones separadas respetando este orden. Filtra por Diplomados o Cursos para acomodar cada sección exactamente como se verá en la página.",
+        )}
+      </p>
       <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 12 }}>
         {t(
           "El precio se muestra en la página del curso como referencia; no se cobra en línea ni da acceso. El acceso lo da la inscripción aprobada. Un curso en borrador, privado o en la papelera deja de verse en la academia, pero los certificados que ya emitió se conservan.",

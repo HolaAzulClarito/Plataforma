@@ -5,6 +5,7 @@ export const PublicCoursesQuery = z.object({ todos: z.enum(["0", "1"]).optional(
 
 export const AdminCoursesQuery = z.object({
   estado: z.union([CourseStateSchema, z.literal("todos")]).optional(),
+  tipo: z.enum(["Curso", "Diplomado"]).optional(),
   cat: text(120).optional(),
   q: text(120).optional(),
   rango: DateRangeSchema.optional(),

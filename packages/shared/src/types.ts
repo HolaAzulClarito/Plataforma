@@ -45,6 +45,8 @@ export type CourseTone = "a" | "b" | "c" | "d" | "e" | "f";
 export interface Course {
   slug: string;
   title: string;
+  /* Clasificación principal para separar secciones en la Academia y el Admin. */
+  tipo?: CourseKind;
   cat: string;
   /* Número de lecciones + 1 (el último elemento es el examen final). */
   lessons: number;
