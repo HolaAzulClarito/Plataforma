@@ -169,12 +169,7 @@ function Registrados({ w }: { w: AdminWebinar }) {
   return <NameList path={`/admin/webinars/${w.slug}/registrados`} file={`registrados-${w.slug}.csv`} empty="Todavía no hay médicos registrados." note="Registrado desde el sitio" />;
 }
 
-function IngresosDirecto({ w }: { w: AdminWebinar }) {
-  return <NameList path={`/admin/webinars/${w.slug}/asistentes`} file={`directo-${w.slug}.csv`} empty="Todavía nadie ha entrado al directo." note="Entró a la transmisión en Facebook" />;
-}
-
 export const openRegistrados = (w: AdminWebinar) => openModal({ title: `Registrados · ${w.titulo}`, content: <Registrados w={w} />, size: "sm" });
-export const openIngresosDirecto = (w: AdminWebinar) => openModal({ title: `Ingresos al directo · ${w.titulo}`, content: <IngresosDirecto w={w} />, size: "sm" });
 
 /* Alta y edición en página propia, con el diseño del editor de productos (WebinarEditor.tsx, 09/12/2026). */
 export const webinarsHref = "/admin/webinars";
@@ -208,13 +203,6 @@ function Acciones({ w }: { w: AdminWebinar }) {
       <button type="button" className="mini" onClick={() => openRegistrados(w)}>
         <Icon name="users" /> {t("Registrados")}
       </button>{" "}
-      {w.modo === "facebook" ? (
-        <>
-          <button type="button" className="mini" onClick={() => openIngresosDirecto(w)}>
-            <Icon name="circle-play" /> {t("Directo")}
-          </button>{" "}
-        </>
-      ) : null}
       <Link className="mini" to={rutaConstanciaRef("webinars", w.slug)} aria-label={`${t("Constancia")} · ${w.titulo}`}>
         <Icon name="award" /> {t("Constancia")}
       </Link>{" "}

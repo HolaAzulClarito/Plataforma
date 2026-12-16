@@ -37,6 +37,14 @@ describe("tamNombre", () => {
     expect(tamNombre("x".repeat(400), v)).toBe(15);
   });
 
+  it("un nombre corto no sale más grande que uno completo típico", () => {
+    const v = { size: 60, w: 70, peso: 700 };
+    const corto = tamNombre("Ana Ruiz", v);
+    expect(corto).toBeLessThan(60);
+    expect(corto).toBe(tamNombre("x".repeat(22), v));
+    expect(tamNombre("María de la Luz Hernández Castañeda", v)).toBeLessThan(corto);
+  });
+
   it("la letra en negrita ocupa más: se achica antes", () => {
     const nombre = "María Fernanda Gutiérrez Hernández";
     expect(tamNombre(nombre, { size: 34, w: 50, peso: 700 })).toBeLessThan(tamNombre(nombre, { size: 34, w: 50, peso: 400 }));

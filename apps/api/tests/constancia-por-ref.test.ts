@@ -59,6 +59,27 @@ describe("constancia de cada curso o webinar (demo)", () => {
     expect((await call("GET", `/api/me/constancias/${folio}?orientacion=vertical`, { role: "mvz" })).status).toBe(404);
   });
 
+  it("una plantilla por defecto vertical (webinars migrados) va en Vertical; una horizontal nueva la deja como alterna", async () => {
+    const alta = await admin.post("/constancias/cursos/disenos", { ...V, nombre: "Migrada vertical" });
+    expect(alta.status).toBe(201);
+    await admin.put(`/constancias/disenos/${alta.body.clave}/usos`, { refs: ["inmunologia"] });
+    const ini = (await admin.get("/constancias/cursos/de/inmunologia")).body;
+    expect(ini).toMatchObject({ porDefecto: "vertical", horizontal: null });
+    expect(ini.vertical.clave).toBe(alta.body.clave);
+
+    /* Otra vertical reemplaza a la de por defecto (y la toman las emitidas). */
+    const v = (await admin.post("/constancias/cursos/de/inmunologia/vertical", V)).body;
+    expect(v).toMatchObject({ porDefecto: "vertical", horizontal: null });
+    expect(v.vertical.clave).not.toBe(alta.body.clave);
+    expect(v.actualizadas).toBeGreaterThan(0);
+
+    /* Una horizontal pasa a ser la de por defecto; la vertical queda como versión alterna. */
+    const h = (await admin.post("/constancias/cursos/de/inmunologia/horizontal", H)).body;
+    expect(h.porDefecto).toBe("horizontal");
+    expect(h.horizontal.aspecto).toBeGreaterThan(1);
+    expect(h.vertical.clave).toBe(v.vertical.clave);
+  });
+
   it("borra un diseño sin emitir y lo quita del curso; con emitidas no se borra", async () => {
     const r = (await admin.post("/constancias/cursos/de/inmunologia/vertical", V)).body;
     const clave = r.vertical.clave as string;

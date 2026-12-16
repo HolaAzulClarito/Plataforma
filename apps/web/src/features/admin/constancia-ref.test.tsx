@@ -32,6 +32,7 @@ const REF = (o: Partial<ConstanciaDeRef> = {}): ConstanciaDeRef => ({
   emitidas: 3,
   horizontal: diseno("webinar_h", 1.2941),
   vertical: null,
+  porDefecto: "horizontal",
   ...o,
 });
 const RUTA = "/api/admin/constancias/webinars/de/dermatitis-atopica";
@@ -106,6 +107,18 @@ describe("constancia de un webinar en el administrador", () => {
     act(() => session.login("admin"));
     renderApp("/admin/constancias/webinars/de/dermatitis-atopica");
     expect(await screen.findByText("Esta plantilla también la usan 1 webinars más: los cambios se ven en todos.")).toBeInTheDocument();
+  }, 20_000);
+
+  it("un webinar con plantilla vertical abre en Vertical, marcada por defecto, y Horizontal queda opcional", async () => {
+    mockAdmin({ [RUTA]: REF({ horizontal: null, vertical: diseno("webinar_v", 0.7729), porDefecto: "vertical" }) });
+    act(() => session.login("admin"));
+    renderApp("/admin/constancias/webinars/de/dermatitis-atopica");
+    const vertical = await screen.findByRole("tab", { name: /Vertical/ });
+    expect(vertical).toHaveAttribute("aria-selected", "true");
+    expect(vertical).toHaveTextContent(/por defecto/);
+    expect(screen.queryByRole("button", { name: /Quitar versión vertical/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /Horizontal/ }));
+    expect(await screen.findByText("Opcional. Si la subes, las constancias se emiten en horizontal y la vertical queda como opción al descargar.")).toBeInTheDocument();
   }, 20_000);
 });
 
