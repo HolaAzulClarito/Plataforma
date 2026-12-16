@@ -144,7 +144,7 @@ describe("readSession: validación de la sesión", () => {
   it("access token válido: sesión con el rol y perfil de public.perfiles (leído como kiron_api)", async () => {
     const p = proveedor({ "at-mvz": mvz });
     const r = await pedir(appSesion({ proveedor: p }), "/api/yo", cookies({ [SES]: "at-mvz", [REN]: "rt-mvz" }));
-    expect(await r.json()).toEqual({ sesion: { cuentaId: mvz, rol: "mvz", perfilCompleto: true, nombre: "Persona Ficticia" }, role: "mvz" });
+    expect(await r.json()).toEqual({ sesion: { cuentaId: mvz, rol: "mvz", perfilCompleto: true, nombre: "Persona Ficticia", pendientes: ["telefono"] }, role: "mvz" });
     expect(p.renovar).not.toHaveBeenCalled();
     expect(setCookies(r)).toEqual([]);
   });

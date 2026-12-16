@@ -174,7 +174,7 @@ describe("POST /api/auth/sesion: inicio de sesión válido", () => {
   it("200 con SesionInfo, cookies de sesión y registra el intento exitoso", async () => {
     const r = await entrar(MVZ, CLAVE);
     expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ rol: "mvz", perfilCompleto: true, nombre: "Persona Ficticia" });
+    expect(await r.json()).toEqual({ rol: "mvz", perfilCompleto: true, nombre: "Persona Ficticia", pendientes: ["telefono"] });
     const sc = r.headers.getSetCookie();
     expect(sc[0]).toMatch(new RegExp(`^${SES}=at-1;.*HttpOnly`));
     expect(sc[1]).toMatch(new RegExp(`^${REN}=rt-1;`));
@@ -197,7 +197,7 @@ describe("POST /api/auth/sesion: migración sobre la marcha", () => {
   it("contraseña de WordPress: migra, entra con el segundo intento y vacía el hash", async () => {
     const r = await entrar(MIGRADO, CLAVE_WP);
     expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ rol: "mvz", perfilCompleto: false, nombre: null });
+    expect(await r.json()).toEqual({ rol: "mvz", perfilCompleto: false, nombre: null, pendientes: ["nombre", "telefono"] });
     expect(sb.supabase.iniciar).toHaveBeenCalledTimes(2);
     const hash = await comoSuper(async () => (await t.pg.query<{ hash: string | null; migrado: boolean }>("select hash, migrado_en is not null as migrado from legado.password_legado")).rows);
     expect(hash).toEqual([{ hash: null, migrado: true }]);
@@ -307,7 +307,7 @@ describe("GET /api/auth/yo: sesión actual", () => {
     const c = cookiesDe(await entrar(MVZ, CLAVE));
     const r = await app.request(`${BASE}/api/auth/yo`, { headers: conCookies(c) });
     expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ rol: "mvz", perfilCompleto: true, nombre: "Persona Ficticia" });
+    expect(await r.json()).toEqual({ rol: "mvz", perfilCompleto: true, nombre: "Persona Ficticia", pendientes: ["telefono"] });
     expect(r.headers.get("cache-control")).toBe("no-store");
   });
 
@@ -634,7 +634,7 @@ describe("POST /api/auth/registro y /api/auth/confirmar", () => {
     const token = sb.enlaceAlta(correo)!;
     const r = await confirmar(token);
     expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ rol: "mvz", perfilCompleto: true, nombre: "Persona Ficticia Nueva" });
+    expect(await r.json()).toEqual({ rol: "mvz", perfilCompleto: true, nombre: "Persona Ficticia Nueva", pendientes: ["telefono"] });
     const cookies = cookiesDe(r);
     expect(cookies[SES]).toBeTruthy();
     expect((await app.request(`${BASE}/api/auth/yo`, { headers: conCookies(cookies) })).status).toBe(200);
@@ -696,7 +696,7 @@ describe("POST /api/auth/registro y /api/auth/confirmar", () => {
     expect(await perfil(correo)).toBeUndefined();
     const c = await confirmar(sb.enlaceAlta(correo)!);
     expect(c.status).toBe(200);
-    expect(await c.json()).toEqual({ rol: "mvz", perfilCompleto: false, nombre: null });
+    expect(await c.json()).toEqual({ rol: "mvz", perfilCompleto: false, nombre: null, pendientes: ["nombre", "telefono"] });
     expect((await perfil(correo))?.privacidad_aceptada_en).not.toBeNull();
   });
 

@@ -18,7 +18,7 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 import { createClient } from "@supabase/supabase-js";
 import { sql } from "drizzle-orm";
-import { AUTH_MENSAJES, type Role, type SesionInfo } from "@kiron/shared";
+import { AUTH_MENSAJES, datosPendientes, type Role, type SesionInfo } from "@kiron/shared";
 import { env, type Env } from "../env";
 import { withDb } from "./db";
 import { registrarFallaAuth } from "./diagnostico";
@@ -179,11 +179,20 @@ const filas = <T>(r: unknown): T[] => (Array.isArray(r) ? (r as T[]) : ((r as { 
 /* Perfil de la cuenta en esta marca. Sin perfil en la marca no hay sesión aquí. */
 export async function perfilDeCuenta(cuentaId: string, marca: Marca = env.MARCA): Promise<SesionActual | null> {
   const [p] = await withDb(async (db) =>
-    filas<{ rol: Role; perfil_completo: boolean; nombre: string | null; foto: string | null }>(
-      await db.execute(sql`select rol, perfil_completo, nombre, foto from public.perfiles where cuenta_id = ${cuentaId} and marca = ${marca}`),
+    filas<{ rol: Role; perfil_completo: boolean; nombre: string | null; foto: string | null; telefono: string | null }>(
+      await db.execute(sql`select rol, perfil_completo, nombre, foto, telefono from public.perfiles where cuenta_id = ${cuentaId} and marca = ${marca}`),
     ),
   );
-  return p ? { cuentaId, rol: p.rol, perfilCompleto: p.perfil_completo, nombre: p.nombre, ...(p.foto ? { foto: p.foto } : {}) } : null;
+  if (!p) return null;
+  const pendientes = datosPendientes(p);
+  return {
+    cuentaId,
+    rol: p.rol,
+    perfilCompleto: p.perfil_completo,
+    nombre: p.nombre,
+    ...(p.foto ? { foto: p.foto } : {}),
+    ...(pendientes.length ? { pendientes } : {}),
+  };
 }
 
 /* Resuelve la sesión de la petición: valida el access token; si venció o falta, renueva con el refresh token y escribe

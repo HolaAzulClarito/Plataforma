@@ -187,7 +187,7 @@ describe("app.ts con AUTH_MODE=supabase", () => {
   it("monta /api/auth/*: login, /yo y salir", async () => {
     const c = await entrar(ANA);
     const yo = await pedir(app, "GET", "/api/auth/yo", { headers: c });
-    expect(await yo.json()).toEqual({ rol: "mvz", perfilCompleto: false, nombre: "Ana Ficticia López" });
+    expect(await yo.json()).toEqual({ rol: "mvz", perfilCompleto: false, nombre: "Ana Ficticia López", pendientes: ["telefono"] });
     expect((await pedir(app, "POST", "/api/auth/salir", { headers: c })).status).toBe(204);
     expect((await pedir(app, "GET", "/api/auth/yo", { headers: c })).status).toBe(401);
   });
@@ -371,7 +371,7 @@ describe("PATCH /api/me/perfil", () => {
     const { cert } = await constanciaEnBase(ids[BETO]!);
     const r = await patch(beto, { nombre: "  Beto Ficticio Ruiz ", cedula: "12-345-67", nivel: "medico_veterinario" });
     expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ rol: "mvz", perfilCompleto: true, nombre: "Beto Ficticio Ruiz" });
+    expect(await r.json()).toEqual({ rol: "mvz", perfilCompleto: true, nombre: "Beto Ficticio Ruiz", pendientes: ["telefono"] });
     const fila = await comoSuper(async () => (await t.pg.query("select cedula, nivel, perfil_completo, rol from public.perfiles where cuenta_id = $1", [ids[BETO]])).rows);
     expect(fila).toEqual([{ cedula: "1234567", nivel: "medico_veterinario", perfil_completo: true, rol: "mvz" }]);
     expect(await (await pedir(app, "GET", "/api/auth/yo", { headers: beto })).json()).toMatchObject({ perfilCompleto: true });
@@ -380,7 +380,7 @@ describe("PATCH /api/me/perfil", () => {
 
   it("el nombre puede omitirse si el perfil ya lo tiene; la cédula puede ir vacía", async () => {
     const r = await patch(await entrar(ANA), { cedula: null, nivel: "estudiante" });
-    expect(await r.json()).toEqual({ rol: "mvz", perfilCompleto: true, nombre: "Ana Ficticia López" });
+    expect(await r.json()).toEqual({ rol: "mvz", perfilCompleto: true, nombre: "Ana Ficticia López", pendientes: ["telefono"] });
   });
 
   it("sin nombre en el perfil ni en el cuerpo: 400 en el campo nombre y no marca completo", async () => {

@@ -65,7 +65,13 @@ const bloqueo = (c: Context, e: unknown) => {
 };
 
 /* Solo lo que dice el contrato: nunca el id de la cuenta. */
-const info = (s: SesionActual): SesionInfo => ({ rol: s.rol, perfilCompleto: s.perfilCompleto, nombre: s.nombre, ...fotoDeSesion(s.foto) });
+const info = (s: SesionActual): SesionInfo => ({
+  rol: s.rol,
+  perfilCompleto: s.perfilCompleto,
+  nombre: s.nombre,
+  ...fotoDeSesion(s.foto),
+  ...(s.pendientes?.length ? { pendientes: s.pendientes } : {}),
+});
 
 export const authRoutes = (o: OpcionesRutasAuth = {}) => {
   const sesionOpc: OpcionesSesion = { marca: o.auth?.marca, ...o.sesion };
