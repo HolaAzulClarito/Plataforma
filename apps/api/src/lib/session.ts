@@ -179,11 +179,11 @@ const filas = <T>(r: unknown): T[] => (Array.isArray(r) ? (r as T[]) : ((r as { 
 /* Perfil de la cuenta en esta marca. Sin perfil en la marca no hay sesión aquí. */
 export async function perfilDeCuenta(cuentaId: string, marca: Marca = env.MARCA): Promise<SesionActual | null> {
   const [p] = await withDb(async (db) =>
-    filas<{ rol: Role; perfil_completo: boolean; nombre: string | null }>(
-      await db.execute(sql`select rol, perfil_completo, nombre from public.perfiles where cuenta_id = ${cuentaId} and marca = ${marca}`),
+    filas<{ rol: Role; perfil_completo: boolean; nombre: string | null; foto: string | null }>(
+      await db.execute(sql`select rol, perfil_completo, nombre, foto from public.perfiles where cuenta_id = ${cuentaId} and marca = ${marca}`),
     ),
   );
-  return p ? { cuentaId, rol: p.rol, perfilCompleto: p.perfil_completo, nombre: p.nombre } : null;
+  return p ? { cuentaId, rol: p.rol, perfilCompleto: p.perfil_completo, nombre: p.nombre, ...(p.foto ? { foto: p.foto } : {}) } : null;
 }
 
 /* Resuelve la sesión de la petición: valida el access token; si venció o falta, renueva con el refresh token y escribe

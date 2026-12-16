@@ -13,7 +13,7 @@ import { Link } from "react-router";
 import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
 import { ApiError, errorField } from "../../lib/api";
-import { iniciales, useCuenta } from "../../state/cuenta";
+import { fijarFotoCuenta, iniciales, useCuenta } from "../../state/cuenta";
 import { navigate } from "../../state/session";
 import { toast } from "../../state/toasts";
 import { ETIQUETA_NIVEL } from "../auth/niveles";
@@ -197,7 +197,11 @@ export function MiPerfil() {
         </div>
       ) : (
         <form className="pf-card" onSubmit={guardar} noValidate aria-label={t("Mi perfil")}>
-          <FotoPerfil foto={perfil?.foto ?? null} nombre={perfil?.nombre ?? nombre} onCambio={(foto) => setPerfil((p) => (p ? { ...p, foto } : p))} />
+          <FotoPerfil foto={perfil?.foto ?? null} nombre={perfil?.nombre ?? nombre} onCambio={(foto) => {
+              setPerfil((p) => (p ? { ...p, foto } : p));
+              fijarFotoCuenta(foto);
+            }}
+          />
           <div className="pf-campos">
           <div className="form-row pf-ancho">
             <label className="l" htmlFor="pf-nombre">

@@ -105,6 +105,8 @@ export const SesionInfoSchema = z.object({
   rol: z.enum(["mvz", "admin"] as const satisfies readonly Role[]),
   perfilCompleto: z.boolean(),
   nombre: z.string().max(NOMBRE_MAX).nullable(),
+  /* URL de la foto de perfil (o data URL sin almacenamiento). Solo viaja si la persona tiene foto. */
+  foto: z.string().max(400_000).optional(),
 });
 export type SesionInfo = z.infer<typeof SesionInfoSchema>;
 

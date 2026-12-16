@@ -16,7 +16,7 @@ import {
   type PointsBalance,
   type RedeemResult,
 } from "@kiron/shared";
-import { ApiStatus, ICONS, Icon, type IconName } from "../../components";
+import { ApiStatus, Avatar, ICONS, Icon, type IconName } from "../../components";
 import { useI18n, useT } from "../../i18n";
 import { ApiError, apiPost, useApi } from "../../lib/api";
 import { cx } from "../../lib/cx";
@@ -47,13 +47,14 @@ const firstName = DEMO_USER.name.replace("Laura ", "");
 
 /* Quién aparece en el panel: el médico de ejemplo (demo) o la cuenta de la sesión real. Ya traducido: el nombre de una
    persona nunca pasa por t(). */
-function useQuien(): { nombre: string; iniciales: string; nota: string; saludo: string } {
+function useQuien(): { nombre: string; iniciales: string; foto: string | null; nota: string; saludo: string } {
   const t = useT();
   const cuenta = useCuenta();
-  if (!esAuthReal()) return { nombre: DEMO_USER.name, iniciales: DEMO_USER.initials, nota: t("Cédula verificada"), saludo: firstName };
+  if (!esAuthReal()) return { nombre: DEMO_USER.name, iniciales: DEMO_USER.initials, foto: null, nota: t("Cédula verificada"), saludo: firstName };
   return {
     nombre: cuenta.nombre ?? t("Mi cuenta"),
     iniciales: iniciales(cuenta.nombre) ?? "MV",
+    foto: cuenta.foto,
     nota: t(cuenta.perfilCompleto ? "Perfil completo" : "Perfil incompleto"),
     saludo: cuenta.nombre ?? "",
   };
@@ -67,7 +68,7 @@ function Shell({ tab, children }: { tab: Tab; children: ReactNode }) {
     <div className="app pnl">
       <nav className="side" aria-label={t("Mi panel")}>
         <div className="who">
-          <span className="avatar">{quien.iniciales}</span>
+          <Avatar foto={quien.foto} iniciales={quien.iniciales} />
           <div>
             <b>{quien.nombre}</b>
             <small>

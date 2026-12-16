@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, 
 import { Link, useLocation } from "react-router";
 import { DEMO_ADMIN, DEMO_USER } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
+import { Avatar } from "../../components/Avatar";
 import { useT } from "../../i18n";
 import { cx } from "../../lib/cx";
 import { session, useSession } from "../../state/session";
@@ -130,8 +131,13 @@ function UserMenu() {
   const real = esAuthReal();
   const demo = admin ? DEMO_ADMIN : DEMO_USER;
   const who = real
-    ? { name: cuenta.nombre ?? t("Mi cuenta"), initials: iniciales(cuenta.nombre) ?? "MV", detalle: t(cuenta.perfilCompleto ? "Perfil completo" : "Perfil incompleto") }
-    : { name: demo.name, initials: demo.initials, detalle: admin ? demo.email : `${demo.email} · ${t("ejemplo")}` };
+    ? {
+        name: cuenta.nombre ?? t("Mi cuenta"),
+        initials: iniciales(cuenta.nombre) ?? "MV",
+        foto: cuenta.foto,
+        detalle: t(cuenta.perfilCompleto ? "Perfil completo" : "Perfil incompleto"),
+      }
+    : { name: demo.name, initials: demo.initials, foto: null, detalle: admin ? demo.email : `${demo.email} · ${t("ejemplo")}` };
   const close = () => setOpen(false);
   return (
     <div className={cx("umenu", open && "open")} ref={ref}>
@@ -145,7 +151,7 @@ function UserMenu() {
         aria-label={t("Mi cuenta")}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="avatar">{who.initials}</span>
+        <Avatar foto={who.foto} iniciales={who.initials} />
         <Icon name="chevron-down" />
       </button>
       <div className="umenu-pop" role="menu" id="umenu-pop">

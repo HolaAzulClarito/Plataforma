@@ -10,12 +10,14 @@ export interface CuentaState {
   verificada: boolean;
   nombre: string | null;
   perfilCompleto: boolean;
+  /* Foto de perfil (URL), o null sin foto. Se actualiza al subirla o quitarla en Mi perfil. */
+  foto: string | null;
   /* No se pudo saber si hay sesión (API caída, sin sesión real activada, respuesta inesperada). No es "sin sesión":
      se muestra el motivo con opción de reintentar en vez de pedir el inicio de sesión. */
   error: string | null;
 }
 
-const INICIAL: CuentaState = { verificada: false, nombre: null, perfilCompleto: false, error: null };
+const INICIAL: CuentaState = { verificada: false, nombre: null, perfilCompleto: false, foto: null, error: null };
 
 export const cuentaStore = createStore<CuentaState>(INICIAL);
 export const useCuenta = () => useStore(cuentaStore);
@@ -23,13 +25,13 @@ export const getCuenta = () => cuentaStore.get();
 
 /* Aplica la respuesta de la API (o null si no hay sesión) a la cuenta y al rol. */
 export function aplicarSesion(info: SesionInfo | null): void {
-  cuentaStore.set({ verificada: true, nombre: info?.nombre ?? null, perfilCompleto: info?.perfilCompleto ?? false, error: null });
+  cuentaStore.set({ verificada: true, nombre: info?.nombre ?? null, perfilCompleto: info?.perfilCompleto ?? false, foto: info?.foto ?? null, error: null });
   session.setRole(info?.rol ?? null);
 }
 
 /* GET /api/auth/yo falló por algo distinto de un 401: no hay sesión en esta pestaña y se guarda el motivo. */
 export function fallaVerificacion(motivo: string): void {
-  cuentaStore.set({ verificada: true, nombre: null, perfilCompleto: false, error: motivo });
+  cuentaStore.set({ verificada: true, nombre: null, perfilCompleto: false, foto: null, error: motivo });
   session.setRole(null);
 }
 
@@ -40,7 +42,12 @@ export function reiniciarVerificacion(): void {
 
 /* Sesión cerrada: borra los datos de la cuenta sin tocar el rol (session.signOut lo quita al salir de la zona privada). */
 export function limpiarCuenta(): void {
-  cuentaStore.set({ verificada: true, nombre: null, perfilCompleto: false, error: null });
+  cuentaStore.set({ verificada: true, nombre: null, perfilCompleto: false, foto: null, error: null });
+}
+
+/* La foto cambió en Mi perfil: el encabezado y la barra del panel la muestran sin volver a pedir la sesión. */
+export function fijarFotoCuenta(foto: string | null): void {
+  cuentaStore.set({ ...cuentaStore.get(), foto });
 }
 
 /* Iniciales para el avatar: "María López Ruiz" -> "ML". Sin nombre, null. */

@@ -8,3 +8,4 @@ export { CourseCard } from "./CourseCard";
 export { QrCode, qrCells } from "./QrCode";
 export { Countdown } from "./Countdown";
 export { EnMigracion } from "./EnMigracion";
+export { Avatar } from "./Avatar";
