@@ -81,6 +81,13 @@ export function BuscadorInicio() {
   return (
     <div className="hero-find hf-inicio">
       <div className="wrap">
+        <div className="hf-caja">
+        <div className="hf-intro">
+          <span className="eyebrow">{t("Catálogo")}</span>
+          <h2 className="hf-titulo">{t("¿Qué producto buscas?")}</h2>
+          <p>{t("Escribe el nombre, el principio activo o la indicación y verás coincidencias al instante.")}</p>
+        </div>
+        <div className="hf-busqueda">
         <div className="hero-search-wrap" ref={boxRef}>
           <form className="hero-search" role="search" onSubmit={onSubmit}>
             <Icon name="search" />
@@ -159,11 +166,14 @@ export function BuscadorInicio() {
           ) : null}
         </div>
         <div className="hero-chips">
+          <span className="hf-chips-t">{t("Más buscados")}</span>
           {CHIPS.map((c) => (
             <Link key={c} to={`/productos?q=${encodeURIComponent(c)}`}>
               {t(c)}
             </Link>
           ))}
+        </div>
+        </div>
         </div>
       </div>
     </div>

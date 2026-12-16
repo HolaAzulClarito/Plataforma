@@ -188,6 +188,34 @@
   .hf-inicio .hero-chips a{flex:none}
 }
 @media (max-width:380px){.hf-inicio .hero-search input::placeholder{font-size:13px}}
+/* Buscador en escritorio (15/12/2026): caja con título a la izquierda y buscador ancho a la derecha; en tablet y móvil
+   se queda como estaba (sin título y sin la etiqueta de las píldoras). */
+.hf-intro,.hf-chips-t{display:none}
+@media (min-width:981px){
+  .hf-inicio .wrap{padding-top:40px;padding-bottom:56px}
+  .hf-caja{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:center;background:var(--surface-alt);border:1px solid var(--border);border-radius:28px;padding:40px 48px}
+  .hf-intro{display:block}
+  .hf-titulo{font:700 30px/1.15 var(--f-display);color:var(--ink);margin:14px 0 10px;letter-spacing:-.01em}
+  .hf-intro p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.55;max-width:400px}
+  .hf-busqueda .hero-search-wrap{max-width:none}
+  .hf-inicio .hero-search{max-width:none;min-height:66px;padding:7px 7px 7px 24px;border:1.5px solid var(--border);box-shadow:0 10px 30px rgba(15,23,42,.06);transition:border-color .2s,box-shadow .2s}
+  .hf-inicio .hero-search:focus-within{border-color:var(--green-700);box-shadow:0 0 0 4px var(--green-50),0 12px 32px rgba(15,23,42,.08)}
+  .hf-inicio .hero-search>.ico{width:20px;height:20px}
+  .hf-inicio .hero-search input{font-size:17px;padding:14px 14px}
+  .hf-inicio .hf-btn{gap:8px;padding:15px 26px;font-size:15px}
+  .hf-btn>.ico{display:block;width:18px;height:18px;transition:transform .2s}
+  .hf-btn:hover>.ico{transform:translateX(3px)}
+  .hf-inicio .hero-chips{align-items:center;margin-top:18px}
+  .hf-chips-t{display:inline-flex;margin-right:4px;font:600 13px var(--f-body);color:var(--muted)}
+  .hf-inicio .hero-chips a{padding:8px 16px;transition:background .2s,border-color .2s}
+}
+@media (min-width:981px) and (max-width:1180px){
+  .hf-caja{grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:32px;padding:32px 36px}
+  .hf-titulo{font-size:25px}
+  .hf-intro p{font-size:14.5px}
+  .hf-inicio .hf-btn{padding:15px 22px}
+}
+@media (min-width:981px) and (prefers-reduced-motion:reduce){.hf-btn>.ico{transition:none}}
 
 /* Presencia internacional: carrusel infinito de banderas bajo el título y el CTA (15/12/2026). */
 .intl{padding-bottom:72px}
