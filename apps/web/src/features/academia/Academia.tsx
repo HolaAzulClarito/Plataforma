@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Course, Enrollment, NextWebinar as NextWebinarData } from "@kiron/shared";
-import { ApiStatus, CourseCard, Icon, PageHead } from "../../components";
+import { ApiStatus, CourseCard, PageHead } from "../../components";
 import { Notice } from "../../components/ui";
 import { useT } from "../../i18n";
 import { useApi } from "../../lib/api";
@@ -45,8 +45,9 @@ export function AcademiaPage() {
   const webinar = useApi<NextWebinarData>("/api/webinars/proximo");
   const mine = useMyEnrollments().data ?? [];
   const list = cursos.data ?? [];
-  const dipl = list.filter((c) => c.price);
-  const free = list.filter((c) => !c.price);
+  const esDiplomado = (c: Course) => (c.tipo ? c.tipo === "Diplomado" : Boolean(c.price));
+  const dipl = list.filter(esDiplomado);
+  const free = list.filter((c) => !esDiplomado(c));
   /* Sin webinars programados la API responde 404: la sección muestra un aviso, no un error. */
   const sinProximos = webinar.error === SIN_WEBINARS;
   const ready = !!cursos.data && (!!webinar.data || !!webinar.error);
@@ -83,7 +84,7 @@ export function AcademiaPage() {
         <div className="sec-head">
           <div>
             <span className="eyebrow">{t("Cursos")}</span>
-            <h2 className="h-lg">{t("Cursos gratuitos para aprender a tu ritmo")}</h2>
+            <h2 className="h-lg">{t("Cursos para aprender a tu ritmo")}</h2>
           </div>
         </div>
         {tab === "cursos" ? status : null}

@@ -65,3 +65,10 @@ export const urlFoto = (foto: string | null, almacen: AlmacenAvatares | null): s
   if (!esRutaDelBucket(foto)) return foto;
   return almacen ? almacen.url(foto) : null;
 };
+
+/* Campo foto de SesionInfo: la base guarda la ruta dentro del bucket y el navegador necesita la URL pública. Sin foto
+   (o sin Storage para resolver la ruta) el campo no viaja y la web muestra las iniciales. */
+export const fotoDeSesion = (foto: string | null | undefined, almacen: AlmacenAvatares | null = almacenAvataresSupabase()): { foto?: string } => {
+  const url = urlFoto(foto ?? null, almacen);
+  return url ? { foto: url } : {};
+};

@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { FotoPerfilBodySchema, PerfilBodySchema, type FotoPerfilRespuesta, type SesionInfo } from "@kiron/shared";
 import { v } from "../../lib/http";
 import { usuarioActual } from "../../lib/usuario";
+import { fotoDeSesion } from "./avatares";
 import { completarPerfil, guardarFoto, leerPerfil, quitarFoto } from "./service";
 
 export const perfilMe = (marca?: Parameters<typeof completarPerfil>[2]) =>
@@ -11,7 +12,7 @@ export const perfilMe = (marca?: Parameters<typeof completarPerfil>[2]) =>
     .get("/perfil", async (c) => c.json(await leerPerfil(usuarioActual(c), marca)))
     .patch("/perfil", v("json", PerfilBodySchema), async (c) => {
       const p = await completarPerfil(usuarioActual(c), c.req.valid("json"), marca);
-      return c.json({ rol: p.rol, perfilCompleto: p.perfilCompleto, nombre: p.nombre, ...(p.foto ? { foto: p.foto } : {}) } satisfies SesionInfo, 200);
+      return c.json({ rol: p.rol, perfilCompleto: p.perfilCompleto, nombre: p.nombre, ...fotoDeSesion(p.foto) } satisfies SesionInfo, 200);
     })
     .put("/perfil/foto", v("json", FotoPerfilBodySchema), async (c) => {
       const foto = await guardarFoto(usuarioActual(c), c.req.valid("json").dataUrl, marca);

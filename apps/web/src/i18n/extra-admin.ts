@@ -772,6 +772,10 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Sube las imágenes del temario, ponentes o información visual del curso.": "Upload the syllabus, speaker cards or visual info images for this course.",
   "JPG, PNG o WebP hasta 5 MB. También puedes arrastrar imágenes aquí.": "JPG, PNG or WebP up to 5 MB. You can also drag images here.",
   "Imagen agregada al contenido": "Image added to content",
+  /* Tipo Curso/Diplomado y orden por sección (15/12/2026). */
+  "Todos los tipos": "All types",
+  "En la página pública de la Academia los Diplomados y los Cursos se muestran en secciones separadas respetando este orden. Filtra por Diplomados o Cursos para acomodar cada sección exactamente como se verá en la página.":
+    "On the public Academy page, Diplomas and Courses appear in separate sections following this order. Filter by Diplomas or Courses to arrange each section exactly as it will appear on the page.",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */

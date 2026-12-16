@@ -8,23 +8,24 @@ import { detailOf, enrollment, examStatus, FREE, mockApi, PAID, posts, progressO
 const asMvz = () => act(() => session.login("mvz"));
 
 describe("inscripción a cursos", () => {
-  it("curso gratuito: se inscribe con la API y abre la vista del curso", async () => {
+  it("curso gratuito: envía solicitud pendiente igual que un diplomado y requiere aprobación del admin", async () => {
     asMvz();
-    let enrolled = false;
+    let sent = false;
     const calls = mockApi({
       "/api/cursos/odontologia": detailOf(FREE),
       "/api/me/inscripciones": (m: string) => {
-        if (m === "POST") enrolled = true;
-        return m === "POST" ? enrollment("odontologia", "approved") : enrolled ? [enrollment("odontologia", "approved")] : [];
+        if (m === "POST") sent = true;
+        return m === "POST" ? enrollment("odontologia", "pending") : sent ? [enrollment("odontologia", "pending")] : [];
       },
-      "/api/me/cursos/odontologia/progreso": progressOf("odontologia", []),
     });
     renderApp("/academia/curso/odontologia");
-    fireEvent.click(await screen.findByRole("button", { name: "Inscribirme gratis" }));
-    await screen.findByRole("button", { name: "Reproducir lección" });
+    fireEvent.click(await screen.findByRole("button", { name: /Quiero inscribirme/ }));
+    const dialog = screen.getByRole("dialog", { name: "Quiero inscribirme" });
+    fireEvent.change(within(dialog).getByLabelText("Teléfono"), { target: { value: "5500000000" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: /Enviar solicitud/ }));
+    expect(await screen.findByText(/Solicitud enviada el 26\/11\/2026/)).toBeInTheDocument();
     expect(posts(calls, "/api/me/inscripciones")).toEqual([{ curso: "odontologia" }]);
-    expect(screen.getByRole("heading", { level: 1, name: FREE.title })).toBeInTheDocument();
-    expect(screen.getByText("Inscripción confirmada")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("curso con precio: envía la solicitud (sin cobro) y muestra que está en revisión", async () => {
