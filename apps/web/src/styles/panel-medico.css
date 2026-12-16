@@ -34,6 +34,24 @@
   .pnl .main{padding:22px 16px calc(100px + env(safe-area-inset-bottom, 0px))}
 }
 
+/* ---------- Aviso para actualizar datos ---------- */
+.pn-aviso{max-width:1200px;margin:0 auto 22px;display:flex;align-items:center;gap:16px;padding:16px 18px;background:#fff;border:1px solid var(--green-200);border-left:4px solid var(--green-700);border-radius:14px;box-shadow:0 6px 18px rgba(15,23,42,.05)}
+.pn-aviso-ico{width:42px;height:42px;flex:none;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:var(--green-50);color:var(--green-800)}
+.pn-aviso-ico .ico{width:20px;height:20px}
+.pn-aviso-txt{flex:1;min-width:0}
+.pn-aviso-txt b{display:block;font:700 15.5px/1.3 var(--f-display);color:var(--ink)}
+.pn-aviso-txt p{margin:3px 0 0;font-size:13.5px;line-height:1.45;color:var(--muted)}
+.pn-aviso .btn{flex:none}
+.pn-aviso-x{width:32px;height:32px;flex:none;border:0;border-radius:50%;background:none;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.pn-aviso-x:hover{background:var(--surface-alt);color:var(--ink)}
+.pn-aviso-x .ico{width:16px;height:16px}
+@media (max-width:680px){
+  .pn-aviso{flex-wrap:wrap;gap:12px;padding:14px;position:relative}
+  .pn-aviso-txt{flex:1 1 calc(100% - 100px);padding-right:24px}
+  .pn-aviso .btn{width:100%;justify-content:center}
+  .pn-aviso-x{position:absolute;top:8px;right:8px}
+}
+
 /* ---------- Encabezado y accesos ---------- */
 @media (min-width:1101px){
   .pnl .pn-barra{position:absolute;top:2px;right:0;margin:0}

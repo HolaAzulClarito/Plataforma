@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { CEDULA_RE, normalizarCedula, normalizarNivel, normalizarTelefono, normalizarTexto } from "./perfil";
+import { CEDULA_RE, datosPendientes, normalizarCedula, normalizarNivel, normalizarTelefono, normalizarTexto } from "./perfil";
+
+describe("datosPendientes", () => {
+  it("pide nombre y teléfono solo si faltan (vacío o solo espacios cuenta como faltante)", () => {
+    expect(datosPendientes({ nombre: null, telefono: null })).toEqual(["nombre", "telefono"]);
+    expect(datosPendientes({ nombre: "  ", telefono: "5512345678" })).toEqual(["nombre"]);
+    expect(datosPendientes({ nombre: "Ana López", telefono: "" })).toEqual(["telefono"]);
+    expect(datosPendientes({ nombre: "Ana López", telefono: "5512345678" })).toEqual([]);
+  });
+});
 
 describe("normalizarNivel", () => {
   it("reconoce las variantes de médico veterinario sin importar acentos, mayúsculas, puntos ni espacios", () => {

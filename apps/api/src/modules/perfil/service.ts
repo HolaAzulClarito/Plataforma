@@ -6,7 +6,7 @@
    El perfil queda completo cuando tiene nombre y nivel (la cédula es opcional: puede estar en trámite). El nombre puede
    omitirse si el perfil ya lo tiene; si no lo tiene, es obligatorio, porque sin nombre no se descarga la constancia. */
 import { sql } from "drizzle-orm";
-import { AUTH_MENSAJES, type PerfilDatos, type PerfilVista } from "@kiron/shared";
+import { AUTH_MENSAJES, datosPendientes, type PerfilDatos, type PerfilVista } from "@kiron/shared";
 import { env, type Env } from "../../env";
 import { withDb } from "../../lib/db";
 import { HttpError } from "../../lib/http";
@@ -20,7 +20,7 @@ const filas = <T>(r: unknown): T[] => (Array.isArray(r) ? (r as T[]) : ((r as { 
 
 export async function completarPerfil(cuentaId: string, datos: PerfilDatos, marca: Marca = env.MARCA): Promise<SesionActual> {
   const [p] = await withDb(async (db) =>
-    filas<{ rol: SesionActual["rol"]; perfil_completo: boolean; nombre: string | null; foto: string | null }>(
+    filas<{ rol: SesionActual["rol"]; perfil_completo: boolean; nombre: string | null; foto: string | null; telefono: string | null }>(
       await db.execute(sql`
         update public.perfiles
            set nombre = coalesce(${datos.nombre ?? null}::text, nombre),
@@ -30,10 +30,20 @@ export async function completarPerfil(cuentaId: string, datos: PerfilDatos, marc
                perfil_completo = true
          where cuenta_id = ${cuentaId} and marca = ${marca}
            and coalesce(${datos.nombre ?? null}::text, nombre) is not null
-        returning rol, perfil_completo, nombre, foto`),
+        returning rol, perfil_completo, nombre, foto, telefono`),
     ),
   );
-  if (p) return { cuentaId, rol: p.rol, perfilCompleto: p.perfil_completo, nombre: p.nombre, ...(p.foto ? { foto: p.foto } : {}) };
+  if (p) {
+    const pendientes = datosPendientes(p);
+    return {
+      cuentaId,
+      rol: p.rol,
+      perfilCompleto: p.perfil_completo,
+      nombre: p.nombre,
+      ...(p.foto ? { foto: p.foto } : {}),
+      ...(pendientes.length ? { pendientes } : {}),
+    };
+  }
   /* No se actualizó: o falta el nombre, o el perfil ya no existe (cuenta borrada entre la sesión y esta petición). */
   const [existe] = await withDb(async (db) =>
     filas<{ n: number }>(await db.execute(sql`select 1 as n from public.perfiles where cuenta_id = ${cuentaId} and marca = ${marca}`)),

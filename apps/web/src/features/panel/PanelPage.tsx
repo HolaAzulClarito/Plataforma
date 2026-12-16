@@ -29,6 +29,7 @@ import { downloadCertificate } from "../academia/print";
 import { WebinarCarousel } from "../webinars/Carrusel";
 import { CursosCarrusel } from "./CursosCarrusel";
 import { cerrarSesion } from "../auth/sesionReal";
+import { AvisoDatos } from "./AvisoDatos";
 import { MiPerfil } from "./MiPerfil";
 import { refreshMe } from "./useMe";
 
@@ -94,6 +95,7 @@ function Shell({ tab, children }: { tab: Tab; children: ReactNode }) {
         </div>
       </nav>
       <main className="main page-enter" id="main">
+        {esAuthReal() && tab !== "perfil" ? <AvisoDatos /> : null}
         <div className="pnl-in">{children}</div>
       </main>
     </div>

@@ -17,7 +17,7 @@
    Errores de validación: 400 { error, campos } como el resto de la API. Nombre, duración y atributos de las cookies se
    definen en el Bloque 0 (ADR de sesión); no forman parte de este contrato. */
 import { z } from "zod";
-import { normalizarCedula, normalizarTelefono, type NivelAcademico } from "./perfil";
+import { DATOS_PENDIENTES, normalizarCedula, normalizarTelefono, type NivelAcademico } from "./perfil";
 import type { Role } from "./types";
 
 /* Mensajes únicos: la API los responde y la web los muestra. No distinguen si la cuenta existe. */
@@ -107,6 +107,8 @@ export const SesionInfoSchema = z.object({
   nombre: z.string().max(NOMBRE_MAX).nullable(),
   /* URL de la foto de perfil (o data URL sin almacenamiento). Solo viaja si la persona tiene foto. */
   foto: z.string().max(400_000).optional(),
+  /* Datos que le faltan al perfil (datosPendientes). Solo viaja si falta alguno. */
+  pendientes: z.array(z.enum(DATOS_PENDIENTES)).optional(),
 });
 export type SesionInfo = z.infer<typeof SesionInfoSchema>;
 

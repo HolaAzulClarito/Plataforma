@@ -117,6 +117,14 @@ describe("API de Mi perfil (como kiron_api)", () => {
     expect((await fila(beto))?.telefono).toBeNull();
   });
 
+  it("la sesión avisa qué datos faltan y deja de avisar cuando se capturan", async () => {
+    expect((await completarPerfil(beto, { cedula: null, nivel: "medico_veterinario", telefono: null }, "kiron")).pendientes).toEqual(["telefono"]);
+    expect((await perfilDeCuenta(beto, "kiron"))?.pendientes).toEqual(["telefono"]);
+    const p = await completarPerfil(beto, { cedula: null, nivel: "medico_veterinario", telefono: "+525500000022" }, "kiron");
+    expect(p).not.toHaveProperty("pendientes");
+    expect(await perfilDeCuenta(beto, "kiron")).not.toHaveProperty("pendientes");
+  });
+
   it("con Storage: sube la foto con una ruta sin datos personales y borra la anterior del bucket", async () => {
     const a = almacenFalso();
     const url1 = await guardarFoto(dani, PNG_1PX, "kiron", a);

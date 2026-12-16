@@ -65,3 +65,15 @@ export const normalizarCedula = (raw: string | null | undefined): string | null 
   if (!s) return null;
   return CEDULA_RE.test(s) ? s : "invalida";
 };
+
+/* Datos de contacto que le faltan al perfil (16/12/2026). La sesión los manda y el panel muestra un aviso para que la
+   persona los actualice en Mi perfil. El teléfono sigue siendo opcional: el aviso solo lo pide, no bloquea nada. */
+export const DATOS_PENDIENTES = ["nombre", "telefono"] as const;
+export type DatoPendiente = (typeof DATOS_PENDIENTES)[number];
+
+export const datosPendientes = (p: { nombre: string | null; telefono: string | null }): DatoPendiente[] => {
+  const faltan: DatoPendiente[] = [];
+  if (!p.nombre?.trim()) faltan.push("nombre");
+  if (!p.telefono?.trim()) faltan.push("telefono");
+  return faltan;
+};
