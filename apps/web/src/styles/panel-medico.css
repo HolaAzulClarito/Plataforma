@@ -1,0 +1,169 @@
+/* Panel del médico rediseñado (15/12/2026): /panel, Mis cursos, Certificados, Club y Mi perfil.
+   Todo cuelga de .pnl (Shell de PanelPage.tsx) para no tocar el administrador, que comparte .app, .side y .main.
+   Va al final de index.css: gana a responsive.css y responsive-final.css con la misma especificidad. */
+
+/* ---------- Estructura ---------- */
+.pnl .main{padding:32px 40px 72px}
+.pnl-in{max-width:1200px;margin:0 auto;position:relative}
+.pnl .main-head{margin-bottom:24px}
+.pnl .main-head h1{font-size:32px}
+
+/* Barra lateral (escritorio) */
+@media (min-width:821px){
+  .pnl{grid-template-columns:264px minmax(0,1fr)}
+  .pnl .side{padding:20px 14px}
+  .pnl .side .who{background:var(--surface-alt);border:0;border-radius:14px;padding:12px;margin:0 0 14px}
+  .pnl .side .who>div{min-width:0}
+  .pnl .side .who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pnl .side a{position:relative;color:var(--ink);font-weight:500}
+  .pnl .side a .ico,.pnl .side .side-btn .ico{color:var(--muted)}
+  .pnl .side a:hover{background:var(--surface-alt)}
+  .pnl .side a.on{background:var(--green-50);color:var(--green-900);font-weight:700}
+  .pnl .side a.on .ico{color:var(--green-800)}
+  .pnl .side a.on::before{content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--green-700)}
+  .pnl .side .bottom{border-top:1px solid var(--border);padding-top:10px}
+}
+
+/* Barra inferior (tablet y móvil) */
+@media (max-width:820px){
+  .pnl .side{justify-content:space-around;gap:2px;padding:6px 8px calc(6px + env(safe-area-inset-bottom, 0px));box-shadow:0 -8px 24px rgba(15,23,42,.06)}
+  .pnl .side a{flex:1 1 0;min-width:0;gap:3px;padding:6px 2px;border-radius:12px;background:none;color:var(--muted);font:600 11px/1.2 var(--f-body);overflow:hidden;text-overflow:ellipsis}
+  .pnl .side a .ico{width:20px;height:20px;padding:4px 16px;box-sizing:content-box;border-radius:999px;transition:background .2s}
+  .pnl .side a.on{background:none;color:var(--green-900)}
+  .pnl .side a.on .ico{background:var(--green-50);color:var(--green-800)}
+  .pnl .main{padding:22px 16px calc(100px + env(safe-area-inset-bottom, 0px))}
+}
+
+/* ---------- Encabezado y accesos ---------- */
+@media (min-width:1101px){
+  .pnl .pn-barra{position:absolute;top:2px;right:0;margin:0}
+  .pnl-in:has(>.pn-barra) .main-head{padding-right:400px}
+}
+.pnl .pn-sec-t{font:700 21px/1.25 var(--f-display);color:var(--ink);margin:36px 0 14px}
+.pnl .pn-sec-t:has(+.pn-sec-sub){margin-bottom:6px}
+.pnl .pn-sec-sub{color:var(--muted);font-size:14.5px;line-height:1.55;max-width:760px;margin:0 0 16px}
+.pnl .pn-nota{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.pnl .pn-vacio{color:var(--muted);margin:6px 0 0}
+.pnl .pn-solicitudes{margin-bottom:18px}
+
+/* ---------- Inicio ---------- */
+.pnl .pn-dash{gap:16px}
+.pnl .pn-dash .qa{flex-direction:row;align-items:center;gap:16px;padding:20px 22px;border-radius:16px}
+.pnl .qa-txt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.pnl .qa-go{width:20px;height:20px;flex:none;opacity:.55;transition:transform .2s,opacity .2s}
+.pnl .qa:hover .qa-go{opacity:1;transform:translateX(3px)}
+.pnl .panel{border-radius:16px;padding:22px 24px}
+.pnl .pn-panel-head h3{font-size:18px}
+.pnl .list-row{flex-wrap:nowrap}
+.pnl .list-row>div{min-width:0;flex:1}
+.pnl .pn-curso{border-radius:12px;margin:0 -10px;padding:14px 10px;transition:background .15s}
+.pnl .pn-curso:hover{background:var(--surface-alt)}
+.pnl .pn-curso .progress{max-width:none}
+.pnl .pn-curso .end .link-arrow{font-size:14.5px}
+.pnl .pn-pdf{flex:none}
+
+/* Pantallas medianas con barra lateral (821-1180 px): el área útil ronda 700 px, así que todo va a una columna. */
+@media (min-width:821px) and (max-width:1180px){
+  .pnl{grid-template-columns:232px minmax(0,1fr)}
+  .pnl .main{padding:28px 28px 64px}
+  .pnl .pn-cols{grid-template-columns:1fr}
+  .pnl .pn-canjes{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pnl .wcar-slide{grid-template-columns:1fr;gap:18px;padding:20px}
+  .pnl .wcar-img{max-width:100%;justify-self:center}
+  .pnl .wcar-img .flyer-ajustado .flyer-img{max-height:none;max-width:100%}
+}
+
+/* ---------- Tablas ---------- */
+.pnl .pn-mas{color:var(--green-700)}
+.pnl .pn-menos{color:var(--muted)}
+.pnl .pn-td-t b{color:var(--web-navy)}
+
+/* ---------- Club ---------- */
+.pnl .pn-club-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:18px}
+.pnl .pn-saldo{display:flex;flex-direction:column;justify-content:space-between;gap:28px;background:linear-gradient(135deg,var(--abyss),var(--pp-navy));color:#fff;border:0}
+.pnl .pn-saldo-n{font:800 64px/1 var(--f-camp);margin:18px 0 6px}
+.pnl .pn-saldo-t{color:#E5E5E5;margin:0}
+.pnl .pn-saldo-bar{background:rgba(255,255,255,.15)}
+.pnl .pn-saldo-bar i{background:var(--cyan)}
+.pnl .pn-saldo-next{font-size:13px;color:#E5E5E5;margin:8px 0 0}
+.pnl .pn-regla{margin:0;align-items:center}
+.pnl .pn-regla>div{min-width:0;flex:1}
+.pnl .pn-regla small{display:block;color:var(--muted);font-size:12px}
+.pnl .pn-regla .badge{margin-left:auto;flex:none;white-space:nowrap}
+@media (max-width:1100px){
+  .pnl .pn-club-top{grid-template-columns:1fr}
+  .pnl .pn-saldo{gap:20px}
+}
+
+.pnl .pn-canjes .rw-media{aspect-ratio:2/1}
+
+/* ---------- Mi perfil ---------- */
+.pf-card{background:#fff;border:1px solid var(--border);border-radius:18px;max-width:820px;overflow:hidden}
+.pf-cargando{padding:28px;color:var(--muted)}
+.pnl .pf-foto{padding:24px 28px;margin:0;border-bottom:1px solid var(--border);background:linear-gradient(180deg,var(--surface-alt),#fff)}
+.pnl .pf-foto-img{width:96px;height:96px;background:var(--green-900);color:#fff;font-size:30px;box-shadow:0 0 0 4px #fff,0 0 0 5px var(--border)}
+.pnl .pf-foto-txt b{font-size:16px}
+.pf-campos{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;padding:24px 28px 4px}
+.pf-ancho{grid-column:1/-1}
+.pf-ayuda{display:block;margin-top:6px;color:var(--muted);font-size:12.5px}
+.pf-error{color:var(--danger);font-size:13.5px;min-height:1.2em;margin:0 28px 10px}
+.pf-pie{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 28px;border-top:1px solid var(--border);background:var(--surface-alt)}
+.pf-aviso{display:flex;gap:8px;align-items:flex-start;margin:0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.pf-aviso .ico{width:16px;height:16px;flex:none;margin-top:1px;color:var(--green-700)}
+.pf-pie .btn{flex:none}
+
+/* ---------- Móvil (<= 680px) ---------- */
+@media (max-width:680px){
+  .pnl .main-head{margin-bottom:18px}
+  .pnl .main-head h1{font-size:26px}
+  .pnl .main-head>.btn{width:100%;justify-content:center}
+  .pnl .pn-barra{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 16px;padding:0 16px}
+  .pnl .pn-barra::-webkit-scrollbar{display:none}
+  .pnl .pn-barra .btn{flex:none}
+  .pnl .panel{padding:16px;border-radius:14px}
+  .pnl .pn-sec-t{font-size:19px;margin-top:28px}
+
+  /* Inicio: dos accesos lado a lado y filas con solo la flecha o el ícono */
+  .pnl .pn-dash{grid-template-columns:1fr 1fr;gap:10px}
+  .pnl .pn-dash .qa{flex-direction:column;align-items:flex-start;gap:10px;padding:16px}
+  .pnl .pn-dash .qa b{font-size:16px}
+  .pnl .pn-dash .qa small{font-size:12.5px}
+  .pnl .pn-dash .qa .qi{width:40px;height:40px}
+  .pnl .qa-go{display:none}
+  .pnl .pn-lbl{display:none}
+  .pnl .list-row{gap:12px}
+  .pnl .list-row .end .link-arrow .ico{width:20px;height:20px}
+  .pnl .pn-pdf{width:40px;height:40px;padding:0;justify-content:center}
+  .pnl .pn-curso{margin:0 -8px;padding:12px 8px}
+
+  /* Tablas como tarjetas */
+  .pnl .pn-tbl{border:0;background:none;overflow:visible;font-size:14px}
+  .pnl .pn-tbl table,.pnl .pn-tbl tbody{display:block;width:100%;min-width:0}
+  .pnl .pn-tbl thead{display:none}
+  .pnl .pn-tbl tr{display:flex;flex-wrap:wrap;gap:10px 22px;background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+  .pnl .pn-tbl td{display:block;padding:0;border:0;background:none!important}
+  .pnl .pn-tbl td.pn-td-t{flex:1 0 100%;font-weight:600;color:var(--web-navy);line-height:1.35}
+  .pnl .pn-tbl td[data-label]{font-size:13.5px}
+  .pnl .pn-tbl td[data-label]::before{content:attr(data-label);display:block;margin-bottom:3px;font:600 10.5px/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .pnl .pn-tbl td.pn-td-acc{flex:1 0 100%;display:flex;gap:8px;padding-top:2px}
+  .pnl .pn-tbl td.pn-td-acc .btn{flex:1;justify-content:center}
+  .pnl .pn-tbl-mov tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:center}
+  .pnl .pn-mov-c{grid-row:1;grid-column:1;color:var(--ink)}
+  .pnl .pn-mov-f{grid-row:2;grid-column:1;font-size:12.5px;color:var(--muted)}
+  .pnl .pn-mov-p{grid-row:1/3;grid-column:2;font-size:15px}
+
+  /* Club */
+  .pnl .pn-saldo-n{font-size:52px;margin-top:14px}
+  .pnl .pn-canjes{grid-template-columns:1fr;gap:12px}
+  .pnl .pn-canjes .rw-media{aspect-ratio:21/8}
+  .pnl .pn-canjes .rw-body{padding:16px}
+
+  /* Mi perfil */
+  .pnl .pf-foto{padding:18px 16px}
+  .pnl .pf-foto-img{width:76px;height:76px;font-size:24px}
+  .pf-campos{grid-template-columns:1fr;padding:18px 16px 0}
+  .pf-error{margin:0 16px 8px}
+  .pf-pie{flex-direction:column;align-items:stretch;padding:16px}
+  .pf-pie .btn{justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){.pnl .qa-go,.pnl .side a .ico{transition:none}}

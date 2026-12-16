@@ -192,13 +192,14 @@ export function MiPerfil() {
         </div>
       </div>
       {!cargado ? (
-        <div className="card" style={{ maxWidth: 560 }} aria-busy="true">
+        <div className="pf-card pf-cargando" aria-busy="true">
           {t("Cargando…")}
         </div>
       ) : (
-        <form className="card" style={{ maxWidth: 560 }} onSubmit={guardar} noValidate aria-label={t("Mi perfil")}>
+        <form className="pf-card" onSubmit={guardar} noValidate aria-label={t("Mi perfil")}>
           <FotoPerfil foto={perfil?.foto ?? null} nombre={perfil?.nombre ?? nombre} onCambio={(foto) => setPerfil((p) => (p ? { ...p, foto } : p))} />
-          <div className="form-row">
+          <div className="pf-campos">
+          <div className="form-row pf-ancho">
             <label className="l" htmlFor="pf-nombre">
               {t("Nombre completo")}
             </label>
@@ -228,7 +229,7 @@ export function MiPerfil() {
               defaultValue={perfil?.telefono ?? ""}
               aria-describedby="pf-telefono-ayuda pf-error"
             />
-            <small id="pf-telefono-ayuda" style={{ color: "var(--muted)", fontSize: 12.5 }}>
+            <small id="pf-telefono-ayuda" className="pf-ayuda">
               {t("Opcional. A 10 dígitos, o con lada internacional.")}
             </small>
           </div>
@@ -245,11 +246,11 @@ export function MiPerfil() {
               defaultValue={perfil?.cedula ?? ""}
               aria-describedby="pf-cedula-ayuda pf-error"
             />
-            <small id="pf-cedula-ayuda" style={{ color: "var(--muted)", fontSize: 12.5 }}>
+            <small id="pf-cedula-ayuda" className="pf-ayuda">
               {t("Opcional. Solo dígitos, hasta 8.")}
             </small>
           </div>
-          <div className="form-row">
+          <div className="form-row pf-ancho">
             <label className="l" htmlFor="pf-nivel">
               {t("Nivel académico")}
             </label>
@@ -264,17 +265,22 @@ export function MiPerfil() {
               ))}
             </select>
           </div>
+          </div>
           {/* TODO(LFPDPPP): [FALTA DATO] texto definitivo del aviso de privacidad y, si el equipo lo decide, el mecanismo de
               consentimiento. Mientras tanto solo se enlaza la página legal existente. */}
-          <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "4px 0 12px" }}>
-            {t("Consulta cómo tratamos tus datos en el")} <Link to="/legal/privacidad">{t("aviso de privacidad")}</Link>.
-          </p>
-          <p id="pf-error" role="alert" style={{ color: "var(--danger)", fontSize: 13.5, minHeight: "1.2em", margin: "0 0 12px" }}>
+          <p id="pf-error" role="alert" className="pf-error">
             {error ? t(error) : ""}
           </p>
-          <button className="btn btn-primary" type="submit" disabled={enviando}>
-            <Icon name="check" /> {t(enviando ? "Guardando…" : "Guardar perfil")}
-          </button>
+          <div className="pf-pie">
+            <p className="pf-aviso">
+              <Icon name="shield-check" /> <span>
+                {t("Consulta cómo tratamos tus datos en el")} <Link to="/legal/privacidad">{t("aviso de privacidad")}</Link>.
+              </span>
+            </p>
+            <button className="btn btn-primary" type="submit" disabled={enviando}>
+              <Icon name="check" /> {t(enviando ? "Guardando…" : "Guardar perfil")}
+            </button>
+          </div>
         </form>
       )}
     </>

@@ -64,7 +64,7 @@ function Shell({ tab, children }: { tab: Tab; children: ReactNode }) {
   const quien = useQuien();
   const tabs = esAuthReal() ? [...TABS, TAB_PERFIL] : TABS;
   return (
-    <div className="app">
+    <div className="app pnl">
       <nav className="side" aria-label={t("Mi panel")}>
         <div className="who">
           <span className="avatar">{quien.iniciales}</span>
@@ -93,7 +93,7 @@ function Shell({ tab, children }: { tab: Tab; children: ReactNode }) {
         </div>
       </nav>
       <main className="main page-enter" id="main">
-        {children}
+        <div className="pnl-in">{children}</div>
       </main>
     </div>
   );
@@ -163,15 +163,21 @@ function Inicio() {
           <span className="qi">
             <Icon name="graduation-cap" />
           </span>
-          <b>{cursos.data ? t(`${active.length} cursos en curso`) : "—"}</b>
-          <small>{t("Continúa donde te quedaste")}</small>
+          <span className="qa-txt">
+            <b>{cursos.data ? t(`${active.length} cursos en curso`) : "—"}</b>
+            <small>{t("Continúa donde te quedaste")}</small>
+          </span>
+          <Icon name="arrow-right" className="qa-go" />
         </Link>
         <Link className="qa rv" to="/panel/constancias">
           <span className="qi">
             <Icon name="award" />
           </span>
-          <b>{certs.data ? t(`${certs.data.length} certificados`) : "—"}</b>
-          <small>{t("Descárgalos o compártelos")}</small>
+          <span className="qa-txt">
+            <b>{certs.data ? t(`${certs.data.length} certificados`) : "—"}</b>
+            <small>{t("Descárgalos o compártelos")}</small>
+          </span>
+          <Icon name="arrow-right" className="qa-go" />
         </Link>
       </div>
       <div className="pn-cols">
@@ -205,7 +211,7 @@ function Inicio() {
               </div>
               <span className="end">
                 <span className="link-arrow">
-                  {t("Continuar")} <Icon name="arrow-right" />
+                  <span className="pn-lbl">{t("Continuar")}</span> <Icon name="arrow-right" />
                 </span>
               </span>
             </Link>
@@ -235,8 +241,8 @@ function Inicio() {
                 </small>
               </div>
               <span className="end">
-                <button className="btn btn-ghost btn-sm" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Descargar PDF")} ${c.folio}`}>
-                  <Icon name="download" /> PDF
+                <button className="btn btn-ghost btn-sm pn-pdf" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Descargar PDF")} ${c.folio}`}>
+                  <Icon name="download" /> <span className="pn-lbl">PDF</span>
                 </button>
               </span>
             </div>
@@ -291,7 +297,7 @@ function MisCursos() {
       </div>
       <ApiStatus loading={r.loading && !r.data} error={r.error} onRetry={r.refetch} />
       {pend.length ? (
-        <div className="panel" style={{ marginBottom: 18 }}>
+        <div className="panel pn-solicitudes">
           <h3>{t("Solicitudes de inscripción")}</h3>
           <p className="sub">{t("El equipo de Academia las revisa y te avisa por correo")}</p>
           {pend.map((e) => (
@@ -313,7 +319,7 @@ function MisCursos() {
         </div>
       ) : null}
       {r.data && !cursos.length ? (
-        <p style={{ color: "var(--muted)" }}>
+        <p className="pn-vacio">
           {t("Todavía no tienes cursos.")} <Link to="/academia">{t("Explora la academia")}</Link>.
         </p>
       ) : null}
@@ -362,13 +368,13 @@ function MisCursos() {
       </CursosCarrusel>
       {cursos.length ? (
         <>
-          <h3 style={{ margin: "32px 0 6px", fontSize: 22 }}>{t("Calificaciones e intentos")}</h3>
-          <p className="sub" style={{ marginBottom: 14 }}>
+          <h2 className="pn-sec-t">{t("Calificaciones e intentos")}</h2>
+          <p className="pn-sec-sub">
             {t(
               "Ves la calificación final del examen de cada curso. El certificado se emite solo con todas las lecciones terminadas y el examen final aprobado.",
             )}
           </p>
-          <div className="tbl-wrap">
+          <div className="tbl-wrap pn-tbl">
             <table className="tbl">
               <thead>
                 <tr>
@@ -384,13 +390,17 @@ function MisCursos() {
                   const [label, cls] = EXAM_STATE[c.examen];
                   return (
                     <tr key={c.course.slug}>
-                      <td>
-                        <b style={{ color: "var(--web-navy)" }}>{c.course.title}</b>
+                      <td className="pn-td-t">
+                        <b>{c.course.title}</b>
                       </td>
-                      <td className="nowrap">{t(`${c.hechas} de ${c.total}`)}</td>
-                      <td>{c.intentosMax === null ? t(`${c.intentosUsados} · sin límite`) : t(`${c.intentosUsados} de ${c.intentosMax}`)}</td>
-                      <td>{c.notaFinal !== null ? c.notaFinal.toFixed(1) : "—"}</td>
-                      <td>
+                      <td className="nowrap" data-label={t("Lecciones")}>
+                        {t(`${c.hechas} de ${c.total}`)}
+                      </td>
+                      <td data-label={t("Intentos del examen")}>
+                        {c.intentosMax === null ? t(`${c.intentosUsados} · sin límite`) : t(`${c.intentosUsados} de ${c.intentosMax}`)}
+                      </td>
+                      <td data-label={t("Calificación final")}>{c.notaFinal !== null ? c.notaFinal.toFixed(1) : "—"}</td>
+                      <td data-label={t("Examen final")}>
                         <span className={cx("state", cls)}>{t(label)}</span>
                       </td>
                     </tr>
@@ -448,7 +458,7 @@ function MisConstancias() {
           </div>
           <div role="tabpanel" aria-label={t(grupo === "webinars" ? "Webinars" : "Cursos")}>
             {lista.length ? (
-              <div className="tbl-wrap">
+              <div className="tbl-wrap pn-tbl">
                 <table className="tbl">
                   <thead>
                     <tr>
@@ -464,13 +474,15 @@ function MisConstancias() {
                   <tbody>
                     {lista.map((c) => (
                       <tr key={c.folio}>
-                        <td>{c.titulo}</td>
-                        {grupo === "cursos" ? <td>{t(KIND[c.tipo])}</td> : null}
-                        <td className="nowrap">{c.fecha}</td>
-                        <td className="nowrap">
+                        <td className="pn-td-t">{c.titulo}</td>
+                        {grupo === "cursos" ? <td data-label={t("Tipo")}>{t(KIND[c.tipo])}</td> : null}
+                        <td className="nowrap" data-label={t("Fecha")}>
+                          {c.fecha}
+                        </td>
+                        <td className="nowrap" data-label={t("Folio")}>
                           <Link to={`/verificar/${c.folio}`}>{c.folio}</Link>
                         </td>
-                        <td className="nowrap">
+                        <td className="nowrap pn-td-acc">
                           <button className="btn btn-ghost btn-sm" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Descargar PDF")} ${c.folio}`}>
                             <Icon name="download" /> PDF
                           </button>
@@ -506,7 +518,7 @@ function MisConstancias() {
           </div>
         </>
       ) : null}
-      <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 14 }}>{t("Los certificados anteriores conservan su folio y su enlace de verificación original.")}</p>
+      <p className="pn-nota">{t("Los certificados anteriores conservan su folio y su enlace de verificación original.")}</p>
     </>
   );
 }
@@ -644,31 +656,33 @@ function Club() {
         </div>
       </div>
       <ApiStatus loading={pts.loading && !pts.data} error={pts.error ?? premios.error ?? reglas.error} onRetry={reload} />
-      <div className="two" style={{ marginTop: 0, gridTemplateColumns: "1fr 1.4fr" }}>
-        <div className="panel" style={{ background: "linear-gradient(135deg,var(--abyss),var(--pp-navy))", color: "#fff", border: 0 }}>
-          <span className="badge badge-dark">{t("Saldo")}</span>
-          <div style={{ font: "800 64px/1 var(--f-camp)", margin: "18px 0 6px" }} aria-live="polite">
-            {pts.data ? fmt(saldo) : "—"}
+      <div className="pn-club-top">
+        <div className="panel pn-saldo">
+          <div>
+            <span className="badge badge-dark">{t("Saldo")}</span>
+            <div className="pn-saldo-n" aria-live="polite">
+              {pts.data ? fmt(saldo) : "—"}
+            </div>
+            <p className="pn-saldo-t">{t("puntos disponibles")}</p>
           </div>
-          <p style={{ color: "#E5E5E5" }}>{t("puntos disponibles")}</p>
-          <div className="progress" style={{ marginTop: 22, background: "rgba(255,255,255,.15)" }}>
-            <i style={{ width: `${pctNext}%`, background: "var(--cyan)" }} />
+          <div>
+            <div className="progress pn-saldo-bar">
+              <i style={{ width: `${pctNext}%` }} />
+            </div>
+            <p className="pn-saldo-next">{cheapest ? t(`${fmt(cheapest - saldo)} para tu próximo canje`) : t("Ya puedes canjear")}</p>
           </div>
-          <p style={{ fontSize: 13, color: "#E5E5E5", marginTop: 8 }}>
-            {cheapest ? t(`${fmt(cheapest - saldo)} para tu próximo canje`) : t("Ya puedes canjear")}
-          </p>
         </div>
         <div className="panel">
           <h3>{t("Cómo sumar")}</h3>
           <div className="howgrid">
             {(reglas.data ?? []).map((r) => (
-              <div className="rx-field" style={{ margin: 0 }} key={r.id}>
+              <div className="rx-field pn-regla" key={r.id}>
                 <Icon name={RULE_ICON[r.id]} />
                 <div>
                   <b>{t(r.nombre)}</b>
-                  <small style={{ display: "block", color: "var(--muted)", fontSize: 12 }}>{t(r.frecuencia)}</small>
+                  <small>{t(r.frecuencia)}</small>
                 </div>
-                <span className="badge badge-ok" style={{ marginLeft: "auto" }}>
+                <span className="badge badge-ok">
                   +{r.puntos}
                 </span>
               </div>
@@ -686,9 +700,9 @@ function Club() {
           </div>
         </div>
       </div>
-      <h3 style={{ margin: "32px 0 14px", fontSize: 22 }}>{t("Canjes")}</h3>
+      <h2 className="pn-sec-t">{t("Canjes")}</h2>
       {visibles.length ? (
-        <div className="grid-p three">
+        <div className="grid-p three pn-canjes">
           {visibles.map((r) => {
             const have = got(r);
             const isExp = expired(r);
@@ -774,13 +788,13 @@ function Club() {
         </div>
       ) : (
         <div className="panel">
-          <p style={{ margin: 0, color: "var(--muted)" }}>{t("Sin premios vigentes.")}</p>
+          <p className="pn-vacio">{t("Sin premios vigentes.")}</p>
         </div>
       )}
       {movs.length ? (
         <>
-          <h3 style={{ margin: "32px 0 14px", fontSize: 22 }}>{t("Historial de puntos")}</h3>
-          <div className="tbl-wrap">
+          <h2 className="pn-sec-t">{t("Historial de puntos")}</h2>
+          <div className="tbl-wrap pn-tbl pn-tbl-mov">
             <table className="tbl">
               <thead>
                 <tr>
@@ -792,10 +806,10 @@ function Club() {
               <tbody>
                 {movs.map((m, k) => (
                   <tr key={`${m.f}-${m.concepto}-${k}`}>
-                    <td className="nowrap">{m.f}</td>
-                    <td>{m.concepto}</td>
-                    <td className="nowrap">
-                      <b style={{ color: m.puntos >= 0 ? "var(--green-700)" : "var(--muted)" }}>
+                    <td className="nowrap pn-mov-f">{m.f}</td>
+                    <td className="pn-mov-c">{m.concepto}</td>
+                    <td className="nowrap pn-mov-p">
+                      <b className={m.puntos >= 0 ? "pn-mas" : "pn-menos"}>
                         {m.puntos >= 0 ? `+${fmt(m.puntos)}` : fmt(m.puntos)}
                       </b>
                     </td>
