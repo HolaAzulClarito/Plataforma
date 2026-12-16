@@ -1,7 +1,9 @@
 /* Base de la migración de WordPress (20261207000000_constancias_alta_perfil.sql): public.constancias, lectura de legado
    para kiron_api y legado.alta_perfil. Postgres en memoria con las migraciones reales. Solo datos ficticios (.test). */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createTestDb, fakeAccount, type TestDb } from "./db/pglite";
+import { createTestDb, fakeAccount, MIGRATIONS_DIR, type TestDb } from "./db/pglite";
 
 let t: TestDb;
 beforeAll(async () => {
@@ -162,6 +164,36 @@ describe("legado.alta_perfil", () => {
     await q("update legado.usuarios set nombre_a_mostrar = 'usuario_de_acceso' where wp_id = $1", [wpId]);
     expect(await alta(wpId)).toBe("creado");
     expect((await perfil(id!))!.nombre).toBeNull();
+  });
+
+  it("sin nombre ni apellidos usa el nombre a mostrar si parece un nombre (20261231000300)", async () => {
+    const nombreDe = async (mostrar: string) =>
+      (await q<{ n: string | null }>("select legado.nombre_legado(null, '  ', $1) as n", [mostrar]))[0]!.n;
+    expect(await nombreDe("Luis Fernando Vega CAstillo")).toBe("Luis Fernando Vega CAstillo");
+    expect(await nombreDe("  maria  de la  luz ")).toBe("Maria De La Luz");
+    expect(await nombreDe("JUAN PEREZ")).toBe("Juan Perez");
+    for (const no of ["vetspharma2020", "usuario_de_acceso", "ana lopez@correo.test", "mvz juan 2021", "ana_lopez ruiz", ""]) {
+      expect(await nombreDe(no)).toBeNull();
+    }
+    expect((await q<{ n: string }>("select legado.nombre_legado('Ana', 'López', 'otro nombre') as n"))[0]!.n).toBe("Ana López");
+
+    const { wpId, id } = await persona({ nombre: null, apellidos: null });
+    await q("update legado.usuarios set nombre_a_mostrar = 'pedro ficticio ruiz' where wp_id = $1", [wpId]);
+    expect(await alta(wpId)).toBe("creado");
+    expect((await perfil(id!))!.nombre).toBe("Pedro Ficticio Ruiz");
+  });
+
+  it("el llenado de la migración pone nombre a perfiles existentes sin nombre, sin pisar uno capturado", async () => {
+    const sinNombre = await persona({ nombre: null, apellidos: null });
+    const conNombre = await persona({ nombre: null, apellidos: null });
+    for (const p of [sinNombre, conNombre]) {
+      await q("update legado.usuarios set nombre_a_mostrar = 'rosa ficticia mena' where wp_id = $1", [p.wpId]);
+      await q("insert into public.perfiles (cuenta_id, marca, nombre, nivel, perfil_completo) values ($1, 'kiron', null, 'sin_dato', false)", [p.id]);
+    }
+    await q("update public.perfiles set nombre = 'Nombre Capturado' where cuenta_id = $1", [conNombre.id]);
+    await t.pg.exec(readFileSync(join(MIGRATIONS_DIR, "20261231000300_nombre_desde_usuario.sql"), "utf8"));
+    expect((await perfil(sinNombre.id!))!.nombre).toBe("Rosa Ficticia Mena");
+    expect((await perfil(conNombre.id!))!.nombre).toBe("Nombre Capturado");
   });
 
   it("es idempotente: la segunda vez no cambia nada", async () => {

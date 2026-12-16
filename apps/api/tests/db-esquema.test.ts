@@ -54,6 +54,7 @@ describe("Migraciones", () => {
       "20261231000000_perfil_telefono_foto.sql",
       "20261231000100_cursos_orden.sql",
       "20261231000200_webinar_accesos_transmision.sql",
+      "20261231000300_nombre_desde_usuario.sql",
     ]);
   });
 
