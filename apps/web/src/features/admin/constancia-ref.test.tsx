@@ -115,6 +115,7 @@ describe("constancia de un webinar en el administrador", () => {
     renderApp("/admin/constancias/webinars/de/dermatitis-atopica");
     const vertical = await screen.findByRole("tab", { name: /Vertical/ });
     expect(vertical).toHaveAttribute("aria-selected", "true");
+    expect(screen.getAllByRole("tab")[0]).toBe(vertical);
     expect(vertical).toHaveTextContent(/por defecto/);
     expect(screen.queryByRole("button", { name: /Quitar versión vertical/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: /Horizontal/ }));

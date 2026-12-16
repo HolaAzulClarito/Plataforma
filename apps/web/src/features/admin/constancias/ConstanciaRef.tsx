@@ -24,6 +24,8 @@ const ORIENTACIONES: ReadonlyArray<readonly [OrientacionDiseno, string]> = [
   ["horizontal", "Horizontal"],
   ["vertical", "Vertical"],
 ];
+/* En los webinars la constancia es vertical: esa pestaña va primero (16/12/2026). */
+const ORIENTACIONES_WEBINAR = [...ORIENTACIONES].reverse();
 
 /* Elegir la imagen de la plantilla: se revisa la orientación antes de subirla. reemplaza = constancias emitidas que tomarán
    la plantilla horizontal nueva (decisión del 11/12/2026): si hay, se pide confirmar antes de subirla. */
@@ -193,7 +195,7 @@ export function ConstanciaRefPage({ grupo, refCurso }: { grupo: GrupoConstancias
       {data ? (
         <>
           <div className="pn-pildoras" role="tablist" aria-label={t("Orientación de la constancia")}>
-            {ORIENTACIONES.map(([o, label]) => (
+            {(webinars ? ORIENTACIONES_WEBINAR : ORIENTACIONES).map(([o, label]) => (
               <button key={o} type="button" role="tab" aria-selected={orientacion === o} className={cx("chip-t", orientacion === o && "on")} onClick={() => setOrientacion(o)}>
                 <Icon name={o === "horizontal" ? "rectangle-horizontal" : "rectangle-vertical"} /> {t(label)}
                 {o === data.porDefecto ? <small className="cr-tag">{t("por defecto")}</small> : null}
