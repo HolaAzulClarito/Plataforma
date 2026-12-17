@@ -9,6 +9,7 @@ import { setDbForTests } from "../src/lib/db";
 import type { ProveedorAuth, Tokens } from "../src/lib/session";
 import type { AuthSupabase } from "../src/modules/auth/service";
 import { NOMBRE_PENDIENTE } from "../src/modules/constancias/service";
+import { clearDbCoursesCache } from "../src/modules/cursos/repository";
 import { attendees, SIN_NOMBRE } from "../src/modules/webinars/service";
 import { db as store } from "../src/store";
 import { createTestDb, fakeAccount, type TestDb } from "./db/pglite";
@@ -118,6 +119,7 @@ beforeAll(async () => {
   setDbForTests(t.db);
 }, 60_000);
 afterAll(async () => {
+  clearDbCoursesCache();
   setDbForTests(undefined);
   await t.close();
 });
@@ -125,11 +127,15 @@ afterAll(async () => {
 useDemo(); // store en memoria y reloj fijos en cada prueba
 
 beforeEach(async () => {
+  clearDbCoursesCache();
   await comoSuper(async () => {
-    await t.pg.exec("delete from public.intentos_login; delete from public.webinar_registros; delete from public.webinars; delete from public.perfiles;");
+    await t.pg.exec("delete from public.intentos_login; delete from public.webinar_registros; delete from public.webinars; delete from public.academia_cursos; delete from public.perfiles;");
     /* Webinar publicado el 15/12/2026 20:00 (centro de México): es el "proximo" con el reloj fijo de useDemo. */
     await t.pg.exec(`insert into public.webinars (marca, slug, titulo, titulo_en, grado, ponente, inicio, duracion, umbral, modo, youtube_id, publicado)
       values ('kiron', 'webinar-ficticio', 'Webinar ficticio', 'Sample webinar', 'MVZ', 'Ponente Ficticio', '2026-12-16T02:00:00Z', 90, 45, 'youtube', 'abcdefghijk', true)`);
+    await t.pg.exec(`insert into public.academia_cursos (id, marca, slug, titulo, tipo, categoria, estado, fecha, modulos, examen) values
+      ('c-oftalmo', 'kiron', 'oftalmologia', 'Oftalmología', 'Diplomado', 'Oftalmología', 'publicado', '01/04/2026', '[{"nombre":"Módulo 1","lecciones":[{"titulo":"Lección 1","video":{"lib":"1","vid":"0f8fad5b-d9cb-469f-a165-70867728950e"},"dur":"10:00","adjuntos":[],"desbloqueo":""}]}]'::jsonb, '{"titulo":"Examen final","preguntas":[]}'::jsonb),
+      ('c-kiroftal', 'kiron', 'kiroftal-2', 'Kiroftal 2', 'Curso', 'Oftalmología', 'publicado', '01/04/2026', '[]'::jsonb, '{"titulo":"Examen final","preguntas":[]}'::jsonb)`);
     await t.pg.query("insert into public.perfiles (cuenta_id, marca, nombre) values ($1, 'kiron', 'Ana Ficticia López')", [ids[ANA]]);
     await t.pg.query("insert into public.perfiles (cuenta_id, marca) values ($1, 'kiron')", [ids[BETO]]);
     await t.pg.query("insert into public.perfiles (cuenta_id, marca, rol) values ($1, 'kiron', 'admin')", [ids[ADMIN]]);

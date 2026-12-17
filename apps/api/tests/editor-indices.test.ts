@@ -1,6 +1,6 @@
 /* Hallazgos 7 y 12 del dictamen de QA: borrar módulo y proteger los índices posicionales del avance y de los intentos. */
 import { describe, expect, it } from "vitest";
-import { admin, mvz, useDemo } from "./helpers";
+import { admin, enrollAndApprove, mvz, useDemo } from "./helpers";
 
 useDemo();
 
@@ -55,7 +55,7 @@ describe("DELETE /api/admin/editor/cursos/:id/modulos/:mi", () => {
     /* El módulo nuevo nace con una lección: se vacía antes de que haya avance. */
     await admin.post(`/editor/cursos/${c.id}/modulos`, { nombre: "Vacío" });
     expect((await admin.del(`/editor/cursos/${c.id}/modulos/2/lecciones/0`)).status).toBe(200);
-    await mvz.post("/inscripciones", { curso: c.slug });
+    await enrollAndApprove(c.slug);
     await mvz.post(`/cursos/${c.slug}/lecciones/0/avance`, { pct: 100 });
     expect((await admin.del(`/editor/cursos/${c.id}/modulos/2`)).status).toBe(200);
   });
@@ -65,7 +65,7 @@ describe("Índices posicionales: lecciones con alumnos con avance", () => {
   const withProgress = async () => {
     const c = await create();
     await publish(c.id);
-    await mvz.post("/inscripciones", { curso: c.slug });
+    await enrollAndApprove(c.slug);
     /* M0: [0, 1], M1: [2]. El alumno completa la lección 1 (M0) y la lección 2 (M1), y ve 40 % de la lección 0. */
     await mvz.post(`/cursos/${c.slug}/lecciones/0/avance`, { pct: 40 });
     await mvz.post(`/cursos/${c.slug}/lecciones/1/avance`, { pct: 100 });
@@ -140,7 +140,7 @@ describe("Índices posicionales: preguntas con intentos o sesiones abiertas", ()
     const c = await create([{ nombre: "M1", lecciones: 1 }]);
     await admin.patch(`/editor/cursos/${c.id}/examen`, { habilitado: true });
     await publish(c.id);
-    await mvz.post("/inscripciones", { curso: c.slug });
+    await enrollAndApprove(c.slug);
     await mvz.post(`/cursos/${c.slug}/lecciones/0/avance`, { pct: 100 });
     expect((await mvz.post(`/cursos/${c.slug}/examen/iniciar`)).status).toBe(200);
     return c;

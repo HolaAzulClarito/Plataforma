@@ -57,3 +57,9 @@ export const admin = {
   put: <T = any>(p: string, body: unknown) => call<T>("PUT", "/api/admin" + p, { role: "admin", body }),
   del: <T = any>(p: string) => call<T>("DELETE", "/api/admin" + p, { role: "admin" }),
 };
+
+/* Solicita inscripción como médico y la aprueba por el camino real del administrador. */
+export const enrollAndApprove = async (curso: string) => {
+  const req = await mvz.post<{ id: number; st: string }>("/inscripciones", { curso });
+  return admin.patch(`/inscripciones/${req.body.id}`, { estado: "approved" });
+};

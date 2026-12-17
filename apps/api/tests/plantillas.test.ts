@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { admin, mvz, useDemo } from "./helpers";
+import { admin, enrollAndApprove, mvz, useDemo } from "./helpers";
 
 useDemo();
 
@@ -38,7 +38,7 @@ describe("Plantillas de constancia", () => {
   });
 
   it("una constancia emitida conserva la plantilla con que se emitió", async () => {
-    await mvz.post("/inscripciones", { curso: "simposio-parasitologia-cardiologia" });
+    await enrollAndApprove("simposio-parasitologia-cardiologia");
     const ses = (await mvz.post("/cursos/simposio-parasitologia-cardiologia/examen/iniciar")).body;
     const { db } = await import("../src/store");
     const respuestas = ses.preguntas.map((p: { i: number }) => ({ i: p.i, v: db().examenEjemplo[p.i]!.c }));

@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { getSession, session } from "../../state/session";
 import { renderApp } from "../../test/utils";
-import { COURSE_LIST, DASHBOARD, editorServer, enrollments, mockAdmin, requests, rewards, RULES, sent, SETTINGS, verifs } from "./testing";
+import { COURSE_LIST, DASHBOARD, editorServer, enrollments, mockAdmin, rewards, RULES, sent, SETTINGS, verifs } from "./testing";
 
 const where = () => screen.getByTestId("location").textContent;
 const toastText = () => document.querySelector(".toast .msg")?.textContent ?? "";

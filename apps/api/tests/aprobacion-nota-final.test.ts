@@ -2,7 +2,7 @@
    está "disponible". Hallazgos 1 y 2 del dictamen de QA del 26/11/2026. */
 import { describe, expect, it } from "vitest";
 import type { GradeCalc } from "@kiron/shared";
-import { admin, mvz, useDemo } from "./helpers";
+import { admin, enrollAndApprove, mvz, useDemo } from "./helpers";
 import { db, type AttemptRecord } from "../src/store";
 
 useDemo();
@@ -58,7 +58,7 @@ describe("ADR-006: aprobado por nota final (intento 1 = 0.0, intento 2 = 10)", (
   ];
   it.each(cases)("%s: notaFinal %d, aprobado %s; libro de calificaciones coherente", async (calculo, nota, ok) => {
     await setExam({ intentos: 2, calculo });
-    await mvz.post("/inscripciones", { curso: S });
+    await enrollAndApprove(S);
     seed([0, 10]);
     const st = (await mvz.get(base)).body;
     expect(st).toMatchObject({ notaFinal: nota, aprobado: ok, estado: ok ? "aprobado" : "sin_intentos" });
@@ -71,7 +71,7 @@ describe("ADR-006: aprobado por nota final (intento 1 = 0.0, intento 2 = 10)", (
 describe("ADR-006: flujo real por regla", () => {
   it("primer_intento: reprobar el primero deja 'sin_intentos' aunque queden intentos, sin constancia ni solicitud", async () => {
     await setExam({ intentos: 3, calculo: "primer_intento" });
-    await mvz.post("/inscripciones", { curso: S });
+    await enrollAndApprove(S);
     const r = await attempt(false);
     expect(r.body.constancia).toBeNull();
     expect(r.body.notaFinal).toBe(0);
@@ -86,7 +86,7 @@ describe("ADR-006: flujo real por regla", () => {
 
   it("mas_alta: reprobar y luego aprobar emite la constancia (comportamiento anterior)", async () => {
     await setExam({ intentos: 2, calculo: "mas_alta" });
-    await mvz.post("/inscripciones", { curso: S });
+    await enrollAndApprove(S);
     expect((await attempt(false)).body.constancia).toBeNull();
     const r = await attempt(true);
     expect(r.body).toMatchObject({ notaFinal: 10, intento: { ok: true } });
@@ -95,7 +95,7 @@ describe("ADR-006: flujo real por regla", () => {
 
   it("ultimo_intento: con intentos restantes sigue disponible tras reprobar y aprueba con el último", async () => {
     await setExam({ intentos: 3, calculo: "ultimo_intento" });
-    await mvz.post("/inscripciones", { curso: S });
+    await enrollAndApprove(S);
     await attempt(false);
     expect((await mvz.get(base)).body.estado).toBe("disponible");
     const r = await attempt(true);
@@ -106,7 +106,7 @@ describe("ADR-006: flujo real por regla", () => {
   it("promedio: si los intentos restantes no alcanzan, queda 'sin_intentos'; con intento adicional autorizado vuelve a estar disponible", async () => {
     /* aprobatoria 60: [0] + un 10 = 5.0 (no alcanza); [0] + dos 10 = 6.7 (sí). */
     await setExam({ intentos: 2, calculo: "promedio", aprobatoria: 60 });
-    await mvz.post("/inscripciones", { curso: S });
+    await enrollAndApprove(S);
     await attempt(false);
     const st = (await mvz.get(base)).body;
     expect(st).toMatchObject({ estado: "sin_intentos", intentosRestantes: 1, puedeSolicitar: true });
@@ -124,7 +124,7 @@ describe("ADR-006: flujo real por regla", () => {
 describe("Examen sin preguntas calificables", () => {
   it("nunca está 'disponible' y no se puede iniciar", async () => {
     db().examenEjemplo = [];
-    await mvz.post("/inscripciones", { curso: S });
+    await enrollAndApprove(S);
     const st = (await mvz.get(base)).body;
     expect(st.estado).toBe("bloqueado");
     expect(st.motivo).toBe("El examen final todavía no tiene preguntas");
@@ -146,6 +146,7 @@ describe("Examen sin preguntas calificables", () => {
       })
     ).body.curso;
     await admin.patch(`/editor/cursos/${c.id}/modulos/0/lecciones/0`, { video: "12345/0f8fad5b-d9cb-469f-a165-70867728950e", dur: "10:00" });
+    await admin.patch(`/editor/cursos/${c.id}/examen`, { habilitado: true });
     await admin.post(`/editor/cursos/${c.id}/examen/preguntas`, { tipo: "ab" });
     await admin.put(`/editor/cursos/${c.id}/examen/preguntas/0`, { tipo: "ab", texto: "Describe el caso", modelo: "Respuesta modelo" });
     const p = await admin.post(`/editor/cursos/${c.id}/publicar`);

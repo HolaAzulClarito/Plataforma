@@ -1,6 +1,6 @@
 /* ADR-010: clases pendientes de grabación, casilla "Visto" y cursos del catálogo editables. */
 import { describe, expect, it } from "vitest";
-import { admin, call, get, mvz, useDemo } from "./helpers";
+import { admin, call, enrollAndApprove, get, mvz, useDemo } from "./helpers";
 import { db } from "../src/store";
 
 useDemo();
@@ -22,6 +22,7 @@ const nuevo = {
 /* Curso publicado con 3 clases, todas sin video, y un examen de una pregunta. */
 const publishedWithPending = async () => {
   const c = (await admin.post("/editor/cursos", nuevo)).body.curso;
+  await admin.patch(`/editor/cursos/${c.id}/examen`, { habilitado: true });
   await admin.post(`/editor/cursos/${c.id}/examen/preguntas`, { tipo: "om" });
   await admin.put(`/editor/cursos/${c.id}/examen/preguntas/0`, { tipo: "om", texto: "¿Cuál es correcta?", opciones: ["A", "B"], correctas: [1] });
   const pub = await admin.post(`/editor/cursos/${c.id}/publicar`);
@@ -53,7 +54,7 @@ describe("Clases pendientes de grabación", () => {
 
   it("el alumno no puede avanzar ni marcar una clase pendiente; el examen espera todas las grabaciones", async () => {
     const c = await publishedWithPending();
-    expect((await mvz.post("/inscripciones", { curso: c.slug })).body.st).toBe("approved");
+    expect((await enrollAndApprove(c.slug)).body.st).toBe("approved");
     const av = await mvz.post(`/cursos/${c.slug}/lecciones/0/avance`, { pct: 100 });
     expect(av.status).toBe(409);
     expect(av.body.pendiente).toBe(true);
@@ -75,7 +76,7 @@ describe("Clases pendientes de grabación", () => {
 
   it("la siguiente lección salta las pendientes", async () => {
     const c = await publishedWithPending();
-    await mvz.post("/inscripciones", { curso: c.slug });
+    await enrollAndApprove(c.slug);
     await pasteVideo(c.id, 1);
     expect((await mvz.get(`/cursos/${c.slug}/progreso`)).body.siguiente).toBe(1);
   });

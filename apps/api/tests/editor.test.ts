@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { admin, get, mvz, useDemo } from "./helpers";
+import { admin, enrollAndApprove, get, mvz, useDemo } from "./helpers";
 
 useDemo();
 
@@ -73,7 +73,7 @@ describe("Editor de cursos nuevos", () => {
     const c = await create();
     await complete(c.id);
     await admin.post(`/editor/cursos/${c.id}/publicar`);
-    expect((await mvz.post("/inscripciones", { curso: c.slug })).body.st).toBe("approved");
+    expect((await enrollAndApprove(c.slug)).body.st).toBe("approved");
     for (const i of [0, 1, 2]) await mvz.post(`/cursos/${c.slug}/lecciones/${i}/avance`, { pct: 100 });
     const ses = (await mvz.post(`/cursos/${c.slug}/examen/iniciar`)).body;
     expect(ses.preguntas).toEqual([{ i: 0, t: "om", q: "¿Cuál es correcta?", o: ["A", "B", "C"] }]);
