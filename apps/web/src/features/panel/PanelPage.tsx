@@ -558,26 +558,6 @@ function RedeemConfirm({ r, saldo, onDone }: { r: ClubReward; saldo: number; onD
   );
 }
 
-function InvoiceInfo() {
-  const t = useT();
-  return (
-    <div className="modal-b">
-      <div className="notice warn" style={{ marginBottom: 16 }}>
-        <Icon name="info" />
-        <span>
-          {t(
-            "Función en evaluación con Kirón. Así funcionaría: subes la factura de tu distribuidor y el sistema lee el producto para sumarte los puntos de la promoción.",
-          )}
-        </span>
-      </div>
-      <p style={{ fontSize: 13.5, color: "var(--muted)" }}>{t("Todavía no está disponible: no se suben archivos ni se suman puntos en esta versión.")}</p>
-      <button className="btn btn-primary btn-block" type="button" style={{ marginTop: 14 }} onClick={closeModal}>
-        {t("Entendido")}
-      </button>
-    </div>
-  );
-}
-
 function RewardDetailModal({ r, have, isExp }: { r: ClubReward; have: boolean; isExp: boolean }) {
   const t = useT();
   return (
@@ -685,16 +665,6 @@ function Club() {
                 </span>
               </div>
             ))}
-          </div>
-          <div className="invoice-box">
-            <div>
-              <b>{t("Compraste un producto en promoción")}</b>
-              <p>{t("Sube tu factura y el sistema identifica el producto para sumarte los puntos.")}</p>
-              <span className="badge badge-warn">{t("En evaluación con Kirón")}</span>
-            </div>
-            <button className="btn btn-ghost btn-sm" type="button" onClick={() => openModal({ title: "Sube tu factura", content: <InvoiceInfo /> })}>
-              <Icon name="download" /> {t("Subir factura")}
-            </button>
           </div>
         </div>
       </div>
