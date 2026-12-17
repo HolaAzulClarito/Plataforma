@@ -62,7 +62,7 @@ export function AcademiaPage() {
   const status = <ApiStatus loading={cursos.loading && !cursos.data} error={cursos.error} onRetry={cursos.refetch} />;
 
   const sDipl = (
-    <section className="sec sec-alt" id="diplomados" key="d">
+    <section className="sec" id="diplomados" key="d">
       <div className="wrap">
         <div className="sec-head">
           <div>
@@ -76,8 +76,9 @@ export function AcademiaPage() {
     </section>
   );
   const sCur = (
-    /* Con una sola pestaña, las tres secciones van en gris como el encabezado; en "Todo" se alternan (17/12/2026). */
-    <section className={cx("sec", tab && "sec-alt")} id="cursos" key="c">
+    /* Como el resto del sitio: el gris termina con el encabezado y desde las píldoras es blanco. Con una sola pestaña, las
+       tres secciones van en blanco; en "Todo", Cursos queda en gris entre Diplomados y Webinars (17/12/2026). */
+    <section className={cx("sec", !tab && "sec-alt")} id="cursos" key="c">
       <div className="wrap">
         <div className="sec-head">
           <div>
@@ -91,7 +92,7 @@ export function AcademiaPage() {
     </section>
   );
   const sWeb = (
-    <section className="sec sec-alt" id="webinars" key="w">
+    <section className="sec" id="webinars" key="w">
       <div className="wrap">
         <div className="sec-head">
           <div>
@@ -127,20 +128,17 @@ export function AcademiaPage() {
         title="Educación continua para el médico veterinario"
         lead="Diplomados, cursos y webinars en vivo con certificado verificable. Todo en tu cuenta, desde el celular o la computadora."
       />
-      {/* Las píldoras van sobre el mismo gris del encabezado (17/12/2026). */}
-      <div className="ac-tabs-fondo">
-        <div className="wrap" style={{ paddingTop: 28 }}>
-          <nav className="atabs ac-tabs" aria-label={t("Secciones de la academia")}>
-            <Link className={tab ? undefined : "on"} to="/academia" aria-current={tab ? undefined : "page"}>
-              {t("Todo")}
+      <div className="wrap" style={{ paddingTop: 28 }}>
+        <nav className="atabs ac-tabs" aria-label={t("Secciones de la academia")}>
+          <Link className={tab ? undefined : "on"} to="/academia" aria-current={tab ? undefined : "page"}>
+            {t("Todo")}
+          </Link>
+          {AC_TABS.map(([k, label]) => (
+            <Link key={k} className={tab === k ? "on" : undefined} to={`/academia?tab=${k}`} aria-current={tab === k ? "page" : undefined}>
+              {t(label)}
             </Link>
-            {AC_TABS.map(([k, label]) => (
-              <Link key={k} className={tab === k ? "on" : undefined} to={`/academia?tab=${k}`} aria-current={tab === k ? "page" : undefined}>
-                {t(label)}
-              </Link>
-            ))}
-          </nav>
-        </div>
+          ))}
+        </nav>
       </div>
       {tab === "diplomados" ? sDipl : tab === "cursos" ? sCur : tab === "webinars" ? sWeb : [sDipl, sCur, sWeb]}
     </>
