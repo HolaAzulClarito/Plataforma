@@ -13,6 +13,7 @@ import {
   listStudents,
   report,
   reportCsv,
+  reporteAprobados,
   studentDetail,
   updateAutomation,
   updateSettings,
@@ -58,6 +59,7 @@ export const academiaAdmin = new Hono()
     async (c) => c.json(await updateAutomation(c.req.valid("param").id, c.req.valid("json"))),
   )
   .get("/academia/reportes", async (c) => c.json(await report()))
+  .get("/academia/reportes/aprobados", v("query", z.object({ curso: slug.optional() })), async (c) => c.json(await reporteAprobados(c.req.valid("query").curso)))
   .get("/academia/reportes/:tipo", v("param", z.object({ tipo: z.enum(["alumno", "curso", "instructor", "avance", "inactividad"]) })), async (c) => {
     const tipo = c.req.valid("param").tipo;
     return c.body(await reportCsv(tipo), 200, {

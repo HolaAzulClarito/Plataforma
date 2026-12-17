@@ -906,7 +906,7 @@ export const I18N_EN: Readonly<Record<string, string>> = {
   "Alumnos sin entrar en los últimos 15 días": "Students who haven't signed in for the last 15 days",
   "Excel": "Excel",
   "CSV": "CSV",
-  "Reporte descargado (datos de ejemplo)": "Report downloaded (sample data)",
+  "Reporte descargado": "Report downloaded",
   "Instructor": "Instructor",
   "Inscritos": "Enrolled",
   "Aprobados": "Passed",

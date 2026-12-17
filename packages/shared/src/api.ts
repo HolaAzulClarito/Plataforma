@@ -797,6 +797,32 @@ export interface GradebookRow {
   estado: GradebookState;
 }
 
+/* GET /api/admin/academia/reportes/aprobados?curso= : datos del reporte en PDF para supervisión. */
+export interface ReporteAprobados {
+  /* DD/MM/AAAA */
+  generado: string;
+  /* Título del curso filtrado; null = todos. */
+  curso: string | null;
+  inscritos: number;
+  aprobados: number;
+  /* Promedio de las calificaciones finales de los aprobados. */
+  promedio: number | null;
+  porCurso: { slug: string; titulo: string; inscritos: number; aprobados: number; promedio: number | null }[];
+  alumnos: {
+    nombre: string;
+    correo: string;
+    curso: string;
+    nota: number;
+    /* Mínima aprobatoria, de 0 a 10. */
+    minima: number;
+    intentos: number;
+    /* Fecha del intento con el que aprobó. */
+    fecha: string | null;
+    /* Folio del certificado; null = todavía no se emite. */
+    folio: string | null;
+  }[];
+}
+
 export interface HistoryEvent {
   icono: string;
   texto: string;
