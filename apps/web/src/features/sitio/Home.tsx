@@ -5,6 +5,7 @@ import { averageRating } from "@kiron/shared";
 import { CourseCard } from "../../components/CourseCard";
 import { Icon } from "../../components/Icon";
 import { ProductCard } from "../../components/ProductCard";
+import { WhatsAppLogo } from "../../components/WhatsAppLogo";
 import { ApiStatus, ExtLink, Notice } from "../../components/ui";
 import { useT } from "../../i18n";
 import { NextWebinar } from "../webinars";
@@ -144,7 +145,7 @@ export function Home() {
               <li>
                 <ExtLink href={LINKS.wa} className="contacto-op wa">
                   <span className="contacto-i">
-                    <Icon name="whatsapp" />
+                    <WhatsAppLogo className="wa-logo" />
                   </span>
                   <span className="contacto-t">
                     <small>{t("WhatsApp")}</small>
