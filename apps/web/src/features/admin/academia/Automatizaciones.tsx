@@ -58,7 +58,7 @@ export function AutomatizacionesTab() {
   const { data, loading, error, refetch } = useAdminApi<AutomationList>("/admin/academia/automatizaciones");
   return (
     <>
-      <Notice style={{ marginBottom: 18 }}>{t("Los avisos salen solos por correo y como notificación en el panel del médico. WhatsApp se queda como botón de contacto en el sitio.")}</Notice>
+      <Notice style={{ marginBottom: 18 }}>{t("Por ahora aquí solo se elige qué avisos quieres activar. El envío por correo y los avisos en el panel todavía no están funcionando.")}</Notice>
       <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
       <div className="auto-list">{data?.map((a) => <AutoCard key={a.id} a={a} />)}</div>
     </>

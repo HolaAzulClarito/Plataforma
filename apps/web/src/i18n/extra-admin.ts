@@ -128,6 +128,8 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "No se pudo descargar el archivo. Intenta de nuevo.": "The file couldn't be downloaded. Try again.",
 
   // Automatizaciones
+  "Por ahora aquí solo se elige qué avisos quieres activar. El envío por correo y los avisos en el panel todavía no están funcionando.":
+    "For now you can only choose which notifications to turn on. Email delivery and panel notifications are not working yet.",
   "Activar": "Turn on",
   "Asunto": "Subject",
   "Academia Kirón": "Kirón Academy",

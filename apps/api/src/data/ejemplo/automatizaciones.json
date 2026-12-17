@@ -18,24 +18,6 @@
     "panel": true
   },
   {
-    "id": 3,
-    "nombre": "Resultado del examen",
-    "disparador": "Al calificar cada intento, con los intentos que le quedan",
-    "mensaje": "Hola {nombre}, tu calificación en {curso} fue {calificación}. Te quedan {intentos} intentos.",
-    "activa": true,
-    "correo": true,
-    "panel": true
-  },
-  {
-    "id": 4,
-    "nombre": "Certificado emitido",
-    "disparador": "Al aprobar, con el enlace de descarga y verificación",
-    "mensaje": "Felicidades, {nombre}. Tu certificado de {curso} ya está listo: {enlace}",
-    "activa": true,
-    "correo": true,
-    "panel": true
-  },
-  {
     "id": 5,
     "nombre": "Vencimiento del diplomado",
     "disparador": "7 días y 1 día antes de la fecha límite del grupo",
