@@ -68,6 +68,19 @@ export interface UsuarioEdicion {
   password?: string;
 }
 
+/* POST /api/admin/usuarios. La contraseña la asigna el administrador y no se manda ningún correo. */
+export interface AltaUsuario {
+  nombre: string;
+  correo: string;
+  password: string;
+  cedula?: string | null;
+  siglas?: string | null;
+}
+/* vinculado: el correo ya tenía cuenta en otra marca; se le da acceso a Kirón y conserva su contraseña. */
+export interface AltaUsuarioRespuesta {
+  resultado: "creado" | "vinculado";
+}
+
 /* POST /api/admin/usuarios/administradores. Como un registro normal: si el correo no tiene cuenta, se crea con esa
    contraseña (obligatoria en ese caso); si ya está registrado, se le dan permisos de administrador y conserva la suya. */
 export interface AltaAdministrador {

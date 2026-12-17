@@ -2,14 +2,17 @@
    Administradores. Con sesión real lee Supabase (GET /api/admin/usuarios); en demo, los alumnos de ejemplo. La lista va por
    páginas de 50 (una petición por página) con búsqueda por nombre, correo, cédula o siglas. Cada fila se edita
    (detalle: nombre, cédula, siglas, correo y contraseña, que el administrador cambia directamente, sin mandar correos; a un
-   médico se le da el rol de administrador y a un administrador se le quita) o se elimina (DELETE /usuarios/:id). En Administradores se agregan con correo y contraseña, como un registro normal; si el correo ya
+   médico se le da el rol de administrador y a un administrador se le quita) o se elimina (DELETE /usuarios/:id). En Usuarios se agregan con nombre, correo y
+   la contraseña que asigna el administrador (POST /usuarios). En Administradores se agregan con correo y contraseña, como un registro normal; si el correo ya
    está registrado, la cuenta sube a administrador (POST /usuarios/administradores).
    La verificación de cédulas sigue con datos de ejemplo y solo se muestra en demo. */
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import {
+  NOMBRE_MAX,
   SIGLAS_MAX,
   USUARIOS_POR_PAGINA,
   type AltaAdministradorRespuesta,
+  type AltaUsuarioRespuesta,
   type EliminarUsuarioRespuesta,
   type UsuarioDetalle,
   type UsuarioFila,
@@ -253,6 +256,78 @@ function AdminForm() {
 
 const openAdminForm = () => openModal({ title: "Agregar administrador", size: "sm", content: <AdminForm /> });
 
+/* Alta de un usuario: el administrador asigna la contraseña y se la comparte; no se manda ningún correo. */
+function UsuarioForm() {
+  const t = useT();
+  const { busy, run } = useAction();
+  const [f, setF] = useState({ nombre: "", correo: "", password: "", cedula: "", siglas: "" });
+  const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: ChangeEvent<HTMLInputElement>) => setF((x) => ({ ...x, [k]: e.target.value })) });
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const r = await run(
+      () =>
+        apiPost<AltaUsuarioRespuesta>("/admin/usuarios", {
+          nombre: f.nombre.trim(),
+          correo: f.correo.trim(),
+          password: f.password,
+          cedula: f.cedula.trim() || null,
+          siglas: f.siglas.trim() || null,
+        }),
+      (x) => (x.resultado === "creado" ? "Usuario agregado" : "El correo ya tenía cuenta en otra marca: ahora entra a Kirón con su misma contraseña"),
+    );
+    if (r) closeModal();
+  };
+  return (
+    <form className="modal-b" onSubmit={submit}>
+      <div className="form-row">
+        <label className="l" htmlFor="nuN">
+          {t("Nombre completo")}
+        </label>
+        <input className="input" id="nuN" maxLength={NOMBRE_MAX} required autoComplete="off" {...campo("nombre")} />
+      </div>
+      <div className="form-row">
+        <label className="l" htmlFor="nuM">
+          {t("Correo")}
+        </label>
+        <input className="input" id="nuM" type="email" maxLength={254} required autoComplete="off" {...campo("correo")} />
+      </div>
+      <div className="form-row">
+        <label className="l" htmlFor="nuP">
+          {t("Contraseña")}
+        </label>
+        <input className="input" id="nuP" type="password" minLength={8} maxLength={72} required autoComplete="new-password" aria-describedby="nuPh" {...campo("password")} />
+        <p className="usr-hint" id="nuPh">
+          {t("Mínimo 8 caracteres. Compártela con la persona: no se manda ningún correo.")}
+        </p>
+      </div>
+      <div className="usr-form-2">
+        <div className="form-row">
+          <label className="l" htmlFor="nuC">
+            {t("Cédula (opcional)")}
+          </label>
+          <input className="input" id="nuC" inputMode="numeric" maxLength={12} autoComplete="off" {...campo("cedula")} />
+        </div>
+        <div className="form-row">
+          <label className="l" htmlFor="nuS">
+            {t("Nivel (siglas, opcional)")}
+          </label>
+          <input className="input" id="nuS" maxLength={SIGLAS_MAX} placeholder="MVZ" autoComplete="off" {...campo("siglas")} />
+        </div>
+      </div>
+      <div className="enr-foot">
+        <button type="button" className="btn btn-ghost btn-sm" onClick={closeModal}>
+          {t("Cancelar")}
+        </button>
+        <button className="btn btn-primary btn-sm" type="submit" disabled={busy || !f.nombre.trim() || !f.correo.trim() || !f.password}>
+          {t("Agregar usuario")}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+const openUsuarioForm = () => openModal({ title: "Agregar usuario", size: "sm", content: <UsuarioForm /> });
+
 type Vista = "medicos" | "admin";
 
 /* Lista paginada: una petición por página (USUARIOS_POR_PAGINA). Cambiar de vista o de búsqueda regresa a la página 1;
@@ -299,7 +374,11 @@ function Tabla({ vista, onResumen }: { vista: Vista; onResumen: (r: UsuariosPagi
           <button type="button" className="btn btn-primary btn-sm" onClick={openAdminForm}>
             <Icon name="plus" /> {t("Agregar administrador")}
           </button>
-        ) : null}
+        ) : (
+          <button type="button" className="btn btn-primary btn-sm" onClick={openUsuarioForm}>
+            <Icon name="plus" /> {t("Agregar usuario")}
+          </button>
+        )}
         <span className="grow" />
         <SearchBox value={buscar} placeholder="Nombre, correo, cédula o siglas" onSearch={(q) => filtrar(() => setBuscar(q))} loading={loading && Boolean(data)} />
       </div>

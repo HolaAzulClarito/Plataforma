@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { setDbForTests } from "../src/lib/db";
 import { HttpError } from "../src/lib/http";
-import { altaAdministrador, ALTA_SIN_PASSWORD, ALTA_SIN_SERVICIO, detalleUsuario, eliminarUsuario, NO_ELIMINARSE, NO_ERA_ADMIN, NO_QUITARSE, quitarAdministrador, ULTIMO_ADMIN, ULTIMO_ADMIN_ROL, editarUsuario, fechaMx, listarUsuarios, CORREO_EN_USO, type OpcionesUsuarios } from "../src/modules/usuarios/service";
+import { altaAdministrador, altaUsuario, CORREO_REGISTRADO, ALTA_SIN_PASSWORD, ALTA_SIN_SERVICIO, detalleUsuario, eliminarUsuario, NO_ELIMINARSE, NO_ERA_ADMIN, NO_QUITARSE, quitarAdministrador, ULTIMO_ADMIN, ULTIMO_ADMIN_ROL, editarUsuario, fechaMx, listarUsuarios, CORREO_EN_USO, type OpcionesUsuarios } from "../src/modules/usuarios/service";
 import { createTestDb, type TestDb } from "./db/pglite";
 import { admin, get, useDemo } from "./helpers";
 
@@ -183,6 +183,37 @@ describe("Eliminar usuarios con Supabase", () => {
   });
 });
 
+describe("Alta de usuarios con Supabase", () => {
+  const nuevo = { nombre: "  Carla   Ficticia ", correo: "Carla@ficticio.test", password: "Clave-Ficticia-9", cedula: "1234567", siglas: "PMVZ" };
+
+  it("crea la cuenta con la contraseña del administrador y su perfil de estudiante; repetir es 409 y no cambia nada", async () => {
+    expect(await altaUsuario(nuevo, o)).toEqual({ resultado: "creado" });
+    expect(passwords.get("carla@ficticio.test")).toBe("Clave-Ficticia-9");
+    const { filas } = await listarUsuarios({ buscar: "carla@ficticio.test" }, o);
+    expect(filas).toMatchObject([{ nombre: "Carla Ficticia", cedula: "1234567", siglas: "PMVZ", rol: "mvz", perfilCompleto: true }]);
+    await expect(altaUsuario({ ...nuevo, nombre: "Otra", password: "Clave-Distinta-1" }, o)).rejects.toMatchObject({ status: 409, message: CORREO_REGISTRADO });
+    await expect(altaUsuario({ ...nuevo, correo: "ana@ficticio.test" }, o)).rejects.toMatchObject({ status: 409 });
+    expect(passwords.get("carla@ficticio.test")).toBe("Clave-Ficticia-9");
+    expect((await detalleUsuario(filas[0]!.cuentaId, o)).nombre).toBe("Carla Ficticia");
+  });
+
+  it("con cuenta solo en otra marca le da acceso y conserva su contraseña", async () => {
+    await t.pg.exec("reset role");
+    await t.pg.query("insert into auth.users (email) values ('otra.marca@ficticio.test')");
+    await t.pg.exec("set role kiron_api");
+    expect(await altaUsuario({ ...nuevo, correo: "otra.marca@ficticio.test" }, o)).toEqual({ resultado: "vinculado" });
+    expect(passwords.has("otra.marca@ficticio.test")).toBe(false);
+  });
+
+  it("si Supabase Auth no responde o rechaza la contraseña, no crea nada", async () => {
+    const caido: OpcionesUsuarios = { ...o, crearCuenta: async () => ({ ok: false, yaExiste: false }) };
+    await expect(altaUsuario({ ...nuevo, correo: "nadie@ficticio.test" }, caido)).rejects.toMatchObject({ status: 503, message: ALTA_SIN_SERVICIO });
+    const debil: OpcionesUsuarios = { ...o, crearCuenta: async () => ({ ok: false, yaExiste: false, politica: true }) };
+    await expect(altaUsuario({ ...nuevo, correo: "nadie@ficticio.test" }, debil)).rejects.toMatchObject({ status: 400 });
+    expect((await listarUsuarios({ buscar: "nadie@ficticio.test" }, o)).total).toBe(0);
+  });
+});
+
 describe("fechaMx", () => {
   it("formatea en DD/MM/AAAA y tolera vacíos", () => {
     expect(fechaMx("2026-12-10T18:00:00Z")).toBe("10/12/2026");
@@ -208,6 +239,19 @@ describe("Rutas en demo", () => {
     expect((await admin.patch(`/usuarios/${id}`, { nombre: "X", cedula: "", nivel: "otro", password: "corta" })).status).toBe(400);
     expect((await admin.post(`/usuarios/${id}/restablecer`)).status).toBe(404);
     expect((await get("/api/admin/usuarios", "mvz")).status).toBe(403);
+  });
+
+  it("agrega un usuario de demo, valida los datos y lo puede eliminar; el médico no tiene acceso", async () => {
+    const datos = { nombre: "Persona Nueva", correo: "persona.nueva@ficticio.test", password: "Clave-Ficticia-1", siglas: "MVZ" };
+    expect((await admin.post("/usuarios", { ...datos, password: "corta" })).status).toBe(400);
+    expect((await admin.post("/usuarios", { ...datos, nombre: " " })).status).toBe(400);
+    expect((await admin.post("/usuarios", { ...datos, correo: "no-es-correo" })).status).toBe(400);
+    expect((await admin.post("/usuarios", datos)).status).toBe(201);
+    expect((await admin.post("/usuarios", datos)).status).toBe(409);
+    const { filas } = (await admin.get<{ filas: { cuentaId: string; siglas: string; rol: string }[] }>("/usuarios?buscar=persona.nueva")).body;
+    expect(filas).toMatchObject([{ siglas: "MVZ", rol: "mvz" }]);
+    expect((await admin.del(`/usuarios/${filas[0]!.cuentaId}`)).status).toBe(200);
+    expect((await admin.get<{ total: number }>("/usuarios?buscar=persona.nueva")).body.total).toBe(0);
   });
 
   it("agrega administradores de demo y los separa de los usuarios", async () => {
