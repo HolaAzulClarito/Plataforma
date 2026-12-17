@@ -195,7 +195,7 @@ function DistribuidoresView({ kind }: { kind: Kind }) {
   return (
     <>
       {mx ? (
-        <PageHead eyebrow="Distribuidores" title="Distribuidores en México" lead="Forma parte de nuestra gran red de distribuidores." />
+        <PageHead eyebrow="Distribuidores" title="Conviértete en distribuidor en México" lead="Contamos con más de 60 distribuidores a nivel nacional." />
       ) : (
         <PageHead eyebrow="Distribuidores" title="Distribuidores en el mundo" lead={paises.data ? `Kirón tiene presencia en ${activos.length} países.` : undefined} />
       )}
@@ -280,16 +280,24 @@ function DistribuidoresView({ kind }: { kind: Kind }) {
                   {lab("d5", "¿Qué marcas y en qué laboratorios distribuyes actualmente?")}
                   <textarea className="input" id="d5" rows={3} required style={{ height: "auto", padding: "12px 16px" }} />
                 </div>
-                <div className="grid2">
+                {/* Como el sitio actual (17/12/2026): "Número de vendedores" solo se pide en México. */}
+                {mx ? (
+                  <div className="grid2">
+                    <div className="form-row">
+                      {lab("d6", "Número de rutas actuales")}
+                      <input className="input" id="d6" type="number" min={0} required />
+                    </div>
+                    <div className="form-row">
+                      {lab("d7", "Número de vendedores que tienes")}
+                      <input className="input" id="d7" type="number" min={0} required />
+                    </div>
+                  </div>
+                ) : (
                   <div className="form-row">
                     {lab("d6", "Número de rutas actuales")}
                     <input className="input" id="d6" type="number" min={0} required />
                   </div>
-                  <div className="form-row">
-                    {lab("d7", "Número de vendedores que tienes")}
-                    <input className="input" id="d7" type="number" min={0} required />
-                  </div>
-                </div>
+                )}
                 <div className="form-row">
                   {lab("d8", "Adjunta una presentación de la empresa (opcional)")}
                   <input className="input" id="d8" type="file" style={{ paddingTop: 14 }} />
@@ -310,12 +318,12 @@ function DistribuidoresView({ kind }: { kind: Kind }) {
               <span className="eyebrow">{t(mx ? "Quiero ser distribuidor" : "Distribuye Kirón en tu país")}</span>
               <h3 style={{ marginTop: 12 }}>{t("Escríbenos o llámanos")}</h3>
               <p className="sub">{t("El equipo comercial revisa cada solicitud y te contacta.")}</p>
-              <a className="list-row as-btn" href={LINKS.tel}>
+              <a className="list-row as-btn" href={LINKS.telDist}>
                 <span className="lr-ico">
                   <Icon name="phone" />
                 </span>
                 <div>
-                  <b>{LINKS.telLabel}</b>
+                  <b>{LINKS.telDistLabel}</b>
                   <small>{t("Teléfono")}</small>
                 </div>
               </a>

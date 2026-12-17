@@ -10,6 +10,9 @@ export const LINKS = {
   tel: "tel:+525551127743",
   telLabel: "55 5112 7743",
   mailDist: "esantiago@kironmexico.com",
+  /* Teléfono de distribuidores, el mismo del sitio actual (17/12/2026). */
+  telDist: "tel:+525557433839",
+  telDistLabel: "55 5743 3839",
 } as const;
 
 /* Pestañas de la academia: [tab, etiqueta en español]. */
