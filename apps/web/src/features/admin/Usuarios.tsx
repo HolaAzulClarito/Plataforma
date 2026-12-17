@@ -8,7 +8,10 @@
    La verificación de cédulas sigue con datos de ejemplo y solo se muestra en demo. */
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import {
+  AUTH_MENSAJES,
   NOMBRE_MAX,
+  normalizarCedula,
+  PASSWORD_NUEVA_MIN,
   SIGLAS_MAX,
   USUARIOS_POR_PAGINA,
   type AltaAdministradorRespuesta,
@@ -39,8 +42,18 @@ function EditForm({ u, onSaved }: { u: UsuarioDetalle; onSaved: (d: UsuarioDetal
   const [siglas, setSiglas] = useState(u.siglas ?? "");
   const [correo, setCorreo] = useState(u.correo);
   const [password, setPassword] = useState("");
+  const [err, setErr] = useState("");
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (cedula.trim() && normalizarCedula(cedula) === "invalida") {
+      setErr(AUTH_MENSAJES.cedulaInvalida);
+      return;
+    }
+    if (password && password.length < PASSWORD_NUEVA_MIN) {
+      setErr(AUTH_MENSAJES.passwordPolitica);
+      return;
+    }
+    setErr("");
     const d = await run(
       () => apiPatch<UsuarioDetalle>(`/admin/usuarios/${u.cuentaId}`, { nombre, cedula: cedula.trim() || null, siglas: siglas.trim() || null, correo: correo.trim(), ...(password ? { password } : {}) }),
       password ? "Datos guardados. La contraseña nueva ya funciona." : "Datos del usuario guardados",
@@ -94,7 +107,12 @@ function EditForm({ u, onSaved }: { u: UsuarioDetalle; onSaved: (d: UsuarioDetal
         <button type="button" className="btn btn-ghost btn-sm" onClick={closeModal}>
           {t("Cerrar")}
         </button>
-        <button className="btn btn-primary btn-sm" type="submit" disabled={busy || !nombre.trim() || !correo.trim()}>
+        {err ? (
+        <p className="err" role="alert" style={{ color: "#b42318", fontSize: 13.5, margin: "0 0 10px" }}>
+          {t(err)}
+        </p>
+      ) : null}
+      <button className="btn btn-primary btn-sm" type="submit" disabled={busy || !nombre.trim() || !correo.trim()}>
           {t("Guardar cambios")}
         </button>
       </div>
@@ -261,9 +279,33 @@ function UsuarioForm() {
   const t = useT();
   const { busy, run } = useAction();
   const [f, setF] = useState({ nombre: "", correo: "", password: "", cedula: "", siglas: "" });
-  const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: ChangeEvent<HTMLInputElement>) => setF((x) => ({ ...x, [k]: e.target.value })) });
+  const [err, setErr] = useState("");
+  const campo = (k: keyof typeof f) => ({
+    value: f[k],
+    onChange: (e: ChangeEvent<HTMLInputElement>) => {
+      if (err) setErr("");
+      setF((x) => ({ ...x, [k]: e.target.value }));
+    },
+  });
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!f.nombre.trim()) {
+      setErr("Escribe el nombre completo.");
+      return;
+    }
+    if (!f.correo.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.correo.trim())) {
+      setErr("Escribe un correo electrónico válido.");
+      return;
+    }
+    if (f.password.length < PASSWORD_NUEVA_MIN) {
+      setErr(AUTH_MENSAJES.passwordPolitica);
+      return;
+    }
+    if (f.cedula.trim() && normalizarCedula(f.cedula) === "invalida") {
+      setErr(AUTH_MENSAJES.cedulaInvalida);
+      return;
+    }
+    setErr("");
     const r = await run(
       () =>
         apiPost<AltaUsuarioRespuesta>("/admin/usuarios", {
@@ -305,7 +347,10 @@ function UsuarioForm() {
           <label className="l" htmlFor="nuC">
             {t("Cédula (opcional)")}
           </label>
-          <input className="input" id="nuC" inputMode="numeric" maxLength={12} autoComplete="off" {...campo("cedula")} />
+          <input className="input" id="nuC" inputMode="numeric" maxLength={12} autoComplete="off" aria-describedby="nuCh" {...campo("cedula")} />
+          <p className="usr-hint" id="nuCh">
+            {t("Solo números, hasta 8 dígitos.")}
+          </p>
         </div>
         <div className="form-row">
           <label className="l" htmlFor="nuS">
@@ -314,6 +359,11 @@ function UsuarioForm() {
           <input className="input" id="nuS" maxLength={SIGLAS_MAX} placeholder="MVZ" autoComplete="off" {...campo("siglas")} />
         </div>
       </div>
+      {err ? (
+        <p className="err" role="alert" style={{ color: "#b42318", fontSize: 13.5, margin: "0 0 10px" }}>
+          {t(err)}
+        </p>
+      ) : null}
       <div className="enr-foot">
         <button type="button" className="btn btn-ghost btn-sm" onClick={closeModal}>
           {t("Cancelar")}

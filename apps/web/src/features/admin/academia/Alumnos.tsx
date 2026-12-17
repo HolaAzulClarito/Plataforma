@@ -1,13 +1,13 @@
 /* Pestaña Alumnos (APP.stuF): alumnos registrados con filtros y el detalle de cada uno (datos generales, cursos inscritos,
    avance, calificación e historial de intentos). Kirón quitó grupos e inscripción masiva (09/12/2026); la inscripción
    manual vive solo en la pestaña Inscripciones. */
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { DateRange, StudentCourse, StudentDetail, StudentOrder, StudentRow } from "@kiron/shared";
 import { Icon } from "../../../components/Icon";
 import { ApiStatus } from "../../../components/ui";
 import { useT } from "../../../i18n";
 import { openModal } from "../../../state/modal";
-import { attTxt, EmptyRow, EST, FECHAS, FilterSelect, MiniProgress, qs, SearchBox, StateTag, useAdminApi } from "../common";
+import { attTxt, EmptyRow, EST, FECHAS, FILAS_POR_LOTE, FilterSelect, MiniProgress, qs, SearchBox, StateTag, TablePager, useAdminApi } from "../common";
 import { GB_CLS } from "./Calificaciones";
 import { useCourseOptions } from "./options";
 
@@ -131,8 +131,17 @@ export function AlumnosTab() {
   const t = useT();
   const copts = useCourseOptions();
   const [f, setF] = useState<{ curso: string; rango: DateRange; orden: StudentOrder; q: string }>({ curso: "", rango: "", orden: "recientes", q: "" });
+  const [page, setPage] = useState(1);
   const students = useAdminApi<StudentRow[]>("/admin/academia/alumnos" + qs(f));
-  const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
+  const set = (k: keyof typeof f) => (v: string) => {
+    setF((p) => ({ ...p, [k]: v }));
+    setPage(1);
+  };
+  const allRows = useMemo(() => students.data ?? [], [students.data]);
+  const pageRows = useMemo(() => {
+    const start = (page - 1) * FILAS_POR_LOTE;
+    return allRows.slice(start, start + FILAS_POR_LOTE);
+  }, [allRows, page]);
 
   return (
     <>
@@ -169,7 +178,7 @@ export function AlumnosTab() {
             </tr>
           </thead>
           <tbody>
-            {students.data?.map((s) => (
+            {pageRows.map((s) => (
               <tr key={s.correo}>
                 <td>
                   <b style={{ color: "var(--web-navy)" }}>{s.nombre}</b>
@@ -188,6 +197,7 @@ export function AlumnosTab() {
           </tbody>
         </table>
       </div>
+      <TablePager total={allRows.length} page={page} onPage={setPage} label="Páginas de alumnos" />
       {!f.q && !f.curso && (students.data?.length ?? 0) >= 200 ? (
         <p className="sub" style={{ marginTop: 12 }}>
           {t("Se muestran los alumnos con cursos y las 200 cuentas más recientes. Para encontrar a alguien más, búscalo por nombre o correo.")}

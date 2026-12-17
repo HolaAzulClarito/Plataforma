@@ -80,14 +80,9 @@ export function ProductosPage() {
         title="Productos"
         sub="Catálogo del sitio: fichas, fotos, inventario y publicación"
         actions={
-          <>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={openCategorias}>
-              {t("Categorías")}
-            </button>
-            <Link className="btn btn-primary btn-sm" to={productNewHref}>
-              <Icon name="plus" /> {t("Añadir nuevo producto")}
-            </Link>
-          </>
+          <Link className="btn btn-primary btn-sm" to={productNewHref}>
+            <Icon name="plus" /> {t("Añadir nuevo producto")}
+          </Link>
         }
       />
       <div className="pills" role="group" aria-label={t("Estado")}>
@@ -99,6 +94,9 @@ export function ProductosPage() {
       </div>
       <div className="tool-row">
         <FilterSelect id="pf1" label="Categoría" value={cat} options={[["", "Todas"], ...(cats.data ?? []).map((x): [string, string] => [x, x])]} onChange={setCat} />
+        <button type="button" className="btn btn-ghost btn-sm" onClick={openCategorias}>
+          <Icon name="layers" /> {t("Categorías")}
+        </button>
         <FilterSelect id="pf2" label="Inventario" value={inventory} options={INVENTORY_OPTIONS} onChange={(v) => setInventory(v as ProductListInventory)} />
         <span className="grow" />
         <SearchBox value={q} placeholder="Buscar por nombre o SKU" onSearch={setQ} loading={loading && Boolean(data)} />
