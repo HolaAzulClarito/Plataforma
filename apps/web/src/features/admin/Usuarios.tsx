@@ -1,17 +1,16 @@
 /* Usuarios (/admin/medicos): dos vistas en píldoras, Usuarios (médicos, incluidos los migrados de WordPress) y
    Administradores. Con sesión real lee Supabase (GET /api/admin/usuarios); en demo, los alumnos de ejemplo. La lista va por
-   páginas de 50 (una petición por página) con filtro de nivel y búsqueda por nombre, correo o cédula. Cada fila se edita
-   (detalle: nombre, cédula, nivel, correo y contraseña, que el administrador cambia directamente, sin mandar correos; a un
+   páginas de 50 (una petición por página) con búsqueda por nombre, correo, cédula o siglas. Cada fila se edita
+   (detalle: nombre, cédula, siglas, correo y contraseña, que el administrador cambia directamente, sin mandar correos; a un
    médico se le da el rol de administrador y a un administrador se le quita) o se elimina (DELETE /usuarios/:id). En Administradores se agregan con correo y contraseña, como un registro normal; si el correo ya
    está registrado, la cuenta sube a administrador (POST /usuarios/administradores).
    La verificación de cédulas sigue con datos de ejemplo y solo se muestra en demo. */
 import { useEffect, useState, type FormEvent } from "react";
 import {
-  NIVELES_ELEGIBLES,
+  SIGLAS_MAX,
   USUARIOS_POR_PAGINA,
   type AltaAdministradorRespuesta,
   type EliminarUsuarioRespuesta,
-  type NivelAcademico,
   type UsuarioDetalle,
   type UsuarioFila,
   type UsuariosPagina,
@@ -23,16 +22,9 @@ import { useT } from "../../i18n";
 import { apiDelete, apiPatch, apiPost } from "../../lib/api";
 import { esAuthReal } from "../../lib/authMode";
 import { closeModal, openModal } from "../../state/modal";
-import { confirmAction, EmptyRow, FilterSelect, qs, SearchBox, StateTag, useAction, useAdminApi } from "./common";
+import { confirmAction, EmptyRow, qs, SearchBox, StateTag, useAction, useAdminApi } from "./common";
 import { MainHead } from "./Shell";
 import { VerifPanel } from "./Tablero";
-
-const NIVEL: Record<NivelAcademico, string> = {
-  medico_veterinario: "Médico veterinario",
-  estudiante: "Estudiante",
-  otro: "Otro",
-  sin_dato: "Sin dato",
-};
 
 const num = (n: number) => n.toLocaleString("es-MX");
 
@@ -41,13 +33,13 @@ function EditForm({ u, onSaved }: { u: UsuarioDetalle; onSaved: (d: UsuarioDetal
   const { busy, run } = useAction();
   const [nombre, setNombre] = useState(u.nombre ?? "");
   const [cedula, setCedula] = useState(u.cedula ?? "");
-  const [nivel, setNivel] = useState<string>(u.nivel === "sin_dato" ? "" : u.nivel);
+  const [siglas, setSiglas] = useState(u.siglas ?? "");
   const [correo, setCorreo] = useState(u.correo);
   const [password, setPassword] = useState("");
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const d = await run(
-      () => apiPatch<UsuarioDetalle>(`/admin/usuarios/${u.cuentaId}`, { nombre, cedula: cedula.trim() || null, nivel, correo: correo.trim(), ...(password ? { password } : {}) }),
+      () => apiPatch<UsuarioDetalle>(`/admin/usuarios/${u.cuentaId}`, { nombre, cedula: cedula.trim() || null, siglas: siglas.trim() || null, correo: correo.trim(), ...(password ? { password } : {}) }),
       password ? "Datos guardados. La contraseña nueva ya funciona." : "Datos del usuario guardados",
     );
     if (d) {
@@ -90,23 +82,16 @@ function EditForm({ u, onSaved }: { u: UsuarioDetalle; onSaved: (d: UsuarioDetal
         </div>
         <div className="form-row">
           <label className="l" htmlFor="usL">
-            {t("Nivel académico")}
+            {t("Nivel (siglas, opcional)")}
           </label>
-          <select className="input" id="usL" value={nivel} required onChange={(e) => setNivel(e.target.value)}>
-            <option value="">{t("Selecciona")}</option>
-            {NIVELES_ELEGIBLES.map((n) => (
-              <option key={n} value={n}>
-                {t(NIVEL[n])}
-              </option>
-            ))}
-          </select>
+          <input className="input" id="usL" value={siglas} maxLength={SIGLAS_MAX} placeholder="MVZ" onChange={(e) => setSiglas(e.target.value)} />
         </div>
       </div>
       <div className="enr-foot">
         <button type="button" className="btn btn-ghost btn-sm" onClick={closeModal}>
           {t("Cerrar")}
         </button>
-        <button className="btn btn-primary btn-sm" type="submit" disabled={busy || !nombre.trim() || !nivel || !correo.trim()}>
+        <button className="btn btn-primary btn-sm" type="submit" disabled={busy || !nombre.trim() || !correo.trim()}>
           {t("Guardar cambios")}
         </button>
       </div>
@@ -154,7 +139,7 @@ function UserView({ id }: { id: string }) {
             </div>
             <div>
               <span>{t("Rol")}</span>
-              <b>{t(u.rol === "admin" ? "Administrador" : "Médico")}</b>
+              <b>{t(u.rol === "admin" ? "Administrador" : "Estudiante")}</b>
             </div>
             <div>
               <span>{t("Fecha de registro")}</span>
@@ -270,16 +255,15 @@ const openAdminForm = () => openModal({ title: "Agregar administrador", size: "s
 
 type Vista = "medicos" | "admin";
 
-/* Lista paginada: una petición por página (USUARIOS_POR_PAGINA). Cambiar de vista, nivel o búsqueda regresa a la página 1;
+/* Lista paginada: una petición por página (USUARIOS_POR_PAGINA). Cambiar de vista o de búsqueda regresa a la página 1;
    la búsqueda es AJAX en vivo con debounce desde SearchBox. */
 function Tabla({ vista, onResumen }: { vista: Vista; onResumen: (r: UsuariosPagina["resumen"]) => void }) {
   const t = useT();
   const [buscar, setBuscar] = useState("");
-  const [nivel, setNivel] = useState("");
   const [pagina, setPagina] = useState(1);
   const { busy, run } = useAction();
   const { data, loading, error, refetch } = useAdminApi<UsuariosPagina>(
-    "/admin/usuarios" + qs({ estado: vista, nivel: vista === "medicos" ? nivel : "", buscar, pagina: pagina > 1 ? String(pagina) : "" }),
+    "/admin/usuarios" + qs({ estado: vista, buscar, pagina: pagina > 1 ? String(pagina) : "" }),
   );
   useEffect(() => {
     if (data) onResumen(data.resumen);
@@ -315,11 +299,9 @@ function Tabla({ vista, onResumen }: { vista: Vista; onResumen: (r: UsuariosPagi
           <button type="button" className="btn btn-primary btn-sm" onClick={openAdminForm}>
             <Icon name="plus" /> {t("Agregar administrador")}
           </button>
-        ) : (
-          <FilterSelect id="usNv" label="Nivel" value={nivel} options={[["", "Todos los niveles"], ...(Object.entries(NIVEL) as Array<[string, string]>)]} onChange={(v) => filtrar(() => setNivel(v))} />
-        )}
+        ) : null}
         <span className="grow" />
-        <SearchBox value={buscar} placeholder="Nombre, correo o cédula" onSearch={(q) => filtrar(() => setBuscar(q))} loading={loading && Boolean(data)} />
+        <SearchBox value={buscar} placeholder="Nombre, correo, cédula o siglas" onSearch={(q) => filtrar(() => setBuscar(q))} loading={loading && Boolean(data)} />
       </div>
       <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
       <div className={loading && data ? "tbl-wrap is-loading" : "tbl-wrap"}>
@@ -349,7 +331,7 @@ function Tabla({ vista, onResumen }: { vista: Vista; onResumen: (r: UsuariosPagi
                 <td>{u.correo}</td>
                 {vista === "medicos" ? (
                   <>
-                    <td>{t(NIVEL[u.nivel])}</td>
+                    <td>{u.siglas ?? "—"}</td>
                     <td className="nowrap">{u.registro ?? "—"}</td>
                   </>
                 ) : null}

@@ -7,7 +7,7 @@
    DELETE /usuarios/:id                   -> 200 EliminarUsuarioRespuesta (409: tu propia cuenta o el último admin) */
 import { Hono } from "hono";
 import { z } from "zod";
-import { CedulaSchema, EmailSchema, ESTADOS_USUARIO, PasswordNuevaSchema, NIVELES_ACADEMICOS, NIVELES_ELEGIBLES, NOMBRE_MAX } from "@kiron/shared";
+import { CedulaSchema, EmailSchema, ESTADOS_USUARIO, PasswordNuevaSchema, SiglasSchema, NIVELES_ACADEMICOS, NIVELES_ELEGIBLES, NOMBRE_MAX } from "@kiron/shared";
 import { v } from "../../lib/http";
 import type { SesionVars } from "../../lib/session";
 import { altaAdministrador, detalleUsuario, editarUsuario, eliminarUsuario, listarUsuarios, quitarAdministrador, type OpcionesUsuarios } from "./service";
@@ -27,7 +27,8 @@ const AltaAdminBody = z.object({ nombre: z.string().trim().min(1).max(NOMBRE_MAX
 const EdicionBody = z.object({
   nombre: z.string().trim().min(1).max(NOMBRE_MAX),
   cedula: CedulaSchema,
-  nivel: z.enum(NIVELES_ELEGIBLES),
+  nivel: z.enum(NIVELES_ELEGIBLES).optional(),
+  siglas: SiglasSchema.optional(),
   correo: EmailSchema.optional(),
   password: PasswordNuevaSchema.optional(),
 });
@@ -39,7 +40,7 @@ export const usuariosAdmin = (o: OpcionesUsuarios = {}) =>
     .get("/usuarios/:id", v("param", CuentaParam), async (c) => c.json(await detalleUsuario(c.req.valid("param").id, o)))
     .patch("/usuarios/:id", v("param", CuentaParam), v("json", EdicionBody), async (c) => {
       const d = c.req.valid("json");
-      return c.json(await editarUsuario(c.req.valid("param").id, { nombre: d.nombre, cedula: d.cedula ?? null, nivel: d.nivel, correo: d.correo, password: d.password }, o));
+      return c.json(await editarUsuario(c.req.valid("param").id, { nombre: d.nombre, cedula: d.cedula ?? null, nivel: d.nivel, siglas: d.siglas, correo: d.correo, password: d.password }, o));
     })
     .post("/usuarios/:id/quitar-admin", v("param", CuentaParam), async (c) =>
       c.json(await quitarAdministrador(c.req.valid("param").id, c.get("sesion")?.cuentaId ?? null, o)),

@@ -1,5 +1,5 @@
 /* Todos los textos fijos del administrador tienen traducción al inglés (pantallas y modales principales). */
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { AdminWebinarList, AutomationList, CertTemplateDetail, GradebookRow, StudentDetail, StudentRow, AttemptRow, AcademyReport, ExamConfigRow, PageList, UsuarioDetalle, UsuariosPagina } from "@kiron/shared";
 import { EXAM_DEFAULTS, expandProduct, type AdminProductList } from "@kiron/shared";
@@ -31,7 +31,7 @@ srv.routes["/api/admin/editor/cursos/abc123/examen/preguntas"]!("POST", { tipo: 
 const API = {
   "/api/admin/tablero": DASHBOARD,
   "/api/admin/usuarios": {
-    filas: [{ cuentaId: "00000000-0000-4000-8000-000000000001", correo: "ana@ficticio.test", nombre: "Ana Ficticia", cedula: "1234567", nivel: "medico_veterinario", rol: "mvz", perfilCompleto: false, origen: "wordpress", registro: "15/03/2019", ultimoAcceso: null, wpPendiente: true }],
+    filas: [{ cuentaId: "00000000-0000-4000-8000-000000000001", correo: "ana@ficticio.test", nombre: "Ana Ficticia", cedula: "1234567", nivel: "medico_veterinario", siglas: "MVZ", rol: "mvz", perfilCompleto: false, origen: "wordpress", registro: "15/03/2019", ultimoAcceso: null, wpPendiente: true }],
     total: 1,
     pagina: 1,
     porPagina: 50,
@@ -39,7 +39,7 @@ const API = {
     demo: false,
   } satisfies UsuariosPagina,
   "/api/admin/usuarios/00000000-0000-4000-8000-000000000001": {
-    ...{ cuentaId: "00000000-0000-4000-8000-000000000001", correo: "ana@ficticio.test", nombre: "Ana Ficticia", cedula: "1234567", nivel: "medico_veterinario", rol: "mvz", perfilCompleto: false, origen: "wordpress", registro: "15/03/2019", ultimoAcceso: null, wpPendiente: true },
+    ...{ cuentaId: "00000000-0000-4000-8000-000000000001", correo: "ana@ficticio.test", nombre: "Ana Ficticia", cedula: "1234567", nivel: "medico_veterinario", siglas: "MVZ", rol: "mvz", perfilCompleto: false, origen: "wordpress", registro: "15/03/2019", ultimoAcceso: null, wpPendiente: true },
     ocupacionOriginal: "PMVZ",
     ciudad: "Ciudad Ficticia",
     estado: null,
@@ -238,7 +238,7 @@ describe("Representantes del administrador", () => {
 
 
 describe("Usuarios por páginas", () => {
-  it("pide una página a la vez; el filtro de nivel y la búsqueda regresan a la página 1", async () => {
+  it("pide una página a la vez; la búsqueda regresa a la página 1", async () => {
     const pagina = API["/api/admin/usuarios"];
     const calls = mockAdmin({ ...API, "/api/admin/usuarios": { ...pagina, total: 120, resumen: { ...pagina.resumen, total: 121, admins: 1 } } });
     session.login("admin");
@@ -254,9 +254,11 @@ describe("Usuarios por páginas", () => {
     await settle();
     expect(usuarios().at(-1)).toMatch(/pagina=2/);
     expect(screen.getByText("Page 2 of 3")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "estudiante" } });
-    await settle();
-    expect(usuarios().at(-1)).toMatch(/nivel=estudiante/);
+    /* Nivel muestra las siglas que escribió la persona, nunca "estudiante"; ya no hay filtro por nivel. */
+    expect(screen.getByRole("cell", { name: "MVZ" })).toBeTruthy();
+    expect(screen.queryByLabelText("Level")).toBeNull();
+    fireEvent.change(screen.getByPlaceholderText("Name, email, license or initials"), { target: { value: "mvz" } });
+    await waitFor(() => expect(usuarios().at(-1)).toMatch(/buscar=mvz/));
     expect(usuarios().at(-1)).not.toMatch(/pagina=/);
     expect(getMissing()).toEqual([]);
   });

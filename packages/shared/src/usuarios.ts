@@ -16,6 +16,8 @@ export interface UsuarioFila {
   nombre: string | null;
   cedula: string | null;
   nivel: NivelAcademico;
+  /* Siglas que escribió la persona (MVZ, PMVZ…); es lo que se muestra como Nivel. */
+  siglas: string | null;
   rol: "mvz" | "admin";
   perfilCompleto: boolean;
   /* wordpress: vino en la exportación; plataforma: se registró aquí o lo dio de alta el equipo. */
@@ -59,7 +61,8 @@ export interface UsuarioDetalle extends UsuarioFila {
 export interface UsuarioEdicion {
   nombre: string;
   cedula: string | null;
-  nivel: NivelAcademico;
+  nivel?: NivelAcademico;
+  siglas?: string | null;
   /* Correo y contraseña los cambia el administrador directamente, sin mandar correos. Vacíos = no cambian. */
   correo?: string;
   password?: string;

@@ -599,7 +599,7 @@ describe("POST /api/auth/registro y /api/auth/confirmar", () => {
     email,
     password: NUEVA,
     cedula: "1234-567",
-    nivel: "medico_veterinario",
+    siglas: " MVZ ",
     aceptaPrivacidad: true,
     ...extra,
   });
@@ -608,8 +608,8 @@ describe("POST /api/auth/registro y /api/auth/confirmar", () => {
   const perfil = (email: string) =>
     comoSuper(async () =>
       (
-        await t.pg.query<{ nombre: string | null; cedula: string | null; nivel: string; rol: string; perfil_completo: boolean; privacidad_aceptada_en: Date | null }>(
-          "select nombre, cedula, nivel, rol, perfil_completo, privacidad_aceptada_en from public.perfiles where cuenta_id = $1 and marca = 'kiron'",
+        await t.pg.query<{ nombre: string | null; cedula: string | null; siglas: string | null; rol: string; perfil_completo: boolean; privacidad_aceptada_en: Date | null }>(
+          "select nombre, cedula, siglas, rol, perfil_completo, privacidad_aceptada_en from public.perfiles where cuenta_id = $1 and marca = 'kiron'",
           [ids[email]],
         )
       ).rows[0],
@@ -623,14 +623,14 @@ describe("POST /api/auth/registro y /api/auth/confirmar", () => {
     expect(r.headers.get("cache-control")).toBe("no-store");
     expect(r.headers.getSetCookie()).toEqual([]);
     const p = await perfil(correo);
-    expect(p).toMatchObject({ nombre: "Persona Ficticia Nueva", cedula: "1234567", nivel: "medico_veterinario", rol: "mvz", perfil_completo: true });
+    expect(p).toMatchObject({ nombre: "Persona Ficticia Nueva", cedula: "1234567", siglas: "MVZ", rol: "mvz", perfil_completo: true });
     expect(p?.privacidad_aceptada_en).not.toBeNull();
     expect((await entrar(correo, NUEVA)).status).toBe(401);
   });
 
   it("confirmar: abre la sesión con cookies, el token es de un solo uso y después entra con su contraseña", async () => {
     const correo = correoNuevo();
-    await registrar(datos(correo, { cedula: null, nivel: "estudiante" }));
+    await registrar(datos(correo, { cedula: null, siglas: null }));
     const token = sb.enlaceAlta(correo)!;
     const r = await confirmar(token);
     expect(r.status).toBe(200);

@@ -3,7 +3,7 @@
    nivel, perfil_completo, actualizado_en (20261204000200_auth_kiron_api.sql), teléfono y foto (20261231000000); el rol
    nunca se toca aquí.
 
-   El perfil queda completo cuando tiene nombre y nivel (la cédula es opcional: puede estar en trámite). El nombre puede
+   El perfil queda completo cuando tiene nombre (la cédula y las siglas son opcionales). El nombre puede
    omitirse si el perfil ya lo tiene; si no lo tiene, es obligatorio, porque sin nombre no se descarga la constancia. */
 import { sql } from "drizzle-orm";
 import { AUTH_MENSAJES, datosPendientes, type PerfilDatos, type PerfilVista } from "@kiron/shared";
@@ -25,7 +25,8 @@ export async function completarPerfil(cuentaId: string, datos: PerfilDatos, marc
         update public.perfiles
            set nombre = coalesce(${datos.nombre ?? null}::text, nombre),
                cedula = ${datos.cedula},
-               nivel = ${datos.nivel},
+               nivel = coalesce(${datos.nivel ?? null}::text, nivel),
+               siglas = case when ${datos.siglas !== undefined} then ${datos.siglas ?? null}::text else siglas end,
                telefono = case when ${datos.telefono !== undefined} then ${datos.telefono ?? null}::text else telefono end,
                perfil_completo = true
          where cuenta_id = ${cuentaId} and marca = ${marca}
@@ -58,7 +59,8 @@ export async function completarPerfil(cuentaId: string, datos: PerfilDatos, marc
 export interface DatosAlta {
   nombre: string | null;
   cedula: string | null;
-  nivel: PerfilDatos["nivel"] | "sin_dato";
+  nivel?: PerfilDatos["nivel"] | "sin_dato";
+  siglas?: string | null;
   privacidadAceptada: boolean;
 }
 
@@ -66,7 +68,7 @@ export async function registrarPerfil(cuentaId: string, datos: DatosAlta, marca:
   const [r] = await withDb(async (db) =>
     filas<{ creado: boolean }>(
       await db.execute(
-        sql`select public.registrar_perfil(${cuentaId}::uuid, ${marca}, ${datos.nombre}, ${datos.cedula}, ${datos.nivel}, ${datos.privacidadAceptada}) as creado`,
+        sql`select public.registrar_perfil(${cuentaId}::uuid, ${marca}, ${datos.nombre}, ${datos.cedula}, ${datos.nivel ?? "sin_dato"}, ${datos.privacidadAceptada}, ${datos.siglas ?? null}::text) as creado`,
       ),
     ),
   );
@@ -81,13 +83,13 @@ export async function leerPerfil(cuentaId: string, marca: Marca = env.MARCA, alm
   const [p] = await withDb(async (db) =>
     filas<Omit<PerfilVista, "foto"> & { foto: string | null }>(
       await db.execute(sql`
-        select nombre, cedula, nivel, telefono, foto
+        select nombre, cedula, nivel, siglas, telefono, foto
           from public.perfiles
          where cuenta_id = ${cuentaId} and marca = ${marca}`),
     ),
   );
   if (!p) throw sinPerfil();
-  return { nombre: p.nombre, cedula: p.cedula, nivel: p.nivel, telefono: p.telefono, foto: urlFoto(p.foto, almacen) };
+  return { nombre: p.nombre, cedula: p.cedula, nivel: p.nivel, siglas: p.siglas, telefono: p.telefono, foto: urlFoto(p.foto, almacen) };
 }
 
 const fotoActual = async (cuentaId: string, marca: Marca): Promise<string | null> => {

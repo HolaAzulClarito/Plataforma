@@ -5,13 +5,12 @@
    - El mensaje de error es el de la API (genérico: no dice si la cuenta existe), traducido con t(). */
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { AUTH_MENSAJES, EmailSchema, LoginBodySchema, NIVELES_ELEGIBLES, NOMBRE_MAX, RegistroBodySchema, type SesionInfo } from "@kiron/shared";
+import { AUTH_MENSAJES, EmailSchema, LoginBodySchema, NOMBRE_MAX, RegistroBodySchema, SIGLAS_MAX, type SesionInfo } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
 import { ApiError } from "../../lib/api";
 import { ADMIN_SIN_2FA, AVISO_ADMIN_PRUEBAS, adminSin2fa } from "../../lib/authMode";
 import { closeModal } from "../../state/modal";
-import { ETIQUETA_NIVEL } from "./niveles";
 import { iniciarSesion, mensajeDeError, recuperarPassword, registrarCuenta } from "./sesionReal";
 
 const CORREO_Y_CLAVE = "Escribe un correo válido y tu contraseña.";
@@ -19,7 +18,6 @@ const CORREO_VALIDO = "Escribe un correo válido.";
 export const NO_COINCIDEN = "Las contraseñas no coinciden.";
 export const FALTA_PRIVACIDAD = "Para crear tu cuenta debes aceptar el aviso de privacidad.";
 const FALTA_NOMBRE = "Escribe tu nombre completo.";
-const FALTA_NIVEL = "Elige tu nivel académico.";
 const DATOS_REGISTRO = "Revisa los datos del formulario.";
 
 /* Primer campo con error del registro -> mensaje para la persona. */
@@ -28,7 +26,6 @@ const MENSAJE_CAMPO: Readonly<Record<string, string>> = {
   email: CORREO_VALIDO,
   password: AUTH_MENSAJES.passwordPolitica,
   cedula: AUTH_MENSAJES.cedulaInvalida,
-  nivel: FALTA_NIVEL,
   aceptaPrivacidad: FALTA_PRIVACIDAD,
 };
 
@@ -224,7 +221,7 @@ function RegistroReal({ correo, setCorreo, onEntrar }: { correo: string; setCorr
       email: valor(f, "email"),
       password,
       cedula: valor(f, "cedula") || null,
-      nivel: valor(f, "nivel"),
+      siglas: valor(f, "siglas") || null,
       aceptaPrivacidad: new FormData(f).get("privacidad") === "si",
     };
     const datos = RegistroBodySchema.safeParse(cuerpo);
@@ -237,7 +234,7 @@ function RegistroReal({ correo, setCorreo, onEntrar }: { correo: string; setCorr
     setEnviando(true);
     try {
       /* Se manda el cuerpo sin transformar: la API aplica el mismo esquema. */
-      setListo(await registrarCuenta({ ...cuerpo, nivel: datos.data.nivel, aceptaPrivacidad: true }));
+      setListo(await registrarCuenta({ ...cuerpo, aceptaPrivacidad: true }));
     } catch (err) {
       setError(err instanceof ApiError && err.status === 400 ? (err.message === AUTH_MENSAJES.passwordPolitica ? err.message : DATOS_REGISTRO) : mensajeDeError(err));
     } finally {
@@ -312,19 +309,13 @@ function RegistroReal({ correo, setCorreo, onEntrar }: { correo: string; setCorr
           </small>
         </div>
         <div className="form-row">
-          <label className="l" htmlFor="up-lvl">
-            {t("Nivel académico")}
+          <label className="l" htmlFor="up-sig">
+            {t("Profesión (siglas)")}
           </label>
-          <select className="select" id="up-lvl" name="nivel" defaultValue="" required aria-describedby="up-error">
-            <option value="" disabled>
-              {t("Selecciona una opción")}
-            </option>
-            {NIVELES_ELEGIBLES.map((n) => (
-              <option key={n} value={n}>
-                {t(ETIQUETA_NIVEL[n])}
-              </option>
-            ))}
-          </select>
+          <input className="input" id="up-sig" name="siglas" autoComplete="off" maxLength={SIGLAS_MAX} aria-describedby="up-sig-ayuda up-error" />
+          <small id="up-sig-ayuda" style={{ color: "var(--muted)", fontSize: 12.5 }}>
+            {t("Opcional. Por ejemplo: MVZ.")}
+          </small>
         </div>
       </div>
       {/* TODO(LFPDPPP): [FALTA DATO] texto definitivo del aviso de privacidad de Kirón. */}

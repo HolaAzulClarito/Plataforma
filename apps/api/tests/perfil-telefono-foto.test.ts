@@ -103,6 +103,7 @@ describe("API de Mi perfil (como kiron_api)", () => {
       nombre: "Ana Ficticia",
       cedula: null,
       nivel: "sin_dato",
+      siglas: null,
       telefono: "5500000001",
       foto: "https://kiron.ficticio.test/wp-content/uploads/foto.jpg",
     });
@@ -115,6 +116,15 @@ describe("API de Mi perfil (como kiron_api)", () => {
     expect((await fila(beto))?.telefono).toBe("+525500000022");
     await completarPerfil(beto, { cedula: null, nivel: "medico_veterinario", telefono: null }, "kiron");
     expect((await fila(beto))?.telefono).toBeNull();
+  });
+
+  it("siglas: se guardan, se conservan si no vienen y se borran con null; nivel no cambia si no se manda", async () => {
+    await completarPerfil(beto, { cedula: null, siglas: "PMVZ" }, "kiron");
+    expect(await leerPerfil(beto, "kiron", null)).toMatchObject({ siglas: "PMVZ", nivel: "medico_veterinario" });
+    await completarPerfil(beto, { cedula: null }, "kiron");
+    expect((await leerPerfil(beto, "kiron", null)).siglas).toBe("PMVZ");
+    await completarPerfil(beto, { cedula: null, siglas: null }, "kiron");
+    expect((await leerPerfil(beto, "kiron", null)).siglas).toBeNull();
   });
 
   it("la sesión avisa qué datos faltan y deja de avisar cuando se capturan", async () => {

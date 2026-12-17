@@ -1,14 +1,14 @@
 /* /panel/perfil: completar o actualizar el perfil del médico (solo VITE_AUTH_MODE=supabase).
-   GET   /api/me/perfil -> PerfilVista: precarga nombre, cédula, nivel, teléfono y foto.
+   GET   /api/me/perfil -> PerfilVista: precarga nombre, cédula, siglas, teléfono y foto.
    PATCH /api/me/perfil PerfilBody -> 200 SesionInfo | 400 { campos: [...] }.
    PUT / DELETE /api/me/perfil/foto: la foto se guarda en cuanto se elige (no espera a "Guardar perfil").
    - Nombre: obligatorio si el perfil no lo tiene (sin nombre no se descarga la constancia); si ya lo tiene, se puede dejar.
    - Cédula: opcional (puede estar en trámite); solo dígitos, hasta 8 (CedulaSchema normaliza espacios y guiones).
-   - Nivel: médico veterinario, estudiante u otro.
+   - Profesión: siglas en texto libre (MVZ, PMVZ…), opcional.
    - Teléfono: opcional; 10 dígitos o con lada internacional hasta 15 (TelefonoSchema quita espacios y guiones).
    - Foto: el navegador la recorta a cuadrado y la reduce a 400 px antes de subirla. */
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { AUTH_MENSAJES, NIVELES_ELEGIBLES, NOMBRE_MAX, PerfilBodySchema, type PerfilVista } from "@kiron/shared";
+import { AUTH_MENSAJES, NOMBRE_MAX, PerfilBodySchema, SIGLAS_MAX, type PerfilVista } from "@kiron/shared";
 import { Link } from "react-router";
 import { confirmAction, textoConfirmacion } from "../../components/Confirmar";
 import { Icon } from "../../components/Icon";
@@ -17,11 +17,10 @@ import { ApiError, errorField } from "../../lib/api";
 import { fijarFotoCuenta, iniciales, useCuenta } from "../../state/cuenta";
 import { navigate } from "../../state/session";
 import { toast } from "../../state/toasts";
-import { ETIQUETA_NIVEL } from "../auth/niveles";
 import { completarPerfil, leerPerfil, mensajeDeError, quitarFotoPerfil, subirFotoPerfil } from "../auth/sesionReal";
 
 const FALTA_NOMBRE = "Escribe tu nombre completo.";
-const FALTA_NIVEL = "Elige tu nivel académico.";
+const DATOS_INVALIDOS = "Revisa los datos del formulario.";
 const FOTO_LADO = 400;
 
 const esLista = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
@@ -152,21 +151,19 @@ export function MiPerfil() {
     };
     const nombreNuevo = texto("nombre").trim();
     if (nombreObligatorio && !nombreNuevo) return setError(FALTA_NOMBRE);
-    const nivel = texto("nivel");
-    if (!nivel) return setError(FALTA_NIVEL);
-    const cuerpo = { nombre: nombreNuevo || undefined, cedula: texto("cedula") || null, nivel, telefono: texto("telefono") || null };
+    const cuerpo = { nombre: nombreNuevo || undefined, cedula: texto("cedula") || null, siglas: texto("siglas") || null, telefono: texto("telefono") || null };
     const datos = PerfilBodySchema.safeParse(cuerpo);
     if (!datos.success) {
       const campo = datos.error.issues[0]?.path[0];
       return setError(
-        campo === "cedula" ? AUTH_MENSAJES.cedulaInvalida : campo === "telefono" ? AUTH_MENSAJES.telefonoInvalido : campo === "nombre" ? FALTA_NOMBRE : FALTA_NIVEL,
+        campo === "cedula" ? AUTH_MENSAJES.cedulaInvalida : campo === "telefono" ? AUTH_MENSAJES.telefonoInvalido : campo === "nombre" ? FALTA_NOMBRE : DATOS_INVALIDOS,
       );
     }
     setError(null);
     setEnviando(true);
     try {
       /* Se manda el cuerpo sin transformar: la API aplica el mismo esquema. */
-      await completarPerfil({ ...cuerpo, nivel: datos.data.nivel });
+      await completarPerfil(cuerpo);
       toast("Perfil actualizado");
       navigate("/panel");
     } catch (err) {
@@ -179,15 +176,13 @@ export function MiPerfil() {
               ? AUTH_MENSAJES.telefonoInvalido
               : campos?.includes("nombre")
                 ? FALTA_NOMBRE
-                : FALTA_NIVEL,
+                : DATOS_INVALIDOS,
         );
       else setError(mensajeDeError(err));
     } finally {
       setEnviando(false);
     }
   };
-
-  const nivelInicial = perfil && perfil.nivel !== "sin_dato" ? perfil.nivel : "";
 
   return (
     <>
@@ -261,19 +256,13 @@ export function MiPerfil() {
             </small>
           </div>
           <div className="form-row pf-ancho">
-            <label className="l" htmlFor="pf-nivel">
-              {t("Nivel académico")}
+            <label className="l" htmlFor="pf-siglas">
+              {t("Profesión (siglas)")}
             </label>
-            <select className="select" id="pf-nivel" name="nivel" defaultValue={nivelInicial} required aria-describedby="pf-error">
-              <option value="" disabled>
-                {t("Selecciona una opción")}
-              </option>
-              {NIVELES_ELEGIBLES.map((n) => (
-                <option key={n} value={n}>
-                  {t(ETIQUETA_NIVEL[n])}
-                </option>
-              ))}
-            </select>
+            <input className="input" id="pf-siglas" name="siglas" autoComplete="off" maxLength={SIGLAS_MAX} defaultValue={perfil?.siglas ?? ""} aria-describedby="pf-siglas-ayuda pf-error" />
+            <small id="pf-siglas-ayuda" className="pf-ayuda">
+              {t("Opcional. Por ejemplo: MVZ.")}
+            </small>
           </div>
           </div>
           {/* TODO(LFPDPPP): [FALTA DATO] texto definitivo del aviso de privacidad y, si el equipo lo decide, el mecanismo de

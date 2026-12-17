@@ -73,6 +73,7 @@ interface FilaBase {
   registrado_en: unknown;
   ultimo_acceso: unknown;
   wp_pendiente: boolean;
+  siglas: string | null;
 }
 
 const aFila = (f: FilaBase): UsuarioFila => ({
@@ -81,6 +82,7 @@ const aFila = (f: FilaBase): UsuarioFila => ({
   nombre: f.nombre,
   cedula: f.cedula,
   nivel: f.nivel,
+  siglas: f.siglas,
   rol: f.rol,
   perfilCompleto: f.perfil_completo,
   origen: f.origen,
@@ -99,6 +101,9 @@ const listaAdminsDemo = () => {
   return l;
 };
 
+/* Siglas capturadas en demo desde Usuarios > Editar. */
+const siglasDemo = new WeakMap<object, string | null>();
+
 const demoFilas = (): UsuarioFila[] => [
   ...listaAdminsDemo().map(
     (a, i): UsuarioFila => ({
@@ -107,6 +112,7 @@ const demoFilas = (): UsuarioFila[] => [
       nombre: a.nombre,
       cedula: null,
       nivel: "otro",
+      siglas: null,
       rol: "admin",
       perfilCompleto: true,
       origen: "plataforma",
@@ -121,6 +127,7 @@ const demoFilas = (): UsuarioFila[] => [
     nombre: a.nombre,
     cedula: null,
     nivel: "medico_veterinario",
+    siglas: siglasDemo.get(a) ?? null,
     rol: "mvz",
     perfilCompleto: true,
     origen: "plataforma",
@@ -141,7 +148,7 @@ const resumenDe = (lista: UsuarioFila[]): UsuariosResumen => ({
 
 const cumple = (u: UsuarioFila, f: FiltroUsuarios): boolean => {
   const q = f.buscar?.trim() ? normalize(f.buscar.trim()) : "";
-  if (q && !normalize(u.correo).includes(q) && !normalize(u.nombre ?? "").includes(q) && !normalize(u.cedula ?? "").includes(q)) return false;
+  if (q && !normalize(u.correo).includes(q) && !normalize(u.nombre ?? "").includes(q) && !normalize(u.cedula ?? "").includes(q) && normalize(u.siglas ?? "") !== q) return false;
   if (f.nivel && u.nivel !== f.nivel) return false;
   switch (f.estado ?? "todos") {
     case "activos":
@@ -222,7 +229,7 @@ export async function detalleUsuario(cuentaId: string, o: OpcionesUsuarios = {})
   };
 }
 
-/* Corrige nombre, cédula y nivel. El perfil queda completo con nombre y nivel (misma regla que Mi perfil). El correo y la
+/* Corrige nombre, cédula y siglas. El perfil queda completo con el nombre (misma regla que Mi perfil). El correo y la
    contraseña los cambia el administrador directamente en Supabase Auth, sin mandar correos; el legado de WordPress se
    sincroniza (public.admin_sincronizar_legado) para que la contraseña de WordPress no siga abriendo la cuenta. */
 export const CORREO_EN_USO = "Ese correo ya lo usa otra cuenta.";
@@ -240,6 +247,7 @@ export async function editarUsuario(cuentaId: string, datos: UsuarioEdicion, o: 
       a.correo = correo;
     }
     a.nombre = datos.nombre;
+    if (datos.siglas !== undefined) siglasDemo.set(a, datos.siglas);
     return detalleUsuario(cuentaId, o);
   }
   const antes = await detalleUsuario(cuentaId, o);
@@ -255,8 +263,9 @@ export async function editarUsuario(cuentaId: string, datos: UsuarioEdicion, o: 
     filas<{ n: number }>(
       await base.execute(sql`
         update public.perfiles
-           set nombre = ${datos.nombre}, cedula = ${datos.cedula}, nivel = ${datos.nivel},
-               perfil_completo = ${datos.nivel !== "sin_dato"}
+           set nombre = ${datos.nombre}, cedula = ${datos.cedula}, nivel = coalesce(${datos.nivel ?? null}::text, nivel),
+               siglas = case when ${datos.siglas !== undefined} then ${datos.siglas ?? null}::text else siglas end,
+               perfil_completo = true
          where cuenta_id = ${cuentaId}::uuid and marca = ${marcaDe(o)}
         returning 1 as n`),
     ),
