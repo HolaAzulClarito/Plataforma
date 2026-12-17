@@ -37,7 +37,7 @@ export function ProductCard({ product: p }: { product: Product }) {
         <ProductImage product={p} />
       </div>
       <div className="pbody">
-        <span className="pcat">{t(p.cat)}</span>
+        {p.cat ? <span className="pcat">{t(p.cat)}</span> : null}
         <span className="pname">{p.name}</span>
         <div className="pfoot">
           <span className="link-arrow">

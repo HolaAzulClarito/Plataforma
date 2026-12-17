@@ -6,7 +6,7 @@ import { ApiStatus, PageHead } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 import { ProductCard } from "../../components/ProductCard";
 import { useT } from "../../i18n";
-import { ALL, countByCat, filterFromParams, filterProducts, resultParts, type CatalogFilter, type CatalogSort } from "./catalog";
+import { ALL, catsConProductos, countByCat, filterFromParams, filterProducts, resultParts, type CatalogFilter, type CatalogSort } from "./catalog";
 import { useCategorias, useProductos } from "./data";
 
 /* Último filtro usado en la sesión (el demo lo guardaba en su estado S). */
@@ -50,7 +50,7 @@ function CatalogoView() {
   const deferredQ = useDeferredValue(filter.q);
   const all = useMemo(() => productos.data ?? [], [productos.data]);
   const list = useMemo(() => filterProducts(all, { ...filter, q: deferredQ }), [all, filter, deferredQ]);
-  const cats = [ALL, ...(categorias.data ?? [])];
+  const cats = [ALL, ...(productos.data ? catsConProductos(categorias.data ?? [], all) : (categorias.data ?? []))];
   const parts = resultParts(list.length, filter.q, filter.cat);
   /* La página se guarda junto con el filtro que la produjo: si el filtro cambia, se vuelve a la 1 sin un efecto. */
   const clave = `${filter.cat}|${deferredQ}|${filter.sort}`;

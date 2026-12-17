@@ -220,7 +220,7 @@ function ProductoView({ product: p, related }: { product: Product; related: Prod
   const [tab, setTab] = useState(0);
   const sheets = useApi<TechSheetsRes>(`/productos/${encodeURIComponent(p.slug)}/fichas`);
   const full = !!p.reg;
-  const catHref = `/productos?cat=${encodeURIComponent(p.cat)}`;
+  const catHref = p.cat ? `/productos?cat=${encodeURIComponent(p.cat)}` : "/productos";
 
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -237,17 +237,23 @@ function ProductoView({ product: p, related }: { product: Product; related: Prod
           <Link to="/">{t("Inicio")}</Link>
           <Icon name="chevron-right" />
           <Link to="/productos">{t("Productos")}</Link>
-          <Icon name="chevron-right" />
-          <Link to={catHref}>{t(p.cat)}</Link>
+          {p.cat ? (
+            <>
+              <Icon name="chevron-right" />
+              <Link to={catHref}>{t(p.cat)}</Link>
+            </>
+          ) : null}
         </nav>
         <div className="pdp">
           <Gallery p={p} />
           <div className="pdp-info">
             <div className="pdp-badges">
               {p.isNew ? <span className="badge badge-new">{t("Nuevo")}</span> : null}
-              <Link className="badge badge-soft" to={catHref}>
-                {t(p.cat)}
-              </Link>
+              {p.cat ? (
+                <Link className="badge badge-soft" to={catHref}>
+                  {t(p.cat)}
+                </Link>
+              ) : null}
               {p.sku ? <span className="pdp-sku">SKU: {p.sku}</span> : null}
             </div>
             <h1 className="rv">{p.name}</h1>
@@ -380,7 +386,7 @@ function ProductoView({ product: p, related }: { product: Product; related: Prod
               </h2>
             </div>
             <Link className="btn btn-ghost" to={catHref}>
-              {t(`Ver ${p.cat.toLowerCase()}`)} <Icon name="arrow-right" />
+              {t(p.cat ? `Ver ${p.cat.toLowerCase()}` : "Ver más productos")} <Icon name="arrow-right" />
             </Link>
           </div>
           <div className="grid-p">

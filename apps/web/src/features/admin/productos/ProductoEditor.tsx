@@ -29,6 +29,7 @@ import { openModal } from "../../../state/modal";
 import { toast } from "../../../state/toasts";
 import { confirmAction, Switch, useAction, useAdminApi } from "../common";
 import { MainHead } from "../Shell";
+import { NuevaCategoria } from "./Categorias";
 import { Galeria } from "./Galeria";
 import { productEditHref, productsHref } from "./Productos";
 
@@ -433,7 +434,7 @@ function ProductPreviewModal({ f }: { f: Form }) {
 }
 
 export function ProductoEditorPage({ slug }: { slug: string | null }) {
-  const cats = useApi<CatalogResponses["categorias"]>("/categorias");
+  const cats = useAdminApi<CatalogResponses["categorias"]>("/categorias");
   const prod = useAdminApi<AdminProduct>(slug ? `/admin/productos/${encodeURIComponent(slug)}` : null);
   if (slug && !prod.data) return <ApiStatus loading={prod.loading} error={prod.error} onRetry={prod.refetch} />;
   if (!cats.data) return <ApiStatus loading={cats.loading} error={cats.error} onRetry={cats.refetch} />;
@@ -944,6 +945,7 @@ function Editor({ product, categories }: { product: AdminProduct | null; categor
                 {t("Categoría principal")}
               </label>
               <select className="input" id="peCat" value={f.cat} onChange={field("cat")}>
+                <option value="">{t("Sin categoría")}</option>
                 {categories.map((c) => (
                   <option key={c} value={c}>
                     {t(c)}
@@ -959,6 +961,7 @@ function Editor({ product, categories }: { product: AdminProduct | null; categor
                 onToggle={(c, checked) => set("categories", checked ? [...f.categories, c] : f.categories.filter((x) => x !== c))}
               />
             </fieldset>
+            <NuevaCategoria onCreada={(c) => setF((x) => (x.cat ? { ...x, categories: [...x.categories, c] } : { ...x, cat: c }))} />
           </MetaBox>
 
           <MetaBox title={t("Inventario")}>

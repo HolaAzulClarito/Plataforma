@@ -57,6 +57,7 @@ describe("Migraciones", () => {
       "20261231000300_nombre_desde_usuario.sql",
       "20261231000400_perfil_siglas.sql",
       "20261231000500_admin_alta_usuario.sql",
+      "20261231000600_categorias_admin.sql",
     ]);
   });
 
@@ -121,6 +122,8 @@ describe("Seguridad", () => {
       "banners:DELETE",
       "banners:INSERT",
       "banners:UPDATE",
+      "categorias:DELETE",
+      "categorias:INSERT",
       "intentos_login:INSERT",
       "perfiles:UPDATE",
       "plantillas_constancia:INSERT",
@@ -184,7 +187,7 @@ describe("Rol de la API (kiron_api)", () => {
   });
 
   it("lee catálogo y marcas; solo escribe productos y representantes (sin truncate)", async () => {
-    for (const tabla of ["marcas", "categorias", "paises", "videos"]) {
+    for (const tabla of ["marcas", "paises", "videos"]) {
       const [r] = await q<{ sel: boolean; esc: boolean }>(
         "select has_table_privilege('kiron_api', $1, 'select') as sel, has_table_privilege('kiron_api', $1, 'insert,update,delete,truncate') as esc",
         [`public.${tabla}`],
@@ -197,6 +200,11 @@ describe("Rol de la API (kiron_api)", () => {
               has_table_privilege('kiron_api', 'public.productos', 'truncate') as tru`,
     );
     expect(p).toEqual({ sel: true, ins: true, upd: true, del: true, tru: false });
+    /* Categorías (ADR-017): alta y baja, sin renombrar. */
+    const [c] = await q<{ ins: boolean; del: boolean; resto: boolean }>(
+      "select has_table_privilege('kiron_api', 'public.categorias', 'insert') as ins, has_table_privilege('kiron_api', 'public.categorias', 'delete') as del, has_table_privilege('kiron_api', 'public.categorias', 'update,truncate') as resto",
+    );
+    expect(c).toEqual({ ins: true, del: true, resto: false });
     for (const tabla of ["zonas_representacion", "representantes"]) {
       const [r] = await q<{ esc: boolean; tru: boolean }>(
         "select has_table_privilege('kiron_api', $1, 'insert,update,delete') as esc, has_table_privilege('kiron_api', $1, 'truncate') as tru",

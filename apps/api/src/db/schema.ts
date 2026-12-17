@@ -16,9 +16,8 @@ export const categorias = pgTable("categorias", {
 export const productos = pgTable("productos", {
   slug: text("slug").primaryKey(),
   nombre: text("nombre").notNull(),
-  categoria: text("categoria")
-    .notNull()
-    .references(() => categorias.nombre, { onUpdate: "cascade" }),
+  /* Nula = sin categoría (20261231000600). */
+  categoria: text("categoria").references(() => categorias.nombre, { onUpdate: "cascade" }),
   imagen: text("imagen").notNull(),
   esNuevo: boolean("es_nuevo").notNull().default(false),
   destacado: boolean("destacado").notNull().default(false),

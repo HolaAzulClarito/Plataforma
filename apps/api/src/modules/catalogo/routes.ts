@@ -2,11 +2,14 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { v } from "../../lib/http";
 import { SlugParam } from "../../lib/schemas";
-import { ProductListQuery, ProductPatchBody, ProductSaveBody, RepsSaveBody } from "./schemas";
+import { CategoryBody, CategoryParam, ProductListQuery, ProductPatchBody, ProductSaveBody, RepsSaveBody } from "./schemas";
 import {
   adminGetProduct,
+  adminListCategories,
   adminListProducts,
+  createCategory,
   createProduct,
+  deleteCategory,
   deleteProduct,
   duplicateProduct,
   listCategories,
@@ -53,6 +56,9 @@ export const catalogoPublic = new Hono()
    página completa se reemplaza con PUT /representantes. */
 export const catalogoAdmin = new Hono()
   .put("/representantes", v("json", RepsSaveBody), async (c) => c.json(await saveReps(c.req.valid("json"))))
+  .get("/categorias", async (c) => c.json(await adminListCategories()))
+  .post("/categorias", v("json", CategoryBody), async (c) => c.json(await createCategory(c.req.valid("json").nombre), 201))
+  .delete("/categorias/:nombre", v("param", CategoryParam), async (c) => c.json(await deleteCategory(c.req.valid("param").nombre)))
   .get("/productos", v("query", ProductListQuery), async (c) => c.json(await adminListProducts(c.req.valid("query"))))
   .get("/productos/:slug", v("param", SlugParam), async (c) => c.json(await adminGetProduct(c.req.valid("param").slug)))
   .post("/productos", v("json", ProductSaveBody), async (c) => c.json(await createProduct(c.req.valid("json")), 201))

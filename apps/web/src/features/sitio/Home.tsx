@@ -11,6 +11,7 @@ import { useT } from "../../i18n";
 import { NextWebinar } from "../webinars";
 import { SIN_WEBINARS } from "../webinars/Carrusel";
 import { LINKS } from "../../app/links";
+import { catsConProductos } from "./catalog";
 import { useBanners, useCategorias, useCursos, usePaises, useProductos, useRepresentantes, useWebinarProximo } from "./data";
 import { BannerHero, BannerHold } from "./BannerHero";
 import { Banderas } from "./Banderas";
@@ -66,7 +67,7 @@ export function Home() {
             {t("Ver más productos")} <Icon name="arrow-right" />
           </Link>
           <div className="cat-strip cat-carril" style={{ marginTop: 36 }}>
-            {(categorias.data ?? []).map((c) => (
+            {(productos.data ? catsConProductos(categorias.data ?? [], productos.data) : (categorias.data ?? [])).map((c) => (
               <Link key={c} className="cat-pill rv" to={`/productos?cat=${encodeURIComponent(c)}`}>
                 {t(c)}
               </Link>

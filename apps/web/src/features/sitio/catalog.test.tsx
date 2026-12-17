@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOG, PRODUCTS } from "../../test/fixtures";
 import { mockFetch, renderApp } from "../../test/utils";
 import { numerosDePagina, POR_PAGINA } from "./Catalogo";
-import { ALL, countByCat, filterFromParams, filterProducts, type CatalogFilter } from "./catalog";
+import { ALL, catsConProductos, countByCat, filterFromParams, filterProducts, type CatalogFilter } from "./catalog";
 
 const base: CatalogFilter = { cat: ALL, q: "", sort: "rel" };
 const names = (f: Partial<CatalogFilter>) => filterProducts(PRODUCTS, { ...base, ...f }).map((p) => p.slug);
@@ -13,6 +13,13 @@ describe("filtro del catálogo", () => {
     expect(names({ cat: "Oftálmicos" })).toEqual(["kiroftal", "vibix"]);
     expect(countByCat(PRODUCTS, "Oftálmicos")).toBe(2);
     expect(countByCat(PRODUCTS, ALL)).toBe(PRODUCTS.length);
+  });
+
+  it("cuenta y filtra también por categorías adicionales; una categoría vacía no se ofrece", () => {
+    const lista = [{ ...PRODUCTS[0]!, cat: "Oftálmicos", categories: ["Nueva"] }, { ...PRODUCTS[3]!, cat: "", categories: [] }];
+    expect(filterProducts(lista, { ...base, cat: "Nueva" })).toHaveLength(1);
+    expect(countByCat(lista, "Nueva")).toBe(1);
+    expect(catsConProductos(["Oftálmicos", "Nueva", "Vacía"], lista)).toEqual(["Oftálmicos", "Nueva"]);
   });
 
   it("busca sin acentos ni mayúsculas en nombre, clasificación, principio activo e indicaciones", () => {

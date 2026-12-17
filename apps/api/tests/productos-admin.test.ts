@@ -81,7 +81,47 @@ async function flujo() {
   expect(sp.publishedAt).toBeUndefined();
 }
 
+/* Categorías (ADR-017): mismo recorrido en memoria y en Postgres. */
+async function flujoCategorias() {
+  type C = { nombre: string; productos: number }[];
+  const de = (l: C, n: string) => l.find((c) => c.nombre === n)?.productos;
+  const producto = async () => (await admin.get("/productos/kironvet-prueba-50-mg")).body as { cat: string; categories: string[] };
+  const antes = ((await admin.get("/categorias")).body as C).length;
+  expect((await admin.post("/categorias", { nombre: "  Prueba   Uno " })).status).toBe(201);
+  const dos = await admin.post<C>("/categorias", { nombre: "Prueba Dos" });
+  expect(dos.body.slice(-2)).toEqual([{ nombre: "Prueba Uno", productos: 0 }, { nombre: "Prueba Dos", productos: 0 }]);
+  for (const nombre of ["prueba uno", "cardiologicos", "Todos"]) expect((await admin.post("/categorias", { nombre })).status, nombre).toBe(409);
+  expect((await admin.post("/categorias", { nombre: " " })).status).toBe(400);
+
+  await admin.post("/productos", nuevo({ cat: "Prueba Uno", categories: ["Prueba Dos", "Biológicos"] }));
+  expect(de((await admin.get("/categorias")).body as C, "Prueba Dos")).toBe(1);
+  /* Borrar la principal: la primera adicional toma su lugar. Borrar una adicional: solo sale de la lista. */
+  expect((await admin.del("/categorias/" + encodeURIComponent("Prueba Uno"))).status).toBe(200);
+  expect(await producto()).toMatchObject({ cat: "Prueba Dos", categories: ["Biológicos"] });
+  await admin.patch("/productos/kironvet-prueba-50-mg", { cat: "Biológicos", categories: ["Prueba Dos"] });
+  await admin.del("/categorias/" + encodeURIComponent("Prueba Dos"));
+  expect(await producto()).toMatchObject({ cat: "Biológicos", categories: [] });
+  expect((await admin.del("/categorias/" + encodeURIComponent("Prueba Dos"))).status).toBe(404);
+
+  /* Quitar la categoría al producto; con solo adicionales, la primera pasa a principal. */
+  await admin.patch("/productos/kironvet-prueba-50-mg", { cat: "", categories: [], status: "published" });
+  expect((await producto()).cat).toBe("");
+  expect((await get("/api/productos/kironvet-prueba-50-mg")).body.related).toEqual([expect.objectContaining({ slug: "spirocard-duo-10" })]);
+  await admin.patch("/productos/kironvet-prueba-50-mg", { cat: "", categories: ["Biológicos"] });
+  expect(await producto()).toMatchObject({ cat: "Biológicos", categories: [] });
+
+  /* Única categoría borrada: el producto se queda sin ninguna. */
+  await admin.post("/categorias", { nombre: "Prueba Tres" });
+  await admin.patch("/productos/kironvet-prueba-50-mg", { cat: "Prueba Tres", categories: [] });
+  await admin.del("/categorias/" + encodeURIComponent("Prueba Tres"));
+  expect(await producto()).toMatchObject({ cat: "", categories: [] });
+  await admin.del("/productos/kironvet-prueba-50-mg");
+  expect(((await admin.get("/categorias")).body as C).length).toBe(antes);
+}
+
 describe("Administración de productos (memoria)", () => {
+  it("crea y borra categorías y las quita de los productos", flujoCategorias);
+
   it("solo el rol admin entra", async () => {
     expect((await call("GET", "/api/admin/productos")).status).toBe(401);
     expect((await call("GET", "/api/admin/productos", { role: "mvz" })).status).toBe(403);
@@ -144,6 +184,16 @@ describe("Administración de productos (Postgres)", () => {
     const enBase = (await get("/api/productos")).body;
     setDbForTests(undefined);
     expect(enBase).toEqual((await get("/api/productos")).body);
+  });
+
+  it("crea y borra categorías como kiron_api, igual que en memoria", async () => {
+    setDbForTests(t.db);
+    await t.pg.exec("set role kiron_api");
+    try {
+      await flujoCategorias();
+    } finally {
+      await t.pg.exec("reset role");
+    }
   });
 
   it("los productos nuevos van al final del catálogo", async () => {

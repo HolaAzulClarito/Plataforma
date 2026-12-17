@@ -14,7 +14,8 @@ const ProductFields = z
   .object({
     name: required(160),
     slug,
-    cat: required(80),
+    /* Vacía = sin categoría (ADR-017). */
+    cat: text(80),
     categories: list(10, required(80)).optional(),
     img: z.union([z.literal(""), image]),
     images: z.array(image).max(PRODUCT_IMAGE_MAX - 1).optional(),
@@ -57,6 +58,10 @@ export const ProductListQuery = z.object({
 });
 
 export type ProductListInput = z.infer<typeof ProductListQuery>;
+
+/* Categorías (ADR-017). */
+export const CategoryBody = z.object({ nombre: required(80).transform((s) => s.replace(/\s+/g, " ")) });
+export const CategoryParam = z.object({ nombre: required(80) });
 
 /* Representantes (/admin/representantes). Cada persona: [nombre, puesto, usuario del correo @kironmexico.com, teléfono a 10
    dígitos]. El puesto puede ir vacío, como en el sitio actual. Las zonas no se repiten (zona es única en la base). */
