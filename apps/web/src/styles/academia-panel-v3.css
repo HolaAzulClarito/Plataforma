@@ -25,9 +25,6 @@
 .live-card h2{color:#fff;font:600 30px/1.1 var(--f-camp);margin:14px 0 6px}
 .live-card .lc-note{font-size:13px;color:#E5E5E5;margin-top:12px}
 .live-card .pp-date{transform:scale(.9)}
-.invoice-box{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-top:16px;padding:16px;border:1px dashed var(--border-strong);border-radius:14px;flex-wrap:wrap}
-.invoice-box b{color:var(--web-navy)}
-.invoice-box p{font-size:13px;color:var(--muted);margin:4px 0 8px}
 .drop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:30px;border:2px dashed var(--border-strong);border-radius:16px;cursor:pointer;color:var(--web-navy);text-align:center}
 .drop:hover{background:var(--surface-alt)}
 .drop small{color:var(--muted)}

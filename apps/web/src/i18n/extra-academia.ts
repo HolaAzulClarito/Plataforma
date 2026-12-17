@@ -72,7 +72,6 @@ export const I18N_EXTRA_ACADEMIA: Readonly<Record<string, string>> = {
   "Ves la calificación final del examen de cada curso. El certificado se emite solo con todas las lecciones terminadas y el examen final aprobado.":
     "You see the final exam grade for each course. The certificate is issued only when all lessons are finished and the final exam is passed.",
   "Todavía no tienes certificados.": "You don't have any certificates yet.",
-  "Todavía no está disponible: no se suben archivos ni se suman puntos en esta versión.": "Not available yet: no files are uploaded and no points are added in this version.",
   "No pudimos hacer el canje": "We couldn't complete the redemption",
 
   // Webinars
