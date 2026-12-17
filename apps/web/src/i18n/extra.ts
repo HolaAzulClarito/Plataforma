@@ -1,6 +1,13 @@
 /* Textos nuevos de la versión React (no existían en el demo v2.4.1) y correcciones acordadas.
    Las llaves de aquí ganan sobre en.ts. Agrega aquí cada texto fijo nuevo en español con su traducción. */
 export const I18N_EXTRA: Readonly<Record<string, string>> = {
+  // Distribuidores en México (17/12/2026), como el sitio actual
+  "Conviértete en distribuidor en México": "Become a distributor in Mexico",
+  "Contamos con más de 60 distribuidores a nivel nacional.": "We have more than 60 distributors nationwide.",
+  "También te puede interesar": "You may also be interested in",
+  "Elige un archivo": "Choose a file",
+  "o arrástralo aquí": "or drag it here",
+  "PDF, PowerPoint o Word": "PDF, PowerPoint or Word",
   // Iguales en ambos idiomas (se declaran para que el test de faltantes no los marque)
   "Webinars": "Webinars",
   "Laboratorios Kirón México": "Laboratorios Kirón México",

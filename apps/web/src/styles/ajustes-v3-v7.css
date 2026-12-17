@@ -70,6 +70,39 @@
 .dist-side .list-row{margin:0}
 .countries.light-c{margin-top:16px}
 .countries.light-c .country{background:var(--surface-alt);color:var(--web-navy);border-color:transparent}
+/* Distribuidores (17/12/2026): carrusel de banderas en "Dónde estamos", adjunto y vías de contacto. */
+.dist-donde h3{margin:0}
+.dist-donde .sub{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.flags-banda.flags-ancho{margin:22px 0 0;padding:10px 0 4px;background:none}
+.dist-pronto{margin:18px 0 0;font-size:14px;color:var(--web-navy)}
+.adj{position:relative;border:1.5px dashed var(--border-strong);border-radius:14px;background:#fff;transition:border-color .2s,background .2s}
+.adj:hover,.adj.sobre,.adj:focus-within{border-color:var(--green-700);background:var(--surface-alt)}
+.adj.con{border-style:solid;border-color:var(--border)}
+.adj-input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:1}
+.adj.con .adj-input{display:none}
+.adj-vacio,.adj-elegido{display:flex;align-items:center;gap:14px;padding:16px 18px}
+.adj-ico{width:42px;height:42px;flex:none;border-radius:12px;background:var(--surface-alt);color:var(--green-700);display:flex;align-items:center;justify-content:center}
+.adj:hover .adj-ico,.adj.sobre .adj-ico{background:#fff}
+.adj-ico .ico{width:20px;height:20px}
+.adj-txt{display:grid;gap:2px;min-width:0;flex:1}
+.adj-txt b{font:600 14.5px var(--f-body);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adj-txt b u{color:var(--green-700);text-underline-offset:3px}
+.adj-vacio .adj-txt b{white-space:normal}
+.adj-txt small{font-size:12.5px;color:var(--muted)}
+.adj-quitar{position:relative;z-index:2;width:34px;height:34px;flex:none;border-radius:50%;border:1px solid var(--border);background:#fff;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.adj-quitar:hover{border-color:var(--ink)}
+.adj-quitar .ico{width:16px;height:16px}
+.dist-vias{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
+.dist-side .contacto-t b{font-size:17px}
+.dist-side .contacto-t b.dist-mail{font-size:15px;overflow-wrap:anywhere}
+.dist-mas-t{margin:22px 0 10px;font:700 12px var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.dist-mas{display:grid;gap:8px}
+.dist-mas a{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--surface-alt);color:var(--ink);font-weight:600;font-size:14.5px;text-decoration:none;transition:background .2s}
+.dist-mas a:hover{background:#e6ebec}
+.dist-mas a>.ico{width:18px;height:18px;color:var(--green-700);flex:none}
+.dist-mas a>span{flex:1;min-width:0}
+.dist-mas a>.ico:last-child{color:var(--muted);transition:transform .2s}
+.dist-mas a:hover>.ico:last-child{transform:translateX(3px)}
 .mail-prev{border:1px solid var(--border);border-radius:12px;padding:14px 16px;background:#fff}
 .mail-prev small{display:block;color:var(--muted);font-size:12.5px;border-bottom:1px solid #F0F4F5;padding-bottom:8px;margin-bottom:10px}
 .mail-prev p{font-size:14.5px;line-height:1.55;color:var(--web-navy)}
