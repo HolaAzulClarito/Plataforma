@@ -804,6 +804,8 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "En curso, sin intentos o inactivos": "In progress, no attempts or inactive",
   "Reporte de aprobados": "Passed students report",
   "Borrar intento": "Delete attempt",
+  "No se puede borrar: el alumno ya tiene su certificado.": "Can't be deleted: the student already has their certificate.",
+  "El alumno ya tiene el certificado de este curso: sus intentos no se pueden borrar": "The student already has this course's certificate: their attempts can't be deleted",
   "Quitar examen": "Remove exam",
   "Examen deshabilitado": "Exam disabled",
   "Se activa el": "Opens on",

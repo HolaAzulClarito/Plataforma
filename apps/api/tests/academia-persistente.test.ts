@@ -11,6 +11,7 @@ import {
   reiniciarPersistencia,
 } from "../src/modules/academia/persistencia";
 import { emitirConstanciaCurso } from "../src/modules/constancias/service";
+import { deleteAttempt } from "../src/modules/examenes/service";
 import { requestEnrollment, setEnrollmentState } from "../src/modules/inscripciones/service";
 import { markLessonSeen, myCourses } from "../src/modules/progreso/service";
 import { balanceOf } from "../src/modules/club/service";
@@ -91,6 +92,23 @@ describe("academia persistente", () => {
     expect(db().constancias.filter((x) => x.u === beto)).toHaveLength(1);
     const enBase = await t.pg.query("select folio, plantilla from public.constancias where cuenta_id = $1", [beto]);
     expect(enBase.rows).toEqual([{ folio: c.folio, plantilla: "tutor_cb_1" }]);
+  });
+
+  it("borrar un intento se guarda; con constancia en la base (también migrada) no se puede", async () => {
+    const intento = (id: number, u: string) => ({ id, u, s: CURSO, n: 1, f: "10/12/2026", nota: 4, ok: false, t: 60, estado: "calificado" as const, ans: null, preguntas: [], sesion: null, iniciadaEn: null, venceEn: null });
+    db().intentos.push(intento(9001, ana), intento(9002, beto));
+    await guardarAcademia();
+    /* La constancia de beto pasa a migrada: ya no se carga en memoria y la regla la busca en la base. */
+    await t.pg.exec("reset role");
+    await t.pg.query("update public.constancias set origen = 'migrada' where cuenta_id = $1", [beto]);
+    await t.pg.exec("set role kiron_api");
+    await reiniciar();
+    expect(db().constancias.some((x) => x.u === beto)).toBe(false);
+    await expect(deleteAttempt(9002)).rejects.toThrow(/certificado/);
+    await deleteAttempt(9001);
+    await guardarAcademia();
+    await reiniciar();
+    expect(db().intentos.filter((x) => x.u === ana || x.u === beto).map((x) => x.id)).toEqual([9002]);
   });
 
   it("al borrar el perfil de la marca se borra su academia", async () => {

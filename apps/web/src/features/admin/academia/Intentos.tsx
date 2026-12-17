@@ -132,7 +132,8 @@ export function IntentosTab() {
                   <button
                     type="button"
                     className="mini danger"
-                    disabled={busy}
+                    disabled={busy || r.conConstancia}
+                    title={r.conConstancia ? t("No se puede borrar: el alumno ya tiene su certificado.") : undefined}
                     aria-label={`${t("Borrar intento")} · ${r.u} · ${t("Intento")} ${r.n}`}
                     onClick={() => removeAttempt(r)}
                   >

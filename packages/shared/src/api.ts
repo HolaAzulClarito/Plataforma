@@ -759,6 +759,8 @@ export interface AttemptRow {
   t: number;
   /* true si el intento se registró en la nueva academia y tiene respuestas guardadas. */
   conDetalle: boolean;
+  /* true si el alumno ya tiene la constancia del curso: sus intentos no se pueden borrar. */
+  conConstancia?: boolean;
 }
 
 export interface AttemptDetail extends AttemptRow {
