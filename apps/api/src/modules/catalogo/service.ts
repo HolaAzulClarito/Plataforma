@@ -7,10 +7,12 @@ import {
   expandProduct,
   isPublic,
   matchesProduct,
+  normalize,
   productCategories,
   uniqueSlug,
   type AdminProduct,
   type AdminProductList,
+  type CategoriaAdmin,
   type CountriesResponse,
   type Distributor,
   type Product,
@@ -41,7 +43,7 @@ export const productDetail = async (slug: string): Promise<ProductDetail> => {
   const product = all.find((p) => p.slug === slug);
   if (!product) throw notFound("Producto no encontrado");
   const declared = (product.related ?? []).map((s) => all.find((p) => p.slug === s)).filter((p): p is Product => !!p);
-  const related = declared.length ? declared : all.filter((p) => p.cat === product.cat && p.slug !== slug).slice(0, 4);
+  const related = declared.length ? declared : all.filter((p) => !!product.cat && p.cat === product.cat && p.slug !== slug).slice(0, 4);
   return { product, related };
 };
 
@@ -55,6 +57,28 @@ export const saveReps = async (body: RepsResponse): Promise<RepsResponse> => {
 export const listDistributors = async (): Promise<Distributor[]> => db().distribuidores;
 export const listCountries = async (): Promise<CountriesResponse> => read((r) => r.countries());
 export const listVideos = async (): Promise<Video[]> => read((r) => r.videos());
+
+/* ---------- Categorías (ADR-017) ---------- */
+
+export const adminListCategories = async (): Promise<CategoriaAdmin[]> => {
+  const [cats, all] = [await listCategories(), await allProducts()];
+  return cats.map((nombre) => ({ nombre, productos: all.filter((p) => productCategories(p).includes(nombre)).length }));
+};
+
+/* "Todos" es la opción del filtro del catálogo: no puede ser una categoría. */
+export const createCategory = async (nombre: string): Promise<CategoriaAdmin[]> => {
+  const n = normalize(nombre);
+  if (n === "todos" || (await listCategories()).some((c) => normalize(c) === n)) throw conflict("Ya existe una categoría con ese nombre", { campos: ["nombre"] });
+  await write((r) => r.createCategory(nombre));
+  return adminListCategories();
+};
+
+/* Los productos no se borran: pierden la categoría. */
+export const deleteCategory = async (nombre: string): Promise<CategoriaAdmin[]> => {
+  if (!(await listCategories()).includes(nombre)) throw notFound("Categoría no encontrada");
+  await write((r) => r.deleteCategory(nombre));
+  return adminListCategories();
+};
 
 /* ---------- Administración de productos ---------- */
 
@@ -87,11 +111,14 @@ const checkProduct = async (p: Product, current: Product | null, all: Product[])
   if (others.some((x) => x.slug === p.slug)) throw conflict("Ya existe un producto con esa dirección (slug)", { campos: ["slug"] });
   if (p.sku && others.some((x) => x.sku && x.sku.toLowerCase() === p.sku!.toLowerCase())) throw conflict("Ya existe un producto con ese SKU", { campos: ["sku"] });
   const cats = new Set(await listCategories());
-  if (!cats.has(p.cat) || (p.categories ?? []).some((c) => !cats.has(c))) throw badRequest("La categoría no existe");
+  /* Sin principal, la primera adicional toma su lugar; sin ninguna, el producto queda sin categoría (ADR-017). */
+  const cat = p.cat || p.categories?.[0] || "";
+  if ((cat && !cats.has(cat)) || (p.categories ?? []).some((c) => !cats.has(c))) throw badRequest("La categoría no existe");
   const slugs = new Set(others.map((x) => x.slug));
   return compactProduct({
     ...p,
-    categories: (p.categories ?? []).filter((c) => c !== p.cat),
+    cat,
+    categories: (p.categories ?? []).filter((c) => c !== cat),
     images: [...new Set((p.images ?? []).filter((i) => i && i !== p.img))],
     related: (p.related ?? []).filter((s) => slugs.has(s)),
     /* Las fechas se guardan en ISO UTC, igual en memoria y en Postgres. */

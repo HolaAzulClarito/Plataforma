@@ -4,7 +4,7 @@
    tests/catalogo-db.test.ts comprueba que ambas devuelven exactamente lo mismo.
    Escritura: productos (ADR-009), en forma compacta (compactProduct), y representantes, que se reemplazan completos. */
 import { asc, eq, max, sql } from "drizzle-orm";
-import { compactProduct, type CountriesResponse, type Product, type RepPerson, type RepsResponse, type Video } from "@kiron/shared";
+import { compactProduct, productCategories, type CountriesResponse, type Product, type RepPerson, type RepsResponse, type Video } from "@kiron/shared";
 import { categorias, paises, productos, representantes, videos, zonasRepresentacion } from "../../db/schema";
 import { db as store } from "../../store";
 import type { Db } from "../../lib/db";
@@ -12,6 +12,10 @@ import type { Db } from "../../lib/db";
 export interface CatalogRepo {
   categories(): Promise<string[]>;
   products(): Promise<Product[]>;
+  /* La nueva va al final. */
+  createCategory(nombre: string): Promise<void>;
+  /* Borra la categoría y la quita de los productos; si era la principal, la primera adicional toma su lugar. */
+  deleteCategory(nombre: string): Promise<void>;
   reps(): Promise<RepsResponse>;
   countries(): Promise<CountriesResponse>;
   videos(): Promise<Video[]>;
@@ -31,12 +35,25 @@ const relinkProduct = (p: Product, from: string, to: string | null): Product => 
   return compactProduct({ ...p, related });
 };
 
+const withoutCategory = (p: Product, nombre: string): Product => {
+  const [cat = "", ...categories] = productCategories(p).filter((c) => c !== nombre);
+  return compactProduct({ ...p, cat, categories });
+};
+
 export const memoryRepo: CatalogRepo = {
   categories: async () => store().categorias,
   products: async () => store().productos,
   reps: async () => store().representantes,
   countries: async () => store().paises,
   videos: async () => store().videos,
+  createCategory: async (nombre) => {
+    store().categorias = [...store().categorias, nombre];
+  },
+  deleteCategory: async (nombre) => {
+    const st = store();
+    st.categorias = st.categorias.filter((c) => c !== nombre);
+    st.productos = st.productos.map((p) => (productCategories(p).includes(nombre) ? withoutCategory(p, nombre) : p));
+  },
   createProduct: async (p) => {
     store().productos.push(compactProduct(p));
   },
@@ -57,7 +74,7 @@ type ProductRow = typeof productos.$inferSelect;
 
 /* Misma forma que productos.json: los opcionales solo aparecen si tienen valor, y isNew/featured solo si son true. */
 export const toProduct = (r: ProductRow): Product => {
-  const p: Product = { name: r.nombre, slug: r.slug, cat: r.categoria, img: r.imagen };
+  const p: Product = { name: r.nombre, slug: r.slug, cat: r.categoria ?? "", img: r.imagen };
   if (r.esNuevo) p.isNew = true;
   if (r.destacado) p.featured = true;
   if (r.activo !== null) p.active = r.activo;
@@ -86,7 +103,7 @@ const toRow = (input: Product) => {
   return {
     slug: p.slug,
     nombre: p.name,
-    categoria: p.cat,
+    categoria: p.cat || null,
     imagen: p.img,
     esNuevo: !!p.isNew,
     destacado: !!p.featured,
@@ -135,6 +152,26 @@ export const pgRepo = (db: Db): CatalogRepo => ({
 
   videos: async () =>
     (await db.select().from(videos).orderBy(asc(videos.orden), asc(videos.youtubeId))).map((v): Video => (v.etiqueta === null ? [v.titulo, v.youtubeId] : [v.titulo, v.youtubeId, v.etiqueta])),
+
+  createCategory: async (nombre) => {
+    const [m] = await db.select({ orden: max(categorias.orden) }).from(categorias);
+    await db.insert(categorias).values({ nombre, orden: (m?.orden ?? -1) + 1 });
+  },
+
+  deleteCategory: async (nombre) => {
+    const resto = sql`array_remove(${productos.categoriasExtra}, ${nombre}::text)`;
+    await db.transaction(async (tx) => {
+      await tx
+        .update(productos)
+        .set({ categoria: sql`(${resto})[1]`, categoriasExtra: sql`(${resto})[2:]` })
+        .where(eq(productos.categoria, nombre));
+      await tx
+        .update(productos)
+        .set({ categoriasExtra: resto })
+        .where(sql`${nombre}::text = any(${productos.categoriasExtra})`);
+      await tx.delete(categorias).where(eq(categorias.nombre, nombre));
+    });
+  },
 
   /* Los nuevos van al final del catálogo. */
   createProduct: async (p) => {

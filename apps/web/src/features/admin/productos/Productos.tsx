@@ -17,9 +17,10 @@ import { Icon } from "../../../components/Icon";
 import { ProductImage } from "../../../components/ProductCard";
 import { ApiStatus } from "../../../components/ui";
 import { useT } from "../../../i18n";
-import { apiDelete, apiPost, useApi } from "../../../lib/api";
+import { apiDelete, apiPost } from "../../../lib/api";
 import { confirmAction, EmptyRow, FilterSelect, qs, SearchBox, StateTag, useAction, useAdminApi } from "../common";
 import { MainHead } from "../Shell";
+import { openCategorias } from "./Categorias";
 
 export const productsHref = "/admin/productos";
 export const productEditHref = (slug: string) => `/admin/productos/editar/${slug}`;
@@ -56,7 +57,7 @@ export function ProductosPage() {
   const [cat, setCat] = useState("");
   const [inventory, setInventory] = useState<ProductListInventory>("");
   const [q, setQ] = useState("");
-  const cats = useApi<CatalogResponses["categorias"]>("/categorias");
+  const cats = useAdminApi<CatalogResponses["categorias"]>("/categorias");
   const { data, loading, error, refetch } = useAdminApi<AdminProductList>("/admin/productos" + qs({ status, cat, inventory, q }));
   const { busy, run } = useAction();
   const rows = data?.items ?? [];
@@ -79,9 +80,14 @@ export function ProductosPage() {
         title="Productos"
         sub="Catálogo del sitio: fichas, fotos, inventario y publicación"
         actions={
-          <Link className="btn btn-primary btn-sm" to={productNewHref}>
-            <Icon name="plus" /> {t("Añadir nuevo producto")}
-          </Link>
+          <>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={openCategorias}>
+              {t("Categorías")}
+            </button>
+            <Link className="btn btn-primary btn-sm" to={productNewHref}>
+              <Icon name="plus" /> {t("Añadir nuevo producto")}
+            </Link>
+          </>
         }
       />
       <div className="pills" role="group" aria-label={t("Estado")}>
@@ -150,7 +156,7 @@ export function ProductosPage() {
                   <StateTag cls={INV_CLS[p.inventoryStatus]}>{t(INVENTORY_STATUS_LABEL[p.inventoryStatus])}</StateTag>
                   {p.stock !== undefined ? <small style={{ display: "block", color: "var(--muted)", marginTop: 4 }}>{`${p.stock} ${t("pzas.")}`}</small> : null}
                 </td>
-                <td>{productCategories(p).map((c) => t(c)).join(", ")}</td>
+                <td>{productCategories(p).map((c) => t(c)).join(", ") || "—"}</td>
                 <td className="nowrap">
                   <StatusCell p={p} />
                 </td>

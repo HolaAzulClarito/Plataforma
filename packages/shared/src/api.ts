@@ -108,6 +108,13 @@ export type CatalogResponses = {
    POST   /api/admin/productos/:slug/duplicar                -> 201 AdminProduct   (borrador "… (copia)")
    DELETE /api/admin/productos/:slug                         -> 204
    El catálogo público (/api/productos y /api/productos/:slug) solo muestra los que cumplen isPublic(). */
+/* GET, POST { nombre } y DELETE /:nombre en /api/admin/categorias -> CategoriaAdmin[] (la lista completa). */
+export interface CategoriaAdmin {
+  nombre: string;
+  /* Productos que la tienen, como principal o adicional (incluye borradores). */
+  productos: number;
+}
+
 export interface AdminProductList {
   items: AdminProduct[];
   /* Total que cumple los filtros. */

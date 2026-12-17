@@ -150,7 +150,7 @@ export function BuscadorInicio() {
                         <b>{p.name}</b>
                         {p.active ? <small>{p.active}</small> : null}
                       </span>
-                      <span className="hero-suggest-cat">{t(p.cat)}</span>
+                      {p.cat ? <span className="hero-suggest-cat">{t(p.cat)}</span> : null}
                     </Link>
                   ))}
                   <Link className="hero-suggest-all" to={`/productos?q=${encodeURIComponent(q.trim())}`} onClick={() => setOpen(false)}>

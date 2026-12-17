@@ -1,7 +1,8 @@
 /* Administración de productos (ADR-009): barra lateral, listado con filtros, editor con slug y fotos, y borrado con confirmación. */
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { expandProduct, type AdminProduct, type AdminProductList } from "@kiron/shared";
+import { clearMissing, getMissing } from "../../../i18n";
 import { session } from "../../../state/session";
 import { PRODUCTS } from "../../../test/fixtures";
 import { renderApp } from "../../../test/utils";
@@ -163,5 +164,48 @@ describe("productos en el administrador", () => {
     fireEvent.click(screen.getByRole("button", { name: "Vista previa de los cambios" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Inmunización activa en perros y gatos.")).toBeInTheDocument();
+  });
+
+  it("categorías: se crean y se borran con confirmación desde Productos", async () => {
+    let cats = [{ nombre: "Cardiológicos", productos: 3 }, { nombre: "Oftálmicos", productos: 1 }];
+    const calls = mockAdmin({
+      "/api/admin/productos": list(),
+      "/api/admin/categorias": (m: string, b: { nombre: string }) => (m === "POST" ? (cats = [...cats, { nombre: b.nombre, productos: 0 }]) : cats),
+      ["/api/admin/categorias/" + encodeURIComponent("Cardiológicos")]: () => (cats = cats.slice(1)),
+    });
+    session.login("admin");
+    renderApp("/admin/productos");
+    fireEvent.click(await screen.findByRole("button", { name: "Categorías" }));
+    const d = within(await screen.findByRole("dialog"));
+    fireEvent.change(await d.findByLabelText("Nueva categoría"), { target: { value: " Dermatológicos " } });
+    fireEvent.click(d.getByRole("button", { name: "Agregar" }));
+    expect(await d.findByText("Dermatológicos")).toBeInTheDocument();
+    expect(sent(calls, "POST", "/api/admin/categorias")).toEqual([{ nombre: "Dermatológicos" }]);
+    fireEvent.click(d.getByRole("button", { name: "Borrar · Cardiológicos" }));
+    expect(d.getByText("¿Borrar Cardiológicos? Productos que la tienen: 3. No se borran, solo la pierden.")).toBeInTheDocument();
+    expect(calls.some((c) => c.init?.method === "DELETE")).toBe(false);
+    fireEvent.click(d.getByRole("button", { name: "Borrar categoría" }));
+    await waitFor(() => expect(d.queryByText("Cardiológicos")).toBeNull());
+    /* En inglés no quedan textos sin traducir (los nombres nuevos los escribe el equipo). */
+    clearMissing();
+    act(() => session.setLang("en"));
+    fireEvent.click(d.getByRole("button", { name: /^Delete · Oftálmicos/ }));
+    expect(d.getByRole("button", { name: "Delete category" })).toBeInTheDocument();
+    expect(getMissing().filter((m) => m !== "Dermatológicos")).toEqual([]);
+  });
+
+  it("editor: crea una categoría sin salir y la deja marcada; permite dejar el producto sin categoría", async () => {
+    const calls = mockAdmin({ "/api/admin/productos": list(), "/api/admin/productos/kiroftal": ITEMS[0], "/api/admin/categorias": () => [] });
+    session.login("admin");
+    renderApp("/admin/productos/editar/kiroftal");
+    const principal = await screen.findByLabelText("Categoría principal");
+    fireEvent.change(principal, { target: { value: "" } });
+    expect(principal).toHaveDisplayValue("Sin categoría");
+    fireEvent.click(screen.getByRole("button", { name: "Actualizar" }));
+    await waitFor(() => expect(sent(calls, "PATCH", "/api/admin/productos/kiroftal")).toHaveLength(1));
+    expect(sent(calls, "PATCH", "/api/admin/productos/kiroftal")[0]).toMatchObject({ cat: "", categories: [] });
+    fireEvent.change(screen.getByLabelText("Nueva categoría"), { target: { value: "Dermatológicos" } });
+    fireEvent.keyDown(screen.getByLabelText("Nueva categoría"), { key: "Enter" });
+    await waitFor(() => expect(sent(calls, "POST", "/api/admin/categorias")).toEqual([{ nombre: "Dermatológicos" }]));
   });
 });

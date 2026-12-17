@@ -47,6 +47,14 @@
 .prod-ed{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
 .prod-ed-sw{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .prod-ed-cats{border:0;padding:0;margin:0}
+.cat-nueva{display:flex;gap:8px;margin-top:12px}
+.cat-nueva .input{flex:1;min-width:0}
+.cat-lista{list-style:none;margin:14px 0 0;padding:0;max-height:50vh;overflow-y:auto;border-top:1px solid var(--border)}
+.cat-lista li{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--border)}
+.cat-lista li>span{flex:1;min-width:0}
+.cat-lista small{color:var(--muted)}
+.cat-lista form{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.cat-lista form p{flex-basis:100%;margin:0}
 .prod-gal-grid{list-style:none;padding:0;margin:0 0 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
 .prod-gal-grid li{position:relative;border:1px solid var(--border);border-radius:var(--r-md);padding:8px;background:var(--surface-alt)}
 .prod-gal-grid li.main{border-color:var(--web-blue);box-shadow:0 0 0 1px var(--web-blue)}
