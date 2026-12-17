@@ -309,6 +309,12 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "CDMX": "Mexico City",
 
   // Representantes (Red.tsx)
+  "Promotor de ventas": "Sales promoter",
+  "Asociado comercial": "Sales associate",
+  "Ciudad de México, Área Metropolitana, Toluca, Morelos, Guerrero, Hidalgo, Querétaro, Guanajuato y San Luis Potosí":
+    "Mexico City, Metropolitan Area, Toluca, Morelos, Guerrero, Hidalgo, Querétaro, Guanajuato and San Luis Potosí",
+  "Nuevo León, Sonora, Baja California, Baja California Sur y Chihuahua": "Nuevo León, Sonora, Baja California, Baja California Sur and Chihuahua",
+  "Jalisco, Nayarit, Colima, Sinaloa, Sonora, Durango, Aguascalientes y Michoacán": "Jalisco, Nayarit, Colima, Sinaloa, Sonora, Durango, Aguascalientes and Michoacán",
   "Filtrar por zona": "Filter by zone",
   "Todas las zonas": "All zones",
   "Busca tu estado": "Search your state",
