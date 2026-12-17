@@ -76,7 +76,8 @@ export function AcademiaPage() {
     </section>
   );
   const sCur = (
-    <section className="sec" id="cursos" key="c">
+    /* Con una sola pestaña, las tres secciones van en gris como el encabezado; en "Todo" se alternan (17/12/2026). */
+    <section className={cx("sec", tab && "sec-alt")} id="cursos" key="c">
       <div className="wrap">
         <div className="sec-head">
           <div>
@@ -90,7 +91,7 @@ export function AcademiaPage() {
     </section>
   );
   const sWeb = (
-    <section className={cx("sec", !tab && "sec-alt")} id="webinars" key="w">
+    <section className="sec sec-alt" id="webinars" key="w">
       <div className="wrap">
         <div className="sec-head">
           <div>
