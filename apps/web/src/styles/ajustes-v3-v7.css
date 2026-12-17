@@ -71,7 +71,10 @@
 .countries.light-c{margin-top:16px}
 .countries.light-c .country{background:var(--surface-alt);color:var(--web-navy);border-color:transparent}
 /* Distribuidores (17/12/2026): carrusel de banderas en "Dónde estamos", adjunto y vías de contacto. */
-.flags-banda.flags-panel{margin:18px 0 0;padding:10px 0 4px;background:none}
+.dist-donde h3{margin:0}
+.dist-donde .sub{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.flags-banda.flags-ancho{margin:22px 0 0;padding:10px 0 4px;background:none}
+.dist-pronto{margin:18px 0 0;font-size:14px;color:var(--web-navy)}
 .adj{position:relative;border:1.5px dashed var(--border-strong);border-radius:14px;background:#fff;transition:border-color .2s,background .2s}
 .adj:hover,.adj.sobre,.adj:focus-within{border-color:var(--green-700);background:var(--surface-alt)}
 .adj.con{border-style:solid;border-color:var(--border)}

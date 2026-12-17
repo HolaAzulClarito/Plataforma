@@ -202,21 +202,21 @@ function DistribuidoresView({ kind }: { kind: Kind }) {
         <PageHead eyebrow="Distribuidores" title="Distribuidores en el mundo" lead={paises.data ? `Kirón tiene presencia en ${activos.length} países.` : undefined} />
       )}
       {mx ? null : (
-        <section className="sec" style={{ paddingTop: 36, paddingBottom: 0 }}>
+        /* Dónde estamos (17/12/2026): título alineado al contenido y el carrusel de banderas del inicio a todo lo ancho. */
+        <section className="sec dist-donde" style={{ paddingTop: 36, paddingBottom: 0 }}>
           <div className="wrap">
-            <div className="panel">
-              <h3>{t("Dónde estamos")}</h3>
-              <p className="sub">{t("Países con distribución de Kirón")}</p>
-              <ApiStatus loading={paises.loading && !paises.data} error={paises.error} onRetry={paises.refetch} />
-              {/* Carrusel de banderas, el mismo del inicio (17/12/2026). */}
-              <Banderas paises={activos} variante="panel" />
-              {soon.length ? (
-                <p style={{ marginTop: 16, fontSize: 14, color: "var(--web-navy)" }}>
-                  <b>{t("Próximamente:")}</b> {soon.map((c) => t(c)).join(` ${t("y")} `)}
-                </p>
-              ) : null}
-            </div>
+            <h3>{t("Dónde estamos")}</h3>
+            <p className="sub">{t("Países con distribución de Kirón")}</p>
+            <ApiStatus loading={paises.loading && !paises.data} error={paises.error} onRetry={paises.refetch} />
           </div>
+          <Banderas paises={activos} variante="ancho" />
+          {soon.length ? (
+            <div className="wrap">
+              <p className="dist-pronto">
+                <b>{t("Próximamente:")}</b> {soon.map((c) => t(c)).join(` ${t("y")} `)}
+              </p>
+            </div>
+          ) : null}
         </section>
       )}
       <section className="sec" style={{ paddingTop: 36 }}>
