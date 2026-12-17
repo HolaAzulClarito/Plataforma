@@ -198,6 +198,7 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Médico sin nombre en su perfil": "Vet without a name in their profile",
   // Webinars en Supabase: sin webinars programados y registro cerrado
   "No hay webinars programados": "No webinars scheduled",
+  "Páginas de productos": "Product pages",
   "Videos de producto y tutoriales para el médico veterinario.": "Product videos and tutorials for veterinarians.",
   "Por ahora no hay webinars próximos. Te avisaremos cuando se publique el siguiente.":
     "There are no upcoming webinars for now. We'll let you know when the next one is published.",

@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { PRODUCTS } from "../../test/fixtures";
+import { CATALOG, PRODUCTS } from "../../test/fixtures";
 import { mockFetch, renderApp } from "../../test/utils";
+import { numerosDePagina, POR_PAGINA } from "./Catalogo";
 import { ALL, countByCat, filterFromParams, filterProducts, type CatalogFilter } from "./catalog";
 
 const base: CatalogFilter = { cat: ALL, q: "", sort: "rel" };
@@ -64,5 +65,30 @@ describe("página /productos", () => {
     renderApp(`/productos?cat=${encodeURIComponent("Oftálmicos")}`);
     await waitFor(() => expect(document.getElementById("rcount")).toHaveTextContent("2 productos en Oftálmicos"));
     expect(screen.getByRole("radio", { name: /Oftálmicos/ })).toBeChecked();
+  });
+});
+
+describe("paginación del catálogo", () => {
+  it("números de página con … cuando son muchas", () => {
+    expect(numerosDePagina(1, 5)).toEqual([1, 2, 3, 4, 5]);
+    expect(numerosDePagina(5, 12)).toEqual([1, "…", 4, 5, 6, "…", 12]);
+    expect(numerosDePagina(1, 12)).toEqual([1, 2, "…", 12]);
+  });
+
+  it("muestra 24 por página, cambia de página y vuelve a la 1 al filtrar", async () => {
+    const muchos = Array.from({ length: 30 }, (_, i) => ({ ...PRODUCTS[i % PRODUCTS.length]!, slug: `p-${i}`, name: `Producto ${i}` }));
+    mockFetch({ ...CATALOG, "/api/productos": muchos });
+    renderApp("/productos");
+    await screen.findByText("30 productos");
+    const grid = () => within(document.getElementById("pgrid")!).getAllByRole("link");
+    expect(grid()).toHaveLength(POR_PAGINA);
+    expect(screen.getByText("Mostrando 1–24 de 30")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Página 2" }));
+    expect(grid()).toHaveLength(6);
+    expect(screen.getByRole("button", { name: "Página 2" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "Siguiente" })).toBeDisabled();
+    fireEvent.change(screen.getByRole("textbox", { name: "Buscar productos" }), { target: { value: "producto" } });
+    await waitFor(() => expect(grid()).toHaveLength(POR_PAGINA));
+    expect(screen.getByRole("button", { name: "Página 1" })).toHaveAttribute("aria-current", "page");
   });
 });
