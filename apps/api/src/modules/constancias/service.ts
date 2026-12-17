@@ -90,6 +90,13 @@ export const summary = ({ u: _u, plantilla: _p, ...c }: Certificate): Certificat
 
 export const certificateFor = (u: string, ref: string): Certificate | undefined => db().constancias.find((c) => c.u === u && c.ref === ref);
 
+/* ¿El alumno ya tiene constancia del curso? Con academia persistente también cuentan las migradas, que solo están en la base. */
+export const tieneConstanciaCurso = async (u: string, ref: string): Promise<boolean> => {
+  if (certificateFor(u, ref)) return true;
+  if (!academiaPersistente() || !esCuentaId(u)) return false;
+  return (await repo.deCuenta(marcaDe({}), u)).some((c) => c.tipo !== "webinar" && c.ref === ref);
+};
+
 const nextFolio = (): string => {
   const n = db().constancias.reduce((m, c) => Math.max(m, Number(c.folio.slice(-6)) || 0), 0) + 1;
   return `KI-${now().getFullYear()}-${String(n).padStart(6, "0")}`;

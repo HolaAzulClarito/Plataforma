@@ -179,6 +179,34 @@ describe("Intentos y solicitudes (administración)", () => {
     expect((await admin.get("/academia/intentos/9999")).status).toBe(404);
   });
 
+  it("borrar un intento reprobado libera el examen y reenumera los que quedan", async () => {
+    const cfg = (await admin.get(`/cursos/${S}/examen`)).body;
+    await admin.put(`/cursos/${S}/examen`, { ...cfg, intentos: 2 });
+    const ses = await enrollAndStart();
+    await mvz.post(`${base}/intentos`, { sesion: ses.id, respuestas: answers(ses.preguntas, false) });
+    const ses2 = (await mvz.post(`${base}/iniciar`)).body;
+    await mvz.post(`${base}/intentos`, { sesion: ses2.id, respuestas: answers(ses2.preguntas, false) });
+    const antes = (await mvz.get(base)).body.intentosUsados;
+    const l = (await admin.get(`/academia/intentos?curso=${S}`)).body as { id: number; n: number; conConstancia: boolean }[];
+    expect(l.every((x) => !x.conConstancia)).toBe(true);
+    expect((await admin.del(`/academia/intentos/${l.find((x) => x.n === 1)!.id}`)).status).toBeLessThan(300);
+    expect((await admin.get(`/academia/intentos?curso=${S}`)).body.map((x: { n: number }) => x.n)).toEqual([1]);
+    const st = (await mvz.get(base)).body;
+    expect(st.intentosUsados).toBe(antes - 1);
+    expect(st.estado).toBe("disponible");
+    expect((await mvz.post(`${base}/iniciar`)).status).toBe(200);
+    expect((await admin.del("/academia/intentos/9999")).status).toBe(404);
+  });
+
+  it("con la constancia emitida no se borra ningún intento del curso", async () => {
+    const ses = await enrollAndStart();
+    await mvz.post(`${base}/intentos`, { sesion: ses.id, respuestas: answers(ses.preguntas, true) });
+    const [a] = (await admin.get(`/academia/intentos?curso=${S}`)).body;
+    expect(a.conConstancia).toBe(true);
+    expect((await admin.del(`/academia/intentos/${a.id}`)).status).toBe(409);
+    expect((await admin.get(`/academia/intentos?curso=${S}`)).body).toHaveLength(1);
+  });
+
   it("la solicitud de ejemplo de Andrés Salinas se puede rechazar", async () => {
     const l = await admin.get("/academia/solicitudes");
     expect(l.body[0]).toMatchObject({ u: "Dr. Andrés Salinas", estado: "pendiente" });

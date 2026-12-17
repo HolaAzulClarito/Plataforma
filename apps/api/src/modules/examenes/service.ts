@@ -34,7 +34,7 @@ import { badRequest, conflict, forbidden, notFound } from "../../lib/http";
 import { courseTitle, examOf, getCourse, isVisible, lessonPending, lessonsOf, type CourseRef } from "../cursos/service";
 import { hasApprovedEnrollment } from "../inscripciones/service";
 import { awardRule } from "../club/service";
-import { certificateFor, emitirConstanciaCurso, summary } from "../constancias/service";
+import { certificateFor, emitirConstanciaCurso, summary, tieneConstanciaCurso } from "../constancias/service";
 
 const key = (u: string, s: string) => `${u}|${s}`;
 
@@ -303,6 +303,7 @@ const rowOf = (a: AttemptRecord): AttemptRow => ({
   ok: a.ok,
   t: a.t,
   conDetalle: !!a.ans,
+  conConstancia: !!certificateFor(a.u, a.s),
 });
 
 export interface AttemptFilter {
@@ -327,10 +328,14 @@ export const attemptDetail = async (id: number): Promise<AttemptDetail> => {
   return { ...rowOf(a), respuestas: a.ans ? detailOf(examOf(r).preguntas, a.ans) : [] };
 };
 
-/* Borra un intento para que el alumno pueda iniciar un nuevo examen. */
+/* Borra un intento para que el alumno pueda iniciar un nuevo examen. Con la constancia del curso ya emitida no se borra
+   ninguno de sus intentos: son el respaldo de la calificación (decisión del 17/12/2026). */
 export const deleteAttempt = async (id: number): Promise<void> => {
   const list = db().intentos;
-  const idx = list.findIndex((x) => x.id === id);
+  const intento = list.find((x) => x.id === id);
+  if (!intento) throw notFound("Intento no encontrado");
+  if (await tieneConstanciaCurso(intento.u, intento.s)) throw conflict("El alumno ya tiene el certificado de este curso: sus intentos no se pueden borrar");
+  const idx = list.indexOf(intento);
   if (idx < 0) throw notFound("Intento no encontrado");
   const [removed] = list.splice(idx, 1);
   if (removed) {
