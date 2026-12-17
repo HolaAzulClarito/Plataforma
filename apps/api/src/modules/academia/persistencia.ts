@@ -66,24 +66,48 @@ function extraer(s: DemoState): Registro[] {
   return out;
 }
 
-/* Registros guardados -> memoria. */
+/* Registros guardados -> memoria (indexado con Sets para evitar O(N²) con miles de registros). */
 function aplicar(s: DemoState, regs: Registro[]): void {
+  const enrKeys = new Set(s.inscripciones.map((e) => `${e.u}|${e.s}`));
+  const avKeys = new Set(s.avance.map((p) => `${p.u}|${p.s}`));
+  const attIds = new Set(s.intentos.map((a) => a.id));
+  const reqIds = new Set(s.solicitudes.map((x) => x.id));
   for (const r of regs) {
     const u = r.cuenta;
     const d = r.datos as Record<string, unknown>;
     switch (r.coleccion) {
-      case "inscripciones":
-        if (!s.inscripciones.some((e) => e.u === u && e.s === d.s)) s.inscripciones.push({ ...(d as unknown as Omit<Enrollment, "u">), u });
+      case "inscripciones": {
+        const k = `${u}|${String(d.s)}`;
+        if (!enrKeys.has(k)) {
+          enrKeys.add(k);
+          s.inscripciones.push({ ...(d as unknown as Omit<Enrollment, "u">), u });
+        }
         break;
-      case "avance":
-        if (!s.avance.some((p) => p.u === u && p.s === d.s)) s.avance.push({ ...(d as unknown as Omit<ProgressRecord, "u">), u });
+      }
+      case "avance": {
+        const k = `${u}|${String(d.s)}`;
+        if (!avKeys.has(k)) {
+          avKeys.add(k);
+          s.avance.push({ ...(d as unknown as Omit<ProgressRecord, "u">), u });
+        }
         break;
-      case "intentos":
-        if (!s.intentos.some((a) => a.id === d.id)) s.intentos.push({ ...(d as unknown as Omit<AttemptRecord, "u">), u });
+      }
+      case "intentos": {
+        const id = Number(d.id);
+        if (!attIds.has(id)) {
+          attIds.add(id);
+          s.intentos.push({ ...(d as unknown as Omit<AttemptRecord, "u">), u });
+        }
         break;
-      case "solicitudes":
-        if (!s.solicitudes.some((x) => x.id === d.id)) s.solicitudes.push({ ...(d as unknown as Omit<AttemptRequest, "u">), u });
+      }
+      case "solicitudes": {
+        const id = Number(d.id);
+        if (!reqIds.has(id)) {
+          reqIds.add(id);
+          s.solicitudes.push({ ...(d as unknown as Omit<AttemptRequest, "u">), u });
+        }
         break;
+      }
       case "extra":
         s.extra[r.clave] = Number(d.n) || 0;
         break;

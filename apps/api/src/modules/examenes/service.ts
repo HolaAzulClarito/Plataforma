@@ -316,10 +316,24 @@ export interface AttemptFilter {
 }
 
 export const listAttempts = async (f: AttemptFilter): Promise<AttemptRow[]> => {
+  const certKeys = new Set(db().constancias.map((c) => `${c.u}|${c.ref}`));
   return (await conPersona(db().intentos.filter((a) => a.estado !== "en_curso" && (!f.curso || a.s === f.curso) && inRange(a.f, f.rango ?? ""))))
     .filter((a) => coincide(a, f.q ?? ""))
     .sort((a, b) => mxToIso(b.f).localeCompare(mxToIso(a.f)) || b.id - a.id)
-    .map(rowOf);
+    .map((a) => ({
+      id: a.id,
+      u: a.u,
+      nombre: a.nombre,
+      s: a.s,
+      titulo: courseTitle(a.s),
+      n: a.n,
+      f: a.f,
+      nota: a.nota,
+      ok: a.ok,
+      t: a.t,
+      conDetalle: !!a.ans,
+      conConstancia: certKeys.has(`${a.u}|${a.s}`),
+    }));
 };
 
 /* Detalle con respuestas correctas: solo la administración lo ve. */

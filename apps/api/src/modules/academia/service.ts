@@ -52,37 +52,69 @@ export const updateSettings = async (patch: Partial<AcademySettings>): Promise<A
 
 const isInactive = (ultimoAcceso: string) => daysSince(ultimoAcceso, now().getTime()) > INACTIVE_DAYS;
 
-/* Sin nombre ni correo: los agrega conPersona (personas.ts). */
-const gradebook = (): Omit<GradebookRow, "nombre" | "correo">[] =>
-  db()
-    .avance.filter((p) => db().inscripciones.some((e) => e.u === p.u && e.s === p.s && e.st === "approved"))
-    .flatMap((p) => {
-      const r = findCourse(p.s);
-      if (!r) return [];
-      const passed = isPassedRef(r, p.u);
-      const used = attemptsOf(p.u, p.s).length;
-      const max = maxFor(r, p.u);
-      /* ADR-006: también es "Sin intentos" si, con la regla de cálculo, los intentos restantes ya no alcanzan. */
-      const { calculo, aprobatoria } = examOf(r).config;
-      const notas = attemptsOf(p.u, p.s).filter((a) => a.estado !== "en_curso").map((a) => a.nota);
-      const stuck = used >= max || !canStillPass(notas, calculo, aprobatoria, attemptsLeft(max, used));
-      const estado: GradebookState = passed ? "Aprobado" : isInactive(p.ultimoAcceso) ? "Inactivo" : stuck ? "Sin intentos" : "En curso";
-      return [
-        {
-          u: p.u,
-          s: p.s,
-          titulo: r.course.title,
-          avance: progressPct(Math.min(p.done.length, lessonsOf(r)) + (passed ? 1 : 0), r.course),
-          nota: passed ? finalNoteOf(r, p.u) : null,
-          intentosUsados: used,
-          intentosMax: max === Infinity ? null : max,
-          ultimoAcceso: p.ultimoAcceso,
-          estado,
-        },
-      ];
-    });
+/* Sin nombre ni correo: los agrega conPersona (personas.ts). Indexado O(N) para escalar a miles de alumnos. */
+const gradebook = (curso?: string): Omit<GradebookRow, "nombre" | "correo">[] => {
+  const s = db();
+  const approved = new Set<string>();
+  for (const e of s.inscripciones) if (e.st === "approved" && (!curso || e.s === curso)) approved.add(`${e.u}|${e.s}`);
 
-export const listGradebook = async (curso?: string): Promise<GradebookRow[]> => conPersona(gradebook().filter((r) => !curso || r.s === curso));
+  const attMap = new Map<string, typeof s.intentos>();
+  for (const a of s.intentos) {
+    if (curso && a.s !== curso) continue;
+    const k = `${a.u}|${a.s}`;
+    let list = attMap.get(k);
+    if (!list) {
+      list = [];
+      attMap.set(k, list);
+    }
+    list.push(a);
+  }
+
+  const courseCache = new Map<string, ReturnType<typeof findCourse>>();
+  const examCache = new Map<string, ReturnType<typeof examOf>>();
+  const nowMs = now().getTime();
+  const out: Omit<GradebookRow, "nombre" | "correo">[] = [];
+
+  for (const p of s.avance) {
+    if (curso && p.s !== curso) continue;
+    const k = `${p.u}|${p.s}`;
+    if (!approved.has(k)) continue;
+    let r = courseCache.get(p.s);
+    if (r === undefined) {
+      r = findCourse(p.s);
+      courseCache.set(p.s, r);
+    }
+    if (!r) continue;
+    let ex = examCache.get(p.s);
+    if (!ex) {
+      ex = examOf(r);
+      examCache.set(p.s, ex);
+    }
+    const atts = attMap.get(k) ?? [];
+    const used = atts.length;
+    const max = maxFor(r, p.u);
+    const { calculo, aprobatoria } = ex.config;
+    const notas = atts.filter((a) => a.estado !== "en_curso").map((a) => a.nota);
+    const passed = isPassedRef(r, p.u);
+    /* ADR-006: también es "Sin intentos" si, con la regla de cálculo, los intentos restantes ya no alcanzan. */
+    const stuck = used >= max || !canStillPass(notas, calculo, aprobatoria, attemptsLeft(max, used));
+    const estado: GradebookState = passed ? "Aprobado" : daysSince(p.ultimoAcceso, nowMs) > INACTIVE_DAYS ? "Inactivo" : stuck ? "Sin intentos" : "En curso";
+    out.push({
+      u: p.u,
+      s: p.s,
+      titulo: r.course.title,
+      avance: progressPct(Math.min(p.done.length, lessonsOf(r)) + (passed ? 1 : 0), r.course),
+      nota: passed ? finalNoteOf(r, p.u) : null,
+      intentosUsados: used,
+      intentosMax: max === Infinity ? null : max,
+      ultimoAcceso: p.ultimoAcceso,
+      estado,
+    });
+  }
+  return out;
+};
+
+export const listGradebook = async (curso?: string): Promise<GradebookRow[]> => conPersona(gradebook(curso));
 
 export const history = async (u: string, s: string): Promise<HistoryEvent[]> => {
   const r = getCourse(s);
@@ -116,13 +148,16 @@ const stripTitle = (n: string) => n.replace(/^(MVZ|Dra?\.)\s/, "");
 
 export const listStudents = async (f: StudentFilter): Promise<StudentRow[]> => {
   const s = db();
-  const nCur = (u: string) => s.inscripciones.filter((e) => e.u === u && e.st === "approved").length;
+  const cursosPorAlumno = new Map<string, number>();
+  const enCurso = f.curso ? new Set<string>() : null;
+  for (const e of s.inscripciones) {
+    if (e.st !== "approved") continue;
+    cursosPorAlumno.set(e.u, (cursosPorAlumno.get(e.u) ?? 0) + 1);
+    if (enCurso && e.s === f.curso) enCurso.add(e.u);
+  }
   const rows = (await listaAlumnos(f.q ?? ""))
-    .filter(
-      (a) =>
-        (!f.curso || s.inscripciones.some((e) => e.u === a.u && e.s === f.curso && e.st === "approved")) && coincide(a, f.q ?? "") && inRange(a.registro, f.rango ?? ""),
-    )
-    .map(({ u, ...a }) => ({ ...a, cursos: nCur(u) }));
+    .filter((a) => (!enCurso || enCurso.has(a.u)) && coincide(a, f.q ?? "") && inRange(a.registro, f.rango ?? ""))
+    .map(({ u, ...a }) => ({ ...a, cursos: cursosPorAlumno.get(u) ?? 0 }));
   const o = f.orden ?? "recientes";
   return rows.sort((a, b) =>
     o === "nombre" ? stripTitle(a.nombre).localeCompare(stripTitle(b.nombre), "es") : o === "cursos" ? b.cursos - a.cursos : mxToIso(b.registro).localeCompare(mxToIso(a.registro)),

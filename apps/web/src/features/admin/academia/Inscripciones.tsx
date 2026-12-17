@@ -19,7 +19,7 @@ import { apiPatch, apiPost } from "../../../lib/api";
 import { closeModal, openModal } from "../../../state/modal";
 import { navigate } from "../../../state/session";
 import { toast } from "../../../state/toasts";
-import { EmptyRow, EST, FECHAS, FilterSelect, qs, SearchBox, StateTag, useAction, useAdminApi } from "../common";
+import { EmptyRow, EST, FECHAS, FILAS_POR_LOTE, FilterSelect, qs, SearchBox, StateTag, TablePager, useAction, useAdminApi } from "../common";
 import { useCourseOptions } from "./options";
 
 const KPIS: Array<[EnrollmentState, string, string]> = [
@@ -74,13 +74,19 @@ export function InscripcionesTab() {
   const t = useT();
   const copts = useCourseOptions();
   const [f, setF] = useState<{ curso: string; estado: "" | EnrollmentState; q: string; rango: DateRange }>({ curso: "", estado: "", q: "", rango: "" });
+  const [page, setPage] = useState(1);
   const [sel, setSel] = useState<Set<number>>(new Set());
   const counts = useAdminApi<AdminEnrollmentList>("/admin/inscripciones");
   const { data, loading, error, refetch } = useAdminApi<AdminEnrollmentList>("/admin/inscripciones" + qs(f));
   const { busy, run } = useAction();
-  const rows = data?.items ?? [];
+  const rows = useMemo(() => data?.items ?? [], [data]);
+  const pageRows = useMemo(() => {
+    const start = (page - 1) * FILAS_POR_LOTE;
+    return rows.slice(start, start + FILAS_POR_LOTE);
+  }, [rows, page]);
   const setFilter = (k: keyof typeof f, v: string) => {
     setF((p) => ({ ...p, [k]: v }));
+    setPage(1);
     setSel(new Set());
   };
   const allOn = rows.length > 0 && rows.every((e) => sel.has(e.id));
@@ -165,7 +171,7 @@ export function InscripcionesTab() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((e) => (
+            {pageRows.map((e) => (
               <EnrollRow
                 key={e.id}
                 e={e}
@@ -184,6 +190,7 @@ export function InscripcionesTab() {
           </tbody>
         </table>
       </div>
+      <TablePager total={rows.length} page={page} onPage={setPage} label="Páginas de inscripciones" />
       <Notice style={{ marginTop: 16 }}>
         {t(
           "La inscripción es el único control de acceso: no hay cobro en línea y el precio del curso no interviene. Solo una inscripción aprobada abre el curso. Al cancelarla, el médico pierde el acceso al contenido, pero conserva sus certificados emitidos. En la plataforma, las acciones en lote se procesan en segundo plano para miles de registros.",

@@ -1,7 +1,7 @@
 /* Editor de producto (crear y editar), inspirado en el editor clásico de WordPress / WooCommerce.
    Rutas: /admin/productos/nuevo y /admin/productos/editar/:slug.
    El slug se genera del nombre hasta que se edita a mano. */
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   DESC_SECTIONS,
@@ -303,7 +303,7 @@ function FichaTecnicaDocs({ slug }: { slug: string }) {
   );
 }
 
-/* Lista de categorías con scroll suave al pasar el cursor cerca de los bordes y rueda directa sin bloqueo de Lenis. */
+/* Lista de categorías con scroll nativo limpio (sin auto-scroll en hover que desplazaba las casillas al intentar hacer clic). */
 function HoverScrollCategories({
   categories,
   selected,
@@ -314,53 +314,8 @@ function HoverScrollCategories({
   onToggle: (cat: string, checked: boolean) => void;
 }) {
   const t = useT();
-  const boxRef = useRef<HTMLDivElement>(null);
-  const speedRef = useRef(0);
-  const rafRef = useRef(0);
-
-  const stopScroll = () => {
-    speedRef.current = 0;
-    if (rafRef.current) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = 0;
-    }
-  };
-
-  useEffect(() => stopScroll, []);
-
-  const tick = () => {
-    const el = boxRef.current;
-    if (!el || !speedRef.current) {
-      rafRef.current = 0;
-      return;
-    }
-    el.scrollTop += speedRef.current;
-    rafRef.current = requestAnimationFrame(tick);
-  };
-
-  const onMouseMove = (e: ReactMouseEvent<HTMLDivElement>) => {
-    const el = boxRef.current;
-    if (!el || el.scrollHeight <= el.clientHeight) {
-      stopScroll();
-      return;
-    }
-    const rect = el.getBoundingClientRect();
-    const y = (e.clientY - rect.top) / rect.height;
-    const edge = 0.28;
-    if (y < edge) {
-      speedRef.current = -Math.ceil(((edge - y) / edge) * 5);
-    } else if (y > 1 - edge) {
-      speedRef.current = Math.ceil(((y - (1 - edge)) / edge) * 5);
-    } else {
-      speedRef.current = 0;
-    }
-    if (speedRef.current && !rafRef.current) {
-      rafRef.current = requestAnimationFrame(tick);
-    }
-  };
-
   return (
-    <div ref={boxRef} className="wp-cat-checklist" data-lenis-prevent onMouseMove={onMouseMove} onMouseLeave={stopScroll}>
+    <div className="wp-cat-checklist" data-lenis-prevent>
       {categories.map((c) => (
         <label key={c} className="ce-chk wp-cat-item">
           <input type="checkbox" checked={selected.includes(c)} onChange={(e) => onToggle(c, e.target.checked)} /> <span>{t(c)}</span>

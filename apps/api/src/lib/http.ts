@@ -19,11 +19,15 @@ export const conflict = (msg: string, extra?: Record<string, unknown>) => new Ht
 export const forbidden = (msg: string) => new HttpError(403, msg);
 export const badRequest = (msg: string) => new HttpError(400, msg);
 
-/* Validación Zod con respuesta uniforme. Solo se devuelven las rutas de los campos inválidos, nunca el valor recibido. */
+const DEFAULT_ZOD_MSG = /^(Invalid|Too |Expected|Required|Unrecognized|String |Number |Array )/i;
+
+/* Validación Zod con respuesta uniforme. Si el esquema trae un mensaje propio en español (p. ej. cédula o contraseña),
+   se devuelve ese mensaje específico; nunca se refleja el valor recibido. */
 export const v = <T extends ZodType, Target extends keyof ValidationTargets>(target: Target, schema: T) =>
   zValidator(target, schema, (result, c) => {
     if (!result.success) {
       const campos = [...new Set(result.error.issues.map((i) => i.path.map(String).join(".") || target))];
-      return c.json({ error: "Datos inválidos", campos }, 400);
+      const propio = result.error.issues.find((i) => i.message && !DEFAULT_ZOD_MSG.test(i.message))?.message;
+      return c.json({ error: propio || "Datos inválidos", campos }, 400);
     }
   });

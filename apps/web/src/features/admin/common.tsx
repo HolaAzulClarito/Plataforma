@@ -39,9 +39,34 @@ export const qs = (params: Record<string, string | number | undefined | null>): 
   return s ? "?" + s : "";
 };
 
-/* Muestra el mensaje de error de la API (ya viene en español) o uno genérico. */
+const CAMPO_LABEL: Record<string, string> = {
+  nombre: "nombre",
+  correo: "correo",
+  password: "contraseña",
+  cedula: "cédula (solo números, hasta 8 dígitos)",
+  siglas: "nivel (siglas)",
+  telefono: "teléfono (10 a 15 dígitos)",
+  titulo: "título",
+  precio: "precio",
+  slug: "dirección (slug)",
+};
+
+/* Muestra el mensaje de error de la API (ya viene en español) o uno genérico. Si llega "Datos inválidos" con `campos`, indica qué campo revisar. */
 export function failToast(e: unknown, fallback = "No se pudo guardar. Intenta de nuevo."): void {
-  toast(e instanceof ApiError && e.message ? e.message : fallback);
+  if (e instanceof ApiError && e.message) {
+    if (e.message === "Datos inválidos" && typeof e.body === "object" && e.body !== null && Array.isArray((e.body as { campos?: unknown }).campos)) {
+      const campos = ((e.body as { campos: unknown[] }).campos)
+        .filter((x): x is string => typeof x === "string" && x.length > 0)
+        .map((k) => CAMPO_LABEL[k] ?? k);
+      if (campos.length) {
+        toast(`Revisa ${campos.length === 1 ? "el campo" : "los campos"}: ${campos.join(", ")}`);
+        return;
+      }
+    }
+    toast(e.message);
+    return;
+  }
+  toast(fallback);
 }
 
 /* Ejecuta una escritura: marca ocupado, refresca las lecturas y avisa. Devuelve el resultado o undefined si falló. */
@@ -247,6 +272,52 @@ export function EmptyRow({ cols, children }: { cols: number; children: ReactNode
         {children}
       </td>
     </tr>
+  );
+}
+
+export const FILAS_POR_LOTE = 50;
+
+/* Paginación por lotes en cliente para tablas grandes (Alumnos, Inscripciones, Calificaciones, Intentos). */
+export function TablePager({
+  total,
+  page,
+  pageSize = FILAS_POR_LOTE,
+  onPage,
+  label = "Paginación",
+}: {
+  total: number;
+  page: number;
+  pageSize?: number;
+  onPage: (p: number) => void;
+  label?: string;
+}) {
+  const t = useT();
+  const paginas = Math.max(1, Math.ceil(total / pageSize));
+  if (total <= pageSize) return null;
+  const safe = Math.min(Math.max(1, page), paginas);
+  const desde = (safe - 1) * pageSize + 1;
+  const hasta = Math.min(total, safe * pageSize);
+  const num = (n: number) => n.toLocaleString("es-MX");
+  const go = (p: number) => {
+    onPage(p);
+    document.getElementById("admin-main")?.scrollTo?.({ top: 0 });
+  };
+  return (
+    <nav className="usr-pag" aria-label={t(label)}>
+      <span>
+        {t("Mostrando {a}–{b} de {total}")
+          .replace("{a}", num(desde))
+          .replace("{b}", num(hasta))
+          .replace("{total}", num(total))}
+      </span>
+      <button type="button" className="btn btn-ghost btn-sm" disabled={safe <= 1} onClick={() => go(safe - 1)}>
+        <Icon name="chevron-left" /> {t("Anterior")}
+      </button>
+      <span className="usr-pg-n">{t("Página {n} de {total}").replace("{n}", num(safe)).replace("{total}", num(paginas))}</span>
+      <button type="button" className="btn btn-ghost btn-sm" disabled={safe >= paginas} onClick={() => go(safe + 1)}>
+        {t("Siguiente")} <Icon name="chevron-right" />
+      </button>
+    </nav>
   );
 }
 

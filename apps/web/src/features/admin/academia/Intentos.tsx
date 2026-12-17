@@ -1,13 +1,13 @@
 /* Pestaña Intentos (APP.qaF, APP.qaView): intentos del examen final con su detalle. El detalle de respuestas solo lo ve
    la administración. */
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { mmss, type AttemptDetail, type AttemptRow, type DateRange } from "@kiron/shared";
 import { Icon } from "../../../components/Icon";
 import { ApiStatus, Notice } from "../../../components/ui";
 import { useT } from "../../../i18n";
 import { apiDelete } from "../../../lib/api";
 import { openModal } from "../../../state/modal";
-import { confirmAction, EmptyRow, FECHAS, FilterSelect, qs, SearchBox, StateTag, useAction, useAdminApi } from "../common";
+import { confirmAction, EmptyRow, FECHAS, FILAS_POR_LOTE, FilterSelect, qs, SearchBox, StateTag, TablePager, useAction, useAdminApi } from "../common";
 import { useCourseOptions } from "./options";
 
 function AttemptView({ id }: { id: number }) {
@@ -65,13 +65,33 @@ function AttemptView({ id }: { id: number }) {
   );
 }
 
+const RESULTADOS: Array<["" | "ok" | "bad", string]> = [
+  ["", "Todos los resultados"],
+  ["ok", "Aprobados"],
+  ["bad", "No aprobados"],
+];
+
 export function IntentosTab() {
   const t = useT();
   const copts = useCourseOptions();
   const [f, setF] = useState<{ curso: string; q: string; rango: DateRange }>({ curso: "", q: "", rango: "" });
+  const [res, setRes] = useState<"" | "ok" | "bad">("");
+  const [page, setPage] = useState(1);
   const { data, loading, error, refetch } = useAdminApi<AttemptRow[]>("/admin/academia/intentos" + qs(f));
   const { busy, run } = useAction();
-  const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
+  const set = (k: keyof typeof f) => (v: string) => {
+    setF((p) => ({ ...p, [k]: v }));
+    setPage(1);
+  };
+  const filtered = useMemo(() => {
+    const all = data ?? [];
+    if (!res) return all;
+    return all.filter((r) => (res === "ok" ? r.ok : !r.ok));
+  }, [data, res]);
+  const pageRows = useMemo(() => {
+    const start = (page - 1) * FILAS_POR_LOTE;
+    return filtered.slice(start, start + FILAS_POR_LOTE);
+  }, [filtered, page]);
   const removeAttempt = (r: AttemptRow) =>
     confirmAction({
       title: "Borrar intento",
@@ -83,6 +103,7 @@ export function IntentosTab() {
     <>
       <div className="tool-row">
         <FilterSelect id="qf1" label="Curso" value={f.curso} options={[["", "Todos los cursos"], ...copts]} translate={(v) => v === ""} onChange={set("curso")} />
+        <FilterSelect id="qf3" label="Resultado" value={res} options={RESULTADOS} onChange={(v) => (setRes(v as "" | "ok" | "bad"), setPage(1))} />
         <FilterSelect id="qf2" label="Fecha" value={f.rango} options={FECHAS} onChange={set("rango")} />
         <span className="grow" />
         <SearchBox value={f.q} placeholder="Buscar alumno" onSearch={set("q")} loading={loading && Boolean(data)} />
@@ -106,7 +127,7 @@ export function IntentosTab() {
             </tr>
           </thead>
           <tbody>
-            {data?.map((r) => (
+            {pageRows.map((r) => (
               <tr key={r.id}>
                 <td>
                   <b style={{ color: "var(--web-navy)" }}>{r.nombre}</b>
@@ -142,10 +163,11 @@ export function IntentosTab() {
                 </td>
               </tr>
             ))}
-            {data && !data.length ? <EmptyRow cols={9}>{t("No hay intentos con esos filtros.")}</EmptyRow> : null}
+            {data && !filtered.length ? <EmptyRow cols={9}>{t("No hay intentos con esos filtros.")}</EmptyRow> : null}
           </tbody>
         </table>
       </div>
+      <TablePager total={filtered.length} page={page} onPage={setPage} label="Páginas de intentos" />
       <Notice icon="shield-check" style={{ marginTop: 16 }}>
         {t("El detalle de respuestas solo lo ve la administración. El alumno ve únicamente su calificación final.")}
       </Notice>
