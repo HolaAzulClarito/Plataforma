@@ -70,7 +70,7 @@ button.lrow:hover{background:#F0F4F5}
 .verify .ico{width:30px;height:30px;flex:none}
 .verify.ok{background:#F0F4F5;color:#3A5806}.verify.bad{background:#F0F4F5;color:#181818}
 .verify b{display:block;font-size:17px;margin-bottom:4px}
-.prose{max-width:780px}.prose h3{font-size:20px;margin:28px 0 8px}.prose p{color:var(--ink);margin-bottom:8px}
+.prose{max-width:780px}.prose h2{font-size:26px;margin:36px 0 10px}.prose h3{font-size:20px;margin:28px 0 8px}.prose p{color:var(--ink);margin-bottom:8px}
 .input.file{padding:12px;height:auto}
 .success{text-align:center;padding:40px 32px}
 .big-ok .ico{width:64px;height:64px;color:var(--success);stroke-width:1.6}

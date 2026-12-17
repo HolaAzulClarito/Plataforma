@@ -1,0 +1,162 @@
+Gracias por unirse a nuestro e-learning de aprendizaje en línea de veterinaria más grande del mundo. En Laboratorios Kirón   y (“Laboratorios Kirón“, “nosotros”, “nos”), respetamos la privacidad del usuario y queremos que comprenda cómo recopilamos, utilizamos y compartimos los datos sobre él. Este aviso de privacidad aborda nuestras prácticas de recopilación de datos y describe los derechos del usuario a acceder, corregir o restringir el uso que hacemos de los datos personales del usuario.
+
+A menos que enlacemos con una política diferente o que indiquemos otra cosa, este aviso de privacidad se aplicará cuando el usuario visite o utilice el sitio web, las aplicaciones móviles, las API o los servicios relacionados de Laboratorios Kirón (los “Servicios”).
+
+Al utilizar los Servicios, el usuario acepta los términos de este aviso de privacidad. El usuario no deberá utilizar los Servicios si no está de acuerdo con este aviso de privacidad o con cualquier otro acuerdo que rija el uso que hace de los Servicios.
+
+ 
+1.Qué datos obtenemos
+Recopilamos determinados datos del usuario directamente, como información que este introduce por sí mismo, datos sobre su participación en cursos. También recopilamos algunos datos de forma automática, como información sobre el dispositivo del usuario y las partes de nuestros Servicios con las que el usuario interactúa o que pasa tiempo utilizando.
+
+1.1 Datos que el usuario nos proporciona
+Podremos recopilar diferentes datos del usuario o sobre este, en función de cómo utilice los Servicios. A continuación, se muestran algunos ejemplos para ayudar al usuario a comprender mejor los datos que recopilamos.
+
+Al crear una cuenta y utilizar los Servicios, incluido a través de una plataforma de terceros, recopilamos los datos que el usuario nos proporciona directamente, lo que incluye:
+
+Datos de la cuenta: Para utilizar algunas funciones (como inscribirse en un curso), el usuario tiene que crear una cuenta de usuario. Al crear o actualizar la cuenta del usuario, recopilamos y almacenamos los datos que el usuario nos proporciona, como su dirección de correo electrónico, contraseña, número de teléfono, ocupación, intereses de habilidades, sexo, raza, etnia, edad, fecha de nacimiento y configuración de la cuenta, y le asignamos un número de identificación único (“Datos de la cuenta”).
+Datos del perfil: El usuario también puede elegir proporcionar información de su perfil, como una foto, un título, una biografía, un idioma, un enlace a un sitio web, perfiles de redes sociales u otros datos. Los Datos del perfil del usuario estarán visibles públicamente para otros usuarios.
+Contenido compartido: Algunas partes de los Servicios permiten al usuario interactuar con otros usuarios o compartir contenido públicamente, por ejemplo, al publicar reseñas en la página de un curso, al formular o contestar preguntas, al enviar mensajes a estudiantes o instructores, o al publicar fotografías u otro trabajo que el usuario cargue. Dicho contenido compartido podrá estar visible públicamente para otros usuarios en función del lugar donde se publique.
+Datos de los cursos: Al inscribirse y tomar cursos, recopilamos algunos datos, como los cursos, tareas y exámenes que ha comenzado y completado; créditos y compras de cursos; suscripciones; certificados de cursos; los intercambios del usuario con instructores, profesores asistentes y otros estudiantes; y trabajos, respuestas a preguntas y otros elementos enviados para cumplir los requisitos de los cursos. Si el usuario es un instructor, almacenamos el contenido del curso que puede contener datos sobre el usuario.
+Datos sobre las cuentas del usuario en otros servicios: Podremos obtener determinada información a través de las redes sociales u otras cuentas en línea del usuario si están conectadas a su cuenta de Laboratorios Kirón. Si el usuario inicia sesión en Laboratorios Kirón a través de Facebook o de otra plataforma o servicio de terceros, solicitaremos su permiso para acceder a determinada información sobre esa otra cuenta. Por ejemplo, en función de la plataforma o servicio, podremos recopilar el nombre, la foto de perfil, el número de ID de la cuenta, la dirección de correo electrónico de inicio de sesión, la ubicación, la ubicación física de los dispositivos de acceso, el sexo, el cumpleaños y la lista de amigos o contactos del usuario. Dichas plataformas o servicios ponen la información a nuestra disposición a través de sus API. La información que recibimos depende de la información que el usuario (a través de su configuración de privacidad) o la plataforma o servicio deciden proporcionarnos. Si el usuario accede o utiliza nuestros Servicios a través de una plataforma o servicio de terceros, o si hace clic en cualquier enlace de terceros, la recopilación, el uso y el uso compartido de los datos del usuario también estarán sujetos al aviso de privacidad y a otros acuerdos de dichos terceros.
+Sorteos, promociones y encuestas: Podremos invitar al usuario a realizar una encuesta o a participar en una promoción (como un concurso, un sorteo o un desafío), ya sea a través de los Servicios o de una plataforma de terceros. Si participa, recopilaremos y almacenaremos los datos que el usuario nos proporcione como parte de su participación, como su nombre, dirección de correo electrónico, dirección postal, fecha de nacimiento o número de teléfono. Dichos datos estarán sujetos a este aviso de privacidad, a menos que se indique lo contrario en las reglas oficiales de la promoción o en otro aviso de privacidad. Los datos recopilados se utilizarán para administrar la promoción o la encuesta, incluido para informar a los ganadores y distribuir las recompensas. Para recibir una recompensa, puede que el usuario deba permitirnos publicar parte de su información públicamente (como en la página de un ganador). Cuando utilicemos una plataforma de terceros para administrar una encuesta o promoción, se aplicará el aviso de privacidad de dicho tercero.
+Comunicaciones y asistencia: Si el usuario se pone en contacto con nosotros para solicitar asistencia o informar de un problema o inquietud (independientemente de si ha creado o no una cuenta), recopilaremos y almacenaremos su información de contacto, mensajes y otros datos sobre el usuario, como su nombre, dirección de correo electrónico, mensajes, ubicación, ID de usuario de Laboratorios Kirón, ID de transacciones de reembolsos y cualquier otro dato que nos proporcione o que recopilemos a través de medios automatizados (que tratamos a continuación). Utilizamos estos datos para responder al usuario e investigar su duda o inquietud, de conformidad con este aviso de privacidad.
+Almacenamos los datos que se han indicado anteriormente y los asociamos con la cuenta del usuario.
+
+1.2 Datos que recopilamos a través de medios automatizados
+Cuando el usuario accede a los Servicios (incluida la exploración de los cursos), recopilamos algunos datos a través de medios automatizados, lo que incluye:
+
+Datos del sistema: Datos técnicos sobre el equipo o dispositivo del usuario, como la dirección IP, el tipo de dispositivo, el tipo y la versión del sistema operativo, el identificador único del dispositivo, el navegador, el idioma del navegador, el dominio y otros datos del sistema, y los tipos de plataformas (“Datos del sistema”).
+Datos de uso: Estadísticas de uso sobre las interacciones del usuario con los Servicios, como los cursos a los que ha accedido, el tiempo empleado en las páginas o el Servicio, las páginas visitadas, las funciones utilizadas, las consultas de búsqueda, los datos sobre los clics, la fecha y la hora, las referencias, y otros datos relacionados con el uso de los Servicios (“Datos de uso”).
+Datos geográficos aproximados: Una ubicación geográfica aproximada, incluida información como el país, la ciudad y las coordenadas geográficas, calculada en función de la dirección IP.
+Los datos indicados anteriormente se recopilan mediante el uso de archivos de registro del servidor y tecnologías de seguimiento, como se detalla en la sección “Cookies y herramientas de recopilación de datos” más abajo. Los almacenamos y los asociamos con la cuenta del usuario.
+
+ 
+2. Cómo obtenemos los datos sobre el usuario
+Utilizaremos herramientas, como cookies, señalizaciones web y tecnologías de seguimiento similares para recopilar los datos mencionados anteriormente. Algunas de estas herramientas ofrecen la posibilidad de excluir voluntariamente la recopilación de datos.
+
+2.1 Cookies y herramientas de recopilación de datos
+Utilizamos cookies, que son pequeños archivos de texto que el navegador almacena para recopilar, almacenar y compartir datos sobre las actividades del usuario en sitios web, incluido en Laboratorios Kirón. También nos permiten recordar cosas sobre las visitas del usuario a Laboratorios Kirón, como el idioma de preferencia, y facilitar el uso del sitio. Para obtener más información acerca de las cookies, visite https://cookiepedia.co.uk/all-about-cookies.
+
+2.2 Por qué utilizamos Herramientas de recopilación de datos
+Laboratorios Kirón utiliza los siguientes tipos de Herramientas de recopilación de datos para los fines que se describen a continuación:
+
+Estrictamente necesarias: Estas Herramientas de recopilación de datos permiten al usuario acceder al sitio, proporcionan el funcionamiento básico (como iniciar sesión o inscribirse en cursos), protegen el sitio, protegen frente a inicios de sesión fraudulentos y detectan y evitan el uso indebido o no autorizado de la cuenta del usuario. Son necesarias para que los Servicios funcionen correctamente, por lo que, si el usuario las desactiva, algunas partes del sitio dejarán de funcionar o no estarán disponibles.
+Funcionales: Estas Herramientas de recopilación de datos recuerdan información sobre el navegador y las preferencias del usuario, proporcionan funciones adicionales al sitio, personalizan el contenido para que sea más relevante para el usuario y recuerdan las configuraciones relacionadas con la apariencia y el comportamiento de los Servicios (como el idioma o el nivel del volumen de la reproducción de vídeo preferidos).
+Rendimiento: Estas Herramientas de recopilación de datos ayudan a medir y mejorar los Servicios proporcionando datos de rendimiento y uso, recuentos de visitas, fuentes de tráfico o desde dónde se descargó la aplicación. Estas herramientas nos ayudan a probar diferentes versiones de Laboratorios Kirón para averiguar qué funciones o contenido prefieren los usuarios y determinar qué mensajes de correo electrónico se abren.
+Redes sociales: Estas Herramientas de recopilación de datos permiten el funcionamiento de las redes sociales, como compartir contenido con amigos y redes. Estas cookies pueden realizar un seguimiento de un usuario o dispositivo en otros sitios y crear un perfil de los intereses del usuario con fines de publicidad dirigida.
+El usuario puede establecer el navegador web para que le avise de los intentos de colocar cookies en el equipo, para limitar los tipos de cookies que permite o para rechazar las cookies en general. Si lo hace, es posible que el usuario no pueda utilizar algunas o todas las funciones de los Servicios, y su experiencia puede ser diferente o menos funcional. Para obtener más información acerca de cómo gestionar las Herramientas de recopilación de datos, consulte la Sección 6.1 (Opciones del usuario con respecto al uso de sus datos) a continuación.
+
+ 
+3. Para qué utilizamos los datos del usuario
+Utilizamos los datos del usuario para hacer cosas como proporcionar nuestros Servicios, comunicarnos con el usuario, solucionar problemas, proteger del fraude y el uso indebido, mejorar y actualizar nuestros Servicios, analizar el modo en que la gente utiliza nuestros Servicios, ofrecer publicidad personalizada y según lo exija la ley o sea necesario por motivos de seguridad e integridad.
+
+Utilizamos los datos que recopilamos a través del uso que el usuario hace de los Servicios para:
+
+Proporcionar y administrar los Servicios, lo que incluye facilitar la participación en los cursos, emitir certificados de finalización de cursos, mostrar contenido personalizado y facilitar la comunicación con otros usuarios;
+Procesar las solicitudes y los pedidos de cursos, productos, servicios específicos, información o funciones que realiza el usuario;
+Comunicarnos con el usuario sobre su cuenta al:
+Responder a sus preguntas e inquietudes;
+Enviarle mensajes administrativos e información, como notificaciones de cambios en nuestro Servicio y actualizaciones de nuestros acuerdos;
+Enviarle información, mediante correo electrónico o mensajes de texto, sobre su progreso en los cursos, programas de recompensas, nuevos servicios, nuevas funciones, boletines y otros cursos disponibles (que puede excluir voluntariamente en cualquier momento);
+Enviarle notificaciones push a su dispositivo inalámbrico para proporcionar actualizaciones y otros mensajes relevantes (que puede gestionar en la página de opciones);
+Gestionar la cuenta y las preferencias de la cuenta;
+Facilitar el funcionamiento técnico de los Servicios, lo que incluye la solución de problemas, la seguridad de los Servicios y la prevención del fraude y el uso indebido;
+Solicitar opiniones de los usuarios;
+Comercializar y administrar encuestas y promociones administradas y patrocinadas por Laboratorios Kirón;
+Obtener más información sobre el usuario al vincular sus datos con datos adicionales a través de proveedores de datos de terceros o al analizar los datos con la ayuda de proveedores de servicios de análisis;
+Identificar a usuarios únicos en los distintos dispositivos;
+Adaptar los anuncios en los distintos dispositivos;
+Mejorar nuestros Servicios y desarrollar nuevos productos, servicios y funciones;
+Analizar tendencias y tráfico, y realizar un seguimiento de las compras y de los datos de uso;
+Anunciar los Servicios en sitios web y aplicaciones de terceros;
+Según lo exija o lo permita la ley; o
+Si, a nuestra absoluta discreción, lo consideramos necesario para garantizar la seguridad o la integridad de nuestros usuarios, empleados, terceros, el público o nuestros Servicios.
+4. Seguridad
+Utilizaremos medidas de seguridad adecuadas en función del tipo y la confidencialidad de los datos que se almacenen. Al igual que ocurre con cualquier sistema con conexión a Internet, siempre existe un riesgo de acceso no autorizado, así que es importante proteger la contraseña del usuario y que este se ponga en contacto con nosotros si sospecha que se ha producido un acceso no autorizado a su cuenta.
+
+Laboratorios Kirón toma medidas de seguridad adecuadas para proteger contra el acceso no autorizado, la alteración, la divulgación o la destrucción de los datos personales del usuario que recopilamos y almacenamos. Estas medidas varían en función del tipo y la confidencialidad de los datos. Sin embargo, lamentablemente, ningún sistema puede ser totalmente seguro, por lo que no podemos garantizar que las comunicaciones entre el usuario y Laboratorios Kirón, los Servicios o cualquier información que se nos proporcione en relación con los datos que recopilamos a través de los Servicios estarán libres del acceso no autorizado de terceros. La contraseña del usuario es una parte importante de nuestro sistema de seguridad, y es responsabilidad del usuario protegerla. El usuario no deberá compartir su contraseña con terceros, y si cree que su contraseña o su cuenta están en peligro, deberá cambiarla inmediatamente y ponerse en contacto con nuestro equipo de asistencia para informar de sus inquietudes.
+
+5. Derechos del usuario
+El usuario tiene algunos derechos con respecto al uso de sus datos, incluida la posibilidad de excluir voluntariamente los correos electrónicos promocionales, las cookies y la recopilación de sus datos por parte de determinados terceros. El usuario puede actualizar o cancelar su cuenta desde nuestros Servicios, y también puede ponerse en contacto con nosotros para realizar solicitudes de derechos individuales sobre sus datos personales. Los padres que crean que hemos recopilado de forma involuntaria datos personales sobre sus hijos menores de edad deberán ponerse en contacto con nosotros para ayudarnos a eliminar dicha información.
+
+5.1 Opciones del usuario con respecto al uso de sus datos
+El usuario puede decidir no proporcionarnos determinados datos, pero no podrá utilizar algunas funciones de los Servicios.
+
+Para dejar de recibir nuestras comunicaciones promocionales, el usuario puede excluirlas voluntariamente mediante el mecanismo para cancelar la suscripción que se incluye en la comunicación promocional recibida, o bien cambiando las preferencias de correo electrónico en su cuenta. El usuario debe tener en cuenta que, independientemente de la configuración de las preferencias de correo electrónico, le enviaremos mensajes de transacciones y relaciones con respecto a los Servicios, como confirmaciones administrativas, confirmaciones de pedidos, actualizaciones importantes sobre los Servicios y avisos sobre nuestro aviso.
+El navegador o el dispositivo del usuario pueden permitirle controlar las cookies y otros tipos de almacenamiento de datos local. Para obtener más información sobre la gestión de cookies, visite https://cookiepedia.co.uk/how-to-manage-cookies. El dispositivo inalámbrico del usuario también puede permitirle controlar la recopilación o el uso compartido de la ubicación o de otros datos.
+Para dejar de permitir que Google Analytics, utilicen sus datos para el análisis o el enriquecimiento, el usuario puede consultar el Complemento de inhabilitación para navegadores de Google Analytics.
+Apple iOS, Android OS y Microsoft Windows proporcionan sus propias instrucciones sobre cómo controlar la publicidad personalizada en las aplicaciones. Para otros dispositivos y sistemas operativos, el usuario deberá revisar su configuración de privacidad de la plataforma.
+Si el usuario tiene alguna duda sobre sus datos, sobre el uso que hacemos de ellos o sobre sus derechos, puede ponerse en contacto con nosotros enviándonos un mensaje a la dirección esantiago@kironmexico.com
+
+5.2 Acceso, actualización y eliminación de los datos personales del usuario
+El usuario puede acceder y actualizar sus datos personales que Laboratorios Kirón recopila y mantiene de la siguiente manera:
+
+Para actualizar los datos que el usuario proporciona directamente, debe de solicitarlo a este correo esantiago@kironmexico.com.
+Para cancelar su cuenta:
+Si el usuario es estudiante, debe visitar su página de configuración del perfil.
+Si tiene problemas para cancelar su cuenta, póngase en contacto con nuestro equipo de asistencia.
+El usuario debe tener en cuenta que, incluso después de cancelar su cuenta, una parte o la totalidad de sus datos aún pueden estar visibles para otros usuarios, incluidos, entre otros, los datos (a) que el usuario u otras personas han copiado, almacenado o difundido (incluso en comentarios de los cursos); (b) que el usuario u otras personas han compartido o difundido (incluso en el contenido compartido del usuario); o (c) que se han publicado en una plataforma de terceros. Incluso después de cancelar la cuenta del usuario, conservaremos sus datos mientras tengamos un propósito legítimo para hacerlo (y de conformidad con la ley aplicable), por ejemplo, para ayudar con obligaciones legales, resolver conflictos o hacer cumplir nuestros acuerdos. Podremos conservar y divulgar dichos datos conforme a este aviso de privacidad tras la cancelación de la cuenta del usuario.
+Para solicitar acceder, corregir o eliminar los datos personales del usuario, utilice nuestro formulario online. También puede enviar un correo electrónico a esantiago@kironmexico.com o escribirnos. La respuesta puede tardar hasta 30 días. Para proteger al usuario, podremos pedirle que envíe la solicitud a través de la dirección de correo electrónico asociada a la cuenta del usuario, y es posible que necesitemos verificar su identidad antes de llevar a cabo la solicitud. El usuario debe tener en cuenta que conservaremos algunos datos si está legalmente justificado, por ejemplo, para el mantenimiento de registros obligatorio y para llevar a cabo transacciones.
+6. Actualizaciones e información de contacto
+Cuando realicemos algún cambio sustancial en esta política, informaremos a los usuarios por correo electrónico, mediante un aviso en el producto o a través de otro mecanismo exigido por la ley. Los cambios entrarán en vigor el día que se publiquen. El usuario puede ponerse en contacto con nosotros por correo electrónico o por correo postal, si tiene alguna duda, inquietud o conflicto.
+
+6.1 Modificaciones de este Aviso de Privacidad
+De vez en cuando, podremos actualizar este aviso de privacidad. Si realizamos algún cambio sustancial en ella, informaremos al usuario por correo electrónico, a través de una notificación publicada en los Servicios o según lo exija la ley aplicable. También incluiremos un resumen de los principales cambios. A menos que se indique lo contrario, las modificaciones entrarán en vigor el día que se publiquen.
+
+En la medida en que lo permita la ley aplicable, si el usuario sigue utilizando los Servicios tras la fecha de entrada en vigor de algún cambio, el acceso y/o el uso por parte del usuario se considerará una aceptación de (y una aceptación de cumplir y vincularse a) al aviso de privacidad revisado. El aviso de privacidad revisado reemplaza a los avisos de privacidad anteriores.
+
+6.2 Interpretación
+Los términos en mayúsculas que no se definen en este aviso se definen como se especifica en las Condiciones de uso de Laboratorios Kirón. Cualquier versión de este aviso de privacidad en un idioma distinto del español se proporciona para la comodidad del usuario. Si hay algún conflicto con una versión en otro idioma, el usuario acepta que la versión en inglés prevalece.
+
+6.3 Preguntas
+Si el usuario tiene alguna duda, inquietud o conflicto con respecto a nuestra Política de privacidad, puede ponerse en contacto con nuestro equipo de privacidad (incluido nuestro responsable de la protección de la información personal específico) enviando un mensaje a la dirección esantiago@kironmexico.com.
+
+Política de la propiedad intelectual
+Laboratorios Kirón es una plataforma tecnológica que permite a cualquiera tomar cursos educativos en cualquier parte del mundo. Albergamos cursos en nuestro elearning de aprendizaje online. Nuestro modelo de tienda virtual supone que no revisamos ni editamos los cursos por cuestiones legales.
+
+La actividad infractora no se tolera en nuestra plataforma o a través de ella.
+Este aviso aborda lo que hacemos en el caso de infracciones de derecho de autor de parte de los propietarios de contenido y en el caso de reclamos por infracción de marca de parte de los propietarios de marcas con respecto a los cursos que se ofrecen en la plataforma Laboratorios Kirón. La política también aborda lo que hacemos cuando los cursos de los instructores de Laboratorios Kirón son copiados en plataformas de terceros sin su consentimiento.
+
+Denuncia de infracciones de copyright de terceros
+La política de Laboratorios Kirón es eliminar los cursos de nuestro servicio cuando se denuncia que estos están en infracción en una notificación de violación de derecho de autor recibida del propietario del contenido original. Nos reservamos el derecho de rescindir la cuenta de un alumno en cualquier momento, incluso cuando este publica contenido que infrinja la propiedad intelectual de terceros.
+
+Cómo presentar una denuncia
+Si desea denunciar un curso que se encuentra en la plataforma de Laboratorios Kirón y si es el propietario, o el agente designado por el titular, de los derechos sobre el contenido que considera que el curso infringe.
+
+Antes de enviar un aviso de infracción de propiedad intelectual, recuerde estos puntos importantes:
+
+Su aviso de violación de derecho de autor tiene que estar suficientemente fundamentada para que podamos abordarla. Esto significa que:
+Debe proporcionarnos información suficiente para que nos podamos comunicar con usted, incluyendo su nombre legal completo, una dirección de correo electrónico, una dirección física y un número de teléfono (opcional).
+Si está presentando una denuncia en nombre de una organización, debe incluir el nombre de la organización y su relación con ella.
+Debe identificar con precisión el material original protegido por propiedad intelectual o, si se incluyen múltiples obras protegidas por propiedad intelectual en su notificación, debe proporcionar una lista suficientemente representativa de dicho material original (por ejemplo, una URL donde se encuentra el material);
+Debe proporcionar información suficiente para que ubiquemos el curso o los cursos presuntamente infractores que se encuentran en el sitio web de Laboratorios Kirón (la URL en nuestro sitio web y el nombre exacto del curso);
+Debe agregar una declaración que diga: “Declaro, bajo pena de perjurio, que la información contenida en esta reclamación es precisa y que soy el propietario de la propiedad intelectual o estoy autorizado/a a actuar en nombre del propietario/a de la propiedad intelectual y creo de buena fe que el uso del material de la manera en la que se denunció no está autorizado por el propietario/a de la propiedad intelectual, su agente o la ley”.
+Enviar deliberadamente una reclamación de infracción falsa o engañosa es ilegal y es posible que se considere que es responsable y deba pagar daños y perjuicios como resultado. Laboratorios Kirón se reserva el derecho de reclamar daños a cualquiera que presente una notificación de infracción que viole la ley.
+Considere si el uso de su material en el curso es un “uso leal”. Algunas leyes de derecho de autor incluyen una excepción de “uso leal” para ciertos usos de contenido que se consideran de interés público. El uso leal abarca aspectos como críticas, comentarios, informes de noticias e investigaciones. Al considerar si el uso que un curso hace de su material califica como uso leal, debe ver:
+El propósito del uso (si el curso es pago o no, si el curso critica, parodia o transforma su material);
+El tipo de trabajo protegido por propiedad intelectual que se está utilizando (ya sea que su trabajo sea fáctico o creativo);
+La porción que se está utilizando (si el curso usa extractos pequeños y necesarios de su material o porciones sustanciales de este);
+El efecto en el mercado para su material (si los potenciales compradores comprarían el curso en lugar de su material).
+Antes de enviar un aviso de violación de derecho de autor, asegúrese de que el uso del contenido copiado en el curso no califique como uso leal.
+
+Contranotificación
+Para que sea efectiva, una contranotificación debe ser hecha por escrito y debe incluir la siguiente información:
+
+Su firma física o electrónica;
+Su nombre, dirección física y dirección de correo electrónico o número de teléfono;
+Identificación del curso que se eliminó y la ubicación (URL) en la que aparecía antes de que se lo eliminara (puede acceder a esta información en la denuncia de violación de derecho de autor que se presentó contra su curso; siempre adjuntamos una copia cuando le notificamos);
+Una declaración bajo pena de perjurio de que cree de buena fe que el material se eliminó o inhabilitó como resultado de un error o una identificación errónea del material que se debía eliminar o inhabilitar; y
+Una declaración de que da su consentimiento para (i) que Laboratorios Kirón comparta su nombre e información de contacto con el reclamante; (ii) recibir notificaciones del proceso por cualquier acción legal del demandante o un agente del demandante y (ii) aceptar la jurisdicción del tribunal del distrito federal para el distrito judicial en el que reside.
+Enviar deliberadamente una contranotificación falsa o engañosa es ilegal y es posible que se considere que es responsable y deba pagar daños y perjuicios como resultado. 
+
+Laboratorios Kirón se reserva el derecho de reclamar daños a cualquier parte que presente una contranotificación de violación de derecho de autor que viole la ley.
+
+Denuncia de infracciones de marca comercial de terceros
+
+La política de Laboratorios Kirón es eliminar cursos de nuestro servicio cuando se informa que infringen una marca de un tercero. También nos reservamos el derecho de rescindir la cuenta de un instructor en cualquier momento, incluso cuando este publique contenido que infringe los derechos de marca de terceros.
+
+Información de contacto del Agente designado
+
+Se puede contactar al agente designado de Laboratorios Kirón para avisos de denuncia de infracciones de las siguientes maneras:
+
+Por email: esantiago@kironmexico.com
