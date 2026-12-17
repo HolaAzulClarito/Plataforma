@@ -185,3 +185,10 @@
   .pf-pie .btn{justify-content:center}
 }
 @media (prefers-reduced-motion:reduce){.pnl .qa-go,.pnl .side a .ico{transition:none}}
+
+/* Botones principales del panel en verde lima, como el sitio (17/12/2026): texto negro; con el cursor se aclaran, suben y
+   dejan una sombra del mismo verde; al presionar se oscurecen apenas. Los bloques en #3A5806 se conservan. */
+.pnl .btn-primary{background:var(--green-500);border-color:var(--green-500);color:var(--ink)}
+.pnl .btn-primary:hover{background:var(--lime-hover);border-color:var(--lime-hover);color:var(--ink);box-shadow:var(--lime-glow)}
+.pnl .btn-primary:active{background:var(--lime-press);border-color:var(--lime-press);box-shadow:none;transform:none}
+.pnl .btn-primary .pn-cuenta{background:rgba(24,24,24,.12);color:var(--ink)}
