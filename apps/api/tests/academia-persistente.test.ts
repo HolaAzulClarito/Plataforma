@@ -11,8 +11,10 @@ import {
   reiniciarPersistencia,
 } from "../src/modules/academia/persistencia";
 import { emitirConstanciaCurso } from "../src/modules/constancias/service";
-import { deleteAttempt } from "../src/modules/examenes/service";
-import { requestEnrollment, setEnrollmentState } from "../src/modules/inscripciones/service";
+import { deleteAttempt, listAttempts, listRequests } from "../src/modules/examenes/service";
+import { esCuentaId } from "../src/lib/usuario";
+import { listGradebook, listStudents, reportCsv, studentDetail } from "../src/modules/academia/service";
+import { adminEnroll, adminEnrollments, requestEnrollment, setEnrollmentState } from "../src/modules/inscripciones/service";
 import { markLessonSeen, myCourses } from "../src/modules/progreso/service";
 import { balanceOf } from "../src/modules/club/service";
 import { db, resetStore } from "../src/store";
@@ -121,5 +123,38 @@ describe("academia persistente", () => {
     await reiniciar();
     expect(db().inscripciones.some((x) => x.u === beto)).toBe(false);
     expect(db().inscripciones.some((x) => x.u === ana)).toBe(true);
+  });
+
+  it("la administración muestra nombre y correo de las cuentas reales, nunca el id, y sin alumnos de ejemplo", async () => {
+    await t.pg.exec("reset role");
+    const carla = await fakeAccount(t.pg, 3);
+    const dora = await fakeAccount(t.pg, 4);
+    await t.pg.query("insert into public.perfiles (cuenta_id, marca, nombre) values ($1, 'kiron', 'Carla Ficticia'), ($2, 'kiron', null)", [carla, dora]);
+    await t.pg.exec("set role kiron_api");
+    expect(db().alumnos).toEqual([]);
+
+    /* Inscripción manual por correo: también cuentas que todavía no tienen cursos. Sin nombre se muestra el correo. */
+    await adminEnroll(CURSO, ["Persona3@ficticio.test", "persona4@ficticio.test"]);
+    await expect(adminEnroll(CURSO, ["nadie@ficticio.test"])).rejects.toMatchObject({ status: 404 });
+    db().intentos.push({ id: 9100, u: carla, s: CURSO, n: 1, f: "10/12/2026", nota: 9, ok: true, t: 60, estado: "calificado", ans: null, preguntas: [], sesion: null, iniciadaEn: null, venceEn: null });
+    db().solicitudes.push({ id: 1, u: dora, s: CURSO, estado: "pendiente", f: "10/12/2026" });
+
+    const libro = await listGradebook(CURSO);
+    expect(libro.filter((r) => [carla, dora].includes(r.u)).map((r) => [r.nombre, r.correo, r.nota])).toEqual([
+      ["Carla Ficticia", "persona3@ficticio.test", 9],
+      ["persona4@ficticio.test", "persona4@ficticio.test", null],
+    ]);
+    expect((await adminEnrollments({ q: "carla" })).items.map((e) => [e.nombre, e.correo])).toEqual([["Carla Ficticia", "persona3@ficticio.test"]]);
+    expect((await listAttempts({ q: "persona3@" })).map((a) => a.nombre)).toEqual(["Carla Ficticia"]);
+    expect((await listRequests()).map((r) => r.nombre)).toEqual(["persona4@ficticio.test"]);
+    expect((await listStudents({ q: "ficticia", curso: CURSO })).map((a) => [a.nombre, a.cursos])).toContainEqual(["Carla Ficticia", 1]);
+    expect((await studentDetail("persona3@ficticio.test")).cursos).toMatchObject([{ s: CURSO, nota: 9, intentos: [{ nota: 9 }] }]);
+    const csv = await reportCsv("alumno");
+    expect(csv).toContain("Carla Ficticia");
+    for (const id of [carla, dora]) expect(csv).not.toContain(id);
+
+    /* Todo lo que ve la administración es de cuentas reales. */
+    const todos = [...(await listGradebook()), ...(await adminEnrollments({})).items, ...(await listAttempts({})), ...(await listRequests())];
+    expect(todos.every((r) => esCuentaId(r.u) && !esCuentaId(r.nombre))).toBe(true);
   });
 });

@@ -15,7 +15,6 @@ import {
   lessonsDone,
   maxAttempts,
   mxToIso,
-  normalize,
   type AnswerDetail,
   type AttemptDetail,
   type AttemptRequest,
@@ -35,6 +34,7 @@ import { courseTitle, examOf, getCourse, isVisible, lessonPending, lessonsOf, ty
 import { hasApprovedEnrollment } from "../inscripciones/service";
 import { awardRule } from "../club/service";
 import { certificateFor, emitirConstanciaCurso, summary, tieneConstanciaCurso } from "../constancias/service";
+import { coincide, conPersona } from "../academia/personas";
 
 const key = (u: string, s: string) => `${u}|${s}`;
 
@@ -279,7 +279,8 @@ export const requestExtraAttempt = async (u: string, slug: string): Promise<Atte
   return req;
 };
 
-export const listRequests = async (): Promise<AttemptRequestRow[]> => db().solicitudes.map((x) => ({ ...x, titulo: courseTitle(x.s) }));
+export const listRequests = async (): Promise<AttemptRequestRow[]> =>
+  (await conPersona(db().solicitudes)).map(({ correo: _c, ...x }) => ({ ...x, titulo: courseTitle(x.s) }));
 
 export const resolveRequest = async (id: number, autorizar: boolean): Promise<AttemptRequestRow> => {
   const req = db().solicitudes.find((x) => x.id === id);
@@ -287,14 +288,16 @@ export const resolveRequest = async (id: number, autorizar: boolean): Promise<At
   if (req.estado !== "pendiente") throw conflict("Esta solicitud ya se resolvió");
   req.estado = autorizar ? "autorizado" : "rechazado";
   if (autorizar) db().extra[key(req.u, req.s)] = (db().extra[key(req.u, req.s)] ?? 0) + 1;
-  return { ...req, titulo: courseTitle(req.s) };
+  const [fila] = await conPersona([req]);
+  return { ...req, nombre: fila!.nombre, titulo: courseTitle(req.s) };
 };
 
 /* ---------- Intentos (administración) ---------- */
 
-const rowOf = (a: AttemptRecord): AttemptRow => ({
+const rowOf = (a: AttemptRecord & { nombre: string }): AttemptRow => ({
   id: a.id,
   u: a.u,
+  nombre: a.nombre,
   s: a.s,
   titulo: courseTitle(a.s),
   n: a.n,
@@ -313,9 +316,8 @@ export interface AttemptFilter {
 }
 
 export const listAttempts = async (f: AttemptFilter): Promise<AttemptRow[]> => {
-  const q = f.q ? normalize(f.q) : "";
-  return db()
-    .intentos.filter((a) => a.estado !== "en_curso" && (!f.curso || a.s === f.curso) && (!q || normalize(a.u).includes(q)) && inRange(a.f, f.rango ?? ""))
+  return (await conPersona(db().intentos.filter((a) => a.estado !== "en_curso" && (!f.curso || a.s === f.curso) && inRange(a.f, f.rango ?? ""))))
+    .filter((a) => coincide(a, f.q ?? ""))
     .sort((a, b) => mxToIso(b.f).localeCompare(mxToIso(a.f)) || b.id - a.id)
     .map(rowOf);
 };
@@ -325,7 +327,8 @@ export const attemptDetail = async (id: number): Promise<AttemptDetail> => {
   const a = db().intentos.find((x) => x.id === id && x.estado !== "en_curso");
   if (!a) throw notFound("Intento no encontrado");
   const r = getCourse(a.s);
-  return { ...rowOf(a), respuestas: a.ans ? detailOf(examOf(r).preguntas, a.ans) : [] };
+  const [conNombre] = await conPersona([a]);
+  return { ...rowOf(conNombre!), respuestas: a.ans ? detailOf(examOf(r).preguntas, a.ans) : [] };
 };
 
 /* Borra un intento para que el alumno pueda iniciar un nuevo examen. Con la constancia del curso ya emitida no se borra

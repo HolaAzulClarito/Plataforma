@@ -188,6 +188,11 @@ export function AlumnosTab() {
           </tbody>
         </table>
       </div>
+      {!f.q && !f.curso && (students.data?.length ?? 0) >= 200 ? (
+        <p className="sub" style={{ marginTop: 12 }}>
+          {t("Se muestran los alumnos con cursos y las 200 cuentas más recientes. Para encontrar a alguien más, búscalo por nombre o correo.")}
+        </p>
+      ) : null}
     </>
   );
 }

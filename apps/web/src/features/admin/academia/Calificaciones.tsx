@@ -56,7 +56,7 @@ export function CalificacionesTab() {
   const downloadPassedReport = () => {
     const header = ["Alumno", "Curso", "Avance (%)", "Calificación", "Intentos", "Estado"].map(csvCell).join(",");
     const summaryRow = [`RESUMEN: ${passed.length} aprobados de ${rows.length} (${passPct}%)`, curso || "Todos los cursos", "", "", "", ""].map(csvCell).join(",");
-    const body = passed.map((r) => [r.u, r.titulo, `${r.avance}%`, r.nota !== null ? r.nota.toFixed(1) : "—", attTxt(r.intentosUsados, r.intentosMax), r.estado].map(csvCell).join(","));
+    const body = passed.map((r) => [r.nombre, r.titulo, `${r.avance}%`, r.nota !== null ? r.nota.toFixed(1) : "—", attTxt(r.intentosUsados, r.intentosMax), r.estado].map(csvCell).join(","));
     downloadText(`reporte-aprobados-${curso || "todos"}-kiron.csv`, "\uFEFF" + [summaryRow, header, ...body].join("\n"), "text/csv;charset=utf-8");
     toast(`Reporte de aprobados descargado (${passed.length} de ${rows.length})`);
   };
@@ -111,7 +111,8 @@ export function CalificacionesTab() {
             {data?.map((r) => (
               <tr key={`${r.u}|${r.s}`}>
                 <td>
-                  <b style={{ color: "var(--web-navy)" }}>{r.u}</b>
+                  <b style={{ color: "var(--web-navy)" }}>{r.nombre}</b>
+                  {r.correo && r.correo !== r.nombre ? <small style={{ display: "block", color: "var(--muted)" }}>{r.correo}</small> : null}
                 </td>
                 <td>{r.titulo}</td>
                 <td>
@@ -127,8 +128,8 @@ export function CalificacionesTab() {
                   <button
                     type="button"
                     className="mini"
-                    aria-label={`${t("Historial")} · ${r.u}`}
-                    onClick={() => openModal({ title: r.u, content: <History u={r.u} s={r.s} titulo={r.titulo} />, size: "sm" })}
+                    aria-label={`${t("Historial")} · ${r.nombre}`}
+                    onClick={() => openModal({ title: r.nombre, content: <History u={r.u} s={r.s} titulo={r.titulo} />, size: "sm" })}
                   >
                     <Icon name="history" /> {t("Historial")}
                   </button>

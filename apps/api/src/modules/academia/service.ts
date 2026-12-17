@@ -7,7 +7,6 @@ import {
   INACTIVE_DAYS,
   inRange,
   mxToIso,
-  normalize,
   progressPct,
   type AcademyReport,
   type AcademySettings,
@@ -31,6 +30,7 @@ import { notFound } from "../../lib/http";
 import { allCourses, courseTitle, examOf, findCourse, getCourse, lessonsOf } from "../cursos/service";
 import { attemptsOf, finalNoteOf, isPassedRef, maxFor } from "../examenes/service";
 import { certificateFor } from "../constancias/service";
+import { coincide, conPersona, listaAlumnos, personasPorCorreo } from "./personas";
 
 /* ---------- Ajustes globales ---------- */
 
@@ -49,10 +49,10 @@ export const updateSettings = async (patch: Partial<AcademySettings>): Promise<A
 
 /* ---------- Libro de calificaciones ---------- */
 
-const mailOf = (u: string) => db().alumnos.find((a) => a.nombre === u)?.correo ?? "";
 const isInactive = (ultimoAcceso: string) => daysSince(ultimoAcceso, now().getTime()) > INACTIVE_DAYS;
 
-const gradebook = (): GradebookRow[] =>
+/* Sin nombre ni correo: los agrega conPersona (personas.ts). */
+const gradebook = (): Omit<GradebookRow, "nombre" | "correo">[] =>
   db()
     .avance.filter((p) => db().inscripciones.some((e) => e.u === p.u && e.s === p.s && e.st === "approved"))
     .flatMap((p) => {
@@ -69,7 +69,6 @@ const gradebook = (): GradebookRow[] =>
       return [
         {
           u: p.u,
-          correo: mailOf(p.u),
           s: p.s,
           titulo: r.course.title,
           avance: progressPct(Math.min(p.done.length, lessonsOf(r)) + (passed ? 1 : 0), r.course),
@@ -82,7 +81,7 @@ const gradebook = (): GradebookRow[] =>
       ];
     });
 
-export const listGradebook = async (curso?: string): Promise<GradebookRow[]> => gradebook().filter((r) => !curso || r.s === curso);
+export const listGradebook = async (curso?: string): Promise<GradebookRow[]> => conPersona(gradebook().filter((r) => !curso || r.s === curso));
 
 export const history = async (u: string, s: string): Promise<HistoryEvent[]> => {
   const r = getCourse(s);
@@ -117,15 +116,12 @@ const stripTitle = (n: string) => n.replace(/^(MVZ|Dra?\.)\s/, "");
 export const listStudents = async (f: StudentFilter): Promise<StudentRow[]> => {
   const s = db();
   const nCur = (u: string) => s.inscripciones.filter((e) => e.u === u && e.st === "approved").length;
-  const q = f.q ? normalize(f.q) : "";
-  const rows = s.alumnos
+  const rows = (await listaAlumnos(f.q ?? ""))
     .filter(
       (a) =>
-        (!f.curso || s.inscripciones.some((e) => e.u === a.nombre && e.s === f.curso && e.st === "approved")) &&
-        (!q || normalize(a.nombre + " " + a.correo).includes(q)) &&
-        inRange(a.registro, f.rango ?? ""),
+        (!f.curso || s.inscripciones.some((e) => e.u === a.u && e.s === f.curso && e.st === "approved")) && coincide(a, f.q ?? "") && inRange(a.registro, f.rango ?? ""),
     )
-    .map((a) => ({ ...a, cursos: nCur(a.nombre) }));
+    .map(({ u, ...a }) => ({ ...a, cursos: nCur(u) }));
   const o = f.orden ?? "recientes";
   return rows.sort((a, b) =>
     o === "nombre" ? stripTitle(a.nombre).localeCompare(stripTitle(b.nombre), "es") : o === "cursos" ? b.cursos - a.cursos : mxToIso(b.registro).localeCompare(mxToIso(a.registro)),
@@ -135,11 +131,11 @@ export const listStudents = async (f: StudentFilter): Promise<StudentRow[]> => {
 /* Detalle de un alumno (por correo): datos generales y, por curso, inscripción, avance, calificación e intentos. */
 export const studentDetail = async (correo: string): Promise<StudentDetail> => {
   const s = db();
-  const a = s.alumnos.find((x) => x.correo.toLowerCase() === correo.toLowerCase());
+  const [a] = await personasPorCorreo([correo]);
   if (!a) throw notFound("Alumno no encontrado");
-  const book = gradebook().filter((r) => r.u === a.nombre);
+  const book = gradebook().filter((r) => r.u === a.u);
   const cursos = s.inscripciones
-    .filter((e) => e.u === a.nombre && findCourse(e.s))
+    .filter((e) => e.u === a.u && findCourse(e.s))
     .map((e): StudentCourse => {
       const g = e.st === "approved" ? book.find((r) => r.s === e.s) : undefined;
       return {
@@ -152,8 +148,8 @@ export const studentDetail = async (correo: string): Promise<StudentDetail> => {
         estado: g?.estado ?? null,
         intentosMax: g ? g.intentosMax : null,
         ultimoAcceso: g?.ultimoAcceso ?? null,
-        folio: certificateFor(a.nombre, e.s)?.folio ?? null,
-        intentos: attemptsOf(a.nombre, e.s).map((x) => ({ id: x.id, n: x.n, f: x.f, nota: x.nota, ok: x.ok, enCurso: x.estado === "en_curso" })),
+        folio: certificateFor(a.u, e.s)?.folio ?? null,
+        intentos: attemptsOf(a.u, e.s).map((x) => ({ id: x.id, n: x.n, f: x.f, nota: x.nota, ok: x.ok, enCurso: x.estado === "en_curso" })),
       };
     });
   return { nombre: a.nombre, correo: a.correo, registro: a.registro, cursos };
@@ -233,7 +229,7 @@ export const report = async (): Promise<AcademyReport> => {
 };
 
 export const reportCsv = async (kind: ReportKind): Promise<string> => {
-  const rows = gradebook();
+  const rows = await conPersona(gradebook());
   let head: string[];
   let data: unknown[][];
   if (kind === "curso" || kind === "instructor") {
@@ -251,13 +247,13 @@ export const reportCsv = async (kind: ReportKind): Promise<string> => {
     }
   } else if (kind === "avance") {
     head = ["Alumno", "Curso", "Avance %"];
-    data = rows.map((r) => [r.u, r.titulo, r.avance]);
+    data = rows.map((r) => [r.nombre, r.titulo, r.avance]);
   } else if (kind === "inactividad") {
     head = ["Alumno", "Curso", "Último acceso", "Avance %"];
-    data = rows.filter((r) => isInactive(r.ultimoAcceso)).map((r) => [r.u, r.titulo, r.ultimoAcceso, r.avance]);
+    data = rows.filter((r) => isInactive(r.ultimoAcceso)).map((r) => [r.nombre, r.titulo, r.ultimoAcceso, r.avance]);
   } else {
     head = ["Alumno", "Correo", "Curso", "Avance %", "Calificación", "Intentos", "Último acceso", "Estado"];
-    data = rows.map((r) => [r.u, r.correo, r.titulo, r.avance, r.nota?.toFixed(1) ?? "", r.intentosUsados, r.ultimoAcceso, r.estado]);
+    data = rows.map((r) => [r.nombre, r.correo, r.titulo, r.avance, r.nota?.toFixed(1) ?? "", r.intentosUsados, r.ultimoAcceso, r.estado]);
   }
   return csvDocument([head, ...data]);
 };

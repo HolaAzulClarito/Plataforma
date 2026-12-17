@@ -176,6 +176,7 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Imagen": "Image",
   "SKU": "SKU",
   "Categorías": "Categories",
+  "Se muestran los alumnos con cursos y las 200 cuentas más recientes. Para encontrar a alguien más, búscalo por nombre o correo.": "Shows students with courses and the 200 most recent accounts. To find someone else, search by name or email.",
   "Sin categoría": "No category",
   "Nueva categoría": "New category",
   "Categoría creada": "Category created",

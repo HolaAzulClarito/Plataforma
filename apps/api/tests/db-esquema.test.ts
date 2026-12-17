@@ -58,6 +58,7 @@ describe("Migraciones", () => {
       "20261231000400_perfil_siglas.sql",
       "20261231000500_admin_alta_usuario.sql",
       "20261231000600_categorias_admin.sql",
+      "20261231000700_admin_personas.sql",
     ]);
   });
 

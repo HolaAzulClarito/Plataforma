@@ -83,13 +83,13 @@ export const COURSE_LIST: AdminCourseList = {
 
 export const enrollments = (): AdminEnrollmentList => ({
   items: [
-    { id: 7, u: "Dr. Andrés Salinas", s: "oftalmologia", st: "pending", f: "10/11/2026", por: "Solicitud del médico", correo: "andres.salinas@correo-ejemplo.mx", titulo: "Bloque 1 · Oftalmología y otitis" },
-    { id: 8, u: "MVZ Paola Ruiz", s: "odontologia", st: "approved", f: "02/11/2026", por: "Equipo Kirón", correo: "paola.ruiz@correo-ejemplo.mx", titulo: "Temas selectos de odontología" },
+    { id: 7, u: "Dr. Andrés Salinas", nombre: "Dr. Andrés Salinas", s: "oftalmologia", st: "pending", f: "10/11/2026", por: "Solicitud del médico", correo: "andres.salinas@correo-ejemplo.mx", titulo: "Bloque 1 · Oftalmología y otitis" },
+    { id: 8, u: "MVZ Paola Ruiz", nombre: "MVZ Paola Ruiz", s: "odontologia", st: "approved", f: "02/11/2026", por: "Equipo Kirón", correo: "paola.ruiz@correo-ejemplo.mx", titulo: "Temas selectos de odontología" },
   ],
   conteo: { approved: 1, pending: 1, cancelled: 0 },
 });
 
-export const requests = (): AttemptRequestRow[] => [{ id: 3, u: "Dr. Andrés Salinas", s: "oftalmologia", estado: "pendiente", f: "10/11/2026", titulo: "Bloque 1 · Oftalmología y otitis" }];
+export const requests = (): AttemptRequestRow[] => [{ id: 3, u: "Dr. Andrés Salinas", nombre: "Dr. Andrés Salinas", s: "oftalmologia", estado: "pendiente", f: "10/11/2026", titulo: "Bloque 1 · Oftalmología y otitis" }];
 
 export const SETTINGS: AcademySettings = { enfoque: false, resumen: true, adminSinInsc: true, login: false, expira: false, pct: 100, ocultar: true };
 

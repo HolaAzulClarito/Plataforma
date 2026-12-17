@@ -30,3 +30,8 @@ Reescribir los seis módulos de la academia (unos 20 puntos del código) para qu
 - **Supone una sola instancia de la API.** Con dos instancias, cada una tendría su propia memoria y no vería los cambios de la otra hasta reiniciar. Antes de escalar a más de una instancia, los módulos deben consultar la base directamente.
 - Los listados del administrador de la academia (inscripciones, alumnos, calificaciones) siguen pensados para el demo: con cuentas reales muestran el id de la cuenta en vez del nombre. Es un cambio aparte.
 - El avance de cursos de WordPress de las cuentas migradas todavía no se sube. Ahora que hay dónde guardarlo, es el siguiente paso.
+
+## Actualización 17/12/2026: alumnos reales en la administración
+- Con cuentas reales, los alumnos de ejemplo se quitan de la memoria al cargar la academia: no salen en la administración ni en los reportes.
+- `u` sigue siendo el id de la cuenta. Nombre y correo se resuelven con `public.admin_personas` (`modules/academia/personas.ts`). Sin nombre en el perfil se muestra el correo; el id nunca se muestra.
+- La migración `20261231000700_admin_personas.sql` se aplica antes de publicar la API que la usa.

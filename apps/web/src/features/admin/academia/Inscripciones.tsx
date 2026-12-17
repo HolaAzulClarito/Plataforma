@@ -1,6 +1,6 @@
 /* Pestaña Inscripciones (APP.enrF, enrSel, enrAll, enrSet, enrBulk, enrNew, enrNewSave). La inscripción aprobada es el
    único control de acceso; el precio no interviene. */
-import { useDeferredValue, useMemo, useState, type FormEvent } from "react";
+import { useDeferredValue, useEffect, useMemo, useState, type FormEvent } from "react";
 import type {
   AdminEnrollRequest,
   AdminEnrollment,
@@ -39,11 +39,11 @@ function EnrollRow({ e, checked, onCheck }: { e: AdminEnrollment; checked: boole
   return (
     <tr>
       <td className="chk">
-        <input type="checkbox" aria-label={`${t("Seleccionar a")} ${e.u}`} checked={checked} onChange={(x) => onCheck(x.target.checked)} />
+        <input type="checkbox" aria-label={`${t("Seleccionar a")} ${e.nombre}`} checked={checked} onChange={(x) => onCheck(x.target.checked)} />
       </td>
       <td>
-        <b style={{ color: "var(--web-navy)" }}>{e.u}</b>
-        <small style={{ display: "block", color: "var(--muted)" }}>{e.correo}</small>
+        <b style={{ color: "var(--web-navy)" }}>{e.nombre}</b>
+        {e.correo !== e.nombre ? <small style={{ display: "block", color: "var(--muted)" }}>{e.correo}</small> : null}
       </td>
       <td>{e.titulo}</td>
       <td className="nowrap">{e.f}</td>
@@ -53,14 +53,14 @@ function EnrollRow({ e, checked, onCheck }: { e: AdminEnrollment; checked: boole
       <td>{t(e.por)}</td>
       <td className="nowrap">
         {e.st !== "approved" ? (
-          <button type="button" className="mini" disabled={busy} onClick={() => set("approved")} aria-label={`${t("Aprobar")} · ${e.u} · ${e.titulo}`}>
+          <button type="button" className="mini" disabled={busy} onClick={() => set("approved")} aria-label={`${t("Aprobar")} · ${e.nombre} · ${e.titulo}`}>
             <Icon name="check" /> {t("Aprobar")}
           </button>
         ) : null}
         {e.st !== "cancelled" ? (
           <>
             {" "}
-            <button type="button" className="mini" disabled={busy} onClick={() => set("cancelled")} aria-label={`${t("Cancelar")} · ${e.u} · ${e.titulo}`}>
+            <button type="button" className="mini" disabled={busy} onClick={() => set("cancelled")} aria-label={`${t("Cancelar")} · ${e.nombre} · ${e.titulo}`}>
               <Icon name="x" /> {t("Cancelar")}
             </button>
           </>
@@ -197,11 +197,18 @@ export function InscripcionesTab() {
 export function EnrollForm({ preselect }: { preselect?: string }) {
   const t = useT();
   const copts = useCourseOptions();
-  const students = useAdminApi<StudentRow[]>("/admin/academia/alumnos");
+  /* La búsqueda va a la API: con cuentas reales la lista trae solo a los inscritos y a las cuentas más recientes. */
+  const [busqueda, setBusqueda] = useState("");
+  const students = useAdminApi<StudentRow[]>("/admin/academia/alumnos" + qs({ q: busqueda }));
   const [curso, setCurso] = useState("");
   const [filter, setFilter] = useState("");
   const deferredFilter = useDeferredValue(filter);
-  const [picked, setPicked] = useState<Set<string>>(new Set(preselect ? [preselect] : []));
+  useEffect(() => {
+    const id = setTimeout(() => setBusqueda(filter.trim()), 300);
+    return () => clearTimeout(id);
+  }, [filter]);
+  /* correo -> nombre: el elegido conserva su nombre aunque la búsqueda cambie la lista. */
+  const [picked, setPicked] = useState<Map<string, string>>(new Map(preselect ? [[preselect, ""]] : []));
   const { busy, run } = useAction();
 
   const allStudents = students.data ?? [];
@@ -211,11 +218,11 @@ export function EnrollForm({ preselect }: { preselect?: string }) {
     return allStudents.filter((s) => !q || normalize(`${s.nombre} ${s.correo}`).includes(q));
   }, [allStudents, deferredFilter]);
 
-  const toggle = (correo: string) =>
+  const toggle = (correo: string, nombre = "") =>
     setPicked((p) => {
-      const n = new Set(p);
+      const n = new Map(p);
       if (n.has(correo)) n.delete(correo);
-      else n.add(correo);
+      else n.set(correo, nombre);
       return n;
     });
 
@@ -229,7 +236,7 @@ export function EnrollForm({ preselect }: { preselect?: string }) {
       toast("Elige al menos un estudiante");
       return;
     }
-    const body: AdminEnrollRequest = { curso, correos: [...picked] };
+    const body: AdminEnrollRequest = { curso, correos: [...picked.keys()] };
     const n = picked.size;
     const r = await run(
       () => apiPost<{ inscritas: Enrollment[] }>("/admin/inscripciones", body),
@@ -281,12 +288,12 @@ export function EnrollForm({ preselect }: { preselect?: string }) {
 
       {picked.size ? (
         <div className="enr-chips" aria-label={t("Estudiantes seleccionados")}>
-          {[...picked].map((correo) => {
-            const st = byEmail.get(correo);
+          {[...picked].map(([correo, guardado]) => {
+            const nombre = guardado || byEmail.get(correo)?.nombre || correo;
             return (
               <span key={correo} className="enr-chip">
-                {st?.nombre ?? correo}
-                <button type="button" aria-label={`${t("Quitar")} ${st?.nombre ?? correo}`} onClick={() => toggle(correo)}>
+                {nombre}
+                <button type="button" aria-label={`${t("Quitar")} ${nombre}`} onClick={() => toggle(correo)}>
                   <Icon name="x" />
                 </button>
               </span>
@@ -302,7 +309,7 @@ export function EnrollForm({ preselect }: { preselect?: string }) {
           const on = picked.has(s.correo);
           return (
             <label className={on ? "enr-item on" : "enr-item"} key={s.correo}>
-              <input type="checkbox" name="es" checked={on} onChange={() => toggle(s.correo)} />
+              <input type="checkbox" name="es" checked={on} onChange={() => toggle(s.correo, s.nombre)} />
               <div>
                 <b>{s.nombre}</b>
                 <small>{s.correo}</small>

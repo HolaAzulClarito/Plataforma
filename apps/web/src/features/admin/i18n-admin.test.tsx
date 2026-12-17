@@ -68,8 +68,8 @@ const API = {
   "/api/admin/inscripciones": enrollments(),
   "/api/admin/academia/alumnos": [{ nombre: "MVZ Paola Ruiz", correo: "paola.ruiz@correo-ejemplo.mx", registro: "02/02/2025", cursos: 2 }] satisfies StudentRow[],
   "/api/admin/academia/calificaciones": [
-    { u: "MVZ Paola Ruiz", correo: "p@x.mx", s: "oftalmologia", titulo: "Bloque 1", avance: 100, nota: 9.5, intentosUsados: 1, intentosMax: 2, ultimoAcceso: "10/11/2026", estado: "Aprobado" },
-    { u: "MVZ Jorge", correo: "j@x.mx", s: "oftalmologia", titulo: "Bloque 1", avance: 10, nota: null, intentosUsados: 0, intentosMax: null, ultimoAcceso: "10/10/2026", estado: "Inactivo" },
+    { u: "MVZ Paola Ruiz", nombre: "MVZ Paola Ruiz", correo: "p@x.mx", s: "oftalmologia", titulo: "Bloque 1", avance: 100, nota: 9.5, intentosUsados: 1, intentosMax: 2, ultimoAcceso: "10/11/2026", estado: "Aprobado" },
+    { u: "MVZ Jorge", nombre: "MVZ Jorge", correo: "j@x.mx", s: "oftalmologia", titulo: "Bloque 1", avance: 10, nota: null, intentosUsados: 0, intentosMax: null, ultimoAcceso: "10/10/2026", estado: "Inactivo" },
   ] satisfies GradebookRow[],
   "/api/admin/academia/alumnos/detalle": {
     nombre: "MVZ Paola Ruiz",
@@ -80,7 +80,7 @@ const API = {
       { s: "odontologia", titulo: "Odontología", inscripcion: "pending", inscrito: "25/11/2026", avance: null, nota: null, estado: null, intentosMax: null, ultimoAcceso: null, folio: null, intentos: [] },
     ],
   } satisfies StudentDetail,
-  "/api/admin/academia/intentos": [{ id: 1, u: "MVZ Paola Ruiz", s: "oftalmologia", titulo: "Bloque 1", n: 1, f: "10/11/2026", nota: 9.5, ok: true, t: 1610, conDetalle: false }] satisfies AttemptRow[],
+  "/api/admin/academia/intentos": [{ id: 1, u: "MVZ Paola Ruiz", nombre: "MVZ Paola Ruiz", s: "oftalmologia", titulo: "Bloque 1", n: 1, f: "10/11/2026", nota: 9.5, ok: true, t: 1610, conDetalle: false }] satisfies AttemptRow[],
   "/api/admin/academia/examenes": [{ slug: "oftalmologia", titulo: "Bloque 1", config: EXAM_DEFAULTS }] satisfies ExamConfigRow[],
   "/api/admin/academia/solicitudes": requests(),
   "/api/admin/academia/ajustes": SETTINGS,
