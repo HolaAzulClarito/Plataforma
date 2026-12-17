@@ -72,6 +72,7 @@ describe("Academia (administración)", () => {
     expect(q.status).toBe(201);
     expect((await admin.get("/academia/banco")).body[0].usos).toBe(0);
     expect((await admin.post("/academia/banco", { texto: "x", tipo: "zz", tema: "x" })).status).toBe(400);
+    expect((await admin.get("/academia/automatizaciones")).body.map((x: { nombre: string }) => x.nombre)).toEqual(["Recordatorio de avance", "Examen pendiente", "Vencimiento del diplomado", "Recordatorio de webinar"]);
     const a = await admin.patch("/academia/automatizaciones/5", { panel: true });
     expect(a.body).toMatchObject({ id: 5, panel: true, activa: true });
     expect((await admin.patch("/academia/automatizaciones/99", { panel: true })).status).toBe(404);
