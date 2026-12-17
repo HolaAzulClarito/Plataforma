@@ -8,7 +8,8 @@
 .demo-bar button{background:none;border:0;color:#E5E5E5;padding:4px;display:flex}
 
 /* Header */
-.hdr{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid rgba(229,229,229,.7);transition:box-shadow .3s}
+/* Navbar (17/12/2026): un poco más sólido; se conserva el vidrio, pero se transparenta menos. */
+.hdr{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:saturate(1.4) blur(18px);-webkit-backdrop-filter:saturate(1.4) blur(18px);border-bottom:1px solid rgba(229,229,229,.7);transition:box-shadow .3s}
 .hdr.scrolled{box-shadow:0 6px 24px rgba(58,88,6,.08)}
 .hdr .wrap{display:flex;align-items:center;gap:28px;height:76px}
 .brand{display:flex;align-items:center;gap:10px}
