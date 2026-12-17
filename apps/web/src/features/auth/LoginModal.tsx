@@ -236,15 +236,9 @@ function MvzLogin({ dest, signup, next }: { dest: string | null; signup: boolean
         </div>
         <div className="form-row">
           <label className="l" htmlFor="up-lvl">
-            {t("Nivel académico")}
+            {t("Profesión (siglas)")}
           </label>
-          <select className="select" id="up-lvl">
-            {["MVZ", "Estudiante MVZ", "PMVZ", "EMVZ", "Posgrado"].map((x) => (
-              <option key={x} value={x}>
-                {t(x)}
-              </option>
-            ))}
-          </select>
+          <input className="input" id="up-lvl" placeholder="MVZ" />
         </div>
         <label className="check">
           <input type="checkbox" required /> {t("Acepto el")}{" "}

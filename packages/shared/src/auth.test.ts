@@ -140,10 +140,17 @@ describe("PATCH /api/me/perfil: PerfilBodySchema", () => {
     }
   });
 
+  it("siglas: texto libre y opcional; limpia espacios, vacío = null y tope de 30", () => {
+    expect(PerfilBodySchema.parse({ cedula: null })).toEqual({ cedula: null });
+    expect(PerfilBodySchema.parse({ cedula: null, siglas: "  M.V.Z.   Esp. " }).siglas).toBe("M.V.Z. Esp.");
+    expect(PerfilBodySchema.parse({ cedula: null, siglas: "  " }).siglas).toBeNull();
+    expect(PerfilBodySchema.safeParse({ cedula: null, siglas: "x".repeat(31) }).success).toBe(false);
+  });
+
   it("solo niveles elegibles: sin_dato no es una opción al completar el perfil", () => {
     expect(NIVELES_ELEGIBLES).toEqual(["medico_veterinario", "estudiante", "otro"]);
     for (const nivel of NIVELES_ELEGIBLES) expect(PerfilBodySchema.safeParse({ cedula: null, nivel }).success).toBe(true);
-    for (const nivel of ["sin_dato", "mvz", "", undefined]) expect(PerfilBodySchema.safeParse({ cedula: null, nivel }).success, String(nivel)).toBe(false);
+    for (const nivel of ["sin_dato", "mvz", ""]) expect(PerfilBodySchema.safeParse({ cedula: null, nivel }).success, String(nivel)).toBe(false);
   });
 
   it("rechaza nombre vacío o demasiado largo, y descarta el rol o perfil_completo enviados por el cliente", () => {

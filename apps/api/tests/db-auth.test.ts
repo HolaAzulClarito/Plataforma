@@ -219,6 +219,19 @@ describe("public.registrar_perfil (registro desde la plataforma)", () => {
     expect(p!.privacidad_aceptada_en).not.toBeNull();
   }, 60_000);
 
+  it("con siglas: las guarda y el perfil queda completo con el nombre; sin siglas usa las de WordPress solo si son MVZ, PMVZ o EMVZ", async () => {
+    t = await createTestDb();
+    const id = await fakeAccount(t.pg, 9101);
+    await comoApi(() => q("select public.registrar_perfil($1, 'kiron', 'Persona Siglas', null, 'sin_dato', true, '  M.V.Z.  Esp. ')", [id]));
+    expect(await q("select siglas, perfil_completo from public.perfiles where cuenta_id = $1", [id])).toEqual([{ siglas: "M.V.Z. Esp.", perfil_completo: true }]);
+    const casos: Array<[string, string | null]> = [["M.V.Z.", "MVZ"], ["pmvz", "PMVZ"], ["EMVZ", "EMVZ"], ["Estudiante MVZ", null], ["Posgrado", null]];
+    for (const [i, [texto, siglas]] of casos.entries()) {
+      const c = await fakeAccount(t.pg, 9110 + i);
+      await q("insert into public.perfiles (cuenta_id, marca, ocupacion_original) values ($1, 'kiron', $2)", [c, texto]);
+      expect(await q("select siglas from public.perfiles where cuenta_id = $1", [c]), texto).toEqual([{ siglas }]);
+    }
+  }, 60_000);
+
   it("nunca toca un perfil existente (tampoco el de un admin) y rechaza niveles desconocidos", async () => {
     t = await createTestDb();
     const id = await fakeAccount(t.pg, 1);

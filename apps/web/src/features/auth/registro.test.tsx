@@ -54,7 +54,7 @@ function llenar(f: HTMLElement, { privacidad = true, confirmar = CLAVE, cedula =
   fireEvent.change(w.getByLabelText("Contraseña"), { target: { value: CLAVE } });
   fireEvent.change(w.getByLabelText("Confirma la contraseña"), { target: { value: confirmar } });
   fireEvent.change(w.getByLabelText(/Cédula profesional/), { target: { value: cedula } });
-  fireEvent.change(w.getByLabelText("Nivel académico"), { target: { value: "estudiante" } });
+  fireEvent.change(w.getByLabelText("Profesión (siglas)"), { target: { value: "PMVZ" } });
   if (privacidad) fireEvent.click(w.getByRole("checkbox"));
 }
 
@@ -75,7 +75,7 @@ describe("Crear cuenta con sesión real", () => {
     fireEvent.click(within(f).getByRole("button", { name: "Crear cuenta" }));
     expect(await within(d).findByText(AUTH_MENSAJES.registroEnviado)).toBeInTheDocument();
     expect(posts(ll, "/api/auth/registro").map((l) => l.body)).toEqual([
-      { nombre: "Persona Ficticia", email: CORREO, password: CLAVE, cedula: "1234567", nivel: "estudiante", aceptaPrivacidad: true },
+      { nombre: "Persona Ficticia", email: CORREO, password: CLAVE, cedula: "1234567", siglas: "PMVZ", aceptaPrivacidad: true },
     ]);
     /* No se inicia sesión: la cuenta se activa desde el correo. */
     expect(getSession().role).toBeNull();

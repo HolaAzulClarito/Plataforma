@@ -115,7 +115,7 @@ pasos 3 a 7 con la exportación nueva. Se usó el 10/12/2026 para esperar una ex
 `/admin/medicos` (Usuarios en el menú). Con sesión real lee `public.perfiles` y `auth.users` por las funciones
 `public.admin_usuarios`, `admin_resumen_usuarios` y `admin_usuario` (la API no lee `auth.users` directamente). Dos píldoras,
 Usuarios y Administradores, con búsqueda por nombre, correo o cédula y carga continua. En Editar el equipo corrige nombre,
-cédula, nivel, correo y contraseña sin mandar correos, da o quita el rol de administrador y elimina la cuenta.
+cédula, siglas (ADR-016), correo y contraseña sin mandar correos, da o quita el rol de administrador y elimina la cuenta.
 Nunca se muestran hashes, teléfono ni WhatsApp.
 
 ## Pendientes

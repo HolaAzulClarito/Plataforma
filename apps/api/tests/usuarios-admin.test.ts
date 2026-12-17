@@ -92,6 +92,12 @@ describe("Usuarios con Supabase", () => {
     expect(passwords.has(beto)).toBe(false);
   });
 
+  it("siglas: se editan, salen en la lista y se encuentran al buscar", async () => {
+    expect(await editarUsuario(beto, { nombre: "Beto Ficticio", cedula: "7654321", siglas: "EMVZ" }, o)).toMatchObject({ siglas: "EMVZ", nivel: "estudiante", perfilCompleto: true });
+    const p = await listarUsuarios({ buscar: "emvz" }, o);
+    expect(p.filas.map((f) => [f.cuentaId, f.siglas])).toEqual([[beto, "EMVZ"]]);
+  });
+
   it("el admin cambia correo y contraseña sin mandar correos; el legado de WordPress se sincroniza", async () => {
     const legado = async () => {
       await t.pg.exec("reset role");

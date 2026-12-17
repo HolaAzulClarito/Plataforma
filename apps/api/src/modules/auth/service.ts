@@ -368,7 +368,7 @@ export async function registrarCuenta(datos: RegistroDatos, opciones: OpcionesAu
     return;
   }
   try {
-    await alta(r.cuentaId, { nombre: datos.nombre, cedula: datos.cedula, nivel: datos.nivel, privacidadAceptada: datos.aceptaPrivacidad }, marca);
+    await alta(r.cuentaId, { nombre: datos.nombre, cedula: datos.cedula, nivel: datos.nivel, siglas: datos.siglas, privacidadAceptada: datos.aceptaPrivacidad }, marca);
   } catch (e) {
     registrarFallaAuth("registro: perfil no creado", e);
   }

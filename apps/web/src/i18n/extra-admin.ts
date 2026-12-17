@@ -410,7 +410,8 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   // Usuarios (/admin/medicos), 10/12/2026: cuentas de la plataforma y migradas de WordPress
   Usuarios: "Users",
   Administradores: "Administrators",
-  "Nombre, correo o cédula": "Name, email or license",
+  "Nombre, correo, cédula o siglas": "Name, email, license or initials",
+  "Nivel (siglas, opcional)": "Level (initials, optional)",
   "Editar usuario": "Edit user",
   "Eliminar usuario": "Delete user",
   "Se eliminará la cuenta de {quien}. Sus constancias emitidas se conservan con su folio. No se puede deshacer.":

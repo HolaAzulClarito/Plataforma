@@ -106,6 +106,8 @@ export const perfiles = pgTable(
     nivel: text("nivel", { enum: NIVELES_ACADEMICOS }).notNull().default("sin_dato"),
     /* Texto capturado originalmente en WordPress (normalizarNivel de @kiron/shared). */
     ocupacionOriginal: text("ocupacion_original"),
+    /* Siglas del nivel académico que escribe la persona (20261231000400). Opcional. */
+    siglas: text("siglas"),
     perfilCompleto: boolean("perfil_completo").notNull().default(false),
     rol: text("rol", { enum: ROLES_PERFIL }).notNull().default("mvz"),
     /* Solo dígitos con "+" opcional, 10 a 15 (TelefonoSchema de @kiron/shared). Opcional (20261231000000). */

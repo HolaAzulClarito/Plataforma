@@ -143,10 +143,21 @@ export const TelefonoSchema = z
     return t;
   });
 
+/* Siglas del nivel académico (MVZ, PMVZ, EMVZ…): texto libre y opcional. undefined = no se toca; vacío = se borran. */
+export const SIGLAS_MAX = 30;
+export const SiglasSchema = z
+  .string()
+  .max(80)
+  .nullable()
+  .transform((v) => (v ?? "").replace(/\s+/g, " ").trim() || null)
+  .refine((v) => v === null || v.length <= SIGLAS_MAX);
+
 export const PerfilBodySchema = z.object({
   nombre: z.string().trim().min(1).max(NOMBRE_MAX).optional(),
   cedula: CedulaSchema,
-  nivel: z.enum(NIVELES_ELEGIBLES),
+  /* Dato interno: los formularios ya no lo piden (17/12/2026). */
+  nivel: z.enum(NIVELES_ELEGIBLES).optional(),
+  siglas: SiglasSchema.optional(),
   telefono: TelefonoSchema.optional(),
 });
 export type PerfilBody = z.input<typeof PerfilBodySchema>;
@@ -157,6 +168,7 @@ export interface PerfilVista {
   nombre: string | null;
   cedula: string | null;
   nivel: NivelAcademico;
+  siglas: string | null;
   telefono: string | null;
   foto: string | null;
 }
@@ -187,7 +199,8 @@ export const RegistroBodySchema = z.object({
   email: EmailSchema,
   password: PasswordNuevaSchema,
   cedula: CedulaSchema,
-  nivel: z.enum(NIVELES_ELEGIBLES),
+  nivel: z.enum(NIVELES_ELEGIBLES).optional(),
+  siglas: SiglasSchema.optional(),
   aceptaPrivacidad: z.literal(true),
 });
 export type RegistroBody = z.input<typeof RegistroBodySchema>;
