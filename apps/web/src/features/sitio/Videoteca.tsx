@@ -86,7 +86,6 @@ function ProNote() {
 }
 
 function VideosProductos() {
-  const t = useT();
   const videos = useVideos();
   return (
     <>
@@ -97,7 +96,6 @@ function VideosProductos() {
           <YtCard key={v[1]} video={v} />
         ))}
       </div>
-      <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 16 }}>{t("Videos publicados en kironmexico.com y en el canal de YouTube de Laboratorios Kirón.")}</p>
     </>
   );
 }
@@ -139,11 +137,11 @@ export function Videoteca() {
         {t("Las grabaciones de los webinars de Kirón están hoy detrás del acceso de médicos del sitio actual. Se migran a esta sección, con su flyer, ponente y constancia, cuando recibamos los accesos.")}
       </Notice>
     );
-  else if (tab === "tutoriales") body = <Notice>{t("Los tutoriales publicados en el sitio actual de Kirón se migran a esta sección.")}</Notice>;
+  else if (tab === "tutoriales") body = null;
   else body = <VideosProductos />;
   return (
     <>
-      <PageHead eyebrow="Videoteca" title="Videoteca Kirón" lead="Videos de producto, tutoriales y recetas cuantificadas para el médico veterinario." />
+      <PageHead eyebrow="Videoteca" title="Videoteca Kirón" lead="Videos de producto y tutoriales para el médico veterinario." />
       <section className="sec" style={{ paddingTop: 32 }}>
         <div className="wrap">
           <VtNav cur={tab} />

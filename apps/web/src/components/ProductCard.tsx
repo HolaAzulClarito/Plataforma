@@ -57,7 +57,7 @@ export function Price({ amount, was }: { amount: number; was?: number }) {
     <>
       <b>{money(amount)}</b>
       {was ? <s>{money(was)}</s> : null}
-      <small className="iva-note">{t(ivaLabel())}</small>
+      {ivaLabel() ? <small className="iva-note">{t(ivaLabel())}</small> : null}
     </>
   );
 }

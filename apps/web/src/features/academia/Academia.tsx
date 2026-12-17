@@ -62,7 +62,7 @@ export function AcademiaPage() {
   const status = <ApiStatus loading={cursos.loading && !cursos.data} error={cursos.error} onRetry={cursos.refetch} />;
 
   const sDipl = (
-    <section className="sec sec-alt" id="diplomados" key="d">
+    <section className="sec" id="diplomados" key="d">
       <div className="wrap">
         <div className="sec-head">
           <div>
@@ -72,14 +72,13 @@ export function AcademiaPage() {
         </div>
         {status}
         <CourseGrid list={dipl} mine={mine} />
-        <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 18 }}>
-          {t("Precios en MXN publicados en el sitio actual. La inscripción a diplomados la confirma el equipo de Academia; el sitio no cobra en línea.")}
-        </p>
       </div>
     </section>
   );
   const sCur = (
-    <section className="sec" id="cursos" key="c">
+    /* Como el resto del sitio: el gris termina con el encabezado y desde las píldoras es blanco. Con una sola pestaña, las
+       tres secciones van en blanco; en "Todo", Cursos queda en gris entre Diplomados y Webinars (17/12/2026). */
+    <section className={cx("sec", !tab && "sec-alt")} id="cursos" key="c">
       <div className="wrap">
         <div className="sec-head">
           <div>
@@ -93,7 +92,7 @@ export function AcademiaPage() {
     </section>
   );
   const sWeb = (
-    <section className={cx("sec", !tab && "sec-alt")} id="webinars" key="w">
+    <section className="sec" id="webinars" key="w">
       <div className="wrap">
         <div className="sec-head">
           <div>
@@ -102,7 +101,7 @@ export function AcademiaPage() {
           </div>
         </div>
         {sinProximos ? (
-          <Notice>{t("Por ahora no hay webinars programados. Te avisaremos cuando se publique el siguiente.")}</Notice>
+          <Notice>{t("Por ahora no hay webinars próximos. Te avisaremos cuando se publique el siguiente.")}</Notice>
         ) : (
           <ApiStatus loading={webinar.loading && !webinar.data} error={webinar.error} onRetry={webinar.refetch} />
         )}

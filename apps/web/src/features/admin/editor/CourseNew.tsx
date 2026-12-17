@@ -139,7 +139,7 @@ export function CourseNewForm() {
         </div>
       </div>
       <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "-12px 0 16px" }}>
-        {t("El precio solo se muestra. No se cobra en línea ni da acceso: el médico solicita y el equipo aprueba su inscripción.")} {t("IVA por confirmar")}.
+        {t("El precio solo se muestra. No se cobra en línea ni da acceso: el médico solicita y el equipo aprueba su inscripción.")}
       </p>
       <div className="form-row">
         <label className="l" htmlFor="cPt">{t("Imagen destacada (JPG, PNG o WebP, máximo 2 MB)")}</label>

@@ -150,7 +150,7 @@ export function WebinarCarousel() {
           <span className="badge badge-dark">
             <Icon name="video" /> {t("Webinar")}
           </span>
-          <p>{t("Por ahora no hay webinars programados. Te avisaremos cuando se publique el siguiente.")}</p>
+          <p>{t("Por ahora no hay webinars próximos. Te avisaremos cuando se publique el siguiente.")}</p>
         </div>
       </div>
     );

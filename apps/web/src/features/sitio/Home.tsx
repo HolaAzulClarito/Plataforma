@@ -5,9 +5,11 @@ import { averageRating } from "@kiron/shared";
 import { CourseCard } from "../../components/CourseCard";
 import { Icon } from "../../components/Icon";
 import { ProductCard } from "../../components/ProductCard";
-import { ApiStatus, ExtLink } from "../../components/ui";
+import { WhatsAppLogo } from "../../components/WhatsAppLogo";
+import { ApiStatus, ExtLink, Notice } from "../../components/ui";
 import { useT } from "../../i18n";
 import { NextWebinar } from "../webinars";
+import { SIN_WEBINARS } from "../webinars/Carrusel";
 import { LINKS } from "../../app/links";
 import { useBanners, useCategorias, useCursos, usePaises, useProductos, useRepresentantes, useWebinarProximo } from "./data";
 import { BannerHero, BannerHold } from "./BannerHero";
@@ -107,7 +109,12 @@ export function Home() {
               {t("Ver webinars")} <Icon name="arrow-right" />
             </Link>
           </div>
-          <ApiStatus loading={webinar.loading && !webinar.data} error={webinar.error} onRetry={webinar.refetch} />
+          {/* Sin webinars programados la API responde 404: aviso, no error. */}
+          {webinar.error === SIN_WEBINARS ? (
+            <Notice>{t("Por ahora no hay webinars próximos. Te avisaremos cuando se publique el siguiente.")}</Notice>
+          ) : (
+            <ApiStatus loading={webinar.loading && !webinar.data} error={webinar.error} onRetry={webinar.refetch} />
+          )}
           {webinar.data ? <NextWebinar webinar={webinar.data} /> : null}
         </div>
       </section>
@@ -138,7 +145,7 @@ export function Home() {
               <li>
                 <ExtLink href={LINKS.wa} className="contacto-op wa">
                   <span className="contacto-i">
-                    <Icon name="whatsapp" />
+                    <WhatsAppLogo className="wa-logo" />
                   </span>
                   <span className="contacto-t">
                     <small>{t("WhatsApp")}</small>
