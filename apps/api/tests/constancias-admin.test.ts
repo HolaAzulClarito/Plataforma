@@ -130,7 +130,7 @@ describe("constancias en el administrador (Supabase)", () => {
     await register(beto, "dermatitis-atopica", ow);
     setClock(() => new Date("2026-12-11T18:00:00Z"));
     await myCertificates(ana, o);
-  });
+  }, 60_000);
   afterAll(async () => {
     setDbForTests(null);
     setClock(null);

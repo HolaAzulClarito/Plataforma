@@ -783,6 +783,36 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Se elimina «{l}» del temario. Esta acción no se puede deshacer.": "«{l}» will be deleted from the syllabus. This cannot be undone.",
   "Se quita «{a}» de la lección.": "«{a}» will be removed from the lesson.",
   "Se quita el archivo «{a}» del producto.": "The «{a}» file will be removed from the product.",
+  /* Productos: descripción libre y ficha técnica descargable */
+  "Escribir descripción libremente": "Write description freely",
+  "Empieza a escribir libremente la descripción del producto, o usa el botón + para agregar secciones...":
+    "Start writing the product description freely, or use the + button to add sections...",
+  "Archivo de ficha técnica (PDF, DOC o DOCX)": "Technical data sheet file (PDF, DOC or DOCX)",
+  "Sube el documento oficial que comparte el área técnica (máx. 15 MB). Queda disponible en la ficha pública.":
+    "Upload the official document shared by the technical team (max. 15 MB). It becomes available on the public product page.",
+  "Escribe primero el nombre del producto para habilitar la carga de archivos.":
+    "Enter the product name first to enable file uploads.",
+  "Texto libre": "Free text",
+  "Insertar sección debajo": "Insert section below",
+  "Escribe libremente el texto aquí...": "Write text freely here...",
+  "Sin archivo cargado": "No file uploaded",
+  "Subir archivo": "Upload file",
+  /* Academia: calificaciones, intentos, examen opcional y alta de curso */
+  "Total alumnos": "Total students",
+  "En todos los cursos": "Across all courses",
+  "En el curso seleccionado": "In the selected course",
+  "de aprobación": "pass rate",
+  "Pendientes / No aprobados": "Pending / Not passed",
+  "En curso, sin intentos o inactivos": "In progress, no attempts or inactive",
+  "Reporte de aprobados": "Passed students report",
+  "Borrar intento": "Delete attempt",
+  "Quitar examen": "Remove exam",
+  "Examen deshabilitado": "Exam disabled",
+  "Se activa el": "Opens on",
+  "Se cierra el": "Closes on",
+  "Habilitar examen": "Enable exam",
+  "Total de módulos programados": "Total scheduled modules",
+  "Lecciones iniciales por módulo (0 = Próximamente)": "Initial lessons per module (0 = Coming soon)",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */

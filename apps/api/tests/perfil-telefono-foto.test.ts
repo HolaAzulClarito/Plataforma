@@ -61,7 +61,7 @@ beforeAll(async () => {
   await t.pg.query("update legado.usuarios set cuenta_id = $1 where wp_id = 101", [ana]);
   await t.pg.query("update public.perfiles set telefono = null, foto = null where cuenta_id = $1", [ana]);
   await t.pg.exec(MIGRACION);
-});
+}, 60_000);
 afterAll(async () => {
   setDbForTests(null);
   await t?.close();

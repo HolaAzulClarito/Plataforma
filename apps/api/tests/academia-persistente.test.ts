@@ -11,7 +11,7 @@ import {
   reiniciarPersistencia,
 } from "../src/modules/academia/persistencia";
 import { emitirConstanciaCurso } from "../src/modules/constancias/service";
-import { requestEnrollment } from "../src/modules/inscripciones/service";
+import { requestEnrollment, setEnrollmentState } from "../src/modules/inscripciones/service";
 import { markLessonSeen, myCourses } from "../src/modules/progreso/service";
 import { balanceOf } from "../src/modules/club/service";
 import { db, resetStore } from "../src/store";
@@ -41,7 +41,7 @@ beforeAll(async () => {
   setDbForTests(t.db);
   setClock(() => new Date("2026-12-10T18:00:00Z"));
   configurarPersistencia({ persistente: () => true, marca: "kiron" });
-});
+}, 60_000);
 afterAll(async () => {
   configurarPersistencia({ persistente: () => false });
   reiniciarPersistencia();
@@ -56,7 +56,9 @@ beforeEach(async () => {
 
 describe("academia persistente", () => {
   it("la inscripción, el avance y los puntos se guardan y vuelven después de un reinicio", async () => {
-    const e = await requestEnrollment(ana, CURSO);
+    const req = await requestEnrollment(ana, CURSO);
+    expect(req.st).toBe("pending");
+    const e = await setEnrollmentState(req.id, "approved");
     expect(e.st).toBe("approved");
     await markLessonSeen(ana, CURSO, 0);
     const puntos = balanceOf(ana);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EXAM_GRACE_SECONDS } from "@kiron/shared";
-import { admin, advance, mvz, useDemo } from "./helpers";
+import { admin, advance, enrollAndApprove, mvz, useDemo } from "./helpers";
 import { db } from "../src/store";
 
 useDemo();
@@ -17,7 +17,7 @@ const answers = (ids: { i: number }[], correct: boolean) =>
   });
 
 const enrollAndStart = async () => {
-  await mvz.post("/inscripciones", { curso: S });
+  await enrollAndApprove(S);
   return (await mvz.post(`${base}/iniciar`)).body;
 };
 
@@ -101,7 +101,7 @@ describe("Examen final", () => {
   });
 
   it("solo se pide intento adicional con intentos agotados", async () => {
-    await mvz.post("/inscripciones", { curso: S });
+    await enrollAndApprove(S);
     expect((await mvz.post(`${base}/solicitudes`)).status).toBe(409);
   });
 
@@ -136,7 +136,7 @@ describe("Examen final", () => {
   it("el examen programado no se abre antes de su fecha", async () => {
     const cfg = (await admin.get(`/cursos/${S}/examen`)).body;
     await admin.put(`/cursos/${S}/examen`, { ...cfg, desbloqueo: "2026-12-20" });
-    await mvz.post("/inscripciones", { curso: S });
+    await enrollAndApprove(S);
     const st = await mvz.get(base);
     expect(st.body).toMatchObject({ estado: "programado", abreEl: "2026-12-20" });
     expect((await mvz.post(`${base}/iniciar`)).status).toBe(409);

@@ -37,6 +37,6 @@ export default tseslint.config(
   {
     /* Scripts de build y utilidades en Node (sin TypeScript). */
     files: ["scripts/**/*.mjs", "apps/*/scripts/**/*.mjs"],
-    languageOptions: { globals: { console: "readonly", process: "readonly" } },
+    languageOptions: { globals: { console: "readonly", process: "readonly", URL: "readonly", fetch: "readonly", Buffer: "readonly" } },
   },
 );
