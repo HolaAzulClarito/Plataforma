@@ -1,14 +1,15 @@
 /* Formatos de Azul Clarito: fechas DD/MM/AAAA y montos en MXN. */
 
 /* Cómo se muestra el IVA en precios. [FALTA DATO]: Kirón debe confirmar si sus precios incluyen IVA.
-   Mientras no se confirme, el precio se muestra con la leyenda "IVA por confirmar" para no afirmar algo falso. */
+   Mientras no se confirme, el precio se muestra sin leyenda de IVA (17/12/2026: se quitó "IVA por confirmar" a pedido del
+   cliente). Al confirmarlo, PRICE_IVA pasa a "incluido" o "mas" y la leyenda vuelve a salir junto a cada precio. */
 export type IvaMode = "incluido" | "mas" | "pendiente";
 export const PRICE_IVA: IvaMode = "pendiente";
 
 const IVA_LABEL: Record<IvaMode, string> = {
   incluido: "IVA incluido",
   mas: "+ IVA",
-  pendiente: "IVA por confirmar",
+  pendiente: "",
 };
 
 export const money = (n: number): string => "$" + n.toLocaleString("es-MX") + " MXN";

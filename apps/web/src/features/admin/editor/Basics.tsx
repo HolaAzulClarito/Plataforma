@@ -126,8 +126,7 @@ export function BasicsForm({ api, onSaved }: { api: EditorApi; onSaved: (d: Edit
         </div>
       </div>
       <p className="ce-hint" style={{ margin: "-8px 0 18px" }}>
-        <Icon name="info" /> {t("El precio se muestra en la página del curso, pero no se cobra en línea ni da acceso. El acceso lo da solo una inscripción aprobada.")}{" "}
-        {t("IVA por confirmar")}.
+        <Icon name="info" /> {t("El precio se muestra en la página del curso, pero no se cobra en línea ni da acceso. El acceso lo da solo una inscripción aprobada.")}
       </p>
       <div className="grid2">
         <div className="form-row">

@@ -5,8 +5,8 @@ describe("formatos", () => {
   it("money usa separador de miles de México y MXN", () => {
     expect(money(2999)).toBe("$2,999 MXN");
   });
-  it("ivaLabel no afirma el IVA mientras no se confirme", () => {
-    expect(ivaLabel()).toBe("IVA por confirmar");
+  it("ivaLabel no muestra leyenda mientras no se confirme el IVA", () => {
+    expect(ivaLabel()).toBe("");
     expect(ivaLabel("incluido")).toBe("IVA incluido");
   });
   it("convierte fechas DD/MM/AAAA <-> AAAA-MM-DD", () => {

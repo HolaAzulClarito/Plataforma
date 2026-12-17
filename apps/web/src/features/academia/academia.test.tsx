@@ -40,7 +40,7 @@ describe("inscripción a cursos", () => {
     });
     renderApp("/academia/curso/oftalmologia");
     expect(await screen.findByText("$2,999 MXN")).toBeInTheDocument();
-    expect(screen.getAllByText("IVA por confirmar").length).toBeGreaterThan(0);
+    expect(screen.queryByText("IVA por confirmar")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Quiero inscribirme/ }));
     const dialog = screen.getByRole("dialog", { name: "Quiero inscribirme" });
     fireEvent.change(within(dialog).getByLabelText("Teléfono"), { target: { value: "5500000000" } });
@@ -334,7 +334,7 @@ describe("catálogo de la academia", () => {
     expect(await screen.findByText(PAID.title)).toBeInTheDocument();
     expect(await screen.findByText("Continuar curso")).toBeInTheDocument();
     expect(screen.getByText("Solicitud en revisión")).toBeInTheDocument();
-    expect(screen.getAllByText("IVA por confirmar").length).toBeGreaterThan(0);
+    expect(screen.queryByText("IVA por confirmar")).toBeNull();
     expect(screen.queryByText(/examen por módulo|cada módulo/i)).toBeNull();
   });
 });

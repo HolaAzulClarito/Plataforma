@@ -57,7 +57,6 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Cursos en curso": "Courses in progress",
 
   // Precios (corrección 1)
-  "IVA por confirmar": "VAT to be confirmed",
   "IVA incluido": "VAT included",
   "+ IVA": "+ VAT",
 
