@@ -19,13 +19,14 @@ import {
   type GradebookState,
   type HistoryEvent,
   type ReportKind,
+  type ReporteAprobados,
   type StudentOrder,
   type StudentCourse,
   type StudentDetail,
   type StudentRow,
 } from "@kiron/shared";
 import { db, nextId } from "../../store";
-import { now } from "../../lib/clock";
+import { hoyMx, now } from "../../lib/clock";
 import { notFound } from "../../lib/http";
 import { allCourses, courseTitle, examOf, findCourse, getCourse, lessonsOf } from "../cursos/service";
 import { attemptsOf, finalNoteOf, isPassedRef, maxFor } from "../examenes/service";
@@ -225,6 +226,42 @@ export const report = async (): Promise<AcademyReport> => {
       promedio: Math.round((notas.reduce((x, y) => x + y, 0) / notas.length) * 10) / 10,
     })),
     porCurso,
+  };
+};
+
+/* Aprobados con su detalle y el resumen por curso. Los inscritos son los de aprobación vigente, como en Calificaciones. */
+export const reporteAprobados = async (curso?: string): Promise<ReporteAprobados> => {
+  if (curso) getCourse(curso);
+  const rows = await listGradebook(curso);
+  const ok = rows.filter((r) => r.estado === "Aprobado");
+  const promedio = (l: GradebookRow[]) => (l.length ? Math.round((l.reduce((t, r) => t + (r.nota ?? 0), 0) / l.length) * 10) / 10 : null);
+  const cursos = [...new Map(rows.map((r) => [r.s, r.titulo]))].sort((a, b) => a[1].localeCompare(b[1], "es"));
+  return {
+    generado: hoyMx(),
+    curso: curso ? courseTitle(curso) : null,
+    inscritos: rows.length,
+    aprobados: ok.length,
+    promedio: promedio(ok),
+    porCurso: cursos.map(([slug, titulo]) => {
+      const a = ok.filter((r) => r.s === slug);
+      return { slug, titulo, inscritos: rows.filter((r) => r.s === slug).length, aprobados: a.length, promedio: promedio(a) };
+    }),
+    alumnos: ok
+      .map((r) => {
+        const cerrados = attemptsOf(r.u, r.s).filter((a) => a.estado !== "en_curso");
+        return {
+          nombre: r.nombre,
+          correo: r.correo,
+          curso: r.titulo,
+          nota: r.nota ?? 0,
+          /* La aprobatoria se configura en porcentaje; las calificaciones van de 0 a 10. */
+          minima: examOf(getCourse(r.s)).config.aprobatoria / 10,
+          intentos: r.intentosUsados,
+          fecha: (cerrados.find((a) => a.ok) ?? cerrados.at(-1))?.f ?? null,
+          folio: certificateFor(r.u, r.s)?.folio ?? null,
+        };
+      })
+      .sort((a, b) => a.curso.localeCompare(b.curso, "es") || stripTitle(a.nombre).localeCompare(stripTitle(b.nombre), "es")),
   };
 };
 

@@ -1,14 +1,14 @@
 /* Pestaña Calificaciones (libro de calificaciones, APP.gbFilter, APP.history) y descarga a Excel. */
 import { useState } from "react";
-import type { GradebookRow, GradebookState, HistoryEvent } from "@kiron/shared";
+import type { GradebookRow, GradebookState, HistoryEvent, ReporteAprobados } from "@kiron/shared";
 import { ICONS } from "../../../components/icons";
 import { Icon, type IconName } from "../../../components/Icon";
 import { ApiStatus, Notice } from "../../../components/ui";
 import { useT } from "../../../i18n";
-import { downloadText } from "../../../lib/download";
+import { apiGet } from "../../../lib/api";
 import { openModal } from "../../../state/modal";
 import { toast } from "../../../state/toasts";
-import { attTxt, downloadApiCsv, EmptyRow, FilterSelect, MiniProgress, qs, StateTag, useAdminApi } from "../common";
+import { attTxt, downloadApiCsv, EmptyRow, FilterSelect, MiniProgress, qs, StateTag, useAction, useAdminApi } from "../common";
 import { useCourseOptions } from "./options";
 
 export const GB_CLS: Record<GradebookState, string> = { Aprobado: "st-ok", Inactivo: "st-draft", "Sin intentos": "st-rev", "En curso": "st-draft" };
@@ -38,10 +38,8 @@ function History({ u, s, titulo }: { u: string; s: string; titulo: string }) {
 }
 
 export const reportCsv = async (tipo: string) => {
-  if (await downloadApiCsv(`/admin/academia/reportes/${tipo}`, `reporte-${tipo}-kiron.csv`)) toast("Reporte descargado (datos de ejemplo)");
+  if (await downloadApiCsv(`/admin/academia/reportes/${tipo}`, `reporte-${tipo}-kiron.csv`)) toast("Reporte descargado");
 };
-
-const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
 
 export function CalificacionesTab() {
   const t = useT();
@@ -53,13 +51,18 @@ export function CalificacionesTab() {
   const notPassed = rows.length - passed.length;
   const passPct = rows.length ? Math.round((passed.length / rows.length) * 100) : 0;
 
-  const downloadPassedReport = () => {
-    const header = ["Alumno", "Curso", "Avance (%)", "Calificación", "Intentos", "Estado"].map(csvCell).join(",");
-    const summaryRow = [`RESUMEN: ${passed.length} aprobados de ${rows.length} (${passPct}%)`, curso || "Todos los cursos", "", "", "", ""].map(csvCell).join(",");
-    const body = passed.map((r) => [r.nombre, r.titulo, `${r.avance}%`, r.nota !== null ? r.nota.toFixed(1) : "—", attTxt(r.intentosUsados, r.intentosMax), r.estado].map(csvCell).join(","));
-    downloadText(`reporte-aprobados-${curso || "todos"}-kiron.csv`, "\uFEFF" + [summaryRow, header, ...body].join("\n"), "text/csv;charset=utf-8");
-    toast(`Reporte de aprobados descargado (${passed.length} de ${rows.length})`);
-  };
+  const { busy, run } = useAction();
+
+  const downloadPassedReport = () =>
+    run(
+      async () => {
+        const [r, { descargarReportePdf }] = await Promise.all([apiGet<ReporteAprobados>("/admin/academia/reportes/aprobados" + qs({ curso })), import("./reportePdf")]);
+        await descargarReportePdf(r, curso, t);
+        return r;
+      },
+      "Reporte de aprobados descargado",
+      "No se pudo generar el reporte. Intenta de nuevo.",
+    );
 
   return (
     <>
@@ -83,8 +86,8 @@ export function CalificacionesTab() {
       <div className="tool-row">
         <FilterSelect id="gbf" label="Curso" value={curso} options={[["", "Todos los cursos"], ...copts]} translate={(v) => v === ""} onChange={setCurso} />
         <span className="grow" />
-        <button type="button" className="btn btn-primary btn-sm" onClick={downloadPassedReport} disabled={!rows.length}>
-          <Icon name="download" /> {t("Reporte de aprobados")}
+        <button type="button" className="btn btn-primary btn-sm" onClick={downloadPassedReport} disabled={busy || !rows.length}>
+          <Icon name="download" /> {t("Reporte de aprobados (PDF)")}
         </button>
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => reportCsv("alumno")}>
           <Icon name="file-spreadsheet" /> {t("Exportar a Excel")}

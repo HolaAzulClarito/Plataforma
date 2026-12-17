@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { admin, useDemo } from "./helpers";
+import { admin, get, useDemo } from "./helpers";
 import { app } from "../src/app";
 
 useDemo();
@@ -89,6 +89,25 @@ describe("Academia (administración)", () => {
     expect(csv.text).toContain("paola.ruiz@correo-ejemplo.mx");
     expect((await admin.get("/academia/reportes/inactividad")).text).toContain("Sofía");
     expect((await admin.get("/academia/reportes/otro")).status).toBe(400);
+  });
+
+  it("reporte de aprobados: coincide con Calificaciones y trae calificación, fecha y folio", async () => {
+    const libro = (await admin.get<{ estado: string; nota: number }[]>("/academia/calificaciones")).body;
+    const r = (await admin.get("/academia/reportes/aprobados")).body;
+    const ok = libro.filter((x) => x.estado === "Aprobado");
+    expect(r).toMatchObject({ generado: "26/11/2026", curso: null, inscritos: libro.length, aprobados: ok.length });
+    expect(r.alumnos).toHaveLength(ok.length);
+    expect(r.promedio).toBeCloseTo(ok.reduce((t, x) => t + x.nota, 0) / ok.length, 1);
+    expect(r.porCurso.reduce((t: number, c: { aprobados: number }) => t + c.aprobados, 0)).toBe(ok.length);
+    for (const a of r.alumnos) {
+      expect(a.nota).toBeGreaterThanOrEqual(a.minima);
+      expect(a.fecha).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
+    }
+    const uno = (await admin.get("/academia/reportes/aprobados?curso=oftalmologia")).body;
+    expect(uno.porCurso.map((c: { slug: string }) => c.slug)).toEqual(["oftalmologia"]);
+    expect(uno.curso).toBe(uno.porCurso[0].titulo);
+    expect((await admin.get("/academia/reportes/aprobados?curso=no-existe")).status).toBe(404);
+    expect((await get("/api/admin/academia/reportes/aprobados", "mvz")).status).toBe(403);
   });
 
   it("tablero con las cifras del demo (6 meses al 26/11/2026) y CSV", async () => {
