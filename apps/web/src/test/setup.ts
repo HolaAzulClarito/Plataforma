@@ -7,8 +7,8 @@ import { resetCuenta } from "../state/cuenta";
 import { session } from "../state/session";
 import { clearMissing, loadEnglish } from "../i18n";
 
-/* Los chunks lazy (p. ej. /admin) pueden tardar > 1000 ms en transformarse cuando Vitest corre en paralelo. */
-configure({ asyncUtilTimeout: 4000 });
+/* Los chunks lazy (p. ej. /admin) pueden tardar varios segundos en transformarse cuando Vitest corre en paralelo. */
+configure({ asyncUtilTimeout: 12_000 });
 
 /* Los diccionarios en inglés se cargan bajo demanda en la app; en los tests se cargan antes para que el cambio de
    idioma sea inmediato (el estado de carga se prueba aparte en i18n/i18n-lazy.test.tsx). */
