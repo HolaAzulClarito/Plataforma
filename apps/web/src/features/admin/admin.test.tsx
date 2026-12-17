@@ -192,7 +192,7 @@ describe("alumnos e inscripción manual", () => {
 describe("intentos y módulo de exámenes", () => {
   it("ya no muestra la pestaña Exámenes y permite borrar un intento para iniciar un nuevo examen", async () => {
     let list = [
-      { id: 12, u: "Dr. Andrés Salinas", s: "oftalmologia", titulo: "Oftalmología", n: 1, f: "09/12/2026", nota: 6.0, ok: false, t: 310, conDetalle: true },
+      { id: 12, u: "Dr. Andrés Salinas", nombre: "Dr. Andrés Salinas", s: "oftalmologia", titulo: "Oftalmología", n: 1, f: "09/12/2026", nota: 6.0, ok: false, t: 310, conDetalle: true },
     ];
     const calls = mockAdmin({
       ...BASE,

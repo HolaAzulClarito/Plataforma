@@ -232,6 +232,8 @@ export interface MyEnrollmentRequest {
 }
 
 export interface AdminEnrollment extends Enrollment {
+  /* Nombre para mostrar; con cuentas reales `u` es el id de la cuenta. */
+  nombre: string;
   correo: string;
   titulo: string;
 }
@@ -751,12 +753,16 @@ export interface ExamConfigRow {
 }
 
 export interface AttemptRequestRow extends AttemptRequest {
+  /* Nombre para mostrar; con cuentas reales `u` es el id de la cuenta. */
+  nombre: string;
   titulo: string;
 }
 
 export interface AttemptRow {
   id: number;
   u: string;
+  /* Nombre para mostrar; con cuentas reales `u` es el id de la cuenta. */
+  nombre: string;
   s: string;
   titulo: string;
   n: number;
@@ -778,6 +784,8 @@ export type GradebookState = "Aprobado" | "Inactivo" | "Sin intentos" | "En curs
 
 export interface GradebookRow {
   u: string;
+  /* Nombre para mostrar; con cuentas reales `u` es el id de la cuenta. */
+  nombre: string;
   correo: string;
   s: string;
   titulo: string;

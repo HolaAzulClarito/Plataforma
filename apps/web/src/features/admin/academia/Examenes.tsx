@@ -196,7 +196,7 @@ function RequestRow({ r }: { r: AttemptRequestRow }) {
         <Icon name="rotate-ccw" />
       </span>
       <div>
-        <b>{r.u}</b>
+        <b>{r.nombre}</b>
         <small>
           {r.titulo} · {r.f}
         </small>
@@ -204,10 +204,10 @@ function RequestRow({ r }: { r: AttemptRequestRow }) {
       <span className="end">
         {r.estado === "pendiente" ? (
           <>
-            <button type="button" className="mini" disabled={busy} onClick={() => resolve(false)} aria-label={`${t("Rechazar")} · ${r.u}`}>
+            <button type="button" className="mini" disabled={busy} onClick={() => resolve(false)} aria-label={`${t("Rechazar")} · ${r.nombre}`}>
               {t("Rechazar")}
             </button>{" "}
-            <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => resolve(true)} aria-label={`${t("Autorizar")} · ${r.u}`}>
+            <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => resolve(true)} aria-label={`${t("Autorizar")} · ${r.nombre}`}>
               {t("Autorizar")}
             </button>
           </>

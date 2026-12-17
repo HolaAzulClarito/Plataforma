@@ -1,7 +1,6 @@
 /* Inscripciones: el único control de acceso a un curso. El precio nunca interviene. */
 import {
   inRange,
-  normalize,
   type AdminEnrollmentList,
   type DateRange,
   type Enrollment,
@@ -11,6 +10,7 @@ import { db, nextId } from "../../store";
 import { hoyMx } from "../../lib/clock";
 import { conflict, notFound } from "../../lib/http";
 import { courseTitle, findCourse, isVisible } from "../cursos/service";
+import { coincide, conPersona, personasPorCorreo } from "../academia/personas";
 
 export const enrollmentOf = (u: string, s: string): Enrollment | undefined => db().inscripciones.find((e) => e.u === u && e.s === s);
 
@@ -45,8 +45,6 @@ export const requestEnrollment = async (u: string, slug: string): Promise<Enroll
   return upsertEnrollment(u, slug, "pending", "Solicitud del médico");
 };
 
-const mailOf = (u: string) => db().alumnos.find((a) => a.nombre === u)?.correo ?? "";
-
 export interface EnrollmentFilter {
   curso?: string;
   estado?: EnrollmentState;
@@ -56,19 +54,18 @@ export interface EnrollmentFilter {
 
 export const adminEnrollments = async (f: EnrollmentFilter): Promise<AdminEnrollmentList> => {
   const all = db().inscripciones;
-  const q = f.q ? normalize(f.q) : "";
-  const items = all
-    .filter((e) => (!f.curso || e.s === f.curso) && (!f.estado || e.st === f.estado) && (!q || normalize(e.u + " " + mailOf(e.u)).includes(q)) && inRange(e.f, f.rango ?? ""))
-    .map((e) => ({ ...e, correo: mailOf(e.u), titulo: courseTitle(e.s) }));
+  const items = (await conPersona(all.filter((e) => (!f.curso || e.s === f.curso) && (!f.estado || e.st === f.estado) && inRange(e.f, f.rango ?? ""))))
+    .filter((e) => coincide(e, f.q ?? ""))
+    .map((e) => ({ ...e, titulo: courseTitle(e.s) }));
   const cnt = (k: EnrollmentState) => all.filter((e) => e.st === k).length;
   return { items, conteo: { approved: cnt("approved"), pending: cnt("pending"), cancelled: cnt("cancelled") } };
 };
 
 export const adminEnroll = async (slug: string, correos: string[]): Promise<{ inscritas: Enrollment[] }> => {
   if (!findCourse(slug)) throw notFound("Curso no encontrado");
-  const alumnos = [...new Set(correos.map((c) => c.toLowerCase()))].map((c) => db().alumnos.find((a) => a.correo.toLowerCase() === c));
-  if (alumnos.some((a) => !a)) throw notFound("Alguno de los correos no corresponde a un alumno registrado");
-  return { inscritas: alumnos.map((a) => upsertEnrollment(a!.nombre, slug, "approved", "Equipo Kirón")) };
+  const alumnos = await personasPorCorreo(correos);
+  if (alumnos.length < new Set(correos.map((c) => c.trim().toLowerCase())).size) throw notFound("Alguno de los correos no corresponde a un alumno registrado");
+  return { inscritas: alumnos.map((a) => upsertEnrollment(a.u, slug, "approved", "Equipo Kirón")) };
 };
 
 export const setEnrollmentState = async (id: number, st: EnrollmentState): Promise<Enrollment> => {

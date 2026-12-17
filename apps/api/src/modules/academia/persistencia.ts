@@ -27,6 +27,7 @@ export const configurarPersistencia = (o: OpcionesPersistencia): void => {
 };
 export const academiaPersistente = (): boolean => opciones.persistente();
 const marcaDe = (): Marca => opciones.marca ?? env.MARCA;
+export const marcaAcademia = marcaDe;
 
 /* db.execute devuelve un arreglo con postgres-js y { rows } con PGlite. */
 const filas = <T>(r: unknown): T[] => (Array.isArray(r) ? (r as T[]) : ((r as { rows?: T[] }).rows ?? []));
@@ -114,6 +115,21 @@ export const reiniciarPersistencia = (): void => {
   cola = Promise.resolve();
 };
 
+/* Con cuentas reales, los alumnos de ejemplo no aparecen en la administración ni en los reportes. */
+function quitarEjemplos(s: DemoState): void {
+  const real = <T extends { u: string }>(l: T[]) => l.filter((x) => esCuentaId(x.u));
+  s.alumnos = [];
+  s.inscripciones = real(s.inscripciones);
+  s.avance = real(s.avance);
+  s.intentos = real(s.intentos);
+  s.solicitudes = real(s.solicitudes);
+  s.movimientos = real(s.movimientos);
+  s.canjeados = real(s.canjeados);
+  s.constancias = real(s.constancias);
+  for (const k of Object.keys(s.puntos)) if (!esCuentaId(k)) delete s.puntos[k];
+  for (const k of Object.keys(s.extra)) if (!esCuentaId(k.slice(0, k.indexOf("|")))) delete s.extra[k];
+}
+
 export function cargarAcademia(): Promise<void> {
   carga ??= (async () => {
     const marca = marcaDe();
@@ -128,6 +144,7 @@ export function cargarAcademia(): Promise<void> {
       ),
     ]);
     const s = db();
+    quitarEjemplos(s);
     aplicar(
       s,
       regs.map((r) => ({ coleccion: r.coleccion, clave: r.clave, cuenta: r.cuenta_id, datos: r.datos })),
