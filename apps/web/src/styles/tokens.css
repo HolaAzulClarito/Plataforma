@@ -20,8 +20,11 @@
   /* Paleta de kironmexico.com (PDF del 10/12/2026). Un verde para cada cosa: #8CC802 (green-500) en superficies y
      bloques, #689901 (green-600) en lo que se presiona, siempre con texto negro. #577F00 (green-700) en enlaces y texto
      verde: sí se lee sobre blanco. Los verdes claros (#A9CA48, #ACCA57) son decorativos, nunca texto sobre claro.
-     Texto en #181818 o #69727D. Los verdes 800-900 se conservan para fondos oscuros. */
-  --green-50:#F0F4F5;--green-100:#F0F4F5;--green-200:#E5E5E5;--green-300:#ACCA57;--green-400:#A9CA48;--green-500:#8CC802;--green-600:#689901;--green-700:#577F00;--green-800:#3A5806;--green-900:#3A5806;
+     Texto en #181818 o #69727D. Los verdes 800-900 se conservan para fondos oscuros.
+     #689901 (17/12/2026): solo en detalles chicos (algunas letras, números o íconos), nunca en bloques sólidos de color.
+     Los botones y bloques verdes van en #8CC802 con texto negro. Al pasar el
+     cursor se aclaran (--lime-hover) con una sombra del mismo verde; al presionar se oscurecen apenas (--lime-press). */
+  --green-50:#F0F4F5;--green-100:#F0F4F5;--green-200:#E5E5E5;--green-300:#ACCA57;--green-400:#A9CA48;--green-500:#8CC802;--green-600:#689901;--green-700:#577F00;--lime-hover:#9BD71C;--lime-press:#7DB402;--lime-glow:0 10px 24px rgba(140,200,2,.38);--green-800:#3A5806;--green-900:#3A5806;
   --pp-navy:#3A5806;--pp-red:#8CC802;--pp-silver:#808080;--pp-ink:#181818;
   --web-navy:#181818;--web-blue:#577F00;--web-ice:#F0F4F5;--web-gray:#69727D;
   --abyss:#181818;--ocean:#3A5806;--cyan:#A9CA48;--mist:#F0F4F5;
