@@ -409,8 +409,6 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   Usuarios: "Users",
   Administradores: "Administrators",
   "Nombre, correo o cédula": "Name, email or license",
-  "Cuentas de la plataforma · datos de ejemplo": "Platform accounts · sample data",
-  "Cuentas de la plataforma, incluidas las migradas de WordPress": "Platform accounts, including those migrated from WordPress",
   "Editar usuario": "Edit user",
   "Eliminar usuario": "Delete user",
   "Se eliminará la cuenta de {quien}. Sus constancias emitidas se conservan con su folio. No se puede deshacer.":

@@ -420,7 +420,7 @@ export function UsuariosPage() {
   const real = esAuthReal();
   return (
     <>
-      <MainHead title="Usuarios" sub={real ? "Cuentas de la plataforma, incluidas las migradas de WordPress" : "Cuentas de la plataforma · datos de ejemplo"} />
+      <MainHead title="Usuarios" />
       <UsuariosPanel />
       {real ? null : (
         <div style={{ marginTop: 28 }}>
