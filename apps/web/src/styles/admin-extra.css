@@ -414,7 +414,8 @@ label.busy{opacity:.6;pointer-events:none}
 .el-top-btn:hover,.el-top-btn.on{background:var(--green-50);border-color:var(--green-700);color:var(--green-700)}
 .el-top-btn .ico{width:15px;height:15px}
 .el-publish-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border:0;border-radius:8px;background:var(--green-500);color:var(--ink);font:700 13px var(--f-body);cursor:pointer;transition:background .15s}
-.el-publish-btn:hover{background:var(--green-600)}
+.el-publish-btn:hover{background:var(--lime-hover);box-shadow:var(--lime-glow)}
+.el-publish-btn:active{background:var(--lime-press);box-shadow:none}
 .el-publish-btn:disabled{opacity:.55;cursor:not-allowed}
 .el-publish-btn .ico{width:15px;height:15px}
 .el-seg{display:inline-flex;background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:2px;gap:2px}

@@ -16,7 +16,7 @@
 .kpi b{display:block;font:600 32px/1.1 var(--f-camp);color:var(--pp-navy);margin:6px 0}
 .kpi .trend{font-size:12.5px;color:var(--success);display:flex;align-items:center;gap:4px}
 .bars{display:flex;align-items:flex-end;gap:10px;height:180px;padding-top:10px}
-.bars div{flex:1;background:var(--green-600);border-radius:8px 8px 0 0;position:relative;min-height:6px}
+.bars div{flex:1;background:var(--green-500);border-radius:8px 8px 0 0;position:relative;min-height:6px}
 .bars div span{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);font-size:11.5px;color:var(--muted);white-space:nowrap}
 
 
