@@ -82,7 +82,7 @@ export function ProximosWebinars({ busqueda = "" }: { busqueda?: string }) {
     .filter((w) => ["programado", "en_vivo"].includes(estadoWebinar(w, ahora)))
     .sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio));
   const visibles = todos.filter((w) => coincide(w, busqueda));
-  if (!todos.length) return <Notice>{t("Por ahora no hay webinars programados. Te avisaremos cuando se publique el siguiente.")}</Notice>;
+  if (!todos.length) return <Notice>{t("Por ahora no hay webinars próximos. Te avisaremos cuando se publique el siguiente.")}</Notice>;
   if (!visibles.length) return <Notice>{t("Ningún webinar coincide con tu búsqueda.")}</Notice>;
   return (
     <div className="grid-p three">

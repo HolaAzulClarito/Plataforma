@@ -72,9 +72,6 @@ export function AcademiaPage() {
         </div>
         {status}
         <CourseGrid list={dipl} mine={mine} />
-        <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 18 }}>
-          {t("Precios en MXN publicados en el sitio actual. La inscripción a diplomados la confirma el equipo de Academia; el sitio no cobra en línea.")}
-        </p>
       </div>
     </section>
   );
@@ -102,7 +99,7 @@ export function AcademiaPage() {
           </div>
         </div>
         {sinProximos ? (
-          <Notice>{t("Por ahora no hay webinars programados. Te avisaremos cuando se publique el siguiente.")}</Notice>
+          <Notice>{t("Por ahora no hay webinars próximos. Te avisaremos cuando se publique el siguiente.")}</Notice>
         ) : (
           <ApiStatus loading={webinar.loading && !webinar.data} error={webinar.error} onRetry={webinar.refetch} />
         )}
@@ -129,17 +126,20 @@ export function AcademiaPage() {
         title="Educación continua para el médico veterinario"
         lead="Diplomados, cursos y webinars en vivo con certificado verificable. Todo en tu cuenta, desde el celular o la computadora."
       />
-      <div className="wrap" style={{ paddingTop: 28 }}>
-        <nav className="atabs ac-tabs" aria-label={t("Secciones de la academia")}>
-          <Link className={tab ? undefined : "on"} to="/academia" aria-current={tab ? undefined : "page"}>
-            {t("Todo")}
-          </Link>
-          {AC_TABS.map(([k, label]) => (
-            <Link key={k} className={tab === k ? "on" : undefined} to={`/academia?tab=${k}`} aria-current={tab === k ? "page" : undefined}>
-              {t(label)}
+      {/* Las píldoras van sobre el mismo gris del encabezado (17/12/2026). */}
+      <div className="ac-tabs-fondo">
+        <div className="wrap" style={{ paddingTop: 28 }}>
+          <nav className="atabs ac-tabs" aria-label={t("Secciones de la academia")}>
+            <Link className={tab ? undefined : "on"} to="/academia" aria-current={tab ? undefined : "page"}>
+              {t("Todo")}
             </Link>
-          ))}
-        </nav>
+            {AC_TABS.map(([k, label]) => (
+              <Link key={k} className={tab === k ? "on" : undefined} to={`/academia?tab=${k}`} aria-current={tab === k ? "page" : undefined}>
+                {t(label)}
+              </Link>
+            ))}
+          </nav>
+        </div>
       </div>
       {tab === "diplomados" ? sDipl : tab === "cursos" ? sCur : tab === "webinars" ? sWeb : [sDipl, sCur, sWeb]}
     </>

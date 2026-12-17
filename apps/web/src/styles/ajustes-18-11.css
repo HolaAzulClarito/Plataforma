@@ -39,6 +39,8 @@
 .mnav{overflow-y:auto}
 /* Academia y ficha técnica */
 .ac-tabs{margin:0}
+/* Academia: la franja de las píldoras lleva el mismo gris que el encabezado (17/12/2026). */
+.ac-tabs-fondo{background:var(--surface-alt)}
 .ft-list{display:grid;gap:10px}
 .ft-list .locked{border-style:solid;background:#fff}
 /* Representantes */

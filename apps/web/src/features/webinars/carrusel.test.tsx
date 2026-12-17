@@ -79,6 +79,6 @@ describe("carrusel de próximos webinars", () => {
   it("sin webinars programados muestra un aviso en lugar del carrusel", async () => {
     act(() => session.login("mvz"));
     panel([]);
-    expect(await screen.findByText(/Por ahora no hay webinars programados/)).toBeInTheDocument();
+    expect(await screen.findByText(/Por ahora no hay webinars próximos/)).toBeInTheDocument();
   });
 });

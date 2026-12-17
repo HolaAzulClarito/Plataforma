@@ -23,7 +23,7 @@ export const AC_TABS = [
 export const VT_TABS = [
   ["productos", "Productos", "/videoteca"],
   ["tutoriales", "Tutoriales", "/videoteca?tab=tutoriales"],
-  ["recetas", "Recetas cuantificadas", "/recetas-cuantificadas"],
+  /* "Recetas cuantificadas" salió del menú (17/12/2026); la ruta /recetas-cuantificadas sigue respondiendo. */
 ] as const;
 
 /* Folio de ejemplo para "Verificar certificado". */
