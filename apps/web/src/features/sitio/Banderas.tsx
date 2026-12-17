@@ -40,12 +40,13 @@ function Lista({ paises, copia }: { paises: string[]; copia?: boolean }) {
   );
 }
 
-export function Banderas({ paises }: { paises: string[] }) {
+/* variante "panel": dentro de una tarjeta (Distribuidores en el mundo, 17/12/2026), sin la franja ni el margen del inicio. */
+export function Banderas({ paises, variante }: { paises: string[]; variante?: "panel" }) {
   const t = useT();
   if (!paises.length) return null;
   return (
     /* Franja blanca a todo lo ancho al pie de la sección oscura (15/12/2026). */
-    <div className="flags-banda">
+    <div className={variante === "panel" ? "flags-banda flags-panel" : "flags-banda"}>
       <div className="flags" role="region" aria-label={t("Países con presencia")}>
         <div className="flags-track">
           <Lista paises={paises} />

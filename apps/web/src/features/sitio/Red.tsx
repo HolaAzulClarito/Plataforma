@@ -1,5 +1,5 @@
 /* Red comercial: /representantes y /distribuidores/(mexico|mundo) con el formulario "Quiero ser distribuidor". */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { RepPerson } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
@@ -8,6 +8,8 @@ import { useT } from "../../i18n";
 import { scrollToId } from "../../lib/motion";
 import { toast } from "../../state/toasts";
 import { LINKS } from "../../app/links";
+import { WhatsAppLogo } from "../../components/WhatsAppLogo";
+import { Banderas } from "./Banderas";
 import { usePaises, useRepresentantes } from "./data";
 
 const tel10 = (p: string) => "tel:+52" + p.replace(/\D/g, "");
@@ -206,13 +208,8 @@ function DistribuidoresView({ kind }: { kind: Kind }) {
               <h3>{t("Dónde estamos")}</h3>
               <p className="sub">{t("Países con distribución de Kirón")}</p>
               <ApiStatus loading={paises.loading && !paises.data} error={paises.error} onRetry={paises.refetch} />
-              <div className="countries light-c">
-                {activos.map((c) => (
-                  <span className="country" key={c}>
-                    {t(c)}
-                  </span>
-                ))}
-              </div>
+              {/* Carrusel de banderas, el mismo del inicio (17/12/2026). */}
+              <Banderas paises={activos} variante="panel" />
               {soon.length ? (
                 <p style={{ marginTop: 16, fontSize: 14, color: "var(--web-navy)" }}>
                   <b>{t("Próximamente:")}</b> {soon.map((c) => t(c)).join(` ${t("y")} `)}
@@ -300,7 +297,7 @@ function DistribuidoresView({ kind }: { kind: Kind }) {
                 )}
                 <div className="form-row">
                   {lab("d8", "Adjunta una presentación de la empresa (opcional)")}
-                  <input className="input" id="d8" type="file" style={{ paddingTop: 14 }} />
+                  <Adjunto id="d8" />
                 </div>
                 <div className="form-row">
                   {lab("d9", "Comentarios adicionales (opcional)")}
@@ -318,35 +315,56 @@ function DistribuidoresView({ kind }: { kind: Kind }) {
               <span className="eyebrow">{t(mx ? "Quiero ser distribuidor" : "Distribuye Kirón en tu país")}</span>
               <h3 style={{ marginTop: 12 }}>{t("Escríbenos o llámanos")}</h3>
               <p className="sub">{t("El equipo comercial revisa cada solicitud y te contacta.")}</p>
-              <a className="list-row as-btn" href={LINKS.telDist}>
-                <span className="lr-ico">
-                  <Icon name="phone" />
-                </span>
-                <div>
-                  <b>{LINKS.telDistLabel}</b>
-                  <small>{t("Teléfono")}</small>
-                </div>
-              </a>
-              <a className="list-row as-btn" href={`mailto:${LINKS.mailDist}`}>
-                <span className="lr-ico">
-                  <Icon name="mail" />
-                </span>
-                <div>
-                  <b>{LINKS.mailDist}</b>
-                  <small>{t("Correo")}</small>
-                </div>
-              </a>
-              <div style={{ marginTop: 16 }}>
-                <ExtLink href={LINKS.wa} className="btn btn-primary btn-block">
-                  <Icon name="whatsapp" /> {t("Mensaje de WhatsApp")}
-                </ExtLink>
-              </div>
-              <div className="seg" style={{ marginTop: 14, flexWrap: "wrap" }}>
-                <Link className="mini" to={`/distribuidores/${mx ? "mundo" : "mexico"}`}>
-                  <Icon name="globe" /> {t(mx ? "Distribuidores en el mundo" : "Distribuidores en México")}
+              {/* Tres vías iguales, con el estilo de "¿Hablamos?" del inicio (17/12/2026). */}
+              <ul className="dist-vias">
+                <li>
+                  <ExtLink href={LINKS.wa} className="contacto-op wa">
+                    <span className="contacto-i">
+                      <WhatsAppLogo className="wa-logo" />
+                    </span>
+                    <span className="contacto-t">
+                      <small>{t("WhatsApp")}</small>
+                      <b>{LINKS.waLabel}</b>
+                    </span>
+                    <Icon name="arrow-right" />
+                  </ExtLink>
+                </li>
+                <li>
+                  <a className="contacto-op" href={LINKS.telDist}>
+                    <span className="contacto-i">
+                      <Icon name="phone" />
+                    </span>
+                    <span className="contacto-t">
+                      <small>{t("Teléfono")}</small>
+                      <b>{LINKS.telDistLabel}</b>
+                    </span>
+                    <Icon name="arrow-right" />
+                  </a>
+                </li>
+                <li>
+                  <a className="contacto-op" href={`mailto:${LINKS.mailDist}`}>
+                    <span className="contacto-i">
+                      <Icon name="mail" />
+                    </span>
+                    <span className="contacto-t">
+                      <small>{t("Correo")}</small>
+                      <b className="dist-mail">{LINKS.mailDist}</b>
+                    </span>
+                    <Icon name="arrow-right" />
+                  </a>
+                </li>
+              </ul>
+              <p className="dist-mas-t">{t("También te puede interesar")}</p>
+              <div className="dist-mas">
+                <Link to={`/distribuidores/${mx ? "mundo" : "mexico"}`}>
+                  <Icon name="globe" />
+                  <span>{t(mx ? "Distribuidores en el mundo" : "Distribuidores en México")}</span>
+                  <Icon name="chevron-right" />
                 </Link>
-                <Link className="mini" to="/representantes">
-                  <Icon name="users" /> {t("Representantes")}
+                <Link to="/representantes">
+                  <Icon name="users" />
+                  <span>{t("Representantes")}</span>
+                  <Icon name="chevron-right" />
                 </Link>
               </div>
             </div>
@@ -354,5 +372,66 @@ function DistribuidoresView({ kind }: { kind: Kind }) {
         </div>
       </section>
     </>
+  );
+}
+
+/* Adjunto de la presentación (17/12/2026): zona para elegir o soltar el archivo en lugar del botón nativo. El input real
+   cubre la zona (invisible), así que el clic y el arrastre funcionan sin JavaScript extra; muestra el nombre y deja quitarlo. */
+function Adjunto({ id }: { id: string }) {
+  const t = useT();
+  const [archivo, setArchivo] = useState<File | null>(null);
+  const [sobre, setSobre] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+  const kb = archivo ? archivo.size / 1024 : 0;
+  const tam = kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(kb))} KB`;
+  return (
+    <div className={["adj", archivo && "con", sobre && "sobre"].filter(Boolean).join(" ")}>
+      <input
+        ref={ref}
+        className="adj-input"
+        id={id}
+        type="file"
+        accept=".pdf,.ppt,.pptx,.doc,.docx,.key"
+        onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
+        onDragEnter={() => setSobre(true)}
+        onDragLeave={() => setSobre(false)}
+        onDrop={() => setSobre(false)}
+        tabIndex={archivo ? -1 : undefined}
+      />
+      {archivo ? (
+        <div className="adj-elegido">
+          <span className="adj-ico">
+            <Icon name="file-text" />
+          </span>
+          <span className="adj-txt">
+            <b>{archivo.name}</b>
+            <small>{tam}</small>
+          </span>
+          <button
+            type="button"
+            className="adj-quitar"
+            aria-label={t("Quitar archivo")}
+            onClick={() => {
+              setArchivo(null);
+              if (ref.current) ref.current.value = "";
+            }}
+          >
+            <Icon name="x" />
+          </button>
+        </div>
+      ) : (
+        <div className="adj-vacio" aria-hidden="true">
+          <span className="adj-ico">
+            <Icon name="upload" />
+          </span>
+          <span className="adj-txt">
+            <b>
+              <u>{t("Elige un archivo")}</u> {t("o arrástralo aquí")}
+            </b>
+            <small>{t("PDF, PowerPoint o Word")}</small>
+          </span>
+        </div>
+      )}
+    </div>
   );
 }
