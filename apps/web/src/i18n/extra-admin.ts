@@ -412,6 +412,11 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   Administradores: "Administrators",
   "Nombre, correo, cédula o siglas": "Name, email, license or initials",
   "Nivel (siglas, opcional)": "Level (initials, optional)",
+  "Agregar usuario": "Add user",
+  "Usuario agregado": "User added",
+  "Cédula (opcional)": "License (optional)",
+  "Mínimo 8 caracteres. Compártela con la persona: no se manda ningún correo.": "At least 8 characters. Share it with the person: no email is sent.",
+  "El correo ya tenía cuenta en otra marca: ahora entra a Kirón con su misma contraseña": "That email already had an account with another brand: it can now sign in to Kirón with the same password",
   "Editar usuario": "Edit user",
   "Eliminar usuario": "Delete user",
   "Se eliminará la cuenta de {quien}. Sus constancias emitidas se conservan con su folio. No se puede deshacer.":

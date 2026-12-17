@@ -1,5 +1,5 @@
 /* Todos los textos fijos del administrador tienen traducción al inglés (pantallas y modales principales). */
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { AdminWebinarList, AutomationList, CertTemplateDetail, GradebookRow, StudentDetail, StudentRow, AttemptRow, AcademyReport, ExamConfigRow, PageList, UsuarioDetalle, UsuariosPagina } from "@kiron/shared";
 import { EXAM_DEFAULTS, expandProduct, type AdminProductList } from "@kiron/shared";
@@ -236,6 +236,26 @@ describe("Representantes del administrador", () => {
   });
 });
 
+
+describe("Agregar usuario", () => {
+  it("manda nombre, correo, contraseña, cédula y siglas; sin textos pendientes de traducir", async () => {
+    const calls = mockAdmin({ ...API, "/api/admin/usuarios": (m: string) => (m === "POST" ? { resultado: "creado" } : API["/api/admin/usuarios"]) });
+    session.login("admin");
+    session.setLang("en");
+    clearMissing();
+    renderApp("/admin/medicos");
+    fireEvent.click(await screen.findByRole("button", { name: "Add user" }));
+    const d = within(screen.getByRole("dialog"));
+    expect(d.getByRole("button", { name: "Add user" })).toBeDisabled();
+    for (const [l, value] of [["Full name", "Persona Nueva"], ["Email", "nueva@ficticio.test"], ["Password", "Clave-Ficticia-1"], ["Level (initials, optional)", "MVZ"]] as const)
+      fireEvent.change(d.getByLabelText(l), { target: { value } });
+    fireEvent.click(d.getByRole("button", { name: "Add user" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const post = calls.filter((c) => c.init?.method === "POST").map((c) => JSON.parse(String(c.init?.body)));
+    expect(post).toEqual([{ nombre: "Persona Nueva", correo: "nueva@ficticio.test", password: "Clave-Ficticia-1", cedula: null, siglas: "MVZ" }]);
+    expect(getMissing()).toEqual([]);
+  });
+});
 
 describe("Usuarios por páginas", () => {
   it("pide una página a la vez; la búsqueda regresa a la página 1", async () => {

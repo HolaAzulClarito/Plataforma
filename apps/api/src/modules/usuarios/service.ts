@@ -11,6 +11,8 @@ import {
   USUARIOS_POR_PAGINA,
   type AltaAdministrador,
   type AltaAdministradorRespuesta,
+  type AltaUsuario,
+  type AltaUsuarioRespuesta,
   type EliminarUsuarioRespuesta,
   type EstadoUsuario,
   type NivelAcademico,
@@ -25,6 +27,7 @@ import { withDb } from "../../lib/db";
 import { HttpError, notFound } from "../../lib/http";
 import { db } from "../../store";
 import { borrarAcademiaDeCuenta } from "../academia/persistencia";
+import { descartarPasswordLegado } from "../migracion/service";
 
 type Marca = Env["MARCA"];
 
@@ -316,6 +319,43 @@ export async function altaAdministrador(datos: AltaAdministrador, o: OpcionesUsu
   }
   if (r !== "creado" && r !== "promovido" && r !== "ya_era_admin") throw new HttpError(503, ALTA_SIN_SERVICIO);
   return { resultado: r };
+}
+
+/* Alta de un usuario con la contraseña que asigna el administrador; no manda correos. Un correo ya registrado en la marca
+   es 409 y no se toca. Si solo tiene cuenta en otra marca, se le da acceso a esta y conserva su contraseña. */
+export const CORREO_REGISTRADO = "Ese correo ya está registrado.";
+
+export async function altaUsuario(datos: AltaUsuario, o: OpcionesUsuarios = {}): Promise<AltaUsuarioRespuesta> {
+  const correo = datos.correo.trim().toLowerCase();
+  const registrado = () => new HttpError(409, CORREO_REGISTRADO, { campos: ["correo"] });
+  if (!usarBase(o)) {
+    if (demoFilas().some((f) => f.correo.toLowerCase() === correo)) throw registrado();
+    const alumno = { nombre: datos.nombre, correo, registro: fechaMx(new Date()) ?? "" };
+    db().alumnos.push(alumno);
+    if (datos.siglas) siglasDemo.set(alumno, datos.siglas);
+    return { resultado: "creado" };
+  }
+  const alta = async () =>
+    (
+      await withDb(async (base) =>
+        filas<{ r: string }>(
+          await base.execute(
+            sql`select public.admin_alta_usuario(${marcaDe(o)}::text, ${correo}::text, ${datos.nombre}::text, ${datos.cedula ?? null}::text, ${datos.siglas ?? null}::text) as r`,
+          ),
+        ),
+      )
+    )[0]?.r;
+  const previo = await alta();
+  if (previo === "ya_existe") throw registrado();
+  if (previo === "creado") return { resultado: "vinculado" };
+  const c = o.crearCuenta ? await o.crearCuenta(correo, datos.password) : { ok: false as const, yaExiste: false };
+  if (!c.ok && "politica" in c && c.politica) throw new HttpError(400, "La contraseña no cumple la política de seguridad.", { campos: ["password"] });
+  if (!c.ok && c.yaExiste) throw registrado();
+  if (!c.ok) throw new HttpError(503, ALTA_SIN_SERVICIO);
+  /* Solo vale la contraseña que asignó el administrador: se descarta la de WordPress que siguiera pendiente. */
+  await descartarPasswordLegado(correo);
+  if ((await alta()) !== "creado") throw new HttpError(503, ALTA_SIN_SERVICIO);
+  return { resultado: "creado" };
 }
 
 /* Elimina a un usuario o administrador de la marca. Nadie se elimina a sí mismo ni al último administrador. Con Supabase
