@@ -210,11 +210,12 @@ export interface CourseDetail {
   /* true si el curso tiene una plantilla de constancia publicada. */
   constancia: boolean;
   /* Ajustes globales de la academia que necesita la vista del alumno (públicos, sin los sensibles).
-     enfoque: la vista del curso se muestra sin encabezado ni pie, con la barra "Salir del curso". */
+     enfoque: la vista del curso se muestra sin encabezado ni pie, con la barra "Salir del curso".
+     marcarVisto: muestra la casilla "Lección completa" para avanzar manualmente. */
   ajustes: CourseViewSettings;
 }
 
-export type CourseViewSettings = Pick<AcademySettings, "enfoque">;
+export type CourseViewSettings = Pick<AcademySettings, "enfoque" | "marcarVisto">;
 
 /* ---------- Inscripciones ----------
    GET   /api/me/inscripciones                 (mvz)   -> Enrollment[]

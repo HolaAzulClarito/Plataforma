@@ -91,7 +91,7 @@ export const enrollments = (): AdminEnrollmentList => ({
 
 export const requests = (): AttemptRequestRow[] => [{ id: 3, u: "Dr. Andrés Salinas", nombre: "Dr. Andrés Salinas", s: "oftalmologia", estado: "pendiente", f: "10/11/2026", titulo: "Bloque 1 · Oftalmología y otitis" }];
 
-export const SETTINGS: AcademySettings = { enfoque: false, resumen: true, adminSinInsc: true, login: false, expira: false, pct: 100, ocultar: true };
+export const SETTINGS: AcademySettings = { enfoque: false, resumen: true, adminSinInsc: true, login: false, expira: false, pct: 100, ocultar: true, marcarVisto: true };
 
 export const RULES: ClubRule[] = [
   { id: "cedula", nombre: "Cédula verificada", puntos: 200, frecuencia: "Una vez" },

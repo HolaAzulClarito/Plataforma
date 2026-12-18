@@ -28,6 +28,7 @@ const SettingsBody = z
     expira: z.boolean(),
     pct: z.number().int().min(1).max(100),
     ocultar: z.boolean(),
+    marcarVisto: z.boolean(),
   })
   .partial();
 

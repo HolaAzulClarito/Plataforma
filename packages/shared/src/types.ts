@@ -237,6 +237,8 @@ export interface AcademySettings {
   pct: number;
   /* true = el alumno ve solo su calificación final, nunca el detalle de respuestas. */
   ocultar: boolean;
+  /* true = el alumno puede marcar la casilla "Lección completa" para completar y avanzar sin esperar al 100 % del video. */
+  marcarVisto: boolean;
 }
 
 export interface Student {

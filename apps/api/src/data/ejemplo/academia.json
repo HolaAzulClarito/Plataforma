@@ -6,7 +6,8 @@
     "login": false,
     "expira": false,
     "pct": 100,
-    "ocultar": true
+    "ocultar": true,
+    "marcarVisto": true
   },
   "examenes": {
     "oftalmologia": {
