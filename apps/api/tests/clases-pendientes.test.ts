@@ -99,6 +99,21 @@ describe("Casilla Visto", () => {
     expect(lock.body.bloqueadaHasta).toBe("2027-01-08");
     expect((await mvz.post("/cursos/oftalmologia/lecciones/99/visto")).status).toBe(404);
   });
+
+  it("se puede deshabilitar y volver a habilitar desde Ajustes del administrador", async () => {
+    const off = await admin.patch("/academia/ajustes", { marcarVisto: false });
+    expect(off.status).toBe(200);
+    expect(off.body.marcarVisto).toBe(false);
+    expect((await get("/api/cursos/oftalmologia")).body.ajustes.marcarVisto).toBe(false);
+    const blocked = await mvz.post("/cursos/oftalmologia/lecciones/20/visto");
+    expect(blocked.status).toBe(409);
+
+    const on = await admin.patch("/academia/ajustes", { marcarVisto: true });
+    expect(on.status).toBe(200);
+    expect(on.body.marcarVisto).toBe(true);
+    expect((await get("/api/cursos/oftalmologia")).body.ajustes.marcarVisto).toBe(true);
+    expect((await mvz.post("/cursos/oftalmologia/lecciones/20/visto")).status).toBe(200);
+  });
 });
 
 describe("Cursos del catálogo editables", () => {

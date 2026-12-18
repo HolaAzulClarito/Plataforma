@@ -473,7 +473,7 @@ function CourseView({ d, onEnrollmentLost }: { d: CourseDetail; onEnrollmentLost
     siguiente: p.siguiente,
   };
   /* Modo enfoque para el médico, como en el demo (legacy app.js: focusNow = !!G.enfoque). */
-  return <LessonView vm={vm} onProgress={setOverride} reload={progress.refetch} focus={!!d.ajustes?.enfoque} />;
+  return <LessonView vm={vm} onProgress={setOverride} reload={progress.refetch} focus={!!d.ajustes?.enfoque} allowMark={!!d.ajustes?.marcarVisto} />;
 }
 
 function AdminPreview({ d, focus }: { d: CourseDetail; focus: boolean }) {
@@ -489,7 +489,7 @@ function AdminPreview({ d, focus }: { d: CourseDetail; focus: boolean }) {
     folio: null,
     siguiente: lessons.length ? 0 : -1,
   };
-  return <LessonView vm={vm} focus={focus} />;
+  return <LessonView vm={vm} focus={focus} allowMark={!!d.ajustes?.marcarVisto} />;
 }
 
 function LessonView({
@@ -497,12 +497,14 @@ function LessonView({
   onProgress,
   reload,
   focus,
+  allowMark,
 }: {
   vm: ViewModel;
   /* Ausente = vista previa del administrador: no se guarda avance. */
   onProgress?: (p: CourseProgress) => void;
   reload?: () => void;
   focus: boolean;
+  allowMark: boolean;
 }) {
   const t = useT();
   const { lang } = useI18n();
@@ -511,6 +513,7 @@ function LessonView({
   const adminPrev = !onProgress;
   const [sel, setSel] = useState<number | null>(null);
   const [player, setPlayer] = useState<Player>(null);
+  const [marking, setMarking] = useState(false);
   const [live, setLive] = useState("");
   const [userFocus, setUserFocus] = useState<boolean | null>(null);
   const [openMods, setOpenMods] = useState<Record<number, boolean>>({});
@@ -581,6 +584,31 @@ function LessonView({
     toast(msg);
   };
 
+  /* Casilla "Lección completa" (ADR-010): marca la lección como completada, guarda el avance y pasa a la siguiente. */
+  const markSeen = async (i: number) => {
+    if (!onProgress || marking) return;
+    stop();
+    setMarking(true);
+    try {
+      const r = await apiPost<LessonProgressResult>(`/api/me/cursos/${encodeURIComponent(slug)}/lecciones/${i}/visto`, {});
+      onProgress(r.progreso);
+      if (!r.nueva) return;
+      refreshMe();
+      setSel(null);
+      const prog = r.progreso;
+      let msg: string;
+      if (prog.constancia) msg = "Terminaste el curso. Tu certificado ya está en tu panel.";
+      else if (prog.hechas >= prog.total) msg = "Terminaste todas las lecciones. Ya puedes presentar el examen final.";
+      else msg = r.puntos ? `Lección marcada como completada · +${r.puntos} puntos Club MVZ` : "Lección marcada como completada";
+      setLive(t(msg));
+      toast(msg);
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "No pudimos guardar tu avance");
+    } finally {
+      setMarking(false);
+    }
+  };
+
   /* Reproductor simulado (APP.watch): el video avanza rápido y reporta el avance a la API (50 % y 100 %).
      En la plataforma lo reporta el reproductor de Bunny cada 15 s. */
   const watch = () => {
@@ -647,9 +675,20 @@ function LessonView({
     );
   else if (lesson?.hecha)
     lessonAction = (
-      <span className="badge badge-ok">
-        <Icon name="check" /> {t("Lección completada")}
-      </span>
+      <>
+        <span className="badge badge-ok">
+          <Icon name="check" /> {t("Lección completada")}
+        </span>
+        {cur + 1 < L ? (
+          <button className="btn btn-ghost btn-sm" type="button" onClick={() => goLesson(cur + 1)}>
+            {t("Siguiente lección")} <Icon name="chevron-right" />
+          </button>
+        ) : allL && !exBlocked && !adminPrev ? (
+          <button className="btn btn-accent btn-sm" type="button" onClick={() => goLesson(L)}>
+            <Icon name="list-checks" /> {t("Ir al examen final")}
+          </button>
+        ) : null}
+      </>
     );
   else if (pending)
     lessonAction = (
@@ -657,8 +696,14 @@ function LessonView({
         <Icon name="clock" /> {t("Grabación disponible próximamente")}
       </span>
     );
-  else if (drip) lessonAction = null;
-  else lessonAction = null;
+  else if (drip || !allowMark) lessonAction = null;
+  else
+    lessonAction = (
+      <label className="seen-check">
+        <input type="checkbox" checked={false} disabled={adminPrev || marking} onChange={() => void markSeen(cur)} />
+        <span>{t("Lección completa")}</span>
+      </label>
+    );
 
   const tot = toSecs(lesson?.duracion ?? "10:00");
   const bunny = !finished && !viewExam && !drip && !pending && lesson?.video?.lib && lesson?.video?.vid ? lesson.video : null;
@@ -890,7 +935,9 @@ function LessonView({
             <p style={{ color: "var(--muted)", marginTop: 14 }}>
               {t(
                 L
-                  ? "Puedes ver las lecciones en el orden que quieras. Cada una se marca como completada automáticamente cuando ves el video al 100 %. Las clases que todavía no tienen grabación aparecen como «Grabación disponible próximamente». Al terminar todas las lecciones se abre el examen final, y el certificado se emite solo si lo apruebas."
+                  ? allowMark
+                    ? "Puedes ver las lecciones en el orden que quieras. Cada una se marca como completada cuando el video llega al 100 % o cuando marcas la casilla «Lección completa». Las clases que todavía no tienen grabación aparecen como «Grabación disponible próximamente». Al terminar todas las lecciones se abre el examen final, y el certificado se emite solo si lo apruebas."
+                    : "Puedes ver las lecciones en el orden que quieras. Cada una se marca como completada automáticamente cuando ves el video al 100 %. Las clases que todavía no tienen grabación aparecen como «Grabación disponible próximamente». Al terminar todas las lecciones se abre el examen final, y el certificado se emite solo si lo apruebas."
                   : "Este curso no tiene lecciones en video: al aprobar el examen final se emite tu certificado.",
               )}
             </p>

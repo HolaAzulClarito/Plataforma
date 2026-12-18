@@ -76,16 +76,125 @@ describe("vista del curso", () => {
     await waitFor(() => expect(screen.getAllByText("1 de 2 lecciones", { exact: false }).length).toBeGreaterThan(0));
   }, 10_000);
 
-  it("no muestra casilla manual de Visto; la lección se completa viendo el video al 100 %", async () => {
+  it("permite marcar la casilla Lección completa, avanza en el curso y recorre el flujo completo hasta la constancia", async () => {
     asMvz();
-    mockApi({
+    let done: number[] = [];
+    let attempts = 0;
+    let passed = false;
+    let folio: string | null = null;
+    const currentProgress = () => {
+      const all = done.length >= 2;
+      const ex = passed
+        ? examStatus({ estado: "aprobado", aprobado: true, intentosUsados: attempts, intentosRestantes: 3 - attempts, notaFinal: 10 })
+        : all
+          ? examStatus({ estado: "disponible", intentosUsados: attempts, intentosRestantes: 3 - attempts, notaFinal: attempts ? 5 : null })
+          : examStatus({ estado: "bloqueado", motivo: "Termina todas las lecciones para presentar el examen final" });
+      return {
+        ...progressOf("odontologia", done, 2, ex),
+        constancia: folio ? { folio, tipo: "curso" as const, ref: "odontologia", titulo: FREE.title, fecha: "26/11/2026", origen: "academia" as const } : null,
+      };
+    };
+    const calls = mockApi({
       "/api/cursos/odontologia": detailOf(FREE),
+      "/api/me/inscripciones": [enrollment("odontologia", "approved")],
+      "/api/me/cursos/odontologia/progreso": () => currentProgress(),
+      "/api/me/cursos/odontologia/lecciones/0/visto": () => {
+        done = [0];
+        return { completada: true, nueva: true, puntos: 20, progreso: currentProgress() } satisfies LessonProgressResult;
+      },
+      "/api/me/cursos/odontologia/lecciones/1/visto": () => {
+        done = [0, 1];
+        return { completada: true, nueva: true, puntos: 20, progreso: currentProgress() } satisfies LessonProgressResult;
+      },
+      "/api/me/cursos/odontologia/examen/iniciar": () => ({ ...SESSION, intento: attempts + 1 }),
+      "/api/me/cursos/odontologia/examen/intentos": () => {
+        attempts += 1;
+        if (attempts === 1) {
+          return {
+            intento: { n: 1, nota: 5, ok: false, t: 35, f: "26/11/2026" },
+            aprobatoria: 80,
+            notaFinal: 5,
+            calculo: "mas_alta",
+            intentosRestantes: 2,
+            constancia: null,
+            puntos: 0,
+            detalle: null,
+          } satisfies ExamResult;
+        }
+        passed = true;
+        folio = "KI-2026-000999";
+        return {
+          intento: { n: 2, nota: 10, ok: true, t: 40, f: "26/11/2026" },
+          aprobatoria: 80,
+          notaFinal: 10,
+          calculo: "mas_alta",
+          intentosRestantes: 1,
+          constancia: { folio, tipo: "curso", ref: "odontologia", titulo: FREE.title, fecha: "26/11/2026", origen: "academia" },
+          puntos: 300,
+          detalle: null,
+        } satisfies ExamResult;
+      },
+    });
+
+    renderApp("/academia/curso/odontologia");
+
+    /* 1. Curso no terminado: marca lección 1 y avanza a lección 2; el examen sigue bloqueado. */
+    const check1 = await screen.findByRole("checkbox", { name: "Lección completa" });
+    expect(screen.getByText("Folio pendiente")).toBeInTheDocument();
+    fireEvent.click(check1);
+    await waitFor(() => expect(posts(calls, "/api/me/cursos/odontologia/lecciones/0/visto")).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByText("1 de 2 lecciones", { exact: false }).length).toBeGreaterThan(0));
+    fireEvent.click(screen.getByRole("button", { name: /Examen final/ }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    /* 2. Marca la última lección: se desbloquea el examen final. */
+    fireEvent.click(screen.getByRole("checkbox", { name: "Lección completa" }));
+    await waitFor(() => expect(posts(calls, "/api/me/cursos/odontologia/lecciones/1/visto")).toHaveLength(1));
+    const examBtn = await screen.findByRole("button", { name: /Presentar examen final/ });
+
+    /* 3. Intento 1 (reprobado): muestra intentos restantes y sin constancia. */
+    fireEvent.click(examBtn);
+    let dialog = screen.getByRole("dialog", { name: "Examen final" });
+    fireEvent.click(within(dialog).getByRole("button", { name: /Iniciar examen/ }));
+    fireEvent.click(await within(dialog).findByLabelText(/Un video/));
+    fireEvent.click(within(dialog).getByRole("button", { name: /Siguiente/ }));
+    fireEvent.click(within(dialog).getByLabelText("B"));
+    fireEvent.click(within(dialog).getByRole("button", { name: /Enviar respuestas/ }));
+    expect(await within(dialog).findByRole("status")).toHaveTextContent("No aprobado");
+    expect(within(dialog).getByText("Intentos restantes").nextSibling).toHaveTextContent("2");
+    fireEvent.click(within(dialog).getByRole("button", { name: /Cerrar/ }));
+
+    /* 4. Intento 2 (aprobado): emite la constancia y actualiza la vista del curso. */
+    fireEvent.click(await screen.findByRole("button", { name: /Presentar examen final/ }));
+    dialog = screen.getByRole("dialog", { name: "Examen final" });
+    fireEvent.click(within(dialog).getByRole("button", { name: /Iniciar examen/ }));
+    fireEvent.click(await within(dialog).findByLabelText(/Lecciones y examen/));
+    fireEvent.click(within(dialog).getByRole("button", { name: /Siguiente/ }));
+    fireEvent.click(within(dialog).getByLabelText("A"));
+    fireEvent.click(within(dialog).getByLabelText("C"));
+    fireEvent.click(within(dialog).getByRole("button", { name: /Enviar respuestas/ }));
+    expect(await within(dialog).findByRole("status")).toHaveTextContent("Aprobado");
+    expect(within(dialog).getByText(/Tu certificado ya está en tu panel/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: /Cerrar/ }));
+
+    /* 5. Curso terminado con constancia visible y descargable. */
+    expect(await screen.findByText("Curso aprobado")).toBeInTheDocument();
+    expect(screen.getByText("Folio KI-2026-000999")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Verificar en línea" })).toHaveAttribute("href", "/verificar/KI-2026-000999");
+    expect(screen.getByRole("button", { name: /Descargar certificado/ })).toBeInTheDocument();
+  });
+
+  it("oculta la casilla Lección completa cuando el ajuste marcarVisto está desactivado", async () => {
+    asMvz();
+    const d = detailOf(FREE);
+    mockApi({
+      "/api/cursos/odontologia": { ...d, ajustes: { ...d.ajustes, marcarVisto: false } },
       "/api/me/inscripciones": [enrollment("odontologia", "approved")],
       "/api/me/cursos/odontologia/progreso": progressOf("odontologia", []),
     });
     renderApp("/academia/curso/odontologia");
     await screen.findByRole("button", { name: "Reproducir lección" });
-    expect(screen.queryByRole("checkbox", { name: "Visto" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Lección completa" })).toBeNull();
   });
 
   it("con la constancia emitida muestra el folio y el enlace para verificar, sin código QR", async () => {
@@ -116,7 +225,7 @@ describe("vista del curso", () => {
     renderApp("/academia/curso/odontologia");
     expect((await screen.findAllByText("Grabación disponible próximamente")).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Reproducir lección" })).toBeNull();
-    expect(screen.queryByRole("checkbox", { name: "Visto" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Lección completa" })).toBeNull();
     expect(screen.getAllByText("Próximamente").length).toBe(2);
   });
 });

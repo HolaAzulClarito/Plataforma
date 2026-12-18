@@ -13,6 +13,7 @@ const SOON: ReadonlySet<BoolKey> = new Set<BoolKey>(["expira"]);
 
 const SWITCHES: Array<[BoolKey, string, string]> = [
   ["enfoque", "Modo enfoque", "Oculta el menú y el pie de página mientras el alumno toma la lección."],
+  ["marcarVisto", "Permitir marcar «Lección completa»", "El alumno puede marcar una lección como completada manualmente para avanzar en el curso sin esperar a que el video llegue al 100 %."],
   ["resumen", "Resumen del contenido", "Muestra el temario resumido en la página del curso antes de inscribirse."],
   ["adminSinInsc", "Acceso de administradores sin inscripción", "El equipo puede recorrer cualquier curso sin inscribirse. No se guarda avance."],
   ["login", "Ver cursos solo con sesión iniciada", "Si está activo, el temario y los detalles del curso se ven solo con cuenta."],

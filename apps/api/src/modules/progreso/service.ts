@@ -59,9 +59,10 @@ export const reportLesson = async (u: string, slug: string, i: number, pct: numb
   return pct >= 100 ? completeLesson(u, r, p, i) : { completada: p.done.includes(i), nueva: false, puntos: 0, progreso: progressOf(r, u) };
 };
 
-/* Casilla "Visto" (ADR-010): el alumno marca la lección como completada. Solo marca; una lección completada no se
-   desmarca (la constancia ya emitida no debe depender de ello). */
+/* Casilla "Lección completa" (ADR-010): el alumno marca la lección como completada. Solo marca; una lección completada
+   no se desmarca (la constancia ya emitida no debe depender de ello). Se controla desde Ajustes (marcarVisto). */
 export const markLessonSeen = async (u: string, slug: string, i: number): Promise<LessonProgressResult> => {
+  if (!db().ajustes.marcarVisto) throw conflict("Marcar lección como completada está desactivado en Ajustes");
   const { r, p } = openLesson(u, slug, i);
   return completeLesson(u, r, p, i);
 };
