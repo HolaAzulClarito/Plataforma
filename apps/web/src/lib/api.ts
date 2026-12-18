@@ -83,6 +83,7 @@ export async function apiRequest<T>(method: string, path: string, body?: unknown
     const msg = (data as Partial<ApiErrorBody> | undefined)?.error;
     throw new ApiError(typeof msg === "string" && msg ? msg : `Error ${res.status}`, res.status, data);
   }
+  if (method !== "GET") cache.clear();
   return data as T;
 }
 
@@ -92,16 +93,31 @@ export const apiPatch = <T>(path: string, body: unknown) => apiRequest<T>("PATCH
 export const apiPut = <T>(path: string, body: unknown) => apiRequest<T>("PUT", path, body);
 export const apiDelete = <T = void>(path: string) => apiRequest<T>("DELETE", path);
 
-/* Caché en memoria de lecturas GET por rol + ruta (acotada para búsquedas AJAX en vivo): evita parpadeos al volver a una página. Siempre se revalida. */
+/* Caché en memoria de lecturas GET por rol + ruta (acotada para búsquedas AJAX en vivo): evita parpadeos al volver a una página.
+   Las lecturas públicas (catálogo, cursos, representantes, etc.) se consideran vigentes durante 30s para evitar peticiones redundantes
+   al navegar entre secciones; las rutas privadas (/me, /admin, /auth) y cualquier refetch() explícito siempre revalidan. */
 const CACHE_MAX = 120;
-const cache = new Map<string, unknown>();
+const PUBLIC_STALE_MS = 30_000;
+const RUTAS_DINAMICAS = /^\/api\/(me|admin|auth)(\/|$)/;
+const isPublicRead = (path: string) => !RUTAS_DINAMICAS.test(apiPath(path).split("?")[0]!);
+
+interface CacheEntry {
+  data: unknown;
+  at: number;
+}
+const cache = new Map<string, CacheEntry>();
 const setCache = (key: string, value: unknown) => {
   if (cache.has(key)) cache.delete(key);
   else if (cache.size >= CACHE_MAX) {
     const oldest = cache.keys().next().value;
     if (oldest !== undefined) cache.delete(oldest);
   }
-  cache.set(key, value);
+  cache.set(key, { data: value, at: Date.now() });
+};
+const isFreshPublic = (key: string, path: string): boolean => {
+  if (!isPublicRead(path)) return false;
+  const entry = cache.get(key);
+  return entry !== undefined && Date.now() - entry.at < PUBLIC_STALE_MS;
 };
 export const clearApiCache = () => cache.clear();
 
@@ -129,25 +145,29 @@ interface InnerState<T> {
   loading: boolean;
 }
 
-const initial = <T>(key: string | null): InnerState<T> => ({
-  key,
-  data: key ? (cache.get(key) as T | undefined) : undefined,
-  error: null,
-  status: null,
-  loading: key !== null,
-});
+const initial = <T>(key: string | null, path: string | null): InnerState<T> => {
+  const entry = key ? cache.get(key) : undefined;
+  const fresh = key !== null && path !== null && isFreshPublic(key, path);
+  return {
+    key,
+    data: entry ? (entry.data as T) : undefined,
+    error: null,
+    status: null,
+    loading: key !== null && !fresh,
+  };
+};
 
 /* Lee `path` (con o sin el prefijo /api). Con path = null no pide nada (lecturas condicionales).
    Vuelve a pedir cuando cambian la ruta o el rol. */
 export function useApi<T>(path: string | null): ApiState<T> {
   const { role } = useSession();
   const key = path === null ? null : `${role ?? "-"} ${path}`;
-  const [state, setState] = useState<InnerState<T>>(() => initial<T>(key));
+  const [state, setState] = useState<InnerState<T>>(() => initial<T>(key, path));
   const [nonce, setNonce] = useState(0);
 
   /* Si cambió la llave, el estado anterior no aplica: se ajusta durante el render (patrón documentado de React). */
   if (state.key !== key) {
-    const next = initial<T>(key);
+    const next = initial<T>(key, path);
     /* Si la ruta base coincide (cambió el rol o solo los parámetros de búsqueda/filtro), conserva los datos visibles
        mientras revalida para evitar parpadeos al teclear en los buscadores AJAX. */
     const sameEndpoint = state.key !== null && key !== null && baseRoute(state.key) === baseRoute(key);
@@ -156,6 +176,10 @@ export function useApi<T>(path: string | null): ApiState<T> {
 
   useEffect(() => {
     if (key === null || path === null) return;
+    if (nonce === 0 && isFreshPublic(key, path)) {
+      setState((s) => (s.key === key && s.loading ? { ...s, loading: false } : s));
+      return;
+    }
     const ctrl = new AbortController();
     setState((s) => (s.key === key ? { ...s, loading: true, error: null, status: null } : s));
     apiGet<T>(path, ctrl.signal).then(

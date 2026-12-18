@@ -21,17 +21,52 @@ import {
   type Video,
 } from "@kiron/shared";
 import { db } from "../../store";
+import { env } from "../../env";
 import { badRequest, conflict, notFound } from "../../lib/http";
 import { now } from "../../lib/clock";
 import { hasDatabase, withDb } from "../../lib/db";
 import { memoryRepo, pgRepo, type CatalogRepo } from "./repository";
 import type { ProductListInput, ProductPatchInput, ProductSaveInput } from "./schemas";
 
+/* Caché en memoria (60s) para lecturas de Postgres: evita repetir consultas de catálogo en cada visita.
+   En tests (NODE_ENV === "test") o en modo memoria no se usa para mantener aislamiento total. */
+const CATALOG_TTL_MS = 60_000;
+const catalogCache = new Map<string, { value: unknown; at: number }>();
+const catalogInFlight = new Map<string, Promise<unknown>>();
+
+export const invalidateCatalogCache = (key?: string): void => {
+  if (key) {
+    catalogCache.delete(key);
+    catalogInFlight.delete(key);
+  } else {
+    catalogCache.clear();
+    catalogInFlight.clear();
+  }
+};
+
 /* Se decide en cada llamada: así los tests pueden cambiar de fuente sin reiniciar el módulo. */
 const read = <T>(fn: (r: CatalogRepo) => Promise<T>): Promise<T> => (hasDatabase() ? withDb((d) => fn(pgRepo(d))) : fn(memoryRepo));
 
-export const listCategories = async (): Promise<string[]> => read((r) => r.categories());
-const allProducts = async (): Promise<Product[]> => read((r) => r.products());
+const cachedRead = async <T>(key: string, fn: (r: CatalogRepo) => Promise<T>): Promise<T> => {
+  if (!hasDatabase() || env.NODE_ENV === "test") return read(fn);
+  const hit = catalogCache.get(key);
+  if (hit && Date.now() - hit.at < CATALOG_TTL_MS) return hit.value as T;
+  const pending = catalogInFlight.get(key);
+  if (pending) return pending as Promise<T>;
+  const promise = read(fn)
+    .then((value) => {
+      catalogCache.set(key, { value, at: Date.now() });
+      return value;
+    })
+    .finally(() => {
+      catalogInFlight.delete(key);
+    });
+  catalogInFlight.set(key, promise);
+  return promise;
+};
+
+export const listCategories = async (): Promise<string[]> => cachedRead("categories", (r) => r.categories());
+const allProducts = async (): Promise<Product[]> => cachedRead("products", (r) => r.products());
 export const listProducts = async (): Promise<Product[]> => {
   const t = now();
   return (await allProducts()).filter((p) => isPublic(p, t));
@@ -47,21 +82,22 @@ export const productDetail = async (slug: string): Promise<ProductDetail> => {
   return { product, related };
 };
 
-export const listReps = async (): Promise<RepsResponse> => read((r) => r.reps());
+export const listReps = async (): Promise<RepsResponse> => cachedRead("reps", (r) => r.reps());
 /* Administración de representantes: guarda la página completa y devuelve lo que quedó. */
 export const saveReps = async (body: RepsResponse): Promise<RepsResponse> => {
   await read((r) => r.saveReps(body));
+  invalidateCatalogCache("reps");
   return listReps();
 };
 /* Distribuidores: datos de ejemplo, fuera de la fase 1. Siguen en memoria. */
 export const listDistributors = async (): Promise<Distributor[]> => db().distribuidores;
-export const listCountries = async (): Promise<CountriesResponse> => read((r) => r.countries());
-export const listVideos = async (): Promise<Video[]> => read((r) => r.videos());
+export const listCountries = async (): Promise<CountriesResponse> => cachedRead("countries", (r) => r.countries());
+export const listVideos = async (): Promise<Video[]> => cachedRead("videos", (r) => r.videos());
 
 /* ---------- Categorías (ADR-017) ---------- */
 
 export const adminListCategories = async (): Promise<CategoriaAdmin[]> => {
-  const [cats, all] = [await listCategories(), await allProducts()];
+  const [cats, all] = await Promise.all([listCategories(), allProducts()]);
   return cats.map((nombre) => ({ nombre, productos: all.filter((p) => productCategories(p).includes(nombre)).length }));
 };
 
@@ -134,7 +170,10 @@ const fromInput = (base: Product, input: ProductPatchInput): Product => {
   return p;
 };
 
-const write = async (fn: (r: CatalogRepo) => Promise<void>): Promise<void> => read(fn);
+const write = async (fn: (r: CatalogRepo) => Promise<void>): Promise<void> => {
+  await read(fn);
+  invalidateCatalogCache();
+};
 
 export const createProduct = async (input: ProductSaveInput): Promise<AdminProduct> => {
   const all = await allProducts();

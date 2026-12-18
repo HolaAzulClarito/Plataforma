@@ -77,7 +77,10 @@ const toEditorCourse = (r: Row): EditorCourse => ({
   tone: r.tone as CourseTone,
 });
 
+const COURSES_TTL_MS = 60_000;
 let cache: EditorCourse[] | null = null;
+let cacheAt = 0;
+let syncInFlight: Promise<void> | null = null;
 /* creado_en (ISO) por id de curso; lo usa el listado público para ordenar del más nuevo al más viejo. */
 const creados = new Map<string, string>();
 
@@ -85,31 +88,41 @@ export const dbCreadoEn = (id: string): string => creados.get(id) ?? "";
 
 export const getCachedDbCourses = (): EditorCourse[] | null => (hasDatabase() ? cache : null);
 
-export const syncDbCourses = async (): Promise<void> => {
+export const syncDbCourses = async (force = false): Promise<void> => {
   if (!hasDatabase()) return;
-  const rows = await withDb(async (d) => {
-    if (hasOrdenCol !== false) {
-      try {
-        const res = await d
-          .select()
-          .from(academiaCursos)
-          .where(eq(academiaCursos.marca, "kiron"))
-          .orderBy(asc(academiaCursos.orden), asc(academiaCursos.creadoEn));
-        hasOrdenCol = true;
-        return res as Row[];
-      } catch (err) {
-        if (!isMissingOrden(err)) throw err;
-        hasOrdenCol = false;
+  if (!force && cache !== null && Date.now() - cacheAt < COURSES_TTL_MS) return;
+  if (syncInFlight) return syncInFlight;
+  syncInFlight = (async () => {
+    const rows = await withDb(async (d) => {
+      if (hasOrdenCol !== false) {
+        try {
+          const res = await d
+            .select()
+            .from(academiaCursos)
+            .where(eq(academiaCursos.marca, "kiron"))
+            .orderBy(asc(academiaCursos.orden), asc(academiaCursos.creadoEn));
+          hasOrdenCol = true;
+          return res as Row[];
+        } catch (err) {
+          if (!isMissingOrden(err)) throw err;
+          hasOrdenCol = false;
+        }
       }
-    }
-    return (await d.select(baseColumns).from(academiaCursos).where(eq(academiaCursos.marca, "kiron")).orderBy(asc(academiaCursos.creadoEn))) as Row[];
-  });
-  const mapped = rows.map(toEditorCourse);
-  cache = hasOrdenCol === false ? applyMemOrder(mapped) : mapped;
-  creados.clear();
-  for (const r of rows) creados.set(r.id, new Date(r.creadoEn).toISOString());
-  /* Sincroniza db().editor para que el editor (GET/PATCH /api/admin/editor/cursos/:id) vea los cursos de Supabase. */
-  store().editor = cache;
+      return (await d.select(baseColumns).from(academiaCursos).where(eq(academiaCursos.marca, "kiron")).orderBy(asc(academiaCursos.creadoEn))) as Row[];
+    });
+    const mapped = rows.map(toEditorCourse);
+    cache = hasOrdenCol === false ? applyMemOrder(mapped) : mapped;
+    cacheAt = Date.now();
+    creados.clear();
+    for (const r of rows) creados.set(r.id, new Date(r.creadoEn).toISOString());
+    /* Sincroniza db().editor para que el editor (GET/PATCH /api/admin/editor/cursos/:id) vea los cursos de Supabase. */
+    store().editor = cache;
+  })();
+  try {
+    await syncInFlight;
+  } finally {
+    syncInFlight = null;
+  }
 };
 
 export const saveDbCourse = async (c: EditorCourse): Promise<void> => {
@@ -173,6 +186,7 @@ export const saveDbCourse = async (c: EditorCourse): Promise<void> => {
     }
     await d.insert(academiaCursos).values(baseValues).onConflictDoUpdate({ target: academiaCursos.id, set: updateSet });
   });
+  cacheAt = 0;
 };
 
 export const reorderDbCourses = async (slugs: string[]): Promise<void> => {
@@ -202,6 +216,7 @@ export const reorderDbCourses = async (slugs: string[]): Promise<void> => {
 
 export const clearDbCoursesCache = (): void => {
   cache = null;
+  cacheAt = 0;
   hasOrdenCol = null;
   memOrder = null;
 };

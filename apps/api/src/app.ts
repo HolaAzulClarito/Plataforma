@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { compress } from "hono/compress";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
@@ -125,6 +126,10 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .use("/api/*", cors({ origin: (o) => allowOrigin(o), credentials: true, allowHeaders }))
     /* Las imágenes van como data URL (hasta 3 MB); 5 MB cubre el base64 con margen. */
     .use("/api/*", bodyLimit({ maxSize: 5 * 1024 * 1024, onError: (c) => c.json({ error: "El contenido es demasiado grande" }, 413) }));
+
+  /* Respuestas comprimidas. Sin Cache-Control para el navegador: algunas lecturas cambian con la sesión (p. ej. /api/cursos/:slug)
+     y el administrador debe ver sus cambios al instante. Las lecturas repetidas las absorben la caché de la API y la de la web. */
+  if (e.NODE_ENV !== "test") base.use("/api/*", compress());
 
   if (real) {
     base
