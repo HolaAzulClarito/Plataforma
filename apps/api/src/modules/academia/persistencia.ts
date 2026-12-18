@@ -13,6 +13,7 @@ import { env, type Env } from "../../env";
 import { withDb } from "../../lib/db";
 import { esCuentaId } from "../../lib/usuario";
 import { db, type AttemptRecord, type DemoState, type ProgressRecord } from "../../store";
+import { invalidarCachePersonas } from "./personas";
 
 type Marca = Env["MARCA"];
 
@@ -137,6 +138,7 @@ export const reiniciarPersistencia = (): void => {
   carga = null;
   guardado = null;
   cola = Promise.resolve();
+  invalidarCachePersonas();
 };
 
 /* Con cuentas reales, los alumnos de ejemplo no aparecen en la administración ni en los reportes. */

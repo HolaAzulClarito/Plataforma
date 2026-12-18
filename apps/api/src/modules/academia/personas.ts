@@ -49,11 +49,39 @@ const consultar = async (cuentas: string[], correos: string[]): Promise<Persona[
     ).map(aPersona),
   );
 
+/* Caché en memoria de nombres/correos por cuenta (5 min) para no consultar 4,700+ UUIDs a Supabase en cada clic del Admin. */
+const PERSONA_TTL_MS = 5 * 60_000;
+const personaCache = new Map<string, { value: Persona; at: number }>();
+
+export const invalidarCachePersonas = (cuentaId?: string): void => {
+  if (!cuentaId) {
+    personaCache.clear();
+    return;
+  }
+  for (const k of personaCache.keys()) if (k.endsWith(`|${cuentaId}`)) personaCache.delete(k);
+};
+
 export const personasDe = async (us: Iterable<string>): Promise<Map<string, Persona>> => {
   const ids = [...new Set(us)];
   const cuentas = ids.filter(esCuentaId);
-  const reales = cuentas.length && academiaPersistente() ? await consultar(cuentas, []) : [];
-  const m = new Map(reales.map((p) => [p.u, p]));
+  const m = new Map<string, Persona>();
+  if (cuentas.length && academiaPersistente()) {
+    const marca = marcaAcademia();
+    const now = Date.now();
+    const faltantes: string[] = [];
+    for (const id of cuentas) {
+      const hit = personaCache.get(`${marca}|${id}`);
+      if (hit && now - hit.at < PERSONA_TTL_MS) m.set(id, hit.value);
+      else faltantes.push(id);
+    }
+    if (faltantes.length) {
+      const reales = await consultar(faltantes, []);
+      for (const p of reales) {
+        personaCache.set(`${marca}|${p.u}`, { value: p, at: now });
+        m.set(p.u, p);
+      }
+    }
+  }
   const ejemplos = new Map(db().alumnos.map((a) => [a.nombre, a]));
   for (const u of ids)
     if (!m.has(u)) m.set(u, { u, nombre: esCuentaId(u) ? SIN_NOMBRE : u, correo: ejemplos.get(u)?.correo ?? "", registro: ejemplos.get(u)?.registro ?? "" });

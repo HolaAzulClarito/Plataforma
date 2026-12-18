@@ -19,7 +19,7 @@ export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 export const connectionOptions = (): Options<Record<string, never>> => ({
   prepare: false,
   max: 5,
-  idle_timeout: 20,
+  idle_timeout: 60,
   connect_timeout: 10,
   /* Supabase exige TLS; en local (localhost) no hace falta. */
   ssl: env.DATABASE_URL && esBaseLocal(env.DATABASE_URL) ? false : "require",
