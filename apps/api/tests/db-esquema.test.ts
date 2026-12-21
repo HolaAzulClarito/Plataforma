@@ -59,6 +59,9 @@ describe("Migraciones", () => {
       "20261231000500_admin_alta_usuario.sql",
       "20261231000600_categorias_admin.sql",
       "20261231000700_admin_personas.sql",
+      "20261231000800_webinar_registrados_datos.sql",
+      "20261231000900_banners_vence.sql",
+      "20261231001000_webinars_categoria_especie.sql",
     ]);
   });
 

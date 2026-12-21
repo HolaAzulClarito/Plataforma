@@ -20,6 +20,8 @@ const banner = (id: string, extra: Partial<Banner> = {}): Banner => ({
   encuadreMovil: ENCUADRE_INICIAL,
   orden: 0,
   publicado: true,
+  vence: "2027-06-21",
+  vencido: false,
   ...extra,
 });
 const BIBLIOTECA: BannerImagen[] = [

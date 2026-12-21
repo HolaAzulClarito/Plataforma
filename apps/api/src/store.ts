@@ -30,6 +30,7 @@ import type {
   Video,
   WebinarHistoryRow,
   WebinarMode,
+  EspecieWebinar,
 } from "@kiron/shared";
 
 import categorias from "./data/real/categorias.json" with { type: "json" };
@@ -119,6 +120,9 @@ export interface StoredWebinar {
   facebook: string;
   flyer: string | null;
   clave: string;
+  /* K-20. Opcionales: los webinars de ejemplo no los traen. */
+  categoria?: string;
+  especie?: EspecieWebinar | null;
 }
 
 export interface WebinarHistory extends WebinarHistoryRow {
@@ -195,6 +199,7 @@ export interface DemoBanner {
   movil_fondo: string;
   orden: number;
   publicado: boolean;
+  vence: string | null;
 }
 export interface DemoBannerImagen {
   id: string;

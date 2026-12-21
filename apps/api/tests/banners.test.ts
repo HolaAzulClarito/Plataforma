@@ -1,7 +1,8 @@
 /* Banners del inicio y su biblioteca (20261230000000_banners.sql): en demo (memoria) y con sesión real (PGlite como
    kiron_api + Storage en memoria). Imágenes ficticias de pocos bytes con la firma correcta. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { BANNERS_MAX, type Banner, type BannerImagen } from "@kiron/shared";
+import { BANNERS_MAX, mxToIso, sumarDiasIso, type Banner, type BannerImagen, type WebinarSummary } from "@kiron/shared";
+import { setClock } from "../src/lib/clock";
 import { setDbForTests } from "../src/lib/db";
 import { HttpError } from "../src/lib/http";
 import type { AlmacenBanners } from "../src/modules/banners/almacen";
@@ -94,6 +95,29 @@ describe("banners en demo", () => {
     expect((await admin.get("/banners")).body).toHaveLength(1);
   });
 
+  it("caducidad (K-25): de webinar, el día siguiente; los demás a los 6 meses; el vencido no sale en el inicio", async () => {
+    setClock(() => new Date("2026-12-21T18:00:00Z"));
+    try {
+      const img = await subir();
+      const otro = await admin.post<Banner>("/banners", { titulo: "Producto", publicado: true, imagen: img.ref });
+      expect(otro.body).toMatchObject({ vence: "2027-06-21", vencido: false });
+      const w = ((await call("GET", "/api/webinars")).body as WebinarSummary[])[0]!;
+      const web = await admin.post<Banner>("/banners", { titulo: "Webinar", publicado: true, enlace: `https://kiron.test/webinar/${w.slug}`, imagen: img.ref });
+      expect(web.body.vence).toBe(sumarDiasIso(mxToIso(w.fecha), 1));
+      const sinFecha = await admin.post<Banner>("/banners", { titulo: "Fijo", publicado: true, imagen: img.ref, vence: null });
+      expect(sinFecha.body).toMatchObject({ vence: null, vencido: false });
+      const viejo = await admin.patch<Banner>(`/banners/${otro.body.id}`, { vence: "2026-12-21" });
+      expect(viejo.body).toMatchObject({ vence: "2026-12-21", vencido: true });
+      const publicos = (await call("GET", "/api/banners")).body.map((x: Banner) => x.titulo);
+      expect(publicos).not.toContain("Producto");
+      expect(publicos).toContain("Fijo");
+      expect((await admin.get<Banner[]>("/banners")).body.find((x) => x.titulo === "Producto")).toMatchObject({ vencido: true });
+      expect((await admin.patch(`/banners/${otro.body.id}`, { vence: "21/12/2026" })).status).toBe(400);
+    } finally {
+      setClock(null);
+    }
+  });
+
   it("solo el administrador los gestiona", async () => {
     expect((await call("POST", "/api/admin/banners/biblioteca", { role: "mvz", body: subida() })).status).toBe(403);
     expect((await call("GET", "/api/admin/banners")).status).toBe(401);
@@ -152,6 +176,11 @@ describe("banners con sesión real", () => {
     expect(err.status).toBe(400);
     const e = await editarBanner(a.id, { titulo: "A2" }, o);
     expect(e).toMatchObject({ titulo: "A2", imagenRef: img.ref, publicado: true });
+    /* Caducidad (K-25): se guarda y el vencido deja de publicarse. */
+    expect(a.vence).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect((await editarBanner(a.id, { vence: "2020-01-01" }, o)).vencido).toBe(true);
+    expect((await bannersPublicos(o)).map((x) => x.titulo)).toEqual(["C"]);
+    expect((await editarBanner(a.id, { vence: null }, o)).vence).toBeNull();
   });
 
   it("borrar el banner deja la imagen; borrar la imagen libre la quita de Storage", async () => {

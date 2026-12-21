@@ -3,8 +3,19 @@
    La biblioteca junta tres orígenes: imágenes subidas para banners, flyers de webinars y portadas de cursos. Un banner
    guarda la referencia ("subida:<id>", "webinar:<slug>", "curso:<slug>") y la URL se resuelve al responder. */
 import { randomUUID } from "node:crypto";
-import { BANNERS_MAX, ENCUADRE_INICIAL, type Banner, type BannerEncuadre, type BannerImagen } from "@kiron/shared";
+import {
+  BANNERS_MAX,
+  bannerVencido,
+  bannerVenceSugerido,
+  ENCUADRE_INICIAL,
+  mxToIso,
+  webinarDelBanner,
+  type Banner,
+  type BannerEncuadre,
+  type BannerImagen,
+} from "@kiron/shared";
 import { env, type Env } from "../../env";
+import { hoyIso } from "../../lib/clock";
 import { badRequest, conflict, HttpError, notFound } from "../../lib/http";
 import { db, type DemoBannerImagen } from "../../store";
 import { allCourses } from "../cursos/service";
@@ -125,7 +136,7 @@ export async function borrarImagen(id: string, o: OpcionesBanners): Promise<void
 const encuadreDe = (f: repo.FilaBanner): BannerEncuadre => ({ ajuste: f.ajuste, x: f.pos_x, y: f.pos_y, zoom: f.zoom, fondo: f.fondo });
 const encuadreMovilDe = (f: repo.FilaBanner): BannerEncuadre => ({ ajuste: f.movil_ajuste, x: f.movil_pos_x, y: f.movil_pos_y, zoom: f.movil_zoom, fondo: f.movil_fondo });
 
-const aBanner = (f: repo.FilaBanner, urls: Map<string, string>): Banner => ({
+const aBanner = (f: repo.FilaBanner, urls: Map<string, string>, hoy: string = hoyIso()): Banner => ({
   id: f.id,
   titulo: f.titulo,
   enlace: f.enlace,
@@ -137,16 +148,32 @@ const aBanner = (f: repo.FilaBanner, urls: Map<string, string>): Banner => ({
   encuadreMovil: encuadreMovilDe(f),
   orden: f.orden,
   publicado: f.publicado,
+  vence: f.vence ?? null,
+  vencido: bannerVencido(f.vence ?? null, hoy),
 });
 
 const mapaUrls = async (o: OpcionesBanners) => new Map((await fuentes(o)).map((f) => [f.ref, f.url]));
 
-/* Solo los publicados cuya imagen sigue existiendo. */
+/* Solo los publicados, sin vencer (K-25), cuya imagen sigue existiendo. */
 export async function bannersPublicos(o: OpcionesBanners): Promise<Banner[]> {
-  const filas = await filasBanners(o, true);
+  const hoy = hoyIso();
+  const filas = (await filasBanners(o, true)).filter((f) => !bannerVencido(f.vence ?? null, hoy));
   if (!filas.length) return [];
   const urls = await mapaUrls(o);
-  return filas.map((f) => aBanner(f, urls)).filter((b) => b.imagen);
+  return filas.map((f) => aBanner(f, urls, hoy)).filter((b) => b.imagen);
+}
+
+/* Caducidad sugerida (K-25): si el banner lleva a un webinar (o usa su flyer), el día siguiente al webinar; si no, a los
+   6 meses. Si el webinar no se encuentra, también 6 meses. */
+async function venceSugerido(enlace: string | null, imagen: string, o: OpcionesBanners): Promise<string> {
+  const slug = webinarDelBanner(enlace, imagen);
+  let fecha: string | null = null;
+  if (slug) {
+    const ow = opWebinars(o);
+    const w = [...(await adminWebinars(ow)).nuevos, ...(await listWebinars(ow))].find((x) => x.slug === slug);
+    fecha = w?.fecha ? mxToIso(w.fecha) || null : null;
+  }
+  return bannerVenceSugerido(hoyIso(), fecha);
 }
 
 export async function bannersAdmin(o: OpcionesBanners): Promise<Banner[]> {
@@ -180,6 +207,7 @@ const datos = (b: BannerGuardarInput): repo.DatosBanner => {
     movil_zoom: m.zoom,
     movil_fondo: m.fondo,
     publicado: b.publicado ?? false,
+    vence: b.vence ?? null,
   };
 };
 
@@ -191,7 +219,7 @@ async function uno(o: OpcionesBanners, id: string): Promise<Banner> {
 
 export async function crearBanner(b: BannerGuardarInput, o: OpcionesBanners): Promise<Banner> {
   await validarRefs(o, b.imagen, b.imagenMovil);
-  const d = datos(b);
+  const d = datos({ ...b, vence: b.vence !== undefined ? b.vence : await venceSugerido(b.enlace ?? null, b.imagen, o) });
   if (!usarBase(o)) {
     const s = db();
     if (s.banners.length >= BANNERS_MAX) throw conflict(LIMITE_BANNERS);
@@ -216,6 +244,7 @@ export async function editarBanner(id: string, b: BannerEdicionInput, o: Opcione
     imagenMovil: b.imagenMovil !== undefined ? b.imagenMovil : actual.imagen_movil,
     encuadre: b.encuadre ?? encuadreDe(actual),
     encuadreMovil: b.encuadreMovil ?? encuadreMovilDe(actual),
+    vence: b.vence !== undefined ? b.vence : (actual.vence ?? null),
   });
   if (usarBase(o)) await repo.actualizar(marcaDe(o), id, d);
   else Object.assign(actual, d);

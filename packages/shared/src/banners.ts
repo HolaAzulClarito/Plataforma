@@ -46,6 +46,10 @@ export interface Banner {
   encuadreMovil: BannerEncuadre;
   orden: number;
   publicado: boolean;
+  /* Caducidad (K-25): primer día (AAAA-MM-DD, México) en que ya no se muestra; null = no vence. */
+  vence: string | null;
+  /* true si ya pasó su fecha: sigue en el admin, pero no sale en el inicio. */
+  vencido: boolean;
 }
 
 export interface BannerGuardar {
@@ -56,6 +60,8 @@ export interface BannerGuardar {
   imagenMovil?: string | null;
   encuadre?: BannerEncuadre;
   encuadreMovil?: BannerEncuadre;
+  /* Si no viene al crear, la API la calcula (bannerVenceSugerido). */
+  vence?: string | null;
 }
 
 export interface BannerImagen {
@@ -110,3 +116,37 @@ export const estiloEncuadre = (e: BannerEncuadre) => ({
   transform: e.zoom === 100 ? undefined : `scale(${e.zoom / 100})`,
   transformOrigin: `${e.x}% ${e.y}%`,
 });
+
+/* ---------- Caducidad (K-25, 21/12/2026) ---------- */
+
+/* Meses que dura un banner que no es de webinar. */
+export const BANNER_MESES = 6;
+
+const isoUtc = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
+const aIso = (d: Date): string => d.toISOString().slice(0, 10);
+export const sumarDiasIso = (iso: string, dias: number): string => {
+  const d = isoUtc(iso);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return aIso(d);
+};
+/* Suma meses; si el día no existe en el mes destino (31 → febrero), queda en el último día de ese mes. */
+export const sumarMesesIso = (iso: string, meses: number): string => {
+  const d = isoUtc(iso);
+  const dia = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + meses);
+  const ultimo = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(dia, ultimo));
+  return aIso(d);
+};
+
+/* Slug del webinar al que lleva el banner: por su enlace (/webinar/<slug>, también en una URL completa) o por su imagen
+   (flyer "webinar:<slug>"). */
+export const webinarDelBanner = (enlace: string | null | undefined, imagen: string | null | undefined): string | null =>
+  /\/webinar\/([a-z0-9-]+)(?:[/?#]|$)/.exec(enlace ?? "")?.[1] ?? /^webinar:([a-z0-9-]+)$/.exec(imagen ?? "")?.[1] ?? null;
+
+/* Fecha de caducidad sugerida: de webinar, el día siguiente al webinar (fechaWebinarIso); si no, BANNER_MESES después de hoy. */
+export const bannerVenceSugerido = (hoyIso: string, fechaWebinarIso: string | null): string =>
+  fechaWebinarIso ? sumarDiasIso(fechaWebinarIso, 1) : sumarMesesIso(hoyIso, BANNER_MESES);
+
+export const bannerVencido = (vence: string | null, hoyIso: string): boolean => vence !== null && vence <= hoyIso;

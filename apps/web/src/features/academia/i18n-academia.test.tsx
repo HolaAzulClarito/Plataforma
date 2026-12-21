@@ -26,6 +26,8 @@ const W: WebinarSummary = {
   flyer: null,
   modo: "cloudflare",
   publicado: true,
+  categoria: "",
+  especie: null,
 };
 const WS: MyWebinarStatus = { slug: "proximo", registrado: true, asistio: true, youtube: null, puntos: 0, constancia: null, asistenciaDisponible: true };
 

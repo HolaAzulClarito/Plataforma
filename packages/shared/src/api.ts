@@ -30,6 +30,7 @@ import type {
   EditorQuestionType,
   Enrollment,
   EnrollmentState,
+  EspecieWebinar,
   ExamConfig,
   ExamLayout,
   GradeCalc,
@@ -540,6 +541,9 @@ export interface WebinarCreateRequest {
   /* "grabacion": alta de un webinar que ya pasó, solo con su video (fecha pasada y grabación obligatoria; no lleva
      transmisión ni registro). Sin valor: "evento". */
   tipo?: TipoWebinar;
+  /* Categoría o especialidad y especie, para los filtros de las grabaciones (K-20). */
+  categoria?: string;
+  especie?: EspecieWebinar | null;
 }
 
 export type TipoWebinar = "evento" | "grabacion";
@@ -547,6 +551,14 @@ export type TipoWebinar = "evento" | "grabacion";
 /* Webinar anterior con su video (Grabaciones de la Academia). video = id de YouTube. */
 export interface WebinarGrabacion extends WebinarSummary {
   video: string;
+}
+
+/* Registrado de un webinar con sus datos de contacto, para la exportación del administrador (K-22). null = sin dato. */
+export interface WebinarRegistradoDatos {
+  nombre: string;
+  correo: string | null;
+  telefono: string | null;
+  pais: string | null;
 }
 
 export interface AdminWebinar extends WebinarSummary {

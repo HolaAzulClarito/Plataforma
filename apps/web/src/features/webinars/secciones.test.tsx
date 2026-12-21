@@ -25,6 +25,8 @@ const resumen = (slug: string, titulo: string, inicio: string): WebinarSummary =
   flyer: null,
   modo: "youtube",
   publicado: true,
+  categoria: "",
+  especie: null,
 });
 const OTRO = resumen("otitis", "Otitis externa", "2099-12-20T20:00:00-06:00");
 const PASADO = resumen("pasado", "Webinar sin video", "2020-01-10T20:00:00-06:00");
@@ -138,5 +140,44 @@ describe("Ver más", () => {
     mockFetch({ ...CATALOG, "/api/me/grabaciones": [GRAB] });
     renderApp("/academia/webinars/anteriores");
     expect(await screen.findByText("Grabaciones disponibles con sesión iniciada")).toBeInTheDocument();
+  });
+
+  it("anteriores: filtra por categoría, ponente y especie; 'perro' incluye los de perro y gato (K-20)", async () => {
+    act(() => session.login("mvz"));
+    const g = (slug: string, titulo: string, ponente: string, categoria: string, especie: WebinarGrabacion["especie"]): WebinarGrabacion => ({
+      ...resumen(slug, titulo, "2026-10-15T20:00:00-06:00"),
+      grado: "MVZ",
+      ponente,
+      categoria,
+      especie,
+      video: "zyxwvutsrqp",
+    });
+    const lista = [
+      g("pulgas", "Control de pulgas", "Ana Ruiz", "Parasitología", "ambos"),
+      g("otitis-felina", "Otitis felina", "Luis Mora", "Dermatología", "gato"),
+      g("piel-canina", "Piel canina", "Ana Ruiz", "Dermatología", "perro"),
+      g("sin-datos", "Sin clasificar", "Eva Paz", "", null),
+    ];
+    mockFetch({ ...CATALOG, "/api/me/grabaciones": lista });
+    renderApp("/academia/webinars/anteriores");
+    const titulos = () => screen.queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(await screen.findByText("Control de pulgas")).toBeInTheDocument();
+    expect(screen.getByText("Parasitología · Perro y gato")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Categoría"), { target: { value: "Dermatología" } });
+    expect(titulos()).toEqual(["Otitis felina", "Piel canina"]);
+    fireEvent.change(screen.getByLabelText("Ponente"), { target: { value: "MVZ Ana Ruiz" } });
+    expect(titulos()).toEqual(["Piel canina"]);
+
+    fireEvent.click(screen.getByRole("button", { name: /Quitar filtros/ }));
+    fireEvent.change(screen.getByLabelText("Especie"), { target: { value: "perro" } });
+    expect(titulos()).toEqual(["Control de pulgas", "Piel canina"]);
+    fireEvent.change(screen.getByLabelText("Especie"), { target: { value: "ambos" } });
+    expect(titulos()).toEqual(["Control de pulgas"]);
+
+    fireEvent.click(screen.getByRole("button", { name: /Quitar filtros/ }));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar por título, ponente o categoría" }), { target: { value: "parasitologia" } });
+    expect(await screen.findByText("Control de pulgas")).toBeInTheDocument();
+    await vi.waitFor(() => expect(titulos()).toEqual(["Control de pulgas"]));
   });
 });

@@ -234,6 +234,10 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Grabaciones de los webinars de Kirón. Disponibles con sesión iniciada.": "Recordings of Kirón's webinars. Available when signed in.",
   "Volver a la Academia": "Back to the Academy",
   "Buscar por título o ponente": "Search by title or speaker",
+  "Buscar por título, ponente o categoría": "Search by title, speaker or category",
+  "Filtrar grabaciones": "Filter recordings",
+  "Quitar filtros": "Clear filters",
+  "Perro y gato": "Dog and cat",
   "Registro confirmado. La liga de Zoom te llegará a tu correo.": "Registration confirmed. The Zoom link will be sent to your email.",
   "Webinar exclusivo para médicos veterinarios": "Webinar exclusive to veterinarians",
   "Inicia sesión o crea tu cuenta para registrarte. La liga de Zoom te llegará a tu correo.":

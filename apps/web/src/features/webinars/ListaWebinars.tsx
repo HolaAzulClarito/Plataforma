@@ -1,5 +1,6 @@
 /* "Ver más" de la Academia: /academia/webinars/proximos (todos los eventos programados) y /academia/webinars/anteriores
-   (todas las grabaciones; cualquiera con sesión iniciada). Con buscador por título o ponente. */
+   (todas las grabaciones; cualquiera con sesión iniciada). Con buscador por título o ponente; en las grabaciones, también
+   filtros por categoría, ponente y especie (K-20). */
 import { useDeferredValue, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Icon, PageHead } from "../../components";
@@ -31,8 +32,8 @@ export function ListaWebinarsPage() {
             <input
               className="input"
               type="search"
-              aria-label={t("Buscar por título o ponente")}
-              placeholder={t("Buscar por título o ponente")}
+              aria-label={t(tipo === "anteriores" ? "Buscar por título, ponente o categoría" : "Buscar por título o ponente")}
+              placeholder={t(tipo === "anteriores" ? "Buscar por título, ponente o categoría" : "Buscar por título o ponente")}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               style={{ flex: "1 1 260px", maxWidth: 420 }}

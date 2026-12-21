@@ -352,6 +352,13 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
     "Webinars are held on Zoom: vets register with their account on the landing page and receive the link by email. When it ends, paste the recording's YouTube link so it appears in the Academy's Recordings.",
   "Recomendado: horizontal, 1920 × 1080 px (16:9). Si tiene otra medida se muestra completo, sin recortarlo, en la landing, en Academia y en el carrusel del panel del médico.":
     "Recommended: landscape, 1920 × 1080 px (16:9). Other sizes are shown in full, uncropped, on the landing page, in the Academy and in the vet dashboard carousel.",
+  "Este flyer mide {w} × {h} px. Para que se vea a todo lo ancho, súbelo en 1920 × 1080 px.":
+    "This flyer is {w} × {h} px. To fill the full width, upload it at 1920 × 1080 px.",
+  "Categoría y especie": "Category and species",
+  "Categoría o especialidad": "Category or specialty",
+  "Por ejemplo, Parasitología": "For example, Parasitology",
+  "Sin especificar": "Not specified",
+  "Opcionales. Sirven para buscar y filtrar en Webinars anteriores.": "Optional. Used to search and filter Past webinars.",
   // Webinars en Facebook Live (09/12/2026)
   "Transmisión en Facebook Live": "Facebook Live stream",
   "Liga de la transmisión en Facebook": "Facebook stream link",
@@ -857,6 +864,17 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Permitir marcar «Lección completa»": "Allow marking “Lesson complete”",
   "El alumno puede marcar una lección como completada manualmente para avanzar en el curso sin esperar a que el video llegue al 100 %.":
     "Students can manually mark a lesson as completed to advance through the course without waiting for the video to reach 100%.",
+  "No se pudo descargar la lista": "The list could not be downloaded",
+  // Caducidad de banners (K-25)
+  "Se quita el": "Removed on",
+  "Sin caducidad": "No expiry",
+  "Se quita del inicio el": "Removed from the home page on",
+  "No quitarlo nunca": "Never remove it",
+  "Automática: si el banner es de un webinar, se quita al día siguiente del webinar; si no, a los 6 meses. Se calcula al guardar.":
+    "Automatic: a webinar banner is removed the day after the webinar; any other banner after 6 months. It is set when you save.",
+  "Se queda en el inicio hasta que lo despubliques.": "It stays on the home page until you unpublish it.",
+  "Desde el": "From",
+  "deja de mostrarse en el inicio; aquí se queda como vencido.": "it is no longer shown on the home page; it stays here as expired.",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */

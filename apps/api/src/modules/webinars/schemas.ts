@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { esGradoPonente, esLigaFacebook, esLigaZoom, youtubeId } from "@kiron/shared";
+import { ESPECIES_WEBINAR, esGradoPonente, esLigaFacebook, esLigaZoom, youtubeId } from "@kiron/shared";
 import { imageDataUrl, isoDate, required, slug, text } from "../../lib/schemas";
 
 /* Alta y edición (PUT) usan el mismo cuerpo. En la edición, flyer omitido = se conserva; null = se quita. */
@@ -29,6 +29,9 @@ export const WebinarCreateBody = z
     flyer: imageDataUrl(["jpeg", "png", "webp"], 2 * 1024 * 1024).nullish(),
     /* "grabacion": webinar que ya pasó, dado de alta solo con su video. */
     tipo: z.enum(["evento", "grabacion"]).optional(),
+    /* K-20: categoría o especialidad (texto libre) y especie. */
+    categoria: text(60).optional(),
+    especie: z.enum(ESPECIES_WEBINAR).nullish(),
   })
   .refine((w) => w.tipo === "grabacion" || w.modo !== "youtube" || !!youtubeId(w.youtube), { path: ["youtube"], message: "Enlace de YouTube no válido" })
   .refine((w) => w.tipo !== "grabacion" || !!youtubeId(w.grabacion), { path: ["grabacion"], message: "Pega el enlace de YouTube de la grabación" })

@@ -8,7 +8,7 @@
    Si hay cambios sin guardar, salir o cambiar de banner pide confirmación. Ctrl+S guarda. */
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { BANNERS_MAX, ENCUADRE_INICIAL, esEnlaceBanner, type Banner, type BannerEncuadre, type BannerGuardar, type BannerImagen } from "@kiron/shared";
+import { BANNERS_MAX, ENCUADRE_INICIAL, esEnlaceBanner, isoToMx, type Banner, type BannerEncuadre, type BannerGuardar, type BannerImagen } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
 import { ApiStatus } from "../../components/ui";
 import { useT } from "../../i18n";
@@ -92,6 +92,8 @@ function Editor({ banner, lista }: { banner: Banner | null; lista: Banner[] }) {
   const [titulo, setTitulo] = useState(banner?.titulo ?? "");
   const [enlace, setEnlace] = useState(banner?.enlace ?? "");
   const [publicado, setPublicado] = useState(banner?.publicado ?? true);
+  /* Caducidad (K-25): undefined = automática (solo al crear; la calcula la API), null = no vence, AAAA-MM-DD = ese día se quita. */
+  const [vence, setVence] = useState<string | null | undefined>(banner ? banner.vence : undefined);
   const [imagen, setImagen] = useState<Elegida | null>(banner ? { ref: banner.imagenRef, url: banner.imagen } : null);
   const [movil, setMovil] = useState<Elegida | null>(banner?.imagenMovilRef ? { ref: banner.imagenMovilRef, url: banner.imagenMovil } : null);
   const [encuadre, setEncuadre] = useState<BannerEncuadre>(banner?.encuadre ?? ENCUADRE_INICIAL);
@@ -101,7 +103,7 @@ function Editor({ banner, lista }: { banner: Banner | null; lista: Banner[] }) {
   const [guias, setGuias] = useState(true);
   const [eligiendo, setEligiendo] = useState<Version | null>(banner ? null : "web");
 
-  const foto = JSON.stringify({ titulo, enlace, publicado, i: imagen?.ref ?? null, m: movil?.ref ?? null, encuadre, encuadreMovil });
+  const foto = JSON.stringify({ titulo, enlace, publicado, vence: vence ?? "auto", i: imagen?.ref ?? null, m: movil?.ref ?? null, encuadre, encuadreMovil });
   const [base, setBase] = useState(foto);
   const sucio = foto !== base;
   const enlaceOk = enlace.trim() === "" || esEnlaceBanner(enlace.trim());
@@ -121,9 +123,12 @@ function Editor({ banner, lista }: { banner: Banner | null; lista: Banner[] }) {
     if (!titulo.trim()) return toast("Escribe el texto alternativo del banner");
     if (!enlaceOk) return toast("El enlace debe ser una ruta del sitio (/academia) o una dirección https://");
     const body: BannerGuardar = { titulo: titulo.trim(), enlace: enlace.trim() || null, publicado, imagen: imagen.ref, imagenMovil: movil?.ref ?? null, encuadre, encuadreMovil };
+    if (vence !== undefined) body.vence = vence;
     const r = await run(() => (banner ? apiPatch<Banner>(`/admin/banners/${banner.id}`, body) : apiPost<Banner>("/admin/banners", body)), banner ? "Banner actualizado" : "Banner agregado");
     if (!r) return;
-    setBase(foto);
+    /* La API pudo calcular la caducidad: se muestra la que quedó. */
+    setVence(r.vence);
+    setBase(JSON.stringify({ titulo, enlace, publicado, vence: r.vence ?? "auto", i: imagen.ref, m: movil?.ref ?? null, encuadre, encuadreMovil }));
     if (!banner) navigate(rutaEditorBanner(r.id), { replace: true, state: { banner: r } });
   };
 
@@ -320,6 +325,29 @@ function Editor({ banner, lista }: { banner: Banner | null; lista: Banner[] }) {
               </label>
               <input className="input" id="bnEnlace" maxLength={500} value={enlace} onChange={(e) => setEnlace(e.target.value)} placeholder="/productos" aria-invalid={!enlaceOk || undefined} />
               <p className={cx("bn-nota", !enlaceOk && "be-error")}>{t(enlaceOk ? "Ruta del sitio (/academia) o dirección completa (https://…). Vacío: el banner no lleva a ningún lado." : "El enlace debe ser una ruta del sitio (/academia) o una dirección https://")}</p>
+            </div>
+            <div className="form-row">
+              <label className="l" htmlFor="bnVence">
+                {t("Se quita del inicio el")}
+              </label>
+              <input
+                className="input"
+                id="bnVence"
+                type="date"
+                value={vence ?? ""}
+                disabled={vence === null}
+                onChange={(e) => setVence(e.target.value || (banner ? null : undefined))}
+              />
+              <label className="be-guias" style={{ marginTop: 8 }}>
+                <input type="checkbox" checked={vence === null} onChange={(e) => setVence(e.target.checked ? null : (banner?.vence ?? undefined))} /> {t("No quitarlo nunca")}
+              </label>
+              <p className="bn-nota">
+                {vence === undefined
+                  ? t("Automática: si el banner es de un webinar, se quita al día siguiente del webinar; si no, a los 6 meses. Se calcula al guardar.")
+                  : vence === null
+                    ? t("Se queda en el inicio hasta que lo despubliques.")
+                    : `${t("Desde el")} ${isoToMx(vence)} ${t("deja de mostrarse en el inicio; aquí se queda como vencido.")}`}
+              </p>
             </div>
           </section>
         </aside>

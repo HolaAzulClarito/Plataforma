@@ -380,6 +380,8 @@ const enVivo = (): WebinarSummary => {
     flyer: null,
     modo: "cloudflare",
     publicado: true,
+    categoria: "",
+    especie: null,
   };
 };
 const estadoWebinar = (over: Partial<MyWebinarStatus> = {}): MyWebinarStatus => ({

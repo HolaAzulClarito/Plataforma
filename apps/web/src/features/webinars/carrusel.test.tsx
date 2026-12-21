@@ -25,6 +25,8 @@ const w = (slug: string, titulo: string, inicio: string, flyer: string | null = 
   flyer,
   modo: "zoom",
   publicado: true,
+  categoria: "",
+  especie: null,
 });
 const CURSOS: MyCoursesResponse = { cursos: [], solicitudes: [] };
 const panel = (lista: WebinarSummary[], registrados: string[] = []) => {

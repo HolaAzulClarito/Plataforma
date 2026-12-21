@@ -1,5 +1,6 @@
 /* Webinars con sesión real (20261209000000_webinars.sql): webinars y registros en Postgres (PGlite, como kiron_api) y el
    flyer en un Storage en memoria. Solo datos ficticios. */
+import { WebinarCreateBody } from "../src/modules/webinars/schemas";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { FACEBOOK_KIRON, type WebinarCreateRequest } from "@kiron/shared";
 import { setClock } from "../src/lib/clock";
@@ -24,6 +25,7 @@ import {
   nextWebinar,
   register,
   registrados,
+  registradosDatos,
   setPublicado,
   SIN_NOMBRE,
   SLUG_CON_REGISTROS,
@@ -252,6 +254,29 @@ describe("registrados", () => {
     expect(await registrados("dermatitis-atopica", o)).toEqual(["Ana Ficticia López", CUENTA_ELIMINADA]);
     expect((await adminWebinars(o)).nuevos[0]!.registrados).toBe(2);
   });
+
+  it("exportación con nombre, correo, teléfono y país (K-22); la cuenta eliminada va sin datos", async () => {
+    await createWebinar(base(), o);
+    /* beto se borró en la prueba anterior: aquí entra una cuenta nueva sin nombre. */
+    const dani = await comoSuper(async () => {
+      const id = await fakeAccount(t.pg, 7);
+      await t.pg.query("insert into public.perfiles (cuenta_id, marca) values ($1, 'kiron')", [id]);
+      return id;
+    });
+    await comoSuper(async () => {
+      await t.pg.query("update public.perfiles set telefono = '+525500000011' where cuenta_id = $1", [ana]);
+      await t.pg.query("insert into legado.usuarios (marca, wp_id, email, pais, cuenta_id) values ('kiron', 9101, 'persona1@ficticio.test', 'México', $1)", [ana]);
+    });
+    await register(ana, "dermatitis-atopica", o);
+    await register(dani, "dermatitis-atopica", o);
+    expect(await registradosDatos("dermatitis-atopica", o)).toEqual([
+      { nombre: "Ana Ficticia López", correo: "persona1@ficticio.test", telefono: "+525500000011", pais: "México" },
+      { nombre: SIN_NOMBRE, correo: "persona7@ficticio.test", telefono: null, pais: null },
+    ]);
+    await comoSuper(() => t.pg.query("delete from auth.users where id = $1", [dani]));
+    expect((await registradosDatos("dermatitis-atopica", o))[1]).toEqual({ nombre: CUENTA_ELIMINADA, correo: null, telefono: null, pais: null });
+    await comoSuper(() => t.pg.query("delete from legado.usuarios where wp_id = 9101"));
+  });
 });
 
 describe("grabaciones (webinars anteriores)", () => {
@@ -277,6 +302,35 @@ describe("grabaciones (webinars anteriores)", () => {
     expect((await falla(createWebinar(pasada({ slug: "futura", fecha: "2026-12-25" }), o))).message).toBe(GRABACION_PASADA);
     /* Recién empezó: todavía no termina. */
     expect((await falla(createWebinar(pasada({ slug: "en-vivo", fecha: "2026-12-19", hora: "17:30" }), o))).message).toBe(GRABACION_PASADA);
+  });
+});
+
+describe("categoría y especie (K-20)", () => {
+  const pasada = (extra: Partial<WebinarCreateRequest> = {}) =>
+    base({ tipo: "grabacion", fecha: "2026-10-15", hora: "20:00", slug: "pulgas", modo: "youtube", youtube: "", grabacion: "https://youtu.be/zyxwvutsrqp", ...extra });
+
+  it("se guardan, salen en las grabaciones y en el admin, y se pueden vaciar", async () => {
+    const a = await createWebinar(pasada({ categoria: "  Parasitología ", especie: "ambos" }), o);
+    expect(a).toMatchObject({ categoria: "Parasitología", especie: "ambos" });
+    expect((await grabaciones(o))[0]).toMatchObject({ categoria: "Parasitología", especie: "ambos" });
+    await updateWebinar("pulgas", pasada({ categoria: "", especie: null }), o);
+    expect((await adminWebinars(o)).nuevos[0]).toMatchObject({ categoria: "", especie: null });
+    /* Sin los campos (clientes anteriores): sin categoría ni especie. */
+    await updateWebinar("pulgas", pasada(), o);
+    expect(await getWebinar(o, "pulgas")).toMatchObject({ categoria: "", especie: null });
+  });
+
+  it("la base solo acepta perro, gato o ambos", async () => {
+    await createWebinar(pasada(), o);
+    const fallaSql = (q: string) => comoSuper(() => t.pg.exec(q)).then(() => null, (e: Error) => e.message);
+    expect(await fallaSql("update public.webinars set especie = 'conejo'")).toMatch(/webinars_especie_check/);
+    expect(await fallaSql("update public.webinars set especie = 'gato'")).toBeNull();
+  });
+
+  it("la API rechaza otra especie y categorías de más de 60 caracteres", () => {
+    expect(WebinarCreateBody.safeParse(pasada({ especie: "conejo" as never })).success).toBe(false);
+    expect(WebinarCreateBody.safeParse(pasada({ categoria: "x".repeat(61) })).success).toBe(false);
+    expect(WebinarCreateBody.safeParse(pasada({ categoria: "Dermatología", especie: "perro" })).success).toBe(true);
   });
 });
 

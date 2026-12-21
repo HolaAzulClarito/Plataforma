@@ -4,11 +4,13 @@
    Reglas que se conservan del formulario anterior: título y subtítulo en español e inglés; la fecha solo tiene que
    ser futura si cambió; la dirección queda fija si ya hay registrados; flyer sin cambios se conserva y "Quitar flyer"
    lo borra; la liga de Facebook es la página oficial de Kirón (la pone la API); la asistencia no se mide. */
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   constanciaWebinarDesde,
   esGradoPonente,
+  ESPECIE_ETIQUETA,
+  ESPECIES_WEBINAR,
   GRADO_MAX,
   isoToMx,
   limpiarGrado,
@@ -18,6 +20,7 @@ import {
   youtubeId,
   type AdminWebinar,
   type AdminWebinarList,
+  type EspecieWebinar,
   type TipoWebinar,
   type WebinarCreateRequest,
 } from "@kiron/shared";
@@ -52,6 +55,9 @@ interface Form {
   slug: string;
   publicado: boolean;
   tipo: TipoWebinar;
+  categoria: string;
+  /* "" = sin especificar. */
+  especie: EspecieWebinar | "";
 }
 
 const toForm = (w: AdminWebinar | null): Form => ({
@@ -72,6 +78,8 @@ const toForm = (w: AdminWebinar | null): Form => ({
   publicado: w?.publicado ?? true,
   /* Un webinar concluido se edita como grabación. */
   tipo: w?.estado === "concluido" ? "grabacion" : "evento",
+  categoria: w?.categoria ?? "",
+  especie: w?.especie ?? "",
 });
 
 export function WebinarEditorPage({ slug }: { slug: string | null }) {
@@ -92,7 +100,9 @@ export function WebinarEditorPage({ slug }: { slug: string | null }) {
       </>
     );
   const taken = [...list.data.nuevos, ...list.data.historial].map((w) => w.slug);
-  return <Editor key={slug ?? "nuevo"} inicial={inicial} taken={taken} landingBase={list.data.landingBase} />;
+  /* Sugerencias de categoría: las que ya se usan, para no escribir la misma de dos formas (K-20). */
+  const categorias = [...new Set(list.data.nuevos.map((w) => w.categoria.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+  return <Editor key={slug ?? "nuevo"} inicial={inicial} taken={taken} landingBase={list.data.landingBase} categorias={categorias} />;
 }
 
 /* Vista previa rápida: como se ve en la tarjeta de Próximos webinars. */
@@ -113,7 +123,17 @@ function Preview({ f, flyer }: { f: Form; flyer: string | null }) {
   );
 }
 
-function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null; taken: string[]; landingBase: string }) {
+function Editor({
+  inicial,
+  taken,
+  landingBase,
+  categorias,
+}: {
+  inicial: AdminWebinar | null;
+  taken: string[];
+  landingBase: string;
+  categorias: string[];
+}) {
   const t = useT();
   const navigate = useNavigate();
   const [f, setF] = useState<Form>(() => toForm(inicial));
@@ -131,6 +151,21 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
   const grab = f.tipo === "grabacion";
   const slugFijo = !!inicial && inicial.registrados > 0;
   const vista = flyer === undefined ? (inicial?.flyer ?? null) : flyer;
+  /* K-24: medida real del flyer, para avisar si no es 16:9 (en la landing se vería con franjas o más chico). */
+  const [medida, setMedida] = useState<{ src: string; w: number; h: number } | null>(null);
+  useEffect(() => {
+    if (!vista) return;
+    let vivo = true;
+    const img = new Image();
+    img.onload = () => {
+      if (vivo) setMedida({ src: vista, w: img.naturalWidth, h: img.naturalHeight });
+    };
+    img.src = vista;
+    return () => {
+      vivo = false;
+    };
+  }, [vista]);
+  const fueraDeMedida = !!medida && medida.src === vista && medida.h > 0 && Math.abs(medida.w / medida.h - 16 / 9) > 0.03;
   const fechaIni = inicial ? mxToIso(inicial.fecha) : "";
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -153,6 +188,7 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
       grado: f.grado.trim(),
       ponente: f.ponente.trim(),
       grabacion: f.grabacion.trim(),
+      categoria: f.categoria.trim(),
     };
     const duracion = Number(w.duracion);
     const umbral = Number(w.umbral);
@@ -199,6 +235,8 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
       grabacion: grab ? w.grabacion : (inicial?.grabacion ?? ""),
       publicado: w.publicado,
       tipo: w.tipo,
+      categoria: w.categoria,
+      especie: w.especie || null,
       ...(flyer === undefined ? {} : { flyer }),
     };
     setErr("");
@@ -419,6 +457,45 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
             </div>
           </MetaBox>
 
+          <MetaBox title={t("Categoría y especie")}>
+            <div className="grid2">
+              <div className="form-row">
+                <label className="l" htmlFor="weCategoria">
+                  {t("Categoría o especialidad")}
+                </label>
+                <input
+                  className="input"
+                  id="weCategoria"
+                  list="weCategorias"
+                  maxLength={60}
+                  autoComplete="off"
+                  placeholder={t("Por ejemplo, Parasitología")}
+                  value={f.categoria}
+                  onChange={field("categoria")}
+                />
+                <datalist id="weCategorias">
+                  {categorias.map((c) => (
+                    <option key={c} value={c} />
+                  ))}
+                </datalist>
+              </div>
+              <div className="form-row">
+                <label className="l" htmlFor="weEspecie">
+                  {t("Especie")}
+                </label>
+                <select className="input" id="weEspecie" value={f.especie} onChange={(e) => set("especie", e.target.value as Form["especie"])}>
+                  <option value="">{t("Sin especificar")}</option>
+                  {ESPECIES_WEBINAR.map((x) => (
+                    <option key={x} value={x}>
+                      {t(ESPECIE_ETIQUETA[x])}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <p className="we-nota">{t("Opcionales. Sirven para buscar y filtrar en Webinars anteriores.")}</p>
+          </MetaBox>
+
           <MetaBox title={t("Flyer del webinar")}>
             <div className="we-flyer">
               <div className={vista ? "wf-prev has" : "wf-prev"}>
@@ -446,6 +523,14 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
                   </button>
                 ) : null}
               </div>
+              {fueraDeMedida && medida ? (
+                <p className="we-nota we-nota-aviso" role="status">
+                  <Icon name="triangle-alert" />
+                  {t("Este flyer mide {w} × {h} px. Para que se vea a todo lo ancho, súbelo en 1920 × 1080 px.")
+                    .replace("{w}", String(medida.w))
+                    .replace("{h}", String(medida.h))}
+                </p>
+              ) : null}
               <p className="we-nota">{t("Recomendado: horizontal, 1920 × 1080 px (16:9). Si tiene otra medida se muestra completo, sin recortarlo, en la landing, en Academia y en el carrusel del panel del médico.")}</p>
             </div>
           </MetaBox>

@@ -352,6 +352,15 @@ export interface SitePage {
    modelo anterior (transmisión dentro del sitio); "youtube" también es el modo de las grabaciones. */
 export type WebinarMode = "cloudflare" | "youtube" | "zoom" | "facebook";
 
+/* Especie a la que va dirigido el webinar (K-20). "ambos" aparece al filtrar por perro y por gato. */
+export const ESPECIES_WEBINAR = ["perro", "gato", "ambos"] as const;
+export type EspecieWebinar = (typeof ESPECIES_WEBINAR)[number];
+/* Etiqueta en español (la UI la traduce con i18n). */
+export const ESPECIE_ETIQUETA: Record<EspecieWebinar, string> = { perro: "Perro", gato: "Gato", ambos: "Perro y gato" };
+/* Filtro por especie: "perro" incluye los de perro y los de ambos; lo mismo con "gato". */
+export const coincideEspecie = (especie: EspecieWebinar | null, filtro: EspecieWebinar | ""): boolean =>
+  !filtro || especie === filtro || (filtro !== "ambos" && especie === "ambos");
+
 export interface WebinarSummary {
   slug: string;
   titulo: string;
@@ -376,6 +385,10 @@ export interface WebinarSummary {
   flyer: string | null;
   modo: WebinarMode;
   publicado: boolean;
+  /* Categoría o especialidad (p. ej. Parasitología); "" = sin categoría (K-20). */
+  categoria: string;
+  /* null = sin especificar (K-20). */
+  especie: EspecieWebinar | null;
 }
 
 /* ---------- Editor de cursos nuevos ---------- */
