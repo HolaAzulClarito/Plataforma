@@ -33,6 +33,13 @@ export const BannerGuardarBody = z.object({
   imagenMovil: ref.nullable().optional(),
   encuadre: EncuadreSchema.optional(),
   encuadreMovil: EncuadreSchema.optional(),
+  /* Caducidad (K-25): AAAA-MM-DD o null (no vence). Sin el campo, la API la calcula al crear. */
+  vence: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida")
+    .refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)), "Fecha inválida")
+    .nullable()
+    .optional(),
 });
 export const BannerEdicionBody = BannerGuardarBody.partial();
 

@@ -195,6 +195,7 @@ export interface DemoBanner {
   movil_fondo: string;
   orden: number;
   publicado: boolean;
+  vence: string | null;
 }
 export interface DemoBannerImagen {
   id: string;

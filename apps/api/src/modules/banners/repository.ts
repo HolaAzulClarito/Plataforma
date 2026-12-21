@@ -23,6 +23,8 @@ export interface FilaBanner {
   movil_fondo: string;
   orden: number;
   publicado: boolean;
+  /* AAAA-MM-DD o null (K-25). */
+  vence: string | null;
 }
 export type DatosBanner = Omit<FilaBanner, "id" | "orden">;
 
@@ -35,7 +37,8 @@ export interface FilaImagen {
 }
 
 const COLUMNAS = sql`b.id::text as id, b.titulo, b.enlace, b.imagen, b.imagen_movil, b.ajuste, b.pos_x, b.pos_y, b.zoom, b.fondo,
-  b.movil_ajuste, b.movil_pos_x, b.movil_pos_y, b.movil_zoom, b.movil_fondo, b.orden, b.publicado`;
+  b.movil_ajuste, b.movil_pos_x, b.movil_pos_y, b.movil_zoom, b.movil_fondo, b.orden, b.publicado,
+  to_char(b.vence, 'YYYY-MM-DD') as vence`;
 
 export async function listar(marca: string, soloPublicados: boolean): Promise<FilaBanner[]> {
   return withDb(async (db) =>
@@ -56,9 +59,9 @@ export async function crear(marca: string, b: DatosBanner): Promise<string> {
   const [r] = await withDb(async (db) =>
     filas<{ id: string }>(
       await db.execute(sql`insert into public.banners (marca, titulo, enlace, imagen, imagen_movil, ajuste, pos_x, pos_y, zoom, fondo,
-          movil_ajuste, movil_pos_x, movil_pos_y, movil_zoom, movil_fondo, publicado, orden)
+          movil_ajuste, movil_pos_x, movil_pos_y, movil_zoom, movil_fondo, publicado, vence, orden)
         values (${marca}, ${b.titulo}, ${b.enlace}, ${b.imagen}, ${b.imagen_movil}, ${b.ajuste}, ${b.pos_x}, ${b.pos_y}, ${b.zoom}, ${b.fondo},
-          ${b.movil_ajuste}, ${b.movil_pos_x}, ${b.movil_pos_y}, ${b.movil_zoom}, ${b.movil_fondo}, ${b.publicado},
+          ${b.movil_ajuste}, ${b.movil_pos_x}, ${b.movil_pos_y}, ${b.movil_zoom}, ${b.movil_fondo}, ${b.publicado}, ${b.vence}::date,
           (select coalesce(max(x.orden), -1) + 1 from public.banners x where x.marca = ${marca}))
         returning id::text as id`),
     ),
@@ -70,7 +73,8 @@ export async function actualizar(marca: string, id: string, b: DatosBanner): Pro
   await withDb(async (db) =>
     db.execute(sql`update public.banners set titulo = ${b.titulo}, enlace = ${b.enlace}, imagen = ${b.imagen}, imagen_movil = ${b.imagen_movil},
       ajuste = ${b.ajuste}, pos_x = ${b.pos_x}, pos_y = ${b.pos_y}, zoom = ${b.zoom}, fondo = ${b.fondo},
-      movil_ajuste = ${b.movil_ajuste}, movil_pos_x = ${b.movil_pos_x}, movil_pos_y = ${b.movil_pos_y}, movil_zoom = ${b.movil_zoom}, movil_fondo = ${b.movil_fondo}, publicado = ${b.publicado}
+      movil_ajuste = ${b.movil_ajuste}, movil_pos_x = ${b.movil_pos_x}, movil_pos_y = ${b.movil_pos_y}, movil_zoom = ${b.movil_zoom}, movil_fondo = ${b.movil_fondo}, publicado = ${b.publicado},
+      vence = ${b.vence}::date
       where marca = ${marca} and id = ${id}::uuid`),
   );
 }

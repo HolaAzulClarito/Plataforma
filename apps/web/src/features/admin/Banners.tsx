@@ -12,6 +12,7 @@ import {
   BANNER_MEDIDA_MOVIL,
   BANNERS_MAX,
   estiloEncuadre,
+  isoToMx,
   normalize,
   type Banner,
   type BannerEncuadre,
@@ -232,6 +233,12 @@ function ListaBanners() {
                   <span>
                     <StateTag cls={b.publicado ? "st-ok" : "st-draft"}>{t(b.publicado ? "Publicado" : "Oculto")}</StateTag>
                     <small>{t(b.imagenMovilRef ? "Web y móvil" : "Solo versión web")}</small>
+                    {/* Caducidad (K-25) */}
+                    {b.vencido ? (
+                      <StateTag cls="st-rev">{t("Vencido")}</StateTag>
+                    ) : (
+                      <small>{b.vence ? `${t("Se quita el")} ${isoToMx(b.vence)}` : t("Sin caducidad")}</small>
+                    )}
                     {!b.imagen ? <small className="bn-uso">{t("Su imagen ya no existe")}</small> : null}
                   </span>
                   {b.enlace ? <code>{b.enlace}</code> : <small className="bn-sin">{t("Sin enlace")}</small>}
