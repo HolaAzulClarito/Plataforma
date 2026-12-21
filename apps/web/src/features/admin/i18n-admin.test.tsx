@@ -76,8 +76,8 @@ const API = {
     correo: "paola.ruiz@correo-ejemplo.mx",
     registro: "02/02/2025",
     cursos: [
-      { s: "oftalmologia", titulo: "Bloque 1", inscripcion: "approved", inscrito: "03/02/2025", avance: 100, nota: 9.5, estado: "Aprobado", intentosMax: 2, ultimoAcceso: "10/11/2026", folio: "KI-2026-000123", intentos: [{ id: 1, n: 1, f: "10/11/2026", nota: 9.5, ok: true, enCurso: false }] },
-      { s: "odontologia", titulo: "Odontología", inscripcion: "pending", inscrito: "25/11/2026", avance: null, nota: null, estado: null, intentosMax: null, ultimoAcceso: null, folio: null, intentos: [] },
+      { inscripcionId: 1, s: "oftalmologia", titulo: "Bloque 1", inscripcion: "approved", accesoActivo: true, venceEl: "2026-12-31", motivoInactivo: null, inscrito: "03/02/2025", avance: 100, nota: 9.5, estado: "Aprobado", intentosMax: 2, ultimoAcceso: "10/11/2026", folio: "KI-2026-000123", intentos: [{ id: 1, n: 1, f: "10/11/2026", nota: 9.5, ok: true, enCurso: false }] },
+      { inscripcionId: 2, s: "odontologia", titulo: "Odontología", inscripcion: "pending", accesoActivo: false, venceEl: null, motivoInactivo: "pendiente", inscrito: "25/11/2026", avance: null, nota: null, estado: null, intentosMax: null, ultimoAcceso: null, folio: null, intentos: [] },
     ],
   } satisfies StudentDetail,
   "/api/admin/academia/intentos": [{ id: 1, u: "MVZ Paola Ruiz", nombre: "MVZ Paola Ruiz", s: "oftalmologia", titulo: "Bloque 1", n: 1, f: "10/11/2026", nota: 9.5, ok: true, t: 1610, conDetalle: false }] satisfies AttemptRow[],

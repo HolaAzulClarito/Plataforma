@@ -153,6 +153,7 @@ export const createEditorCourse = async (b: EditorCourseCreateRequest): Promise<
     estado: "borrador",
     fecha: hoyMx(),
     fechaProg: "",
+    fechaBaja: "",
     descripcion: "",
     portada: b.portada ?? null,
     modulos: b.modulos.map((m) => ({ nombre: m.nombre, lecciones: Array.from({ length: m.lecciones }, (_, k) => newLesson(`Lección ${k + 1}`)) })),
@@ -204,6 +205,7 @@ export const convertCatalogCourse = async (slug: string): Promise<EditorCourseDe
     estado: st?.estado ?? "publicado",
     fecha: catalogDate(c) || hoyMx(),
     fechaProg: st?.fecha ?? "",
+    fechaBaja: c.fechaBaja ?? "",
     descripcion: "",
     portada: c.img ?? null,
     modulos: mods.length

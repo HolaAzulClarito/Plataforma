@@ -4,6 +4,8 @@ import {
   canStillPass,
   csvDocument,
   daysSince,
+  effectiveExpiryDate,
+  hasActiveCourseAccess,
   INACTIVE_DAYS,
   inRange,
   mxToIso,
@@ -18,6 +20,7 @@ import {
   type GradebookRow,
   type GradebookState,
   type HistoryEvent,
+  type InactiveAccessReason,
   type ReportKind,
   type ReporteAprobados,
   type StudentOrder,
@@ -26,9 +29,9 @@ import {
   type StudentRow,
 } from "@kiron/shared";
 import { db, nextId } from "../../store";
-import { hoyMx, now } from "../../lib/clock";
+import { hoyIso, hoyMx, now } from "../../lib/clock";
 import { notFound } from "../../lib/http";
-import { allCourses, courseTitle, examOf, findCourse, getCourse, lessonsOf } from "../cursos/service";
+import { allCourses, courseCloseDate, courseTitle, examOf, findCourse, getCourse, lessonsOf } from "../cursos/service";
 import { attemptsOf, finalNoteOf, isPassedRef, maxFor } from "../examenes/service";
 import { certificateFor } from "../constancias/service";
 import { coincide, conPersona, listaAlumnos, personasPorCorreo } from "./personas";
@@ -148,10 +151,11 @@ const stripTitle = (n: string) => n.replace(/^(MVZ|Dra?\.)\s/, "");
 
 export const listStudents = async (f: StudentFilter): Promise<StudentRow[]> => {
   const s = db();
+  const hoy = hoyIso();
   const cursosPorAlumno = new Map<string, number>();
   const enCurso = f.curso ? new Set<string>() : null;
   for (const e of s.inscripciones) {
-    if (e.st !== "approved") continue;
+    if (!hasActiveCourseAccess(e.st, courseCloseDate(e.s), e.venceEl, hoy)) continue;
     cursosPorAlumno.set(e.u, (cursosPorAlumno.get(e.u) ?? 0) + 1);
     if (enCurso && e.s === f.curso) enCurso.add(e.u);
   }
@@ -164,28 +168,58 @@ export const listStudents = async (f: StudentFilter): Promise<StudentRow[]> => {
   );
 };
 
-/* Detalle de un alumno (por correo): datos generales y, por curso, inscripción, avance, calificación e intentos. */
+/* Detalle de un alumno (por correo): distingue cursos con acceso vigente de cursos históricos (vencidos o desactivados),
+   conservando siempre el avance, calificación, intentos y constancia emitida (K-14). */
 export const studentDetail = async (correo: string): Promise<StudentDetail> => {
   const s = db();
+  const hoy = hoyIso();
+  const nowMs = now().getTime();
   const [a] = await personasPorCorreo([correo]);
   if (!a) throw notFound("Alumno no encontrado");
-  const book = gradebook().filter((r) => r.u === a.u);
   const cursos = s.inscripciones
     .filter((e) => e.u === a.u && findCourse(e.s))
     .map((e): StudentCourse => {
-      const g = e.st === "approved" ? book.find((r) => r.s === e.s) : undefined;
+      const r = findCourse(e.s)!;
+      const venceEl = effectiveExpiryDate(r.course.fechaBaja, e.venceEl);
+      const accesoActivo = hasActiveCourseAccess(e.st, r.course.fechaBaja, e.venceEl, hoy);
+      const motivoInactivo: InactiveAccessReason | null = accesoActivo ? null : e.st === "pending" ? "pendiente" : e.st === "cancelled" ? "cancelado" : "vencido";
+      const atts = attemptsOf(a.u, e.s);
+      const p = s.avance.find((x) => x.u === a.u && x.s === e.s);
+      let avance: number | null = null;
+      let nota: number | null = null;
+      let estado: GradebookState | null = null;
+      let intentosMax: number | null = null;
+      let ultimoAcceso: string | null = null;
+      if (e.st !== "pending" && (p || atts.length)) {
+        const ex = examOf(r);
+        const max = maxFor(r, a.u);
+        const { calculo, aprobatoria } = ex.config;
+        const notas = atts.filter((x) => x.estado !== "en_curso").map((x) => x.nota);
+        const passed = isPassedRef(r, a.u);
+        const stuck = atts.length >= max || !canStillPass(notas, calculo, aprobatoria, attemptsLeft(max, atts.length));
+        const ult = p?.ultimoAcceso ?? atts.at(-1)?.f ?? "";
+        avance = progressPct(Math.min(p?.done.length ?? 0, lessonsOf(r)) + (passed ? 1 : 0), r.course);
+        nota = passed ? finalNoteOf(r, a.u) : null;
+        intentosMax = max === Infinity ? null : max;
+        ultimoAcceso = ult || null;
+        estado = passed ? "Aprobado" : ult && daysSince(ult, nowMs) > INACTIVE_DAYS ? "Inactivo" : stuck ? "Sin intentos" : "En curso";
+      }
       return {
+        inscripcionId: e.id,
         s: e.s,
         titulo: courseTitle(e.s),
         inscripcion: e.st,
+        accesoActivo,
+        venceEl,
+        motivoInactivo,
         inscrito: e.f,
-        avance: g?.avance ?? null,
-        nota: g?.nota ?? null,
-        estado: g?.estado ?? null,
-        intentosMax: g ? g.intentosMax : null,
-        ultimoAcceso: g?.ultimoAcceso ?? null,
+        avance,
+        nota,
+        estado,
+        intentosMax,
+        ultimoAcceso,
         folio: certificateFor(a.u, e.s)?.folio ?? null,
-        intentos: attemptsOf(a.u, e.s).map((x) => ({ id: x.id, n: x.n, f: x.f, nota: x.nota, ok: x.ok, enCurso: x.estado === "en_curso" })),
+        intentos: atts.map((x) => ({ id: x.id, n: x.n, f: x.f, nota: x.nota, ok: x.ok, enCurso: x.estado === "en_curso" })),
       };
     });
   return { nombre: a.nombre, correo: a.correo, registro: a.registro, cursos };

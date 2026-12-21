@@ -2,29 +2,71 @@
    avance, calificación e historial de intentos). Kirón quitó grupos e inscripción masiva (09/12/2026); la inscripción
    manual vive solo en la pestaña Inscripciones. */
 import { useMemo, useState } from "react";
-import type { DateRange, StudentCourse, StudentDetail, StudentOrder, StudentRow } from "@kiron/shared";
+import { isoToMx, type DateRange, type Enrollment, type StudentCourse, type StudentDetail, type StudentOrder, type StudentRow } from "@kiron/shared";
 import { Icon } from "../../../components/Icon";
 import { ApiStatus } from "../../../components/ui";
 import { useT } from "../../../i18n";
+import { apiPatch } from "../../../lib/api";
 import { openModal } from "../../../state/modal";
-import { attTxt, EmptyRow, EST, FECHAS, FILAS_POR_LOTE, FilterSelect, MiniProgress, qs, SearchBox, StateTag, TablePager, useAdminApi } from "../common";
+import { attTxt, EmptyRow, EST, FECHAS, FILAS_POR_LOTE, FilterSelect, MiniProgress, qs, SearchBox, StateTag, TablePager, useAction, useAdminApi } from "../common";
 import { GB_CLS } from "./Calificaciones";
 import { useCourseOptions } from "./options";
 
-function CourseBlock({ c }: { c: StudentCourse }) {
+function CourseBlock({
+  c,
+  busy,
+  onSetState,
+}: {
+  c: StudentCourse;
+  busy: boolean;
+  onSetState: (id: number, estado: "approved" | "cancelled") => void;
+}) {
   const t = useT();
-  const [label, cls] = EST[c.inscripcion];
+  const [rawLabel, rawCls] = EST[c.inscripcion];
+  const label = c.accesoActivo
+    ? "Acceso activo"
+    : c.motivoInactivo === "vencido"
+      ? "Vencido"
+      : c.motivoInactivo === "cancelado"
+        ? "Acceso desactivado"
+        : rawLabel;
+  const cls = c.accesoActivo ? "st-ok" : c.motivoInactivo === "vencido" || c.motivoInactivo === "cancelado" ? "st-rev" : rawCls;
   const cerrados = c.intentos.filter((x) => !x.enCurso).length;
+  const showMetrics = c.accesoActivo || c.avance !== null || c.nota !== null || c.folio !== null || c.intentos.length > 0;
   return (
     <section className="stu-curso">
       <div className="stu-curso-h">
         <b>{c.titulo}</b>
-        <StateTag cls={cls}>{t(label)}</StateTag>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <StateTag cls={cls}>{t(label)}</StateTag>
+          {c.accesoActivo ? (
+            <button
+              type="button"
+              className="mini"
+              disabled={busy}
+              onClick={() => onSetState(c.inscripcionId, "cancelled")}
+              aria-label={`${t("Desactivar acceso")} · ${c.titulo}`}
+            >
+              <Icon name="x" /> {t("Desactivar acceso")}
+            </button>
+          ) : c.motivoInactivo === "cancelado" ? (
+            <button
+              type="button"
+              className="mini"
+              disabled={busy}
+              onClick={() => onSetState(c.inscripcionId, "approved")}
+              aria-label={`${t("Reactivar acceso")} · ${c.titulo}`}
+            >
+              <Icon name="check" /> {t("Reactivar acceso")}
+            </button>
+          ) : null}
+        </div>
       </div>
       <p className="sub">
         {t("Inscripción")} · {c.inscrito}
+        {c.venceEl ? ` · ${t("Fecha de baja")} · ${isoToMx(c.venceEl)}` : ""}
       </p>
-      {c.inscripcion === "approved" ? (
+      {showMetrics ? (
         <div className="rows" style={{ margin: "10px 0" }}>
           <div>
             <span>{t("Avance")}</span>
@@ -82,7 +124,7 @@ function CourseBlock({ c }: { c: StudentCourse }) {
             </tbody>
           </table>
         </div>
-      ) : c.inscripcion === "approved" ? (
+      ) : c.accesoActivo ? (
         <p className="sub">{t("Todavía no presenta el examen final.")}</p>
       ) : null}
     </section>
@@ -92,7 +134,19 @@ function CourseBlock({ c }: { c: StudentCourse }) {
 export function StudentView({ correo }: { correo: string }) {
   const t = useT();
   const { data, loading, error, refetch } = useAdminApi<StudentDetail>("/admin/academia/alumnos/detalle" + qs({ correo }));
-  const activos = data?.cursos.filter((c) => c.inscripcion === "approved").length ?? 0;
+  const { busy, run } = useAction();
+  const activos = data?.cursos.filter((c) => c.accesoActivo) ?? [];
+  const historico = data?.cursos.filter((c) => !c.accesoActivo) ?? [];
+  const setState = (id: number, estado: "approved" | "cancelled") => {
+    void run(
+      () => apiPatch<Enrollment>(`/admin/inscripciones/${id}`, { estado }),
+      estado === "cancelled"
+        ? "Acceso desactivado. Los certificados emitidos se conservan."
+        : "Acceso reactivado. El alumno ya puede entrar al curso.",
+    ).then((ok) => {
+      if (ok) refetch();
+    });
+  };
   return (
     <div className="modal-b stu-detalle">
       <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
@@ -113,12 +167,30 @@ export function StudentView({ correo }: { correo: string }) {
               <b>{data.registro}</b>
             </div>
             <div>
-              <span>{t("Cursos inscritos")}</span>
-              <b>{activos}</b>
+              <span>{t("Acceso activo hoy")}</span>
+              <b>{activos.length}</b>
+            </div>
+            <div>
+              <span>{t("Histórico de cursos")}</span>
+              <b>{data.cursos.length}</b>
             </div>
           </div>
-          <h3 className="stu-sec">{t("Cursos, avance y calificaciones")}</h3>
-          {data.cursos.length ? data.cursos.map((c) => <CourseBlock key={c.s} c={c} />) : <p className="sub">{t("Todavía no tiene cursos inscritos.")}</p>}
+          <h3 className="stu-sec">
+            {t("Acceso vigente")} ({activos.length})
+          </h3>
+          {activos.length ? (
+            activos.map((c) => <CourseBlock key={c.s} c={c} busy={busy} onSetState={setState} />)
+          ) : (
+            <p className="sub">{t("No tiene cursos con acceso activo hoy.")}</p>
+          )}
+          <h3 className="stu-sec">
+            {t("Histórico de inscripciones")} ({historico.length})
+          </h3>
+          {historico.length ? (
+            historico.map((c) => <CourseBlock key={c.s} c={c} busy={busy} onSetState={setState} />)
+          ) : (
+            <p className="sub">{t("Sin cursos vencidos ni desactivados.")}</p>
+          )}
         </>
       ) : null}
     </div>

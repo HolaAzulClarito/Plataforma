@@ -101,6 +101,9 @@ export const I18N_EXTRA_ACADEMIA: Readonly<Record<string, string>> = {
     "You can watch the lessons in any order. Each one is marked as completed when the video reaches 100% or when you tick the “Watched” box. Classes that don't have a recording yet show as “Recording available soon”. When you finish all the lessons the final exam opens, and the certificate is issued only if you pass it.",
   "El examen final se abre cuando estén todas las grabaciones y termines todas las lecciones":
     "The final exam opens once all recordings are available and you finish every lesson",
+  // Vigencia de cursos (K-13)
+  "Disponible hasta": "Available until",
+  "Este curso ya cerró": "This course has already closed",
 };
 
 export const I18N_EXTRA_ACADEMIA_RX: ReadonlyArray<readonly [string, string]> = [
@@ -114,4 +117,6 @@ export const I18N_EXTRA_ACADEMIA_RX: ReadonlyArray<readonly [string, string]> = 
   ["^Simular (\\d+) minutos vistos$", "Simulate $1 minutes watched"],
   ["^Constancia de asistencia y \\+(\\d+) puntos Club MVZ al ver al menos (\\d+) minutos en vivo$", "Attendance certificate and +$1 Vet Club points when you watch at least $2 minutes live"],
   ["^Lección marcada como completada · \\+(\\d+) puntos Club MVZ$", "Lesson marked as completed · +$1 Vet Club points"],
+  ["^Tu acceso a este curso cerró el (.+)\\. Tus certificados emitidos se conservan\\.$", "Your access to this course closed on $1. Your issued certificates are kept."],
+  ["^Este curso cerró el (.+)\\.$", "This course closed on $1."],
 ];

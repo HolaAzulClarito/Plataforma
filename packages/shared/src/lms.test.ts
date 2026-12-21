@@ -3,9 +3,12 @@ import {
   courseIsPublic,
   courseModules,
   dripDate,
+  effectiveExpiryDate,
   examConfig,
   finalGrade,
   gradeAnswers,
+  hasActiveCourseAccess,
+  isEnrollmentExpired,
   isPassing,
   lessonsDone,
   maxAttempts,
@@ -94,5 +97,32 @@ describe("visibilidad del curso", () => {
     expect(courseIsPublic("programado", "2026-12-01", "2026-12-01")).toBe(true);
     expect(courseIsPublic("borrador", undefined, "2026-11-26")).toBe(false);
     expect(courseIsPublic(undefined, undefined, "2026-11-26")).toBe(true);
+  });
+});
+
+describe("fecha de baja y vigencia de inscripciones (K-13 / K-14)", () => {
+  it("effectiveExpiryDate devuelve la fecha más temprana cuando existen cierre de curso y fecha manual", () => {
+    expect(effectiveExpiryDate("", "")).toBeNull();
+    expect(effectiveExpiryDate("2027-03-01", "")).toBe("2027-03-01");
+    expect(effectiveExpiryDate("", "2027-02-15")).toBe("2027-02-15");
+    expect(effectiveExpiryDate("2027-03-01", "2027-02-15")).toBe("2027-02-15");
+    expect(effectiveExpiryDate("2027-02-01", "2027-02-15")).toBe("2027-02-01");
+  });
+
+  it("isEnrollmentExpired vence a partir del día de la fecha de baja", () => {
+    expect(isEnrollmentExpired(null, "2027-02-01")).toBe(false);
+    expect(isEnrollmentExpired("2027-02-02", "2027-02-01")).toBe(false);
+    expect(isEnrollmentExpired("2027-02-01", "2027-02-01")).toBe(true);
+    expect(isEnrollmentExpired("2027-01-31", "2027-02-01")).toBe(true);
+  });
+
+  it("hasActiveCourseAccess exige inscripción aprobada y fecha vigente", () => {
+    expect(hasActiveCourseAccess("approved", undefined, undefined, "2027-02-01")).toBe(true);
+    expect(hasActiveCourseAccess("approved", "2027-02-10", undefined, "2027-02-01")).toBe(true);
+    expect(hasActiveCourseAccess("approved", "2027-02-01", undefined, "2027-02-01")).toBe(false);
+    expect(hasActiveCourseAccess("approved", "2027-03-01", "2027-02-01", "2027-02-01")).toBe(false);
+    expect(hasActiveCourseAccess("approved", "2027-02-01", "2027-03-01", "2027-02-01")).toBe(false);
+    expect(hasActiveCourseAccess("cancelled", undefined, undefined, "2027-02-01")).toBe(false);
+    expect(hasActiveCourseAccess("pending", undefined, undefined, "2027-02-01")).toBe(false);
   });
 });

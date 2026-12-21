@@ -6,9 +6,9 @@ import { academiaCursos } from "../../db/schema";
 import { hasDatabase, withDb } from "../../lib/db";
 import { db as store } from "../../store";
 
-type Row = Omit<typeof academiaCursos.$inferSelect, "orden"> & { orden?: number };
+type Row = Omit<typeof academiaCursos.$inferSelect, "orden" | "fechaBaja"> & { orden?: number; fechaBaja?: string };
 
-const isMissingOrden = (err: unknown): boolean => {
+const isMissingCol = (err: unknown): boolean => {
   const e = err as { code?: string; cause?: { code?: string } } | null;
   return e?.code === "42703" || e?.cause?.code === "42703";
 };
@@ -68,6 +68,7 @@ const toEditorCourse = (r: Row): EditorCourse => ({
   estado: r.estado,
   fecha: r.fecha,
   fechaProg: r.fechaProg,
+  fechaBaja: r.fechaBaja ?? "",
   descripcion: r.descripcion,
   portada: r.portada,
   modulos: (Array.isArray(r.modulos) ? r.modulos : []) as EditorModule[],
@@ -104,7 +105,7 @@ export const syncDbCourses = async (force = false): Promise<void> => {
           hasOrdenCol = true;
           return res as Row[];
         } catch (err) {
-          if (!isMissingOrden(err)) throw err;
+          if (!isMissingCol(err)) throw err;
           hasOrdenCol = false;
         }
       }
@@ -175,12 +176,12 @@ export const saveDbCourse = async (c: EditorCourse): Promise<void> => {
       try {
         await d
           .insert(academiaCursos)
-          .values({ ...baseValues, orden: cache ? cache.length : 0 })
-          .onConflictDoUpdate({ target: academiaCursos.id, set: updateSet });
+          .values({ ...baseValues, fechaBaja: c.fechaBaja ?? "", orden: cache ? cache.length : 0 })
+          .onConflictDoUpdate({ target: academiaCursos.id, set: { ...updateSet, fechaBaja: c.fechaBaja ?? "" } });
         hasOrdenCol = true;
         return;
       } catch (err) {
-        if (!isMissingOrden(err)) throw err;
+        if (!isMissingCol(err)) throw err;
         hasOrdenCol = false;
       }
     }
@@ -208,7 +209,7 @@ export const reorderDbCourses = async (slugs: string[]): Promise<void> => {
       }
       hasOrdenCol = true;
     } catch (err) {
-      if (!isMissingOrden(err)) throw err;
+      if (!isMissingCol(err)) throw err;
       hasOrdenCol = false;
     }
   });

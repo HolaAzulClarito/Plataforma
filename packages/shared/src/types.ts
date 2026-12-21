@@ -59,6 +59,8 @@ export interface Course {
   img?: string;
   /* Fecha de creación ISO (AAAA-MM-DD o con hora); solo la trae el listado público, para ordenar del más nuevo al más viejo. */
   creado?: string;
+  /* Fecha de baja/cierre global del curso (ISO AAAA-MM-DD); ese día todos los alumnos pierden acceso. */
+  fechaBaja?: string;
 }
 
 export type CourseState = "publicado" | "borrador" | "programado" | "privado" | "papelera";
@@ -83,6 +85,8 @@ export interface Enrollment {
   /* Fecha DD/MM/AAAA. */
   f: string;
   por: string;
+  /* Fecha de baja individual opcional (ISO AAAA-MM-DD), usada en inscripciones manuales. */
+  venceEl?: string;
 }
 
 export type GradeCalc = "mas_alta" | "promedio" | "primer_intento" | "ultimo_intento";
@@ -454,6 +458,8 @@ export interface EditorCourse {
   fecha: string;
   /* Fecha ISO de publicación programada. */
   fechaProg: string;
+  /* Fecha ISO de baja/cierre global del curso (vacío = sin cierre). */
+  fechaBaja?: string;
   /* HTML limpio en el servidor con una lista de etiquetas permitidas. */
   descripcion: string;
   portada: string | null;

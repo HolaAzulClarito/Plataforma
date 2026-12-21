@@ -183,6 +183,8 @@ export const academiaCursos = pgTable("academia_cursos", {
   estado: text("estado", { enum: ["publicado", "borrador", "programado", "privado", "papelera"] }).notNull(),
   fecha: text("fecha").notNull(),
   fechaProg: text("fecha_prog").notNull().default(""),
+  /* Fecha de baja/cierre global del curso (20261231001100_cursos_fecha_baja.sql). */
+  fechaBaja: text("fecha_baja").notNull().default(""),
   descripcion: text("descripcion").notNull().default(""),
   portada: text("portada"),
   modulos: jsonb("modulos").notNull().default([]),

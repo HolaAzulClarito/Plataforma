@@ -7,7 +7,7 @@
    - Una lección sin video está pendiente de grabación: el curso se puede publicar así, pero la lección no se puede
      completar y el examen final no se abre hasta que todas estén completas (ADR-010). */
 
-import type { Course, CourseModule, CourseState, EditorCourse, EditorLesson, EditorQuestion, ExamConfig, GradeCalc, Question, AnswerResult } from "./types";
+import type { Course, CourseModule, CourseState, EditorCourse, EditorLesson, EditorQuestion, EnrollmentState, ExamConfig, GradeCalc, Question, AnswerResult } from "./types";
 
 export const EXAM_DEFAULTS: ExamConfig = {
   habilitado: true,
@@ -144,6 +144,28 @@ export const gradeAnswers = (
   const nota = ans.length ? Math.round((ans.filter((a) => a.ok).length / ans.length) * 100) / 10 : 0;
   return { nota, ans };
 };
+
+/* Fecha efectiva de baja de una inscripción (ISO AAAA-MM-DD).
+   Cuando el curso cierra (courseCloseIso), todos los alumnos pierden acceso ese día sin importar cuándo se inscribieron.
+   En inscripciones manuales puede haber además una fecha individual (enrollmentExpiryIso); si existen ambas, vence en la más temprana. */
+export const effectiveExpiryDate = (courseCloseIso?: string | null, enrollmentExpiryIso?: string | null): string | null => {
+  const c = courseCloseIso?.trim() || "";
+  const e = enrollmentExpiryIso?.trim() || "";
+  if (c && e) return c <= e ? c : e;
+  return c || e || null;
+};
+
+/* true si la fecha de baja (ISO AAAA-MM-DD) ya llegó o pasó respecto a hoy (todayIso). */
+export const isEnrollmentExpired = (expiryIso: string | null | undefined, todayIso: string): boolean =>
+  Boolean(expiryIso && todayIso >= expiryIso);
+
+/* Control único de acceso vigente a un curso: inscripción aprobada y fecha de baja no cumplida. */
+export const hasActiveCourseAccess = (
+  st: EnrollmentState | undefined,
+  courseCloseIso: string | null | undefined,
+  enrollmentExpiryIso: string | null | undefined,
+  todayIso: string,
+): boolean => st === "approved" && !isEnrollmentExpired(effectiveExpiryDate(courseCloseIso, enrollmentExpiryIso), todayIso);
 
 /* Un curso es visible al público si está publicado, o programado con fecha cumplida. */
 export const courseIsPublic = (state: CourseState = "publicado", fecha: string | undefined, todayIso: string): boolean =>

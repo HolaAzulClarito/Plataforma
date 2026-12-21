@@ -62,6 +62,7 @@ describe("Migraciones", () => {
       "20261231000800_webinar_registrados_datos.sql",
       "20261231000900_banners_vence.sql",
       "20261231001000_webinars_categoria_especie.sql",
+      "20261231001100_cursos_fecha_baja.sql",
     ]);
   });
 

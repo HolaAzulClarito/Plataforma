@@ -180,12 +180,79 @@ describe("alumnos e inscripción manual", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Inscripción manual" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText("Curso"), { target: { value: "odontologia" } });
+    fireEvent.change(within(dialog).getByLabelText("Fecha de baja (opcional)"), { target: { value: "2026-12-31" } });
     fireEvent.change(within(dialog).getByLabelText("Estudiante"), { target: { value: "paola" } });
     fireEvent.click(await within(dialog).findByRole("checkbox", { name: /MVZ Paola Ruiz/ }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Inscribir ahora" }));
     await waitFor(() =>
-      expect(sent(calls, "POST", "/api/admin/inscripciones")).toEqual([{ curso: "odontologia", correos: ["paola.ruiz@correo-ejemplo.mx"] }]),
+      expect(sent(calls, "POST", "/api/admin/inscripciones")).toEqual([
+        { curso: "odontologia", correos: ["paola.ruiz@correo-ejemplo.mx"], venceEl: "2026-12-31" },
+      ]),
     );
+  });
+
+  it("Alumnos distingue acceso vigente vs histórico y permite desactivar el acceso desde la ficha (K-14)", async () => {
+    let active = true;
+    const calls = mockAdmin({
+      ...BASE,
+      "/api/admin/academia/alumnos": [{ nombre: "MVZ Paola Ruiz", correo: "paola.ruiz@correo-ejemplo.mx", registro: "01/02/2026", cursos: 1 }],
+      "/api/admin/academia/alumnos/detalle": () => ({
+        nombre: "MVZ Paola Ruiz",
+        correo: "paola.ruiz@correo-ejemplo.mx",
+        registro: "01/02/2026",
+        cursos: [
+          {
+            inscripcionId: 8,
+            s: "odontologia",
+            titulo: "Temas selectos de odontología",
+            inscripcion: active ? "approved" : "cancelled",
+            accesoActivo: active,
+            venceEl: "2026-12-31",
+            motivoInactivo: active ? null : "cancelado",
+            inscrito: "02/11/2026",
+            avance: 100,
+            nota: 9.5,
+            estado: "Aprobado",
+            intentosMax: 3,
+            ultimoAcceso: "10/11/2026",
+            folio: "KI-2026-000111",
+            intentos: [{ id: 1, n: 1, f: "10/11/2026", nota: 9.5, ok: true, enCurso: false }],
+          },
+          {
+            inscripcionId: 9,
+            s: "oftalmologia",
+            titulo: "Bloque 1 · Oftalmología y otitis",
+            inscripcion: "approved",
+            accesoActivo: false,
+            venceEl: "2026-10-01",
+            motivoInactivo: "vencido",
+            inscrito: "01/08/2026",
+            avance: 100,
+            nota: 8.8,
+            estado: "Aprobado",
+            intentosMax: 2,
+            ultimoAcceso: "25/09/2026",
+            folio: "KI-2026-000099",
+            intentos: [],
+          },
+        ],
+      }),
+      "/api/admin/inscripciones/8": (_m: string, b: unknown) => {
+        if ((b as { estado?: string })?.estado === "cancelled") active = false;
+        return { id: 8, u: "MVZ Paola Ruiz", s: "odontologia", st: "cancelled", f: "02/11/2026", por: "Equipo Kirón" };
+      },
+    });
+    renderApp("/admin/academia/alumnos");
+    fireEvent.click(await screen.findByRole("button", { name: "Ver alumno · MVZ Paola Ruiz" }));
+    const dialog = await screen.findByRole("dialog", { name: "Detalle del alumno" });
+    expect(await within(dialog).findByText("Acceso vigente (1)")).toBeInTheDocument();
+    expect(within(dialog).getByText("Histórico de inscripciones (1)")).toBeInTheDocument();
+    expect(within(dialog).getByText("Folio KI-2026-000099")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Desactivar acceso · Temas selectos de odontología" }));
+    await waitFor(() => expect(sent(calls, "PATCH", "/api/admin/inscripciones/8")).toEqual([{ estado: "cancelled" }]));
+    await waitFor(() => expect(within(dialog).getByText("Acceso vigente (0)")).toBeInTheDocument());
+    expect(within(dialog).getByText("Histórico de inscripciones (2)")).toBeInTheDocument();
+    expect(within(dialog).getByText("Folio KI-2026-000111")).toBeInTheDocument();
   });
 });
 

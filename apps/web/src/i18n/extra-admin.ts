@@ -875,6 +875,28 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Se queda en el inicio hasta que lo despubliques.": "It stays on the home page until you unpublish it.",
   "Desde el": "From",
   "deja de mostrarse en el inicio; aquí se queda como vencido.": "it is no longer shown on the home page; it stays here as expired.",
+  // Vigencia por curso e histórico en ficha del alumno (K-13 / K-14)
+  "Fecha de baja del curso (opcional)": "Course closing date (optional)",
+  "Ese día todos los alumnos pierden acceso al curso, sin importar cuándo se inscribieron. Sus certificados se conservan.":
+    "On that day all students lose access to the course, regardless of when they enrolled. Their certificates are kept.",
+  "Fecha de baja (opcional)": "Expiry date (optional)",
+  "Déjalo vacío para usar solo la fecha de cierre del curso (si tiene).": "Leave blank to use only the course closing date (if set).",
+  "Fecha de baja": "Closing date",
+  "Baja": "Ends",
+  "Vencida": "Expired",
+  "Vencido": "Expired",
+  "Acceso activo": "Active access",
+  "Acceso desactivado": "Access disabled",
+  "Desactivar acceso": "Disable access",
+  "Reactivar acceso": "Reactivate access",
+  "Acceso desactivado. Los certificados emitidos se conservan.": "Access disabled. Issued certificates are kept.",
+  "Acceso reactivado. El alumno ya puede entrar al curso.": "Access reactivated. The student can enter the course again.",
+  "Acceso activo hoy": "Active access today",
+  "Histórico de cursos": "Course history",
+  "Acceso vigente": "Active access",
+  "No tiene cursos con acceso activo hoy.": "No courses with active access today.",
+  "Histórico de inscripciones": "Enrollment history",
+  "Sin cursos vencidos ni desactivados.": "No expired or disabled courses.",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */

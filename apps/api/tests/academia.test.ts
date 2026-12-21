@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { admin, get, useDemo } from "./helpers";
+import { admin, get, mvz, useDemo } from "./helpers";
 import { app } from "../src/app";
 
 useDemo();
@@ -121,5 +121,47 @@ describe("Academia (administración)", () => {
     const csv = (await admin.get("/tablero?formato=csv")).text;
     expect(csv).toContain(`"Indicador","Total","Mes en curso","Mes anterior"`);
     expect(csv).toContain(`"Constancias emitidas","${t.body.constancias.total}"`);
+  });
+
+  it("K-13 y K-14: fecha de baja por curso/manual revoca acceso conservando constancias y el detalle separa acceso vigente de histórico", async () => {
+    /* 1. Ficha del alumno con curso activo (inmunologia tiene constancia emitida). */
+    const antes = (await admin.get("/academia/alumnos/detalle?correo=diego.herrera@correo-ejemplo.mx")).body;
+    const inmAntes = antes.cursos.find((c: { s: string }) => c.s === "inmunologia");
+    expect(inmAntes).toMatchObject({ accesoActivo: true, motivoInactivo: null, inscripcion: "approved" });
+    expect(inmAntes.inscripcionId).toBeGreaterThan(0);
+    expect(inmAntes.folio).toMatch(/^KI-/);
+
+    /* 2. Desactivar acceso desde la ficha (PATCH /inscripciones/:id): pasa a histórico pero conserva nota, intentos y folio. */
+    const desact = await admin.patch(`/inscripciones/${inmAntes.inscripcionId}`, { estado: "cancelled" });
+    expect(desact.status).toBe(200);
+    const trasDesact = (await admin.get("/academia/alumnos/detalle?correo=diego.herrera@correo-ejemplo.mx")).body;
+    const inmHist = trasDesact.cursos.find((c: { s: string }) => c.s === "inmunologia");
+    expect(inmHist).toMatchObject({ accesoActivo: false, motivoInactivo: "cancelado", inscripcion: "cancelled", estado: "Aprobado", nota: 8.7 });
+    expect(inmHist.folio).toBe(inmAntes.folio);
+    expect(inmHist.intentos.length).toBeGreaterThan(0);
+
+    /* 3. Fecha de baja global del curso (K-13): al llegar el día de cierre, todos pierden acceso pero conservan constancias. */
+    expect((await mvz.get("/cursos/oftalmologia/progreso")).status).toBe(200);
+    const conv = await admin.post("/editor/desde-catalogo/oftalmologia");
+    const cid = conv.body.curso.id;
+    const upd = await admin.patch(`/editor/cursos/${cid}`, { fechaBaja: "2026-11-26" });
+    expect(upd.status).toBe(200);
+    expect(upd.body.curso.fechaBaja).toBe("2026-11-26");
+    expect((await mvz.get("/cursos/oftalmologia/progreso")).status).toBe(403);
+    expect((await mvz.get("/cursos")).body.cursos.some((x: { course: { slug: string } }) => x.course.slug === "oftalmologia")).toBe(false);
+    const detLaura = (await admin.get("/academia/alumnos/detalle?correo=laura.mendez@clinica.mx")).body;
+    const oft = detLaura.cursos.find((c: { s: string }) => c.s === "oftalmologia");
+    expect(oft).toMatchObject({ accesoActivo: false, motivoInactivo: "vencido", venceEl: "2026-11-26" });
+
+    /* 4. Inscripción manual con fecha de baja específica (venceEl). */
+    const man = await admin.post("/inscripciones", { curso: "odontologia", correos: ["laura.mendez@clinica.mx"], venceEl: "2026-12-15" });
+    expect(man.status).toBe(201);
+    expect(man.body.inscritas[0].venceEl).toBe("2026-12-15");
+    expect((await mvz.get("/cursos/odontologia/progreso")).status).toBe(200);
+    const enrList = (await admin.get("/inscripciones?curso=odontologia")).body;
+    expect(enrList.items.find((x: { correo: string }) => x.correo === "laura.mendez@clinica.mx")).toMatchObject({
+      venceEfectiva: "2026-12-15",
+      vencida: false,
+    });
   });
 });
