@@ -253,8 +253,8 @@ function Inicio() {
                 </small>
               </div>
               <span className="end">
-                <button className="btn btn-ghost btn-sm pn-pdf" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Descargar PDF")} ${c.folio}`}>
-                  <Icon name="download" /> <span className="pn-lbl">PDF</span>
+                <button className="btn btn-ghost btn-sm pn-pdf" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Ver constancia")} ${c.folio}`}>
+                  <Icon name="eye" /> <span className="pn-lbl">{t("Ver constancia")}</span>
                 </button>
               </span>
             </div>
@@ -430,23 +430,27 @@ function MisCursos() {
 /* ---------------- Constancias ---------------- */
 
 const KIND = { curso: "Curso", diplomado: "Diplomado", webinar: "Webinar" } as const;
-type GrupoCert = "webinars" | "cursos";
+type GrupoCert = "webinars" | "cursos" | "diplomados";
+const GRUPO_TIPO: Record<GrupoCert, CertificateSummary["tipo"]> = { webinars: "webinar", cursos: "curso", diplomados: "diplomado" };
+const GRUPOS: Array<[GrupoCert, IconName, string, string, string]> = [
+  ["webinars", "video", "Webinars", "Webinar", "Todavía no tienes constancias de webinars. Te llega al día siguiente de cada webinar al que te registres."],
+  ["cursos", "graduation-cap", "Cursos", "Curso", "Todavía no tienes certificados de cursos."],
+  ["diplomados", "award", "Diplomados", "Diplomado", "Todavía no tienes certificados de diplomados."],
+];
 
-/* Dos píldoras: Webinars y Cursos (10/12/2026). Se abre en la que tiene certificados, primero webinars; ?tipo= la fija. */
+/* Tres píldoras: Webinars, Cursos y Diplomados (K-32, 21/12/2026). Se abre en la primera que tiene certificados;
+   ?tipo= la fija. "Ver constancia" abre el documento; ahí está el botón para descargarlo o imprimirlo (K-30). */
 function MisConstancias() {
   const t = useT();
   const { lang } = useI18n();
   const [params, setParams] = useSearchParams();
   const r = useApi<CertificateSummary[]>("/api/me/constancias");
-  const webinars = r.data?.filter((c) => c.tipo === "webinar") ?? [];
-  const cursos = r.data?.filter((c) => c.tipo !== "webinar") ?? [];
+  const de = (g: GrupoCert) => r.data?.filter((c) => c.tipo === GRUPO_TIPO[g]) ?? [];
   const pedido = params.get("tipo");
-  const grupo: GrupoCert = pedido === "cursos" || pedido === "webinars" ? pedido : !webinars.length && cursos.length ? "cursos" : "webinars";
-  const lista = grupo === "webinars" ? webinars : cursos;
-  const PILDORAS: Array<[GrupoCert, IconName, string, number]> = [
-    ["webinars", "video", "Webinars", webinars.length],
-    ["cursos", "graduation-cap", "Cursos", cursos.length],
-  ];
+  const grupo: GrupoCert =
+    pedido === "webinars" || pedido === "cursos" || pedido === "diplomados" ? pedido : (GRUPOS.find(([g]) => de(g).length)?.[0] ?? "webinars");
+  const lista = de(grupo);
+  const [, , etiqueta, columna, vacio] = GRUPOS.find(([g]) => g === grupo) ?? GRUPOS[0]!;
   return (
     <>
       <div className="main-head">
@@ -462,24 +466,23 @@ function MisConstancias() {
       {r.data ? (
         <>
           <div className="pn-pildoras" role="tablist" aria-label={t("Tipo de certificado")}>
-            {PILDORAS.map(([k, ic, label, n]) => (
+            {GRUPOS.map(([k, ic, label]) => (
               <button key={k} type="button" role="tab" aria-selected={grupo === k} className={cx("chip-t", grupo === k && "on")} onClick={() => setParams({ tipo: k }, { replace: true })}>
-                <Icon name={ic} /> {t(label)} <b>{n}</b>
+                <Icon name={ic} /> {t(label)} <b>{de(k).length}</b>
               </button>
             ))}
           </div>
-          <div role="tabpanel" aria-label={t(grupo === "webinars" ? "Webinars" : "Cursos")}>
+          <div role="tabpanel" aria-label={t(etiqueta)}>
             {lista.length ? (
               <div className="tbl-wrap pn-tbl">
                 <table className="tbl">
                   <thead>
                     <tr>
-                      <th scope="col">{t(grupo === "webinars" ? "Webinar" : "Curso o diplomado")}</th>
-                      {grupo === "cursos" ? <th scope="col">{t("Tipo")}</th> : null}
+                      <th scope="col">{t(columna)}</th>
                       <th scope="col">{t("Fecha")}</th>
                       <th scope="col">{t("Folio")}</th>
                       <th scope="col">
-                        <span className="sr">{t("Descargar")}</span>
+                        <span className="sr">{t("Ver constancia")}</span>
                       </th>
                     </tr>
                   </thead>
@@ -487,7 +490,6 @@ function MisConstancias() {
                     {lista.map((c) => (
                       <tr key={c.folio}>
                         <td className="pn-td-t">{c.titulo}</td>
-                        {grupo === "cursos" ? <td data-label={t("Tipo")}>{t(KIND[c.tipo])}</td> : null}
                         <td className="nowrap" data-label={t("Fecha")}>
                           {c.fecha}
                         </td>
@@ -495,8 +497,8 @@ function MisConstancias() {
                           <Link to={`/verificar/${c.folio}`}>{c.folio}</Link>
                         </td>
                         <td className="nowrap pn-td-acc">
-                          <button className="btn btn-ghost btn-sm" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Descargar PDF")} ${c.folio}`}>
-                            <Icon name="download" /> PDF
+                          <button className="btn btn-ghost btn-sm" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Ver constancia")} ${c.folio}`}>
+                            <Icon name="eye" /> {t("Ver constancia")}
                           </button>
                         </td>
                       </tr>
@@ -505,13 +507,7 @@ function MisConstancias() {
                 </table>
               </div>
             ) : (
-              <p className="pn-vacio">
-                {t(
-                  grupo === "webinars"
-                    ? "Todavía no tienes constancias de webinars. Te llega al día siguiente de cada webinar al que te registres."
-                    : "Todavía no tienes certificados de cursos o diplomados.",
-                )}
-              </p>
+              <p className="pn-vacio">{t(vacio)}</p>
             )}
           </div>
         </>

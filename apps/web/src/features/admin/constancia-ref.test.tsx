@@ -126,18 +126,19 @@ describe("constancia de un webinar en el administrador", () => {
 describe("certificados del médico con versión vertical", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it("solo los que tienen vertical muestran el botón, y descarga con ?orientacion=vertical", async () => {
+  /* El botón "Vertical" salió del panel (PR #114, 17/12/2026): solo queda "Ver constancia", que abre la horizontal. */
+  it("el panel ya no muestra el botón vertical; Ver constancia abre la horizontal", async () => {
     const certs: CertificateSummary[] = [
       { folio: "KI-2026-000020", tipo: "webinar", ref: "dermatitis-atopica", titulo: "Dermatitis atópica", fecha: "10/12/2026", origen: "webinar", vertical: true },
       { folio: "KI-2026-000021", tipo: "webinar", ref: "otitis", titulo: "Otitis", fecha: "11/12/2026", origen: "webinar" },
     ];
     vi.spyOn(window, "open").mockReturnValue({ close: () => undefined } as unknown as Window);
     act(() => session.login("mvz"));
-    const calls = mockApi({ "/api/me/constancias": certs, "/api/me/constancias/KI-2026-000020?orientacion=vertical": {} });
+    const calls = mockApi({ "/api/me/constancias": certs, "/api/me/constancias/KI-2026-000020": {} });
     renderApp("/panel/constancias?tipo=webinars");
-    const vertical = await screen.findByRole("button", { name: "Descargar PDF vertical KI-2026-000020" });
-    expect(screen.queryByRole("button", { name: "Descargar PDF vertical KI-2026-000021" })).not.toBeInTheDocument();
-    fireEvent.click(vertical);
-    await waitFor(() => expect(calls.some((c) => c.url === "/api/me/constancias/KI-2026-000020?orientacion=vertical")).toBe(true));
+    const ver = await screen.findByRole("button", { name: "Ver constancia KI-2026-000020" });
+    expect(screen.queryByRole("button", { name: /vertical/i })).not.toBeInTheDocument();
+    fireEvent.click(ver);
+    await waitFor(() => expect(calls.some((c) => c.url === "/api/me/constancias/KI-2026-000020")).toBe(true));
   }, 20_000);
 });

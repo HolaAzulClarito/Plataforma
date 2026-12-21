@@ -3,8 +3,9 @@
    nivel, perfil_completo, actualizado_en (20261204000200_auth_kiron_api.sql), teléfono y foto (20261231000000); el rol
    nunca se toca aquí.
 
-   El perfil queda completo cuando tiene nombre (la cédula y las siglas son opcionales). El nombre puede
-   omitirse si el perfil ya lo tiene; si no lo tiene, es obligatorio, porque sin nombre no se descarga la constancia. */
+   El perfil queda completo cuando tiene nombre (la cédula y las siglas son opcionales). Si no lo tiene, es obligatorio,
+   porque sin nombre no se descarga la constancia. El nombre se captura una sola vez (K-33, 21/12/2026): si el perfil ya
+   lo tiene, el que venga en la petición se ignora; los cambios los hace el administrador. */
 import { sql } from "drizzle-orm";
 import { AUTH_MENSAJES, datosPendientes, type PerfilDatos, type PerfilVista } from "@kiron/shared";
 import { env, type Env } from "../../env";
@@ -23,14 +24,14 @@ export async function completarPerfil(cuentaId: string, datos: PerfilDatos, marc
     filas<{ rol: SesionActual["rol"]; perfil_completo: boolean; nombre: string | null; foto: string | null; telefono: string | null }>(
       await db.execute(sql`
         update public.perfiles
-           set nombre = coalesce(${datos.nombre ?? null}::text, nombre),
+           set nombre = coalesce(nullif(btrim(nombre), ''), ${datos.nombre ?? null}::text),
                cedula = ${datos.cedula},
                nivel = coalesce(${datos.nivel ?? null}::text, nivel),
                siglas = case when ${datos.siglas !== undefined} then ${datos.siglas ?? null}::text else siglas end,
                telefono = case when ${datos.telefono !== undefined} then ${datos.telefono ?? null}::text else telefono end,
                perfil_completo = true
          where cuenta_id = ${cuentaId} and marca = ${marca}
-           and coalesce(${datos.nombre ?? null}::text, nombre) is not null
+           and coalesce(nullif(btrim(nombre), ''), ${datos.nombre ?? null}::text) is not null
         returning rol, perfil_completo, nombre, foto, telefono`),
     ),
   );

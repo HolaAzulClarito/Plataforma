@@ -155,7 +155,7 @@ describe("Constancias en el administrador", () => {
 });
 
 describe("certificados del médico", () => {
-  it("dos píldoras, Webinars y Cursos, sin columna de origen ni aviso", async () => {
+  it("tres píldoras, Webinars, Cursos y Diplomados, sin columna de origen ni aviso (K-32)", async () => {
     act(() => session.login("mvz"));
     mockApi({
       "/api/me/constancias": [
@@ -168,10 +168,12 @@ describe("certificados del médico", () => {
     expect(webinars).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText("Gabapentina en neurología canina")).toBeInTheDocument();
     expect(screen.queryByText("Módulo 1")).toBeNull();
-    fireEvent.click(screen.getByRole("tab", { name: /Cursos/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Diplomados/ }));
     expect(await screen.findByText("Módulo 1")).toBeInTheDocument();
     expect(screen.queryByText("Gabapentina en neurología canina")).toBeNull();
-    expect(screen.getByTestId("location")).toHaveTextContent("/panel/constancias?tipo=cursos");
+    expect(screen.getByTestId("location")).toHaveTextContent("/panel/constancias?tipo=diplomados");
+    fireEvent.click(screen.getByRole("tab", { name: /Cursos/ }));
+    expect(await screen.findByText("Todavía no tienes certificados de cursos.")).toBeInTheDocument();
     expect(screen.queryByText("Origen")).toBeNull();
     expect(screen.queryByText(/Un certificado emitido se queda en tu cuenta/)).toBeNull();
   });

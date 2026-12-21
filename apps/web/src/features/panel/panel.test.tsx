@@ -70,6 +70,26 @@ describe("panel del médico", () => {
     expect(await screen.findByRole("menuitem", { name: /Club MVZ · 1,240 pts/ })).toBeInTheDocument();
   });
 
+  it("certificados: tres pestañas (webinars, cursos y diplomados) y botón Ver constancia (K-30, K-32)", async () => {
+    act(() => session.login("mvz"));
+    mockApi({
+      "/api/me/constancias": [
+        { folio: "KI-2026-000001", tipo: "webinar", ref: "w1", titulo: "Webinar uno", fecha: "15/12/2026", origen: "nueva" },
+        { folio: "KI-2026-000002", tipo: "curso", ref: "c1", titulo: "Curso uno", fecha: "10/11/2026", origen: "nueva" },
+        { folio: "KI-2026-000003", tipo: "diplomado", ref: "d1", titulo: "Diplomado uno", fecha: "12/09/2026", origen: "migrada" },
+      ],
+    });
+    renderApp("/panel/constancias");
+    const tabs = await screen.findAllByRole("tab");
+    expect(tabs.map((x) => x.textContent?.trim())).toEqual(["Webinars 1", "Cursos 1", "Diplomados 1"]);
+    expect(screen.getByText("Webinar uno")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ver constancia KI-2026-000001" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /PDF/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /Diplomados/ }));
+    expect(await screen.findByText("Diplomado uno")).toBeInTheDocument();
+    expect(screen.queryByText("Curso uno")).not.toBeInTheDocument();
+  });
+
   it("mis cursos: tabla con lecciones, intentos y estado del examen final", async () => {
     act(() => session.login("mvz"));
     mockApi({ "/api/me/cursos": COURSES });

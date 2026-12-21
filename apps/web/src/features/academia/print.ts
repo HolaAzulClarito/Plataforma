@@ -1,5 +1,5 @@
 /* Documentos imprimibles (printDoc del demo): constancias y material de la lección.
-   Abre una ventana nueva con los estilos de la app y un botón "Guardar como PDF o imprimir".
+   Abre una ventana nueva con los estilos de la app y la barra de descarga (botón "Descargar o imprimir").
    El HTML se arma aquí con texto escapado: los datos de la API nunca se insertan sin escapar. */
 import { tamNombre, todayMx, type CertTemplate, type CertVarKey, type CertificateDocument } from "@kiron/shared";
 import { qrCells } from "../../components/QrCode";
@@ -33,6 +33,21 @@ const openWindow = (): Window | null => {
 
 /* `page` fija la orientación de la hoja al imprimir o guardar en PDF (tamaño carta). `limpio`: el documento es solo el
    cuerpo, sin la barra ni el pie de la plataforma y sin márgenes (constancias con su diseño original). */
+/* Barra de descarga (K-31, 21/12/2026): botón verde grande y la instrucción, arriba del documento; no se imprime. */
+const BARRA_CSS =
+  ".noprint{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px 22px;padding:18px 20px;background:#F0F4F5;border-bottom:1px solid #E5E5E5;text-align:center}" +
+  ".noprint p{margin:0;font:500 15px var(--f-body);color:#181818;max-width:520px}" +
+  ".btn-descarga{display:inline-flex;align-items:center;gap:10px;padding:16px 30px;border:0;border-radius:50px;background:#8CC802;color:#181818;font:700 17px var(--f-display);cursor:pointer;transition:background .2s,box-shadow .2s,transform .2s}" +
+  ".btn-descarga:hover{background:#9BD71C;box-shadow:0 10px 24px rgba(140,200,2,.38);transform:translateY(-2px)}" +
+  ".btn-descarga:active{background:#7DB402;box-shadow:none;transform:none}" +
+  ".btn-descarga svg{width:20px;height:20px}" +
+  "@media print{.noprint{display:none}}";
+const ICONO_DESCARGA =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>';
+const barraDescarga = (t: TFunction): string =>
+  `<div class="noprint"><p>${esc(t("Da clic en «Descargar o imprimir» y, en Destino, elige «Guardar como PDF» para descargarlo, o tu impresora para imprimirlo."))}</p>` +
+  `<button class="btn-descarga" type="button" onclick="print()">${ICONO_DESCARGA}${esc(t("Descargar o imprimir"))}</button></div>`;
+
 export function printDoc(title: string, body: string, t: TFunction, lang: string, win?: Window | null, page?: "landscape" | "portrait", limpio = false): boolean {
   const w = win ?? openWindow();
   if (!w) return false;
@@ -41,16 +56,16 @@ export function printDoc(title: string, body: string, t: TFunction, lang: string
   if (limpio) {
     w.document.write(
       `<!doctype html><html lang="${lang === "en" ? "en" : "es-MX"}"><head><meta charset="utf-8"><title>${esc(title)}</title><base href="${base}">${styles()}` +
-        `<style>html,body{margin:0;background:#fff;padding:0}.doc-limpio{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}.doc-limpio .cert-sheet{border:0;border-radius:0;box-shadow:none}.doc-limpio .cert-pie{margin:6px 0 0;font:500 10px var(--f-body);color:#69727D;text-align:center}.noprint{position:fixed;right:20px;top:20px;z-index:2}@media print{.noprint{display:none}}@page{size:letter ${page ?? "portrait"};margin:0}</style></head>` +
-        `<body><div class="noprint"><button class="btn btn-primary" onclick="print()">${esc(t("Guardar como PDF o imprimir"))}</button></div><div class="doc-limpio">${body}</div></body></html>`,
+        `<style>html,body{margin:0;background:#fff;padding:0}.doc-limpio{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 90px);padding:20px 0}.doc-limpio .cert-sheet{border:0;border-radius:0;box-shadow:none}.doc-limpio .cert-pie{margin:6px 0 0;font:500 10px var(--f-body);color:#69727D;text-align:center}${BARRA_CSS}@media print{.doc-limpio{min-height:100vh;padding:0}}@page{size:letter ${page ?? "portrait"};margin:0}</style></head>` +
+        `<body>${barraDescarga(t)}<div class="doc-limpio">${body}</div></body></html>`,
     );
     w.document.close();
     return true;
   }
   w.document.write(
     `<!doctype html><html lang="${lang === "en" ? "en" : "es-MX"}"><head><meta charset="utf-8"><title>${esc(title)}</title><base href="${base}">${styles()}` +
-      `<style>body{background:#fff;padding:0}.doc{max-width:760px;margin:0 auto;padding:48px 40px;font-size:14px}.doc h1{font-size:30px;margin:18px 0 6px}.doc .bar{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #b42318;padding-bottom:14px}.doc .foot{margin-top:40px;font-size:11.5px;color:#69727D;border-top:1px solid #E5E5E5;padding-top:12px}.noprint{position:fixed;right:20px;top:20px}@media print{.noprint{display:none}}.doc .cert-v{max-width:540px;margin-left:auto;margin-right:auto}${page ? `@page{size:letter ${page}}` : ""}</style></head>` +
-      `<body><div class="noprint"><button class="btn btn-primary" onclick="print()">${esc(t("Guardar como PDF o imprimir"))}</button></div>` +
+      `<style>body{background:#fff;padding:0}.doc{max-width:760px;margin:0 auto;padding:48px 40px;font-size:14px}.doc h1{font-size:30px;margin:18px 0 6px}.doc .bar{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #b42318;padding-bottom:14px}.doc .foot{margin-top:40px;font-size:11.5px;color:#69727D;border-top:1px solid #E5E5E5;padding-top:12px}${BARRA_CSS}.doc .cert-v{max-width:540px;margin-left:auto;margin-right:auto}${page ? `@page{size:letter ${page}}` : ""}</style></head>` +
+      `<body>${barraDescarga(t)}` +
       `<div class="doc"><div class="bar"><img src="/img/kiron-logo.png" style="height:52px" alt="Kirón"></div>${body}` +
       `<div class="foot">${esc(t("Laboratorios Kirón México · kironmexico.com · Generado desde la plataforma"))} · ${todayMx()}</div></div></body></html>`,
   );
