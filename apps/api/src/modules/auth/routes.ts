@@ -71,6 +71,7 @@ const info = (s: SesionActual): SesionInfo => ({
   nombre: s.nombre,
   ...fotoDeSesion(s.foto),
   ...(s.pendientes?.length ? { pendientes: s.pendientes } : {}),
+  ...(s.confirmarNombre ? { confirmarNombre: true } : {}),
 });
 
 export const authRoutes = (o: OpcionesRutasAuth = {}) => {

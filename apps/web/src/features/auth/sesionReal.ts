@@ -83,6 +83,12 @@ export async function completarPerfil(body: PerfilBody): Promise<SesionInfo> {
   return info;
 }
 
+export async function confirmarNombrePerfil(nombre: string): Promise<SesionInfo> {
+  const info = await apiPost<SesionInfo>("/api/me/perfil/confirmar-nombre", { nombre });
+  aplicarSesion(info);
+  return info;
+}
+
 export const leerPerfil = (signal?: AbortSignal) => apiGet<PerfilVista>("/api/me/perfil", signal);
 export const subirFotoPerfil = (dataUrl: string) => apiPut<FotoPerfilRespuesta>("/api/me/perfil/foto", { dataUrl });
 export const quitarFotoPerfil = () => apiDelete<FotoPerfilRespuesta>("/api/me/perfil/foto");

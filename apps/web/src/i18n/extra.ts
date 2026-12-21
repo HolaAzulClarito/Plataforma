@@ -294,6 +294,18 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "o por correo": "or by email",
   "Escríbelo como quieres que aparezca en tus constancias. Solo podrás capturarlo una vez.":
     "Write it as you want it to appear on your certificates. You can only enter it once.",
+  // Confirmación de nombre en primer acceso (K-11)
+  "Tu nombre ya fue confirmado. Si hay un error, pide el cambio al administrador.":
+    "Your name has already been confirmed. If there is a mistake, ask the administrator to change it.",
+  "Confirma tu nombre": "Confirm your name",
+  "Verifica que tu nombre esté escrito correctamente. Así aparecerá en tus constancias y certificados; después de confirmarlo ya no podrás editarlo.":
+    "Make sure your name is spelled correctly. This is how it will appear on your certificates; once confirmed, you won't be able to edit it.",
+  "Revisa acentos, mayúsculas y apellidos antes de confirmar.": "Check accents, capitalization and last names before confirming.",
+  "Confirmar mi nombre": "Confirm my name",
+  "Confirmando…": "Confirming…",
+  "Nombre confirmado. Así aparecerá en tus constancias.": "Name confirmed. This is how it will appear on your certificates.",
+  "Confirma o corrige tu nombre como quieres que aparezca en tus constancias. Al guardar ya no podrás editarlo.":
+    "Confirm or edit your name as you want it to appear on your certificates. Once saved, you won't be able to edit it.",
   "diapositiva": "slide",
   "Tus cursos, los próximos webinars y tus puntos": "Your courses, upcoming webinars and points",
   "Tus cursos, los próximos webinars y tus puntos · datos de ejemplo": "Your courses, upcoming webinars and points · sample data",

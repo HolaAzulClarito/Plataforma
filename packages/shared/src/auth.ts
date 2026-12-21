@@ -11,6 +11,7 @@
    POST  /api/auth/confirmar  ConfirmarBody -> 200 SesionInfo (+ cookies) | 400 enlace inválido
    GET   /api/auth/yo         -> 200 SesionInfo | 401 { error: AUTH_MENSAJES.sinSesion }
    PATCH /api/me/perfil       PerfilBody -> 200 SesionInfo   (rol mvz; completa el perfil del médico migrado)
+   POST  /api/me/perfil/confirmar-nombre ConfirmarNombreBody -> 200 SesionInfo | 409 (K-11: primer acceso)
    GET   /api/me/perfil       -> 200 PerfilVista             (datos para precargar Mi perfil)
    PUT   /api/me/perfil/foto  FotoPerfilBody -> 200 FotoPerfilRespuesta; DELETE la quita
 
@@ -40,6 +41,7 @@ export const AUTH_MENSAJES = {
   /* Registro: la misma respuesta exista o no el correo (si ya existe, se mandan instrucciones para entrar). */
   registroEnviado: "Revisa tu correo: te enviamos un enlace para activar tu cuenta. Si ese correo ya estaba registrado, te enviamos instrucciones para entrar.",
   confirmacionInvalida: "El enlace para activar tu cuenta no es válido o ya venció. Si ya la activaste, inicia sesión; si no, regístrate de nuevo.",
+  nombreYaConfirmado: "Tu nombre ya fue confirmado. Si hay un error, pide el cambio al administrador.",
 } as const;
 
 /* Límites. EMAIL_MAX: máximo práctico de una dirección (RFC 5321). PASSWORD_MAX solo protege al servidor de cuerpos
@@ -109,6 +111,8 @@ export const SesionInfoSchema = z.object({
   foto: z.string().max(400_000).optional(),
   /* Datos que le faltan al perfil (datosPendientes). Solo viaja si falta alguno. */
   pendientes: z.array(z.enum(DATOS_PENDIENTES)).optional(),
+  /* true cuando el usuario debe confirmar o corregir su nombre en el primer acceso (K-11). Solo viaja si es true. */
+  confirmarNombre: z.boolean().optional(),
 });
 export type SesionInfo = z.infer<typeof SesionInfoSchema>;
 
@@ -163,6 +167,12 @@ export const PerfilBodySchema = z.object({
 export type PerfilBody = z.input<typeof PerfilBodySchema>;
 export type PerfilDatos = z.output<typeof PerfilBodySchema>;
 
+/* POST /api/me/perfil/confirmar-nombre (K-11): confirma o corrige el nombre una sola vez en el primer acceso. */
+export const ConfirmarNombreBodySchema = z.object({
+  nombre: z.string().trim().min(1).max(NOMBRE_MAX),
+});
+export type ConfirmarNombreBody = z.input<typeof ConfirmarNombreBodySchema>;
+
 /* GET /api/me/perfil -> 200 PerfilVista: lo que Mi perfil muestra precargado. foto es una URL lista para <img> o null. */
 export interface PerfilVista {
   nombre: string | null;
@@ -171,6 +181,8 @@ export interface PerfilVista {
   siglas: string | null;
   telefono: string | null;
   foto: string | null;
+  /* Solo viaja en true cuando el nombre aún está pendiente de confirmación en el primer acceso (K-11). */
+  confirmarNombre?: boolean;
 }
 
 /* PUT /api/me/perfil/foto FotoPerfilBody -> 200 { foto } | 400 fotoInvalida. DELETE /api/me/perfil/foto -> 200 { foto: null }.

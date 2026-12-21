@@ -8,7 +8,7 @@ import { setDbForTests } from "../src/lib/db";
 import { HttpError } from "../src/lib/http";
 import { perfilDeCuenta } from "../src/lib/session";
 import { fotoDeSesion, type AlmacenAvatares } from "../src/modules/perfil/avatares";
-import { completarPerfil, guardarFoto, leerPerfil, quitarFoto } from "../src/modules/perfil/service";
+import { completarPerfil, confirmarNombre, guardarFoto, leerPerfil, quitarFoto } from "../src/modules/perfil/service";
 import { createTestDb, fakeAccount, MIGRATIONS_DIR, type TestDb } from "./db/pglite";
 
 /* PNG de 1 × 1 válido (firma real). */
@@ -180,5 +180,34 @@ describe("API de Mi perfil (como kiron_api)", () => {
     const otra = "00000000-0000-4000-8000-000000000000";
     await expect(leerPerfil(otra, "kiron", null)).rejects.toBeInstanceOf(HttpError);
     await expect(guardarFoto(otra, PNG_1PX, "kiron", null)).rejects.toMatchObject({ status: 401 });
+  });
+
+  it("confirmación de nombre en primer acceso (K-11): alta desde admin permite editar una vez y luego bloquea (K-33)", async () => {
+    await t.pg.exec("reset role");
+    const eva = await fakeAccount(t.pg, 5);
+    const fran = await fakeAccount(t.pg, 6);
+    await t.pg.query("update auth.users set email = 'eva@ficticio.test' where id = $1", [eva]);
+    await t.pg.query("update auth.users set email = 'fran@ficticio.test' where id = $1", [fran]);
+    await t.pg.exec("set role kiron_api");
+
+    const r1 = (await t.pg.query<{ r: string }>("select public.admin_alta_usuario('kiron', 'eva@ficticio.test', 'Eva Excel', null, null) as r")).rows[0]?.r;
+    expect(r1).toBe("creado");
+    expect((await perfilDeCuenta(eva, "kiron"))?.confirmarNombre).toBe(true);
+    expect((await leerPerfil(eva, "kiron", null)).confirmarNombre).toBe(true);
+
+    const confirmada = await confirmarNombre(eva, "  Eva   Martínez  ", "kiron");
+    expect(confirmada.nombre).toBe("Eva Martínez");
+    expect(confirmada).not.toHaveProperty("confirmarNombre");
+    expect(await perfilDeCuenta(eva, "kiron")).not.toHaveProperty("confirmarNombre");
+    expect(await leerPerfil(eva, "kiron", null)).not.toHaveProperty("confirmarNombre");
+    await expect(confirmarNombre(eva, "Otro Nombre", "kiron")).rejects.toMatchObject({ status: 409, message: AUTH_MENSAJES.nombreYaConfirmado });
+
+    const r2 = (await t.pg.query<{ r: string }>("select public.admin_alta_usuario('kiron', 'fran@ficticio.test', 'Fran Excel', null, null) as r")).rows[0]?.r;
+    expect(r2).toBe("creado");
+    const editado = await completarPerfil(fran, { nombre: "Francisco López", cedula: null }, "kiron");
+    expect(editado.nombre).toBe("Francisco López");
+    expect(await perfilDeCuenta(fran, "kiron")).not.toHaveProperty("confirmarNombre");
+    const segundo = await completarPerfil(fran, { nombre: "Intento Bloqueado", cedula: null }, "kiron");
+    expect(segundo.nombre).toBe("Francisco López");
   });
 });

@@ -330,6 +330,60 @@ describe("VITE_AUTH_MODE=supabase", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("confirmar nombre en primer acceso (K-11): abre el modal, permite corregirlo una vez y lo bloquea al terminar", async () => {
+    const POR_CONFIRMAR: SesionInfo = { rol: "mvz", perfilCompleto: true, nombre: "Juan Excel", confirmarNombre: true };
+    const CONFIRMADO: SesionInfo = { rol: "mvz", perfilCompleto: true, nombre: "Juan Pérez García" };
+    const ll = api({
+      "/api/auth/yo": ok(POR_CONFIRMAR),
+      "POST /api/me/perfil/confirmar-nombre": () => ok(CONFIRMADO),
+      ...PANEL,
+    });
+    renderApp("/panel");
+    const d = await screen.findByRole("dialog", { name: "Confirma tu nombre" });
+    expect(d).toHaveTextContent(/constancias y certificados/);
+    const input = within(d).getByLabelText("Nombre completo");
+    expect(input).toHaveValue("Juan Excel");
+    fireEvent.change(input, { target: { value: "   " } });
+    fireEvent.click(within(d).getByRole("button", { name: "Confirmar mi nombre" }));
+    expect(within(d).getByRole("alert")).toHaveTextContent("Escribe tu nombre completo.");
+    expect(de(ll, "POST", "/api/me/perfil/confirmar-nombre")).toEqual([]);
+    fireEvent.change(input, { target: { value: "Juan Pérez García" } });
+    fireEvent.click(within(d).getByRole("button", { name: "Confirmar mi nombre" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Confirma tu nombre" })).toBeNull());
+    expect(de(ll, "POST", "/api/me/perfil/confirmar-nombre").map((l) => l.body)).toEqual([{ nombre: "Juan Pérez García" }]);
+    expect(getCuenta()).toMatchObject({ nombre: "Juan Pérez García", confirmarNombre: false });
+  });
+
+  it("Mi perfil con confirmarNombre pendiente (K-11): permite editar el nombre una vez antes de bloquearlo", async () => {
+    const POR_CONFIRMAR: SesionInfo = { rol: "mvz", perfilCompleto: true, nombre: "Juan Excel", confirmarNombre: true };
+    const ll = api({
+      "/api/auth/yo": ok(POR_CONFIRMAR),
+      "/api/me/perfil": () => ok({ nombre: "Juan Excel", cedula: null, nivel: "sin_dato", siglas: null, telefono: null, foto: null, confirmarNombre: true }),
+      "PATCH /api/me/perfil": () => ok({ rol: "mvz", perfilCompleto: true, nombre: "Juan Pérez García" }),
+      ...PANEL,
+    });
+    renderApp("/panel/perfil");
+    const form = await screen.findByRole("form", { name: "Mi perfil" });
+    expect(screen.queryByRole("dialog", { name: "Confirma tu nombre" })).toBeNull();
+    const input = within(form).getByLabelText("Nombre completo");
+    expect(input).toHaveValue("Juan Excel");
+    expect(input).not.toHaveAttribute("readonly");
+    fireEvent.change(input, { target: { value: "Juan Pérez García" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Guardar perfil" }));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/panel$/));
+    expect(de(ll, "PATCH", "/api/me/perfil")[0]!.body).toMatchObject({ nombre: "Juan Pérez García" });
+    expect(getCuenta()).toMatchObject({ nombre: "Juan Pérez García", confirmarNombre: false });
+  });
+
+  it("en inglés no quedan textos sin traducir en el modal de confirmación de nombre (K-11)", async () => {
+    session.setLang("en");
+    api({ "/api/auth/yo": ok({ rol: "mvz", perfilCompleto: true, nombre: "Juan Excel", confirmarNombre: true }), ...PANEL });
+    clearMissing();
+    renderApp("/panel");
+    expect(await screen.findByRole("dialog", { name: "Confirm your name" })).toHaveTextContent(/certificates/);
+    expect(getMissing()).toEqual([]);
+  });
+
   it("en inglés no quedan textos sin traducir (login, recuperación, perfil y aviso del equipo)", async () => {
     session.setLang("en");
     api({
