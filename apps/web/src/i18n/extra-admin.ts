@@ -352,6 +352,8 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
     "Webinars are held on Zoom: vets register with their account on the landing page and receive the link by email. When it ends, paste the recording's YouTube link so it appears in the Academy's Recordings.",
   "Recomendado: horizontal, 1920 × 1080 px (16:9). Si tiene otra medida se muestra completo, sin recortarlo, en la landing, en Academia y en el carrusel del panel del médico.":
     "Recommended: landscape, 1920 × 1080 px (16:9). Other sizes are shown in full, uncropped, on the landing page, in the Academy and in the vet dashboard carousel.",
+  "Este flyer mide {w} × {h} px. Para que se vea a todo lo ancho, súbelo en 1920 × 1080 px.":
+    "This flyer is {w} × {h} px. To fill the full width, upload it at 1920 × 1080 px.",
   // Webinars en Facebook Live (09/12/2026)
   "Transmisión en Facebook Live": "Facebook Live stream",
   "Liga de la transmisión en Facebook": "Facebook stream link",

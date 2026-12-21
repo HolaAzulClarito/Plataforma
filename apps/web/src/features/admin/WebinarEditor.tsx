@@ -4,7 +4,7 @@
    Reglas que se conservan del formulario anterior: título y subtítulo en español e inglés; la fecha solo tiene que
    ser futura si cambió; la dirección queda fija si ya hay registrados; flyer sin cambios se conserva y "Quitar flyer"
    lo borra; la liga de Facebook es la página oficial de Kirón (la pone la API); la asistencia no se mide. */
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   constanciaWebinarDesde,
@@ -131,6 +131,21 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
   const grab = f.tipo === "grabacion";
   const slugFijo = !!inicial && inicial.registrados > 0;
   const vista = flyer === undefined ? (inicial?.flyer ?? null) : flyer;
+  /* K-24: medida real del flyer, para avisar si no es 16:9 (en la landing se vería con franjas o más chico). */
+  const [medida, setMedida] = useState<{ src: string; w: number; h: number } | null>(null);
+  useEffect(() => {
+    if (!vista) return;
+    let vivo = true;
+    const img = new Image();
+    img.onload = () => {
+      if (vivo) setMedida({ src: vista, w: img.naturalWidth, h: img.naturalHeight });
+    };
+    img.src = vista;
+    return () => {
+      vivo = false;
+    };
+  }, [vista]);
+  const fueraDeMedida = !!medida && medida.src === vista && medida.h > 0 && Math.abs(medida.w / medida.h - 16 / 9) > 0.03;
   const fechaIni = inicial ? mxToIso(inicial.fecha) : "";
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -446,6 +461,14 @@ function Editor({ inicial, taken, landingBase }: { inicial: AdminWebinar | null;
                   </button>
                 ) : null}
               </div>
+              {fueraDeMedida && medida ? (
+                <p className="we-nota we-nota-aviso" role="status">
+                  <Icon name="triangle-alert" />
+                  {t("Este flyer mide {w} × {h} px. Para que se vea a todo lo ancho, súbelo en 1920 × 1080 px.")
+                    .replace("{w}", String(medida.w))
+                    .replace("{h}", String(medida.h))}
+                </p>
+              ) : null}
               <p className="we-nota">{t("Recomendado: horizontal, 1920 × 1080 px (16:9). Si tiene otra medida se muestra completo, sin recortarlo, en la landing, en Academia y en el carrusel del panel del médico.")}</p>
             </div>
           </MetaBox>
