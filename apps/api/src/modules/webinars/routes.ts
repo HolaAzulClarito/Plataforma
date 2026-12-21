@@ -17,6 +17,7 @@ import {
   recordStreamAccess,
   register,
   registrados,
+  registradosDatos,
   setPublicado,
   updateWebinar,
   type OpcionesWebinars,
@@ -55,4 +56,5 @@ export const webinarsAdmin = (o: OpcionesWebinars) =>
       return c.body(null, 204);
     })
     .get("/webinars/:slug/registrados", v("param", SlugParam), async (c) => c.json(await registrados(c.req.valid("param").slug, o)))
+    .get("/webinars/:slug/registrados/datos", v("param", SlugParam), async (c) => c.json(await registradosDatos(c.req.valid("param").slug, o)))
     .get("/webinars/:slug/asistentes", v("param", SlugParam), async (c) => c.json(await attendees(c.req.valid("param").slug, o)));

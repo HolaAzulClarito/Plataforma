@@ -24,6 +24,7 @@ import {
   nextWebinar,
   register,
   registrados,
+  registradosDatos,
   setPublicado,
   SIN_NOMBRE,
   SLUG_CON_REGISTROS,
@@ -251,6 +252,29 @@ describe("registrados", () => {
     await comoSuper(() => t.pg.query("delete from auth.users where id = $1", [beto]));
     expect(await registrados("dermatitis-atopica", o)).toEqual(["Ana Ficticia López", CUENTA_ELIMINADA]);
     expect((await adminWebinars(o)).nuevos[0]!.registrados).toBe(2);
+  });
+
+  it("exportación con nombre, correo, teléfono y país (K-22); la cuenta eliminada va sin datos", async () => {
+    await createWebinar(base(), o);
+    /* beto se borró en la prueba anterior: aquí entra una cuenta nueva sin nombre. */
+    const dani = await comoSuper(async () => {
+      const id = await fakeAccount(t.pg, 7);
+      await t.pg.query("insert into public.perfiles (cuenta_id, marca) values ($1, 'kiron')", [id]);
+      return id;
+    });
+    await comoSuper(async () => {
+      await t.pg.query("update public.perfiles set telefono = '+525500000011' where cuenta_id = $1", [ana]);
+      await t.pg.query("insert into legado.usuarios (marca, wp_id, email, pais, cuenta_id) values ('kiron', 9101, 'persona1@ficticio.test', 'México', $1)", [ana]);
+    });
+    await register(ana, "dermatitis-atopica", o);
+    await register(dani, "dermatitis-atopica", o);
+    expect(await registradosDatos("dermatitis-atopica", o)).toEqual([
+      { nombre: "Ana Ficticia López", correo: "persona1@ficticio.test", telefono: "+525500000011", pais: "México" },
+      { nombre: SIN_NOMBRE, correo: "persona7@ficticio.test", telefono: null, pais: null },
+    ]);
+    await comoSuper(() => t.pg.query("delete from auth.users where id = $1", [dani]));
+    expect((await registradosDatos("dermatitis-atopica", o))[1]).toEqual({ nombre: CUENTA_ELIMINADA, correo: null, telefono: null, pais: null });
+    await comoSuper(() => t.pg.query("delete from legado.usuarios where wp_id = 9101"));
   });
 });
 

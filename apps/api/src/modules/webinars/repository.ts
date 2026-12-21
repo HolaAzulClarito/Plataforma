@@ -185,6 +185,18 @@ export async function nombresRegistrados(marca: string, webinarId: string): Prom
   );
 }
 
+/* Registrados con nombre, correo, teléfono y país (K-22). Por la función security definer: kiron_api no lee auth.users. */
+export async function datosRegistrados(
+  marca: string,
+  webinarId: string,
+): Promise<{ nombre: string | null; correo: string | null; telefono: string | null; pais: string | null; eliminada: boolean }[]> {
+  return withDb(async (db) =>
+    filas<{ nombre: string | null; correo: string | null; telefono: string | null; pais: string | null; eliminada: boolean }>(
+      await db.execute(sql`select nombre, correo, telefono, pais, eliminada from public.admin_webinar_registrados(${marca}, ${webinarId}::uuid)`),
+    ),
+  );
+}
+
 /* Registra que el médico hizo clic en "Ver la transmisión en Facebook" (idempotente por cuenta). */
 export async function registrarAccesoTransmision(webinarId: string, cuentaId: string): Promise<void> {
   if (tieneColAcceso === false) return;

@@ -12,6 +12,7 @@ import {
   type AdminWebinarList,
   type EstadoWebinar,
   type WebinarHistoryRow,
+  type WebinarRegistradoDatos,
 } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
 import { ApiStatus, Notice } from "../../components/ui";
@@ -121,8 +122,9 @@ const ESTADO: Record<EstadoWebinar, [string, string]> = {
   concluido: ["Concluido", "st-draft"],
 };
 
-/* Lista de nombres (asistentes del historial de ejemplo o registrados) con exportación a CSV. */
-function NameList({ path, file, empty, note }: { path: string; file: string; empty: string; note: string }) {
+/* Lista de nombres (asistentes del historial de ejemplo o registrados) con exportación a CSV.
+   datos: ruta con nombre, correo, teléfono y país; si viene, el CSV lleva esas columnas (registrados, K-22). */
+function NameList({ path, file, empty, note, datos }: { path: string; file: string; empty: string; note: string; datos?: string }) {
   const t = useT();
   const [list, setList] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -131,10 +133,19 @@ function NameList({ path, file, empty, note }: { path: string; file: string; emp
     apiGet<string[]>(path).then(setList, (e: Error) => setError(e.message));
   }, [path]);
   useEffect(load, [load]);
-  const exportList = () => {
+  const exportList = async () => {
     if (!list) return;
     /* csvDocument escapa comillas y neutraliza fórmulas (=, +, -, @) para Excel. */
-    downloadText(file, csvDocument([["Nombre"], ...list.map((n) => [n])]), "text/csv;charset=utf-8");
+    if (datos) {
+      try {
+        const filas = await apiGet<WebinarRegistradoDatos[]>(datos);
+        const encabezado = [t("Nombre"), t("Correo"), t("Teléfono"), t("País")];
+        downloadText(file, csvDocument([encabezado, ...filas.map((r) => [r.nombre, r.correo ?? "", r.telefono ?? "", r.pais ?? ""])]), "text/csv;charset=utf-8");
+      } catch (e) {
+        toast(e instanceof Error ? e.message : "No se pudo descargar la lista");
+        return;
+      }
+    } else downloadText(file, csvDocument([["Nombre"], ...list.map((n) => [n])]), "text/csv;charset=utf-8");
     toast("Lista descargada");
   };
   return (
@@ -153,7 +164,7 @@ function NameList({ path, file, empty, note }: { path: string; file: string; emp
         </div>
       ))}
       {list?.length ? (
-        <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 14 }} onClick={exportList}>
+        <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 14 }} onClick={() => void exportList()}>
           <Icon name="download" /> {t("Exportar lista")}
         </button>
       ) : null}
@@ -166,7 +177,15 @@ function Attendees({ row }: { row: WebinarHistoryRow }) {
 }
 
 function Registrados({ w }: { w: AdminWebinar }) {
-  return <NameList path={`/admin/webinars/${w.slug}/registrados`} file={`registrados-${w.slug}.csv`} empty="Todavía no hay médicos registrados." note="Registrado desde el sitio" />;
+  return (
+    <NameList
+      path={`/admin/webinars/${w.slug}/registrados`}
+      datos={`/admin/webinars/${w.slug}/registrados/datos`}
+      file={`registrados-${w.slug}.csv`}
+      empty="Todavía no hay médicos registrados."
+      note="Registrado desde el sitio"
+    />
+  );
 }
 
 function IngresosDirecto({ w }: { w: AdminWebinar }) {

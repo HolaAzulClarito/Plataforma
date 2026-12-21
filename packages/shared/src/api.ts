@@ -549,6 +549,14 @@ export interface WebinarGrabacion extends WebinarSummary {
   video: string;
 }
 
+/* Registrado de un webinar con sus datos de contacto, para la exportación del administrador (K-22). null = sin dato. */
+export interface WebinarRegistradoDatos {
+  nombre: string;
+  correo: string | null;
+  telefono: string | null;
+  pais: string | null;
+}
+
 export interface AdminWebinar extends WebinarSummary {
   /* Datos para el ponente (Zoom -> transmisión personalizada). Solo los ve el equipo. */
   servidor: string;

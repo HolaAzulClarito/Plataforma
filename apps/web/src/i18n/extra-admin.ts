@@ -857,6 +857,7 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Permitir marcar «Lección completa»": "Allow marking “Lesson complete”",
   "El alumno puede marcar una lección como completada manualmente para avanzar en el curso sin esperar a que el video llegue al 100 %.":
     "Students can manually mark a lesson as completed to advance through the course without waiting for the video to reach 100%.",
+  "No se pudo descargar la lista": "The list could not be downloaded",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */

@@ -20,6 +20,7 @@ import {
   type NextWebinar,
   type WebinarCreateRequest,
   type WebinarGrabacion,
+  type WebinarRegistradoDatos,
   type WebinarSummary,
 } from "@kiron/shared";
 import { env, urlWeb, type Env } from "../../env";
@@ -475,6 +476,20 @@ export const registrados = async (slug: string, o: OpcionesWebinars): Promise<st
       .registros.filter((r) => r.slug === slug)
       .map(async (r) => (await nombreTitular(r.u)) ?? SIN_NOMBRE),
   );
+};
+
+/* Registrados con datos de contacto para exportar (K-22). Sin base (demo) solo hay nombre. Cuenta eliminada: sin datos. */
+export const registradosDatos = async (slug: string, o: OpcionesWebinars): Promise<WebinarRegistradoDatos[]> => {
+  if (usarBase(o)) {
+    const f = await repo.porSlug(marcaDe(o), slug);
+    if (!f) throw notFound("Webinar no encontrado");
+    return (await repo.datosRegistrados(marcaDe(o), f.id)).map((r) =>
+      r.eliminada
+        ? { nombre: CUENTA_ELIMINADA, correo: null, telefono: null, pais: null }
+        : { nombre: r.nombre ?? SIN_NOMBRE, correo: r.correo, telefono: r.telefono, pais: r.pais },
+    );
+  }
+  return (await registrados(slug, o)).map((nombre) => ({ nombre, correo: null, telefono: null, pais: null }));
 };
 
 export const createWebinar = async (entrada: WebinarCreateRequest, o: OpcionesWebinars = { asistenciaSimulada: true }): Promise<AdminWebinar> => {
