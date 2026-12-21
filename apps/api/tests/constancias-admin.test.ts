@@ -7,7 +7,7 @@ import { setDbForTests } from "../src/lib/db";
 import { HttpError } from "../src/lib/http";
 import { asignarDiseno, crearDiseno, editarDiseno, listarDisenos, listarEmitidas, listarOpciones } from "../src/modules/constancias/admin";
 import type { AlmacenDisenos } from "../src/modules/constancias/disenos-storage";
-import { documentoAdmin, myCertificates, type OpcionesConstancias } from "../src/modules/constancias/service";
+import { documentoAdmin, myCertificates, SIN_DISENO, type OpcionesConstancias } from "../src/modules/constancias/service";
 import { createWebinar, register } from "../src/modules/webinars/service";
 import { createTestDb, fakeAccount, type TestDb } from "./db/pglite";
 import { admin, call, useDemo } from "./helpers";
@@ -104,6 +104,14 @@ const webinar = (extra: Partial<WebinarCreateRequest> = {}): WebinarCreateReques
   publicado: true,
   ...extra,
 });
+const comoSuper = async <T>(fn: () => Promise<T>) => {
+  await t.pg.exec("reset role");
+  try {
+    return await fn();
+  } finally {
+    await t.pg.exec("set role kiron_api");
+  }
+};
 const falla = async (p: Promise<unknown>) => {
   const e = await p.catch((x: unknown) => x);
   expect(e).toBeInstanceOf(HttpError);
@@ -203,6 +211,15 @@ describe("constancias en el administrador (Supabase)", () => {
   });
 
   it("documento por folio para descargar desde el administrador", async () => {
+    /* Sin diseño asignado tampoco el administrador abre un documento genérico de ejemplo. */
+    expect((await falla(documentoAdmin("cd34ef56ab78cd90", o))).message).toBe(SIN_DISENO);
+    await comoSuper(() =>
+      t.pg.query(
+        `insert into public.plantillas_constancia (marca, clave, nombre, tipo, imagen_ruta, ancho, alto, nombre_x, nombre_y, nombre_ancho, nombre_tam, nombre_peso, nombre_color)
+         values ('kiron', 'curso_doc_admin', 'Diseño ficticio', 'curso', 'kiron/curso_doc_admin.jpg', 1650, 1275, 50, 40, 60, 24, 700, '#1f3f8f') on conflict do nothing`,
+      ),
+    );
+    await comoSuper(() => t.pg.exec("update public.constancias set plantilla = 'curso_doc_admin' where folio = 'cd34ef56ab78cd90'"));
     expect((await documentoAdmin("cd34ef56ab78cd90", o)).datos).toEqual({ nombre: "Beto Ficticio", curso: "Oftalmología", fecha: "01/03/2025", folio: "cd34ef56ab78cd90" });
     expect((await falla(documentoAdmin("KI-2026-999999", o))).status).toBe(404);
   });

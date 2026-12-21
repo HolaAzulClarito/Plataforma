@@ -90,6 +90,21 @@ describe("panel del médico", () => {
     expect(screen.queryByText("Curso uno")).not.toBeInTheDocument();
   });
 
+  it("certificado sin diseño asignado: avisa que aún no está disponible y no ofrece abrirlo", async () => {
+    act(() => session.login("mvz"));
+    mockApi({
+      "/api/me/constancias": [
+        { folio: "KI-2026-000004", tipo: "webinar", ref: "w2", titulo: "Webinar sin diseño", fecha: "18/12/2026", origen: "nueva", sinDiseno: true },
+        { folio: "KI-2026-000005", tipo: "webinar", ref: "w3", titulo: "Webinar con diseño", fecha: "10/12/2026", origen: "nueva" },
+      ],
+    });
+    renderApp("/panel/constancias");
+    const fila = (await screen.findByText("Webinar sin diseño")).closest("tr")!;
+    expect(fila).toHaveTextContent("Constancia aún no disponible");
+    expect(within(fila).queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ver constancia KI-2026-000005" })).toBeInTheDocument();
+  });
+
   it("mis cursos: tabla con lecciones, intentos y estado del examen final", async () => {
     act(() => session.login("mvz"));
     mockApi({ "/api/me/cursos": COURSES });

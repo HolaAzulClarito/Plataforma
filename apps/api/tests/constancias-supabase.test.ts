@@ -5,7 +5,7 @@ import { FOLIO_RE, type WebinarCreateRequest } from "@kiron/shared";
 import { setClock } from "../src/lib/clock";
 import { setDbForTests } from "../src/lib/db";
 import { HttpError } from "../src/lib/http";
-import { myCertificateDocument, myCertificates, NOMBRE_PENDIENTE, verifyFolio } from "../src/modules/constancias/service";
+import { myCertificateDocument, myCertificates, NOMBRE_PENDIENTE, SIN_DISENO, verifyFolio } from "../src/modules/constancias/service";
 import { createWebinar, myWebinar, register, type OpcionesWebinars } from "../src/modules/webinars/service";
 import { createTestDb, fakeAccount, type TestDb } from "./db/pglite";
 
@@ -151,10 +151,11 @@ describe("documento y verificación", () => {
     return { a: (await myCertificates(ana, o))[0]!, b: (await myCertificates(beto, o))[0]! };
   };
 
-  it("documento con el nombre del perfil; sin nombre pide completar el perfil; nadie descarga la de otra persona", async () => {
+  it("sin diseño asignado no hay documento genérico; sin nombre pide completar el perfil; nadie descarga la de otra persona", async () => {
     const { a, b } = await emitida();
-    const d = await myCertificateDocument(ana, a.folio, o);
-    expect(d).toMatchObject({ plantilla: null, imagen: null, datos: { nombre: "Ana Ficticia López", curso: "Dermatitis atópica", fecha: "10/12/2026", folio: a.folio } });
+    expect(a.sinDiseno).toBe(true);
+    const sin = await falla(myCertificateDocument(ana, a.folio, o));
+    expect([sin.status, sin.message]).toEqual([409, SIN_DISENO]);
     expect((await falla(myCertificateDocument(beto, b.folio, o))).message).toBe(NOMBRE_PENDIENTE);
     expect((await falla(myCertificateDocument(caro, a.folio, o))).status).toBe(404);
   });
@@ -195,8 +196,9 @@ describe("diseños originales de Kirón (20261223000000_plantillas_constancia.sq
     expect(d.plantilla!.vars.nombre).toEqual({ x: 50, y: 34.5, size: 24, on: true, w: 60, peso: 700, color: "#1f3f8f" });
     expect(Object.entries(d.plantilla!.vars).filter(([, v]) => v.on).map(([k]) => k)).toEqual(["nombre"]);
     expect(d.datos.nombre).toBe("Caro Ficticia de la Luz");
-    /* Sin Storage configurado: diseño por defecto. */
-    expect(await myCertificateDocument(caro, c!.folio, { ...o, disenos: null })).toMatchObject({ plantilla: null, imagen: null });
+    expect(c!.sinDiseno).toBeUndefined();
+    /* Sin Storage configurado no hay diseño que mostrar: aún no disponible, nunca un documento genérico de ejemplo. */
+    expect((await falla(myCertificateDocument(caro, c!.folio, { ...o, disenos: null }))).message).toBe(SIN_DISENO);
     await comoSuper(() => t.pg.query("update public.perfiles set nombre = 'Caro Ficticia' where cuenta_id = $1", [caro]));
   });
 
@@ -214,13 +216,13 @@ describe("diseños originales de Kirón (20261223000000_plantillas_constancia.sq
     expect((await verifyFolio("ab12cd34ef56ab78", o)).titular).toBe("C. Ficticia");
   });
 
-  it("una constancia con diseño clásico de WordPress que no se exportó usa el diseño por defecto", async () => {
+  it("una constancia con diseño clásico de WordPress que no se exportó queda como aún no disponible", async () => {
     await comoSuper(() =>
       t.pg.query(
         "insert into public.constancias (folio, cuenta_id, marca, tipo, ref, titulo, fecha, origen, plantilla) values ('cd34ef56ab78cd90', $1, 'kiron', 'curso', 'oftalmologia-veterinaria', 'Oftalmología veterinaria', '2023-01-10', 'migrada', 'oftalmologia')",
         [caro],
       ),
     );
-    expect(await myCertificateDocument(caro, "cd34ef56ab78cd90", conDisenos)).toMatchObject({ plantilla: null, imagen: null });
+    expect((await falla(myCertificateDocument(caro, "cd34ef56ab78cd90", conDisenos))).message).toBe(SIN_DISENO);
   });
 });

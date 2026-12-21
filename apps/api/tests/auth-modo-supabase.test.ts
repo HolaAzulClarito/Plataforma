@@ -105,7 +105,14 @@ const constanciaEnBase = async (cuentaId: string) => {
   const folio = `KI-2026-${900000 + ++folioN}`;
   await comoSuper(() =>
     t.pg.query(
-      "insert into public.constancias (folio, cuenta_id, marca, tipo, ref, titulo, fecha, origen) values ($1, $2, 'kiron', 'curso', 'kiroftal-2', 'Curso ficticio', '2026-12-01', 'migrada')",
+      `insert into public.plantillas_constancia (marca, clave, nombre, tipo, imagen_ruta, ancho, alto, nombre_x, nombre_y, nombre_ancho, nombre_tam, nombre_peso, nombre_color)
+       values ('kiron', 'curso_ficticio', 'Diseño ficticio', 'curso', 'kiron/curso_ficticio.jpg', 1650, 1275, 50, 40, 60, 24, 700, '#1f3f8f') on conflict do nothing`,
+    ),
+  );
+  /* Con diseño asignado: sin él la constancia queda como "aún no disponible" (409). */
+  await comoSuper(() =>
+    t.pg.query(
+      "insert into public.constancias (folio, cuenta_id, marca, tipo, ref, titulo, fecha, origen, plantilla) values ($1, $2, 'kiron', 'curso', 'kiroftal-2', 'Curso ficticio', '2026-12-01', 'migrada', 'curso_ficticio')",
       [folio, cuentaId],
     ),
   );
@@ -173,7 +180,7 @@ let app: ReturnType<typeof crearApp>;
 let sb: ReturnType<typeof supabaseFalso>;
 beforeEach(() => {
   sb = supabaseFalso();
-  app = crearApp(CONFIG, { auth: { supabase: sb.supabase, intentos: { secreto: SECRETO }, migrar: async () => ({ estado: "sin_legado" }) }, sesion: { proveedor: sb.proveedor, seguro: true } });
+  app = crearApp(CONFIG, { auth: { supabase: sb.supabase, intentos: { secreto: SECRETO }, migrar: async () => ({ estado: "sin_legado" }) }, sesion: { proveedor: sb.proveedor, seguro: true }, constancias: { disenos: "https://almacen.ficticio.test/constancias" } });
 });
 
 const pedir = (a: { request: typeof app.request }, method: string, path: string, opts: { body?: unknown; headers?: Record<string, string> } = {}) =>
@@ -316,7 +323,7 @@ describe("modo de sesión, administrador y webinars con sesión real", () => {
   });
 
   it("ADMIN_SIN_2FA=si (solo pruebas): el admin entra y usa /api/admin; sin el interruptor, su sesión ya no pasa", async () => {
-    const pruebas = crearApp({ ...CONFIG, ADMIN_SIN_2FA: "si" }, { auth: { supabase: sb.supabase, intentos: { secreto: SECRETO }, migrar: async () => ({ estado: "sin_legado" }) }, sesion: { proveedor: sb.proveedor, seguro: true } });
+    const pruebas = crearApp({ ...CONFIG, ADMIN_SIN_2FA: "si" }, { auth: { supabase: sb.supabase, intentos: { secreto: SECRETO }, migrar: async () => ({ estado: "sin_legado" }) }, sesion: { proveedor: sb.proveedor, seguro: true }, constancias: { disenos: "https://almacen.ficticio.test/constancias" } });
     const r = await pedir(pruebas, "POST", "/api/auth/sesion", { body: { email: ADMIN, password: CLAVE } });
     expect(r.status).toBe(200);
     expect(await r.json()).toMatchObject({ rol: "admin" });

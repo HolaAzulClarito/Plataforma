@@ -15,6 +15,7 @@ import { useStore } from "../../state/createStore";
 import { getSession, hasRole, useSession } from "../../state/session";
 import { toast } from "../../state/toasts";
 import { requireSession } from "../auth";
+import { ConstanciaNoDisponible } from "../academia/ConstanciaNoDisponible";
 import { downloadCertificate } from "../academia/print";
 import { refreshMe } from "../panel/useMe";
 import { NotFound } from "../sitio/NotFound";
@@ -355,7 +356,9 @@ export function WebinarPage() {
                 : t("Cuando se suba la grabación, la encontrarás en Grabaciones de la Academia con tu sesión de médico.")}
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {st?.constancia ? (
+            {st?.constancia?.sinDiseno ? (
+              <ConstanciaNoDisponible />
+            ) : st?.constancia ? (
               <button className="btn btn-primary" type="button" onClick={() => void downloadCertificate(st.constancia!.folio, t, lang)}>
                 <Icon name="award" /> {t("Descargar constancia")}
               </button>
@@ -466,7 +469,9 @@ export function WebinarPage() {
                   : ASISTENCIA_SIN_MEDICION,
             )}
           </p>
-          {att && st?.constancia ? (
+          {att && st?.constancia?.sinDiseno ? (
+            <ConstanciaNoDisponible />
+          ) : att && st?.constancia ? (
             <button className="btn btn-primary btn-sm" type="button" onClick={() => void downloadCertificate(st.constancia!.folio, t, lang)}>
               <Icon name="award" /> {t("Descargar constancia")}
             </button>

@@ -165,7 +165,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .route("/api", catalogoPublic)
     .route("/api", cursosPublic)
     .route("/api", webinarsPublic(webinars))
-    .route("/api", constanciasPublic(webinars))
+    .route("/api", constanciasPublic(constancias))
     .route("/api", clubPublic)
     .route("/api", farmacovigilanciaPublic)
     .route("/api", bannersPublic(banners))
@@ -173,7 +173,7 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .route("/api/me", inscripcionesMe)
     .route("/api/me", progresoMe)
     .route("/api/me", examenesMe)
-    .route("/api/me", constanciasMe(webinars))
+    .route("/api/me", constanciasMe(constancias))
     .route("/api/me", webinarsMe(webinars))
     .route("/api/me", clubMe)
     /* Administración */

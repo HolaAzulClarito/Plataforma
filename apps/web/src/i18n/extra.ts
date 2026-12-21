@@ -281,6 +281,7 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Descargar PDF vertical": "Download portrait PDF",
   // Panel: certificados en tres pestañas, "Ver constancia", barra de descarga y nombre bloqueado (K-30 a K-33)
   "Ver constancia": "View certificate",
+  "Constancia aún no disponible": "Certificate not available yet",
   "Todavía no tienes certificados de cursos.": "You don't have course certificates yet.",
   "Todavía no tienes certificados de diplomados.": "You don't have diploma program certificates yet.",
   "Descargar o imprimir": "Download or print",

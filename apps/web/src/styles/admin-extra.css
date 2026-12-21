@@ -316,6 +316,9 @@ a.mini{text-decoration:none}
 .pn-panel-head .link-arrow{font-size:14px;white-space:nowrap}
 .pn-curso .progress{margin:8px 0 4px;max-width:320px;height:6px}
 .pn-vacio{color:var(--muted);margin:6px 0 0}
+/* Constancia emitida sin diseño asignado: aviso en lugar del botón. */
+.cnd{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.cnd svg{width:16px;height:16px;flex:none}
 .pn-webinars{margin-top:22px}
 .pn-pildoras{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .pn-pildoras .chip-t{padding:8px 16px;font-size:14px}
