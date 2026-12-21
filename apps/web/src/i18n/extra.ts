@@ -285,6 +285,8 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Así aparece tu nombre en tus constancias. Si hay un error, pide el cambio al administrador.":
     "This is how your name appears on your certificates. If there is a mistake, ask the administrator to change it.",
   "Solicitar cambio por WhatsApp": "Request the change by WhatsApp",
+  "Escríbelo como quieres que aparezca en tus constancias. Después no podrás cambiarlo.":
+    "Write it as you want it to appear on your certificates. You won't be able to change it later.",
   "o por correo": "or by email",
   "Escríbelo como quieres que aparezca en tus constancias. Solo podrás capturarlo una vez.":
     "Write it as you want it to appear on your certificates. You can only enter it once.",

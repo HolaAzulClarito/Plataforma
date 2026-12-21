@@ -262,7 +262,11 @@ function RegistroReal({ correo, setCorreo, onEntrar }: { correo: string; setCorr
         <label className="l" htmlFor="up-name">
           {t("Nombre completo")}
         </label>
-        <input className="input" id="up-name" name="nombre" autoComplete="name" required maxLength={NOMBRE_MAX} aria-describedby="up-error" />
+        <input className="input" id="up-name" name="nombre" autoComplete="name" required maxLength={NOMBRE_MAX} aria-describedby="up-name-ayuda up-error" />
+        {/* El nombre del registro es el definitivo (K-33): después solo lo cambia el administrador. */}
+        <small id="up-name-ayuda" style={{ color: "var(--muted)", fontSize: 12.5 }}>
+          {t("Escríbelo como quieres que aparezca en tus constancias. Después no podrás cambiarlo.")}
+        </small>
       </div>
       <div className="form-row">
         <label className="l" htmlFor="up-mail">
