@@ -363,6 +363,107 @@ export async function downloadApiCsv(path: string, name: string): Promise<boolea
   }
 }
 
+/* Descarga un archivo binario generado por la API (p. ej. Excel .xlsx) con la misma sesión y manejo de errores. */
+export async function downloadApiBinary(path: string, name: string, accept: string): Promise<boolean> {
+  const headers: Record<string, string> = { Accept: accept };
+  const role = getSession().role;
+  if (role && !esAuthReal()) headers[DEMO_ROLE_HEADER] = role;
+  try {
+    const res = await fetch(API_BASE + path, { headers, credentials: "include" });
+    if (!res.ok) {
+      const msg = ((await res.json().catch(() => null)) as { error?: unknown } | null)?.error;
+      throw new ApiError(typeof msg === "string" && msg ? msg : `Error ${res.status}`, res.status);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  } catch (e) {
+    failToast(e, "No se pudo descargar el archivo. Intenta de nuevo.");
+    return false;
+  }
+}
+
+export type DateRangeFilterValue = {
+  mes: string;
+  desde: string;
+  hasta: string;
+};
+
+/* Filtro reutilizable por mes o rango de fechas (Desde / Hasta) para Tablero (K-41) y Reportes (K-42). */
+export function DateRangeBar({
+  idPrefix,
+  value,
+  onChange,
+}: {
+  idPrefix: string;
+  value: DateRangeFilterValue;
+  onChange: (next: DateRangeFilterValue) => void;
+}) {
+  const t = useT();
+  const hasAny = Boolean(value.mes || value.desde || value.hasta);
+  const invalid = Boolean(value.desde && value.hasta && value.desde > value.hasta);
+  return (
+    <div className="tool-row" style={{ marginBottom: 18 }}>
+      <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <label className="l" htmlFor={`${idPrefix}Mes`} style={{ margin: 0, fontSize: 13 }}>
+          {t("Mes")}
+        </label>
+        <input
+          className="input"
+          id={`${idPrefix}Mes`}
+          type="month"
+          value={value.mes}
+          onChange={(e) => onChange({ mes: e.target.value, desde: "", hasta: "" })}
+          style={{ width: "auto" }}
+        />
+      </div>
+      <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <label className="l" htmlFor={`${idPrefix}Desde`} style={{ margin: 0, fontSize: 13 }}>
+          {t("Desde")}
+        </label>
+        <input
+          className="input"
+          id={`${idPrefix}Desde`}
+          type="date"
+          value={value.desde}
+          onChange={(e) => onChange({ mes: "", desde: e.target.value, hasta: value.hasta })}
+          style={{ width: "auto" }}
+        />
+      </div>
+      <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <label className="l" htmlFor={`${idPrefix}Hasta`} style={{ margin: 0, fontSize: 13 }}>
+          {t("Hasta")}
+        </label>
+        <input
+          className="input"
+          id={`${idPrefix}Hasta`}
+          type="date"
+          value={value.hasta}
+          onChange={(e) => onChange({ mes: "", desde: value.desde, hasta: e.target.value })}
+          style={{ width: "auto" }}
+        />
+      </div>
+      {hasAny ? (
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => onChange({ mes: "", desde: "", hasta: "" })}>
+          <Icon name="x" /> {t("Limpiar fechas")}
+        </button>
+      ) : null}
+      {invalid ? (
+        <span role="alert" style={{ color: "#b42318", fontSize: 13 }}>
+          {t("La fecha inicial no puede ser posterior a la final")}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 /* Copia el valor de un campo de solo lectura (APP.copy del demo). */
 export async function copyText(value: string): Promise<void> {
   try {

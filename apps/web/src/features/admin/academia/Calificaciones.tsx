@@ -8,7 +8,7 @@ import { useT } from "../../../i18n";
 import { apiGet } from "../../../lib/api";
 import { openModal } from "../../../state/modal";
 import { toast } from "../../../state/toasts";
-import { attTxt, downloadApiCsv, EmptyRow, FILAS_POR_LOTE, FilterSelect, MiniProgress, qs, SearchBox, StateTag, TablePager, useAction, useAdminApi } from "../common";
+import { attTxt, downloadApiBinary, downloadApiCsv, EmptyRow, FILAS_POR_LOTE, FilterSelect, MiniProgress, qs, SearchBox, StateTag, TablePager, useAction, useAdminApi } from "../common";
 import { useCourseOptions } from "./options";
 
 export const GB_CLS: Record<GradebookState, string> = { Aprobado: "st-ok", Inactivo: "st-draft", "Sin intentos": "st-rev", "En curso": "st-draft" };
@@ -37,8 +37,8 @@ function History({ u, s, titulo }: { u: string; s: string; titulo: string }) {
   );
 }
 
-export const reportCsv = async (tipo: string) => {
-  if (await downloadApiCsv(`/admin/academia/reportes/${tipo}`, `reporte-${tipo}-kiron.csv`)) toast("Reporte descargado");
+export const reportCsv = async (tipo: string, query = "") => {
+  if (await downloadApiCsv(`/admin/academia/reportes/${tipo}${query}`, `reporte-${tipo}-kiron.csv`)) toast("Reporte descargado");
 };
 
 type GbEstadoFiltro = "" | GradebookState | "pendientes";
@@ -93,6 +93,21 @@ export function CalificacionesTab() {
       "No se pudo generar el reporte. Intenta de nuevo.",
     );
 
+  const downloadExcel = () =>
+    run(
+      async () => {
+        const ok = await downloadApiBinary(
+          "/admin/academia/calificaciones/excel" + qs({ curso, estado, q: q.trim() }),
+          `calificaciones-${curso || "todos"}-kiron.xlsx`,
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        );
+        if (!ok) throw new Error("download failed");
+        return ok;
+      },
+      "Reporte en Excel descargado",
+      "No se pudo generar el archivo de Excel. Intenta de nuevo.",
+    );
+
   return (
     <>
       <div className="kpis kpis-3" style={{ marginBottom: 18 }}>
@@ -120,7 +135,7 @@ export function CalificacionesTab() {
         <button type="button" className="btn btn-primary btn-sm" onClick={downloadPassedReport} disabled={busy || !rows.length}>
           <Icon name="download" /> {t("Reporte de aprobados (PDF)")}
         </button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => reportCsv("alumno")}>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={downloadExcel} disabled={busy || !filtered.length}>
           <Icon name="file-spreadsheet" /> {t("Exportar a Excel")}
         </button>
       </div>

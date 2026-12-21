@@ -1,3 +1,4 @@
+import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import { admin, get, mvz, useDemo } from "./helpers";
 import { app } from "../src/app";
@@ -163,5 +164,59 @@ describe("Academia (administración)", () => {
       venceEfectiva: "2026-12-15",
       vencida: false,
     });
+  });
+
+  it("K-15: exporta calificaciones a Excel (.xlsx) real filtrable por curso y estado", async () => {
+    const res = await app.request("/api/admin/academia/calificaciones/excel?curso=oftalmologia&estado=Aprobado", {
+      headers: { "X-Demo-Role": "admin" },
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    const buf = Buffer.from(await res.arrayBuffer());
+    expect(buf[0]).toBe(0x50); // 'P'
+    expect(buf[1]).toBe(0x4b); // 'K'
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf as unknown as ArrayBuffer);
+    const ws = wb.getWorksheet("Calificaciones");
+    expect(ws).toBeDefined();
+    expect(ws!.getRow(1).getCell(1).value).toBe("Alumno");
+    expect(ws!.rowCount).toBeGreaterThanOrEqual(2);
+    for (let r = 2; r <= ws!.rowCount; r++) {
+      expect(ws!.getRow(r).getCell(8).value).toBe("Aprobado");
+    }
+    expect((await admin.get("/academia/calificaciones/excel?curso=no-existe")).status).toBe(404);
+  });
+
+  it("K-41 y K-42: filtros por mes y rango de fechas en Tablero y Reportes", async () => {
+    const tMes = await admin.get("/tablero?mes=2026-11");
+    expect(tMes.status).toBe(200);
+    expect(tMes.body.porMes.map((m: { mes: string }) => m.mes)).toEqual(["2026-11"]);
+    const tRango = await admin.get("/tablero?desde=2026-10-01&hasta=2026-11-30");
+    expect(tRango.status).toBe(200);
+    expect(tRango.body.porMes.map((m: { mes: string }) => m.mes)).toEqual(["2026-10", "2026-11"]);
+    expect((await admin.get("/tablero?desde=2026-12-01&hasta=2026-11-01")).status).toBe(400);
+
+    const rAll = (await admin.get("/academia/reportes")).body;
+    const rNov = (await admin.get("/academia/reportes?mes=2026-11")).body;
+    expect(rNov.kpis.constancias).toBeLessThanOrEqual(rAll.kpis.constancias);
+    expect((await admin.get("/academia/reportes?desde=2026-12-01&hasta=2026-11-01")).status).toBe(400);
+  });
+
+  it("K-43: reporte por instructor agrupa correctamente por ponente y nunca devuelve [FALTA DATO]", async () => {
+    const c1 = (await admin.post("/editor/desde-catalogo/oftalmologia")).body.curso;
+    const c2 = (await admin.post("/editor/desde-catalogo/inmunologia")).body.curso;
+    await admin.patch(`/editor/cursos/${c1.id}`, { instructor: "Dr. Carlos Vega" });
+    await admin.patch(`/editor/cursos/${c2.id}`, { instructor: "Dr. Carlos Vega" });
+
+    const r = (await admin.get("/academia/reportes")).body;
+    const vega = r.porInstructor.find((x: { instructor: string }) => x.instructor === "Dr. Carlos Vega");
+    expect(vega).toBeDefined();
+    expect(vega.cursos).toBe(2);
+    expect(vega.inscritas).toBeGreaterThanOrEqual(4);
+    expect(r.porInstructor.some((x: { instructor: string }) => x.instructor.includes("FALTA DATO"))).toBe(false);
+
+    const csv = (await admin.get("/academia/reportes/instructor")).text;
+    expect(csv).toContain("Dr. Carlos Vega");
+    expect(csv).not.toContain("[FALTA DATO]");
   });
 });

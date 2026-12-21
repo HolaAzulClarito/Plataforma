@@ -897,6 +897,17 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "No tiene cursos con acceso activo hoy.": "No courses with active access today.",
   "Histórico de inscripciones": "Enrollment history",
   "Sin cursos vencidos ni desactivados.": "No expired or disabled courses.",
+  // Tablero, Reportes, Excel e Instructor (K-15, K-41, K-42, K-43)
+  "Mes": "Month",
+  "Desde": "From",
+  "Hasta": "To",
+  "Limpiar fechas": "Clear dates",
+  "La fecha inicial no puede ser posterior a la final": "Start date cannot be after end date",
+  "Por mes, periodo seleccionado": "By month, selected period",
+  "Sin instructor asignado": "No instructor assigned",
+  "Sin datos de instructores en este periodo.": "No instructor data in this period.",
+  "Reporte en Excel descargado": "Excel report downloaded",
+  "No se pudo generar el archivo de Excel. Intenta de nuevo.": "Could not generate the Excel file. Please try again.",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */

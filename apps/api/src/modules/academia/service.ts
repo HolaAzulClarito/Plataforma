@@ -9,6 +9,7 @@ import {
   INACTIVE_DAYS,
   inRange,
   mxToIso,
+  normalize,
   progressPct,
   type AcademyReport,
   type AcademySettings,
@@ -21,6 +22,7 @@ import {
   type GradebookState,
   type HistoryEvent,
   type InactiveAccessReason,
+  type InstructorReportRow,
   type ReportKind,
   type ReporteAprobados,
   type StudentOrder,
@@ -30,10 +32,11 @@ import {
 } from "@kiron/shared";
 import { db, nextId } from "../../store";
 import { hoyIso, hoyMx, now } from "../../lib/clock";
-import { notFound } from "../../lib/http";
+import { badRequest, notFound } from "../../lib/http";
 import { allCourses, courseCloseDate, courseTitle, examOf, findCourse, getCourse, lessonsOf } from "../cursos/service";
 import { attemptsOf, finalNoteOf, isPassedRef, maxFor } from "../examenes/service";
 import { certificateFor } from "../constancias/service";
+import { buildGradebookExcel } from "./excel";
 import { coincide, conPersona, listaAlumnos, personasPorCorreo } from "./personas";
 
 /* ---------- Ajustes globales ---------- */
@@ -118,6 +121,27 @@ const gradebook = (curso?: string): Omit<GradebookRow, "nombre" | "correo">[] =>
 };
 
 export const listGradebook = async (curso?: string): Promise<GradebookRow[]> => conPersona(gradebook(curso));
+
+export interface GradebookExcelFilter {
+  curso?: string;
+  estado?: "" | GradebookState | "pendientes";
+  q?: string;
+}
+
+/* Exporta el libro de calificaciones a Excel (.xlsx) respetando curso, estado y búsqueda (K-15). */
+export const gradebookExcel = async (f: GradebookExcelFilter = {}): Promise<Uint8Array> => {
+  if (f.curso) getCourse(f.curso);
+  const all = await listGradebook(f.curso);
+  const nq = normalize((f.q ?? "").trim());
+  const filtered = all.filter((r) => {
+    if (f.estado === "pendientes" && r.estado === "Aprobado") return false;
+    if (f.estado && f.estado !== "pendientes" && r.estado !== f.estado) return false;
+    if (nq && !normalize(`${r.nombre} ${r.correo}`).includes(nq)) return false;
+    return true;
+  });
+  const rows = filtered.map((r) => ({ ...r, folio: certificateFor(r.u, r.s)?.folio ?? null }));
+  return buildGradebookExcel(rows, f.curso ? courseTitle(f.curso) : undefined);
+};
 
 export const history = async (u: string, s: string): Promise<HistoryEvent[]> => {
   const r = getCourse(s);
@@ -246,47 +270,133 @@ export const updateAutomation = async (id: number, patch: AutomationUpdateReques
   return a;
 };
 
-/* ---------- Reportes ---------- */
+/* ---------- Reportes (K-42 filtros por fecha, K-43 reporte por instructor) ---------- */
 
-export const report = async (): Promise<AcademyReport> => {
-  const g = gradebook();
+export interface ReportDateFilter {
+  desde?: string;
+  hasta?: string;
+  mes?: string;
+}
+
+interface ResolvedDateRange {
+  desde: string | null;
+  hasta: string | null;
+}
+
+const lastDayOfMonth = (ym: string): string => {
+  const [y, m] = ym.split("-").map(Number);
+  const d = new Date(Date.UTC(y!, m!, 0)).getUTCDate();
+  return `${ym}-${String(d).padStart(2, "0")}`;
+};
+
+const resolveDateFilter = (f?: ReportDateFilter): ResolvedDateRange => {
+  const mes = f?.mes?.trim() || "";
+  if (mes) return { desde: `${mes}-01`, hasta: lastDayOfMonth(mes) };
+  const desde = f?.desde?.trim() || null;
+  const hasta = f?.hasta?.trim() || null;
+  if (desde && hasta && desde > hasta) throw badRequest("La fecha inicial no puede ser posterior a la final");
+  return { desde, hasta };
+};
+
+const inDateRangeMx = (mxDate: string, r: ResolvedDateRange): boolean => {
+  if (!r.desde && !r.hasta) return true;
+  const iso = mxToIso(mxDate);
+  if (!iso) return false;
+  if (r.desde && iso < r.desde) return false;
+  if (r.hasta && iso > r.hasta) return false;
+  return true;
+};
+
+const aggregateInstructors = (
+  courses: ReturnType<typeof allCourses>,
+  inscripciones: ReturnType<typeof db>["inscripciones"],
+  rows: Omit<GradebookRow, "nombre" | "correo">[],
+  constancias: ReturnType<typeof db>["constancias"],
+): InstructorReportRow[] => {
+  const groups = new Map<
+    string,
+    { instructor: string; cursos: number; inscritas: number; terminaron: number; sumaNotas: number; conNota: number; constancias: number }
+  >();
+  for (const r of courses) {
+    const slug = r.course.slug;
+    const raw = (r.editor?.instructor ?? "").trim();
+    const label = raw || "Sin instructor asignado";
+    const key = normalize(label);
+    const ins = inscripciones.filter((e) => e.s === slug && e.st === "approved").length;
+    const cRows = rows.filter((x) => x.s === slug);
+    const fin = cRows.filter((x) => x.estado === "Aprobado" && x.avance >= 100).length;
+    const graded = cRows.filter((x) => x.nota !== null);
+    const certs = constancias.filter((c) => c.ref === slug).length;
+    if (!ins && !cRows.length && !certs) continue;
+    const cur = groups.get(key) ?? { instructor: label, cursos: 0, inscritas: 0, terminaron: 0, sumaNotas: 0, conNota: 0, constancias: 0 };
+    cur.cursos += 1;
+    cur.inscritas += ins;
+    cur.terminaron += fin;
+    cur.sumaNotas += graded.reduce((acc, x) => acc + x.nota!, 0);
+    cur.conNota += graded.length;
+    cur.constancias += certs;
+    groups.set(key, cur);
+  }
+  return [...groups.values()]
+    .map((x) => ({
+      instructor: x.instructor,
+      cursos: x.cursos,
+      inscritas: x.inscritas,
+      terminaron: x.terminaron,
+      tasa: x.inscritas ? Math.round((x.terminaron / x.inscritas) * 100) : 0,
+      promedio: x.conNota ? Math.round((x.sumaNotas / x.conNota) * 10) / 10 : null,
+      constancias: x.constancias,
+    }))
+    .sort((a, b) => b.inscritas - a.inscritas || a.instructor.localeCompare(b.instructor, "es"));
+};
+
+export const report = async (filtro?: ReportDateFilter): Promise<AcademyReport> => {
   const s = db();
-  const year = String(now().getFullYear());
-  const porCurso = allCourses()
-    .map((r) => {
-      const slug = r.course.slug;
-      const inscritas = s.inscripciones.filter((e) => e.s === slug && e.st === "approved").length;
+  const r = resolveDateFilter(filtro);
+  const filtered = Boolean(r.desde || r.hasta);
+  const inscripciones = filtered ? s.inscripciones.filter((e) => inDateRangeMx(e.f, r)) : s.inscripciones;
+  const allowedKeys = filtered ? new Set(inscripciones.filter((e) => e.st === "approved").map((e) => `${e.u}|${e.s}`)) : null;
+  const g = allowedKeys ? gradebook().filter((row) => allowedKeys.has(`${row.u}|${row.s}`)) : gradebook();
+  const constancias = filtered ? s.constancias.filter((c) => inDateRangeMx(c.fecha, r)) : s.constancias;
+  const intentos = filtered ? s.intentos.filter((a) => inDateRangeMx(a.f, r)) : s.intentos;
+  const year = (r.hasta ?? r.desde)?.slice(0, 4) ?? String(now().getFullYear());
+  const courses = allCourses();
+  const porCurso = courses
+    .map((c) => {
+      const slug = c.course.slug;
+      const inscritas = inscripciones.filter((e) => e.s === slug && e.st === "approved").length;
       const rows = g.filter((x) => x.s === slug);
       const fin = rows.filter((x) => x.estado === "Aprobado" && x.avance >= 100);
       const graded = rows.filter((x) => x.nota !== null);
       return {
         slug,
-        titulo: r.course.title,
+        titulo: c.course.title,
         inscritas,
         terminaron: fin.length,
         tasa: inscritas ? Math.round((fin.length / inscritas) * 100) : 0,
         promedio: graded.length ? Math.round((graded.reduce((t, x) => t + x.nota!, 0) / graded.length) * 10) / 10 : null,
-        constancias: s.constancias.filter((c) => c.ref === slug).length,
+        constancias: constancias.filter((x) => x.ref === slug).length,
       };
     })
     .filter((x) => x.inscritas);
+  const porInstructor = aggregateInstructors(courses, inscripciones, g, constancias);
   const tIns = porCurso.reduce((t, x) => t + x.inscritas, 0);
   const tFin = porCurso.reduce((t, x) => t + x.terminaron, 0);
   const grd = g.filter((x) => x.nota !== null);
   const inact = g.filter((x) => isInactive(x.ultimoAcceso)).length;
   const byQ = new Map<string, number[]>();
-  for (const a of s.intentos) if (a.estado !== "en_curso") byQ.set(a.s, [...(byQ.get(a.s) ?? []), a.nota]);
+  for (const a of intentos) if (a.estado !== "en_curso") byQ.set(a.s, [...(byQ.get(a.s) ?? []), a.nota]);
   return {
     kpis: {
       tasaFinalizacion: tIns ? Math.round((tFin / tIns) * 100) : 0,
       calificacionPromedio: grd.length ? Math.round((grd.reduce((t, x) => t + x.nota!, 0) / grd.length) * 10) / 10 : null,
       activos: g.length - inact,
       inactivos: inact,
-      constancias: s.constancias.length,
+      constancias: constancias.length,
     },
     inscripcionesPorMes: Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0")).map((mes) => ({
       mes,
-      total: s.inscripciones.filter((e) => e.f.slice(3) === `${mes}/${year}`).length,
+      total: inscripciones.filter((e) => e.f.slice(3) === `${mes}/${year}`).length,
     })),
     promedioPorExamen: [...byQ].map(([slug, notas]) => ({
       slug,
@@ -295,6 +405,7 @@ export const report = async (): Promise<AcademyReport> => {
       promedio: Math.round((notas.reduce((x, y) => x + y, 0) / notas.length) * 10) / 10,
     })),
     porCurso,
+    porInstructor,
   };
 };
 
@@ -334,23 +445,29 @@ export const reporteAprobados = async (curso?: string): Promise<ReporteAprobados
   };
 };
 
-export const reportCsv = async (kind: ReportKind): Promise<string> => {
-  const rows = await conPersona(gradebook());
+export const reportCsv = async (kind: ReportKind, filtro?: ReportDateFilter): Promise<string> => {
+  const s = db();
+  const range = resolveDateFilter(filtro);
+  const filtered = Boolean(range.desde || range.hasta);
+  const inscripciones = filtered ? s.inscripciones.filter((e) => inDateRangeMx(e.f, range)) : s.inscripciones;
+  const allowedKeys = filtered ? new Set(inscripciones.filter((e) => e.st === "approved").map((e) => `${e.u}|${e.s}`)) : null;
+  const rawBook = allowedKeys ? gradebook().filter((row) => allowedKeys.has(`${row.u}|${row.s}`)) : gradebook();
+  const rows = await conPersona(rawBook);
+  const constancias = filtered ? s.constancias.filter((c) => inDateRangeMx(c.fecha, range)) : s.constancias;
   let head: string[];
   let data: unknown[][];
-  if (kind === "curso" || kind === "instructor") {
+  if (kind === "curso") {
     const per = allCourses().map((r) => {
       const x = rows.filter((y) => y.s === r.course.slug);
       const a = x.filter((y) => y.nota !== null);
       return { r, x, a, prom: a.length ? (a.reduce((t, y) => t + y.nota!, 0) / a.length).toFixed(1) : "" };
     });
-    if (kind === "curso") {
-      head = ["Curso", "Inscritos", "Aprobados", "Calificación promedio"];
-      data = per.map((p) => [p.r.course.title, p.x.length, p.a.length, p.prom]);
-    } else {
-      head = ["Instructor", "Curso", "Alumnos", "Calificación promedio"];
-      data = per.map((p) => [p.r.editor?.instructor || "[FALTA DATO]", p.r.course.title, p.x.length, p.prom]);
-    }
+    head = ["Curso", "Inscritos", "Aprobados", "Calificación promedio"];
+    data = per.map((p) => [p.r.course.title, p.x.length, p.a.length, p.prom]);
+  } else if (kind === "instructor") {
+    const byInst = aggregateInstructors(allCourses(), inscripciones, rawBook, constancias);
+    head = ["Instructor", "Cursos", "Inscritos", "Terminaron", "Tasa de finalización %", "Calificación promedio", "Certificados"];
+    data = byInst.map((i) => [i.instructor, i.cursos, i.inscritas, i.terminaron, i.tasa, i.promedio !== null ? i.promedio.toFixed(1) : "", i.constancias]);
   } else if (kind === "avance") {
     head = ["Alumno", "Curso", "Avance %"];
     data = rows.map((r) => [r.nombre, r.titulo, r.avance]);

@@ -486,4 +486,27 @@ describe("tablero con cifras reales", () => {
     expect(screen.getByText("Otitis externa").closest(".tb-web")).toHaveTextContent("20/12/2026 · 20:00 h87registrados");
     expect(screen.getByText("Oftalmología").closest(".tb-curso")).toHaveTextContent("40");
   });
+
+  it("K-41, K-42 y K-43: filtros por fecha en Tablero y Reportes y tabla Por instructor", async () => {
+    const calls = mockAdmin({
+      ...BASE,
+      "/api/admin/academia/reportes": {
+        kpis: { tasaFinalizacion: 50, calificacionPromedio: 9.2, activos: 4, inactivos: 1, constancias: 2 },
+        inscripcionesPorMes: [{ mes: "11", total: 5 }],
+        promedioPorExamen: [],
+        porCurso: [{ slug: "oftalmologia", titulo: "Oftalmología", inscritas: 4, terminaron: 2, tasa: 50, promedio: 9.2, constancias: 2 }],
+        porInstructor: [{ instructor: "Dr. Carlos Vega", cursos: 2, inscritas: 6, terminaron: 3, tasa: 50, promedio: 9.1, constancias: 3 }],
+      },
+    });
+    session.login("admin");
+    renderApp("/admin");
+    fireEvent.change(await screen.findByLabelText("Mes"), { target: { value: "2026-11" } });
+    await waitFor(() => expect(calls.some((c) => c.url === "/api/admin/tablero?mes=2026-11")).toBe(true));
+
+    renderApp("/admin/academia/reportes");
+    expect(await screen.findByText("Dr. Carlos Vega")).toBeInTheDocument();
+    fireEvent.change(screen.getAllByLabelText("Desde").at(-1)!, { target: { value: "2026-10-01" } });
+    fireEvent.change(screen.getAllByLabelText("Hasta").at(-1)!, { target: { value: "2026-11-30" } });
+    await waitFor(() => expect(calls.some((c) => c.url === "/api/admin/academia/reportes?desde=2026-10-01&hasta=2026-11-30")).toBe(true));
+  });
 });
