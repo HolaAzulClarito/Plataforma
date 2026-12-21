@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { AUTH_MENSAJES, NOMBRE_MAX, PerfilBodySchema, SIGLAS_MAX, type PerfilVista } from "@kiron/shared";
 import { Link } from "react-router";
-import { waCambioNombre } from "../../app/links";
+import { mailCambioNombre, waCambioNombre } from "../../app/links";
 import { confirmAction, textoConfirmacion } from "../../components/Confirmar";
 import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
@@ -227,7 +227,10 @@ export function MiPerfil() {
               <small id="pf-nombre-ayuda" className="pf-ayuda pf-nombre-fijo">
                 <span>{t("Así aparece tu nombre en tus constancias. Si hay un error, pide el cambio al administrador.")}</span>
                 <a className="pf-nombre-cambio" href={waCambioNombre(nombreFijo)} target="_blank" rel="noopener noreferrer">
-                  <Icon name="whatsapp" /> {t("Solicitar cambio de nombre")}
+                  <Icon name="whatsapp" /> {t("Solicitar cambio por WhatsApp")}
+                </a>
+                <a className="pf-nombre-cambio" href={mailCambioNombre(nombreFijo)}>
+                  <Icon name="mail" /> {t("o por correo")}
                 </a>
               </small>
             ) : (
