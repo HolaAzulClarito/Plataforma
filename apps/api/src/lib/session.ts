@@ -176,13 +176,35 @@ export function leerCookiesSesion(c: Context, opciones: OpcionesSesion = {}): { 
 /* db.execute devuelve un arreglo con postgres-js y { rows } con PGlite. */
 const filas = <T>(r: unknown): T[] => (Array.isArray(r) ? (r as T[]) : ((r as { rows?: T[] }).rows ?? []));
 
+const esColumnaFaltante = (err: unknown): boolean => {
+  const e = err as { code?: string; cause?: { code?: string } } | null;
+  return e?.code === "42703" || e?.cause?.code === "42703";
+};
+
 /* Perfil de la cuenta en esta marca. Sin perfil en la marca no hay sesión aquí. */
 export async function perfilDeCuenta(cuentaId: string, marca: Marca = env.MARCA): Promise<SesionActual | null> {
-  const [p] = await withDb(async (db) =>
-    filas<{ rol: Role; perfil_completo: boolean; nombre: string | null; foto: string | null; telefono: string | null }>(
-      await db.execute(sql`select rol, perfil_completo, nombre, foto, telefono from public.perfiles where cuenta_id = ${cuentaId} and marca = ${marca}`),
-    ),
-  );
+  type FilaPerfil = {
+    rol: Role;
+    perfil_completo: boolean;
+    nombre: string | null;
+    foto: string | null;
+    telefono: string | null;
+    nombre_confirmado?: boolean;
+  };
+  const [p] = await withDb(async (db) => {
+    try {
+      return filas<FilaPerfil>(
+        await db.execute(
+          sql`select rol, perfil_completo, nombre, foto, telefono, nombre_confirmado from public.perfiles where cuenta_id = ${cuentaId} and marca = ${marca}`,
+        ),
+      );
+    } catch (err) {
+      if (!esColumnaFaltante(err)) throw err;
+      return filas<FilaPerfil>(
+        await db.execute(sql`select rol, perfil_completo, nombre, foto, telefono from public.perfiles where cuenta_id = ${cuentaId} and marca = ${marca}`),
+      );
+    }
+  });
   if (!p) return null;
   const pendientes = datosPendientes(p);
   return {
@@ -192,6 +214,7 @@ export async function perfilDeCuenta(cuentaId: string, marca: Marca = env.MARCA)
     nombre: p.nombre,
     ...(p.foto ? { foto: p.foto } : {}),
     ...(pendientes.length ? { pendientes } : {}),
+    ...(p.nombre_confirmado === false ? { confirmarNombre: true } : {}),
   };
 }
 

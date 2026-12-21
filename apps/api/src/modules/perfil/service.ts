@@ -12,6 +12,7 @@ import { env, type Env } from "../../env";
 import { withDb } from "../../lib/db";
 import { HttpError } from "../../lib/http";
 import type { SesionActual } from "../../lib/session";
+import { invalidarCachePersonas } from "../academia/personas";
 import { almacenAvataresSupabase, esRutaDelBucket, leerFotoPerfil, rutaFoto, urlFoto, type AlmacenAvatares } from "./avatares";
 
 type Marca = Env["MARCA"];
@@ -19,38 +20,119 @@ type Marca = Env["MARCA"];
 /* db.execute devuelve un arreglo con postgres-js y { rows } con PGlite. */
 const filas = <T>(r: unknown): T[] => (Array.isArray(r) ? (r as T[]) : ((r as { rows?: T[] }).rows ?? []));
 
+const esColumnaFaltante = (err: unknown): boolean => {
+  const e = err as { code?: string; cause?: { code?: string } } | null;
+  return e?.code === "42703" || e?.cause?.code === "42703";
+};
+
+type FilaSesionPerfil = {
+  rol: SesionActual["rol"];
+  perfil_completo: boolean;
+  nombre: string | null;
+  foto: string | null;
+  telefono: string | null;
+};
+
+const aSesion = (cuentaId: string, p: FilaSesionPerfil): SesionActual => {
+  const pendientes = datosPendientes(p);
+  return {
+    cuentaId,
+    rol: p.rol,
+    perfilCompleto: p.perfil_completo,
+    nombre: p.nombre,
+    ...(p.foto ? { foto: p.foto } : {}),
+    ...(pendientes.length ? { pendientes } : {}),
+  };
+};
+
 export async function completarPerfil(cuentaId: string, datos: PerfilDatos, marca: Marca = env.MARCA): Promise<SesionActual> {
-  const [p] = await withDb(async (db) =>
-    filas<{ rol: SesionActual["rol"]; perfil_completo: boolean; nombre: string | null; foto: string | null; telefono: string | null }>(
-      await db.execute(sql`
-        update public.perfiles
-           set nombre = coalesce(nullif(btrim(nombre), ''), ${datos.nombre ?? null}::text),
-               cedula = ${datos.cedula},
-               nivel = coalesce(${datos.nivel ?? null}::text, nivel),
-               siglas = case when ${datos.siglas !== undefined} then ${datos.siglas ?? null}::text else siglas end,
-               telefono = case when ${datos.telefono !== undefined} then ${datos.telefono ?? null}::text else telefono end,
-               perfil_completo = true
-         where cuenta_id = ${cuentaId} and marca = ${marca}
-           and coalesce(nullif(btrim(nombre), ''), ${datos.nombre ?? null}::text) is not null
-        returning rol, perfil_completo, nombre, foto, telefono`),
-    ),
-  );
+  const [p] = await withDb(async (db) => {
+    try {
+      return filas<FilaSesionPerfil>(
+        await db.execute(sql`
+          update public.perfiles
+             set nombre = case
+                   when not nombre_confirmado or nullif(btrim(nombre), '') is null
+                     then coalesce(nullif(btrim(${datos.nombre ?? null}::text), ''), nombre)
+                   else nombre
+                 end,
+                 cedula = ${datos.cedula},
+                 nivel = coalesce(${datos.nivel ?? null}::text, nivel),
+                 siglas = case when ${datos.siglas !== undefined} then ${datos.siglas ?? null}::text else siglas end,
+                 telefono = case when ${datos.telefono !== undefined} then ${datos.telefono ?? null}::text else telefono end,
+                 perfil_completo = true,
+                 nombre_confirmado = true
+           where cuenta_id = ${cuentaId} and marca = ${marca}
+             and coalesce(nullif(btrim(nombre), ''), nullif(btrim(${datos.nombre ?? null}::text), '')) is not null
+          returning rol, perfil_completo, nombre, foto, telefono`),
+      );
+    } catch (err) {
+      if (!esColumnaFaltante(err)) throw err;
+      return filas<FilaSesionPerfil>(
+        await db.execute(sql`
+          update public.perfiles
+             set nombre = coalesce(nullif(btrim(nombre), ''), ${datos.nombre ?? null}::text),
+                 cedula = ${datos.cedula},
+                 nivel = coalesce(${datos.nivel ?? null}::text, nivel),
+                 siglas = case when ${datos.siglas !== undefined} then ${datos.siglas ?? null}::text else siglas end,
+                 telefono = case when ${datos.telefono !== undefined} then ${datos.telefono ?? null}::text else telefono end,
+                 perfil_completo = true
+           where cuenta_id = ${cuentaId} and marca = ${marca}
+             and coalesce(nullif(btrim(nombre), ''), ${datos.nombre ?? null}::text) is not null
+          returning rol, perfil_completo, nombre, foto, telefono`),
+      );
+    }
+  });
   if (p) {
-    const pendientes = datosPendientes(p);
-    return {
-      cuentaId,
-      rol: p.rol,
-      perfilCompleto: p.perfil_completo,
-      nombre: p.nombre,
-      ...(p.foto ? { foto: p.foto } : {}),
-      ...(pendientes.length ? { pendientes } : {}),
-    };
+    invalidarCachePersonas(cuentaId);
+    return aSesion(cuentaId, p);
   }
   /* No se actualizó: o falta el nombre, o el perfil ya no existe (cuenta borrada entre la sesión y esta petición). */
   const [existe] = await withDb(async (db) =>
     filas<{ n: number }>(await db.execute(sql`select 1 as n from public.perfiles where cuenta_id = ${cuentaId} and marca = ${marca}`)),
   );
   if (existe) throw new HttpError(400, "Datos inválidos", { campos: ["nombre"] });
+  throw new HttpError(401, AUTH_MENSAJES.sinSesion);
+}
+
+/* Confirmación de nombre en el primer acceso (K-11): solo aplica una vez cuando nombre_confirmado = false o aún no hay
+   nombre. Guarda el nombre normalizado, marca nombre_confirmado = true y bloquea futuras ediciones (K-33). */
+export async function confirmarNombre(cuentaId: string, nombre: string, marca: Marca = env.MARCA): Promise<SesionActual> {
+  const limpio = nombre.replace(/\s+/g, " ").trim();
+  if (!limpio) throw new HttpError(400, "Datos inválidos", { campos: ["nombre"] });
+  const [p] = await withDb(async (db) => {
+    try {
+      return filas<FilaSesionPerfil>(
+        await db.execute(sql`
+          update public.perfiles
+             set nombre = ${limpio},
+                 nombre_confirmado = true,
+                 perfil_completo = true
+           where cuenta_id = ${cuentaId} and marca = ${marca}
+             and (not nombre_confirmado or nullif(btrim(nombre), '') is null)
+          returning rol, perfil_completo, nombre, foto, telefono`),
+      );
+    } catch (err) {
+      if (!esColumnaFaltante(err)) throw err;
+      return filas<FilaSesionPerfil>(
+        await db.execute(sql`
+          update public.perfiles
+             set nombre = ${limpio},
+                 perfil_completo = true
+           where cuenta_id = ${cuentaId} and marca = ${marca}
+             and nullif(btrim(nombre), '') is null
+          returning rol, perfil_completo, nombre, foto, telefono`),
+      );
+    }
+  });
+  if (p) {
+    invalidarCachePersonas(cuentaId);
+    return aSesion(cuentaId, p);
+  }
+  const [existe] = await withDb(async (db) =>
+    filas<{ n: number }>(await db.execute(sql`select 1 as n from public.perfiles where cuenta_id = ${cuentaId} and marca = ${marca}`)),
+  );
+  if (existe) throw new HttpError(409, AUTH_MENSAJES.nombreYaConfirmado);
   throw new HttpError(401, AUTH_MENSAJES.sinSesion);
 }
 
@@ -81,16 +163,35 @@ export async function registrarPerfil(cuentaId: string, datos: DatosAlta, marca:
 const sinPerfil = () => new HttpError(401, AUTH_MENSAJES.sinSesion);
 
 export async function leerPerfil(cuentaId: string, marca: Marca = env.MARCA, almacen = almacenAvataresSupabase()): Promise<PerfilVista> {
-  const [p] = await withDb(async (db) =>
-    filas<Omit<PerfilVista, "foto"> & { foto: string | null }>(
-      await db.execute(sql`
-        select nombre, cedula, nivel, siglas, telefono, foto
-          from public.perfiles
-         where cuenta_id = ${cuentaId} and marca = ${marca}`),
-    ),
-  );
+  type FilaVista = Omit<PerfilVista, "foto" | "confirmarNombre"> & { foto: string | null; nombre_confirmado?: boolean };
+  const [p] = await withDb(async (db) => {
+    try {
+      return filas<FilaVista>(
+        await db.execute(sql`
+          select nombre, cedula, nivel, siglas, telefono, foto, nombre_confirmado
+            from public.perfiles
+           where cuenta_id = ${cuentaId} and marca = ${marca}`),
+      );
+    } catch (err) {
+      if (!esColumnaFaltante(err)) throw err;
+      return filas<FilaVista>(
+        await db.execute(sql`
+          select nombre, cedula, nivel, siglas, telefono, foto
+            from public.perfiles
+           where cuenta_id = ${cuentaId} and marca = ${marca}`),
+      );
+    }
+  });
   if (!p) throw sinPerfil();
-  return { nombre: p.nombre, cedula: p.cedula, nivel: p.nivel, siglas: p.siglas, telefono: p.telefono, foto: urlFoto(p.foto, almacen) };
+  return {
+    nombre: p.nombre,
+    cedula: p.cedula,
+    nivel: p.nivel,
+    siglas: p.siglas,
+    telefono: p.telefono,
+    foto: urlFoto(p.foto, almacen),
+    ...(p.nombre_confirmado === false ? { confirmarNombre: true } : {}),
+  };
 }
 
 const fotoActual = async (cuentaId: string, marca: Marca): Promise<string | null> => {

@@ -424,6 +424,27 @@ describe("PATCH /api/me/perfil", () => {
     expect((await pedir(app, "PATCH", "/api/me/perfil", { body: { cedula: null, nivel: "otro" } })).status).toBe(401);
     expect((await patch({ ...(await entrar(ANA)), Origin: "https://malicioso.ficticio.test" }, { cedula: null, nivel: "otro" })).status).toBe(403);
   });
+
+  it("POST /api/me/perfil/confirmar-nombre (K-11): confirma el nombre una sola vez y luego devuelve 409", async () => {
+    await comoSuper(() => t.pg.query("update public.perfiles set nombre_confirmado = false where cuenta_id = $1", [ids[ANA]]));
+    const c = await entrar(ANA);
+    const yoAntes = await json(pedir(app, "GET", "/api/auth/yo", { headers: c }));
+    expect(yoAntes).toMatchObject({ nombre: "Ana Ficticia López", confirmarNombre: true });
+
+    const r1 = await pedir(app, "POST", "/api/me/perfil/confirmar-nombre", { body: { nombre: "  Ana   López García " }, headers: c });
+    expect(r1.status).toBe(200);
+    const body1 = await r1.json();
+    expect(body1).toMatchObject({ rol: "mvz", perfilCompleto: true, nombre: "Ana López García" });
+    expect(body1).not.toHaveProperty("confirmarNombre");
+
+    const yoDespues = await json(pedir(app, "GET", "/api/auth/yo", { headers: c }));
+    expect(yoDespues).toMatchObject({ nombre: "Ana López García" });
+    expect(yoDespues).not.toHaveProperty("confirmarNombre");
+
+    const r2 = await pedir(app, "POST", "/api/me/perfil/confirmar-nombre", { body: { nombre: "Otro Nombre" }, headers: c });
+    expect(r2.status).toBe(409);
+    expect(await r2.json()).toEqual({ error: AUTH_MENSAJES.nombreYaConfirmado });
+  });
 });
 
 describe("AUTH_MODE=demo sin cambios", () => {

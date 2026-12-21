@@ -14,12 +14,22 @@ export interface CuentaState {
   foto: string | null;
   /* Datos que le faltan al perfil (nombre, teléfono): el panel muestra un aviso para actualizarlos. */
   pendientes: DatoPendiente[];
+  /* true cuando el usuario debe confirmar o corregir su nombre en el primer acceso (K-11). */
+  confirmarNombre: boolean;
   /* No se pudo saber si hay sesión (API caída, sin sesión real activada, respuesta inesperada). No es "sin sesión":
      se muestra el motivo con opción de reintentar en vez de pedir el inicio de sesión. */
   error: string | null;
 }
 
-const INICIAL: CuentaState = { verificada: false, nombre: null, perfilCompleto: false, foto: null, pendientes: [], error: null };
+const INICIAL: CuentaState = {
+  verificada: false,
+  nombre: null,
+  perfilCompleto: false,
+  foto: null,
+  pendientes: [],
+  confirmarNombre: false,
+  error: null,
+};
 
 export const cuentaStore = createStore<CuentaState>(INICIAL);
 export const useCuenta = () => useStore(cuentaStore);
@@ -27,13 +37,21 @@ export const getCuenta = () => cuentaStore.get();
 
 /* Aplica la respuesta de la API (o null si no hay sesión) a la cuenta y al rol. */
 export function aplicarSesion(info: SesionInfo | null): void {
-  cuentaStore.set({ verificada: true, nombre: info?.nombre ?? null, perfilCompleto: info?.perfilCompleto ?? false, foto: info?.foto ?? null, pendientes: info?.pendientes ?? [], error: null });
+  cuentaStore.set({
+    verificada: true,
+    nombre: info?.nombre ?? null,
+    perfilCompleto: info?.perfilCompleto ?? false,
+    foto: info?.foto ?? null,
+    pendientes: info?.pendientes ?? [],
+    confirmarNombre: info?.confirmarNombre === true,
+    error: null,
+  });
   session.aplicarRolDeApi(info?.rol ?? null);
 }
 
 /* GET /api/auth/yo falló por algo distinto de un 401: no hay sesión en esta pestaña y se guarda el motivo. */
 export function fallaVerificacion(motivo: string): void {
-  cuentaStore.set({ verificada: true, nombre: null, perfilCompleto: false, foto: null, pendientes: [], error: motivo });
+  cuentaStore.set({ verificada: true, nombre: null, perfilCompleto: false, foto: null, pendientes: [], confirmarNombre: false, error: motivo });
   session.setRole(null);
 }
 
@@ -44,7 +62,7 @@ export function reiniciarVerificacion(): void {
 
 /* Sesión cerrada: borra los datos de la cuenta sin tocar el rol (session.signOut lo quita al salir de la zona privada). */
 export function limpiarCuenta(): void {
-  cuentaStore.set({ verificada: true, nombre: null, perfilCompleto: false, foto: null, pendientes: [], error: null });
+  cuentaStore.set({ verificada: true, nombre: null, perfilCompleto: false, foto: null, pendientes: [], confirmarNombre: false, error: null });
 }
 
 /* La foto cambió en Mi perfil: el encabezado y la barra del panel la muestran sin volver a pedir la sesión. */

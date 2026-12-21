@@ -124,14 +124,16 @@ function FotoPerfil({ foto, nombre, onCambio }: { foto: string | null; nombre: s
 
 export function MiPerfil() {
   const t = useT();
-  const { nombre, perfilCompleto } = useCuenta();
+  const { nombre, perfilCompleto, confirmarNombre } = useCuenta();
   const [perfil, setPerfil] = useState<PerfilVista | null>(null);
   const [cargado, setCargado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const nombreObligatorio = !nombre;
-  /* Nombre ya registrado: no se edita aquí (la API también lo ignora). */
+  const pendienteConfirmar = Boolean(confirmarNombre || perfil?.confirmarNombre);
+  /* Nombre ya confirmado (K-33): no se edita aquí. Mientras confirmarNombre esté pendiente (K-11), sí se puede corregir una vez. */
   const nombreFijo = (perfil?.nombre ?? nombre ?? "").trim();
+  const nombreBloqueado = Boolean(nombreFijo) && !pendienteConfirmar;
+  const nombreObligatorio = !nombreBloqueado;
 
   useEffect(() => {
     const ac = new AbortController();
@@ -153,7 +155,7 @@ export function MiPerfil() {
       const v = f.get(k);
       return typeof v === "string" ? v : "";
     };
-    const nombreNuevo = nombreFijo ? "" : texto("nombre").trim();
+    const nombreNuevo = nombreBloqueado ? "" : texto("nombre").trim();
     if (nombreObligatorio && !nombreNuevo) return setError(FALTA_NOMBRE);
     const cuerpo = { nombre: nombreNuevo || undefined, cedula: texto("cedula") || null, siglas: texto("siglas") || null, telefono: texto("telefono") || null };
     const datos = PerfilBodySchema.safeParse(cuerpo);
@@ -220,10 +222,10 @@ export function MiPerfil() {
               maxLength={NOMBRE_MAX}
               defaultValue={perfil?.nombre ?? nombre ?? ""}
               required={nombreObligatorio}
-              readOnly={!!nombreFijo}
+              readOnly={nombreBloqueado}
               aria-describedby="pf-nombre-ayuda pf-error"
             />
-            {nombreFijo ? (
+            {nombreBloqueado ? (
               <small id="pf-nombre-ayuda" className="pf-ayuda pf-nombre-fijo">
                 <span>{t("Así aparece tu nombre en tus constancias. Si hay un error, pide el cambio al administrador.")}</span>
                 <a className="pf-nombre-cambio" href={waCambioNombre(nombreFijo)} target="_blank" rel="noopener noreferrer">
@@ -232,6 +234,10 @@ export function MiPerfil() {
                 <a className="pf-nombre-cambio" href={mailCambioNombre(nombreFijo)}>
                   <Icon name="mail" /> {t("o por correo")}
                 </a>
+              </small>
+            ) : pendienteConfirmar ? (
+              <small id="pf-nombre-ayuda" className="pf-ayuda">
+                {t("Confirma o corrige tu nombre como quieres que aparezca en tus constancias. Al guardar ya no podrás editarlo.")}
               </small>
             ) : (
               <small id="pf-nombre-ayuda" className="pf-ayuda">

@@ -108,6 +108,8 @@ export const perfiles = pgTable(
     /* Siglas del nivel académico que escribe la persona (20261231000400). Opcional. */
     siglas: text("siglas"),
     perfilCompleto: boolean("perfil_completo").notNull().default(false),
+    /* false en cuentas creadas por el administrador o importación (K-09): permite confirmar/corregir el nombre una vez (K-11). */
+    nombreConfirmado: boolean("nombre_confirmado").notNull().default(true),
     rol: text("rol", { enum: ROLES_PERFIL }).notNull().default("mvz"),
     /* Solo dígitos con "+" opcional, 10 a 15 (TelefonoSchema de @kiron/shared). Opcional (20261231000000). */
     telefono: text("telefono"),
