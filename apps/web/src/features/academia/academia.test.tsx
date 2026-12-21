@@ -8,46 +8,30 @@ import { detailOf, enrollment, examStatus, FREE, mockApi, PAID, posts, progressO
 const asMvz = () => act(() => session.login("mvz"));
 
 describe("inscripción a cursos", () => {
-  it("curso gratuito: envía solicitud pendiente igual que un diplomado y requiere aprobación del admin", async () => {
+  it("curso gratuito (K-09): muestra aviso de asignación por Academia y enlace de WhatsApp, sin botón Quiero inscribirme", async () => {
     asMvz();
-    let sent = false;
-    const calls = mockApi({
+    mockApi({
       "/api/cursos/odontologia": detailOf(FREE),
-      "/api/me/inscripciones": (m: string) => {
-        if (m === "POST") sent = true;
-        return m === "POST" ? enrollment("odontologia", "pending") : sent ? [enrollment("odontologia", "pending")] : [];
-      },
+      "/api/me/inscripciones": [],
     });
     renderApp("/academia/curso/odontologia");
-    fireEvent.click(await screen.findByRole("button", { name: /Quiero inscribirme/ }));
-    const dialog = screen.getByRole("dialog", { name: "Quiero inscribirme" });
-    fireEvent.change(within(dialog).getByLabelText("Teléfono"), { target: { value: "5500000000" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: /Enviar solicitud/ }));
-    expect(await screen.findByText(/Solicitud enviada el 26\/11\/2026/)).toBeInTheDocument();
-    expect(posts(calls, "/api/me/inscripciones")).toEqual([{ curso: "odontologia" }]);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(await screen.findByText(/El acceso a este curso lo asigna el equipo de Academia Kirón/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Quiero inscribirme/ })).toBeNull();
+    const wa = screen.getByRole("link", { name: /Contactar a Academia por WhatsApp/ });
+    expect(wa).toHaveAttribute("href", expect.stringContaining("wa.me/525543705139"));
   });
 
-  it("curso con precio: envía la solicitud (sin cobro) y muestra que está en revisión", async () => {
+  it("curso con precio (K-09): muestra precio informativo y contacto por WhatsApp de Academia sin formulario de solicitud", async () => {
     asMvz();
-    let sent = false;
-    const calls = mockApi({
+    mockApi({
       "/api/cursos/oftalmologia": detailOf(PAID),
-      "/api/me/inscripciones": (m: string) => {
-        if (m === "POST") sent = true;
-        return m === "POST" ? enrollment("oftalmologia", "pending") : sent ? [enrollment("oftalmologia", "pending")] : [];
-      },
+      "/api/me/inscripciones": [],
     });
     renderApp("/academia/curso/oftalmologia");
     expect(await screen.findByText("$2,999 MXN")).toBeInTheDocument();
     expect(screen.queryByText("IVA por confirmar")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Quiero inscribirme/ }));
-    const dialog = screen.getByRole("dialog", { name: "Quiero inscribirme" });
-    fireEvent.change(within(dialog).getByLabelText("Teléfono"), { target: { value: "5500000000" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: /Enviar solicitud/ }));
-    expect(await screen.findByText(/Solicitud enviada el 26\/11\/2026/)).toBeInTheDocument();
-    expect(posts(calls, "/api/me/inscripciones")).toEqual([{ curso: "oftalmologia" }]);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Quiero inscribirme/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /Contactar a Academia por WhatsApp/ })).toBeInTheDocument();
   });
 });
 

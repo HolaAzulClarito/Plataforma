@@ -908,6 +908,40 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Sin datos de instructores en este periodo.": "No instructor data in this period.",
   "Reporte en Excel descargado": "Excel report downloaded",
   "No se pudo generar el archivo de Excel. Intenta de nuevo.": "Could not generate the Excel file. Please try again.",
+  // Inscripción automática por listado y recordatorio de activación (K-09, K-10, K-12)
+  "Importar listado (Excel)": "Import list (Excel)",
+  "Sube un Excel (.xlsx) o CSV con columna de correo (y opcionalmente nombre). Si el usuario ya existe se le asigna el curso; si no existe se crea su cuenta y se prepara su correo de bienvenida.":
+    "Upload an Excel (.xlsx) or CSV file with an email column (and optionally name). Existing users get course access; new users get an account created and a welcome email prepared.",
+  "Archivo Excel (.xlsx) o CSV": "Excel (.xlsx) or CSV file",
+  "Selecciona un archivo .xlsx o .csv": "Select an .xlsx or .csv file",
+  "Resultado de la carga": "Import results",
+  "Cuentas nuevas creadas": "New accounts created",
+  "Existentes asignados": "Existing users enrolled",
+  "Omitidos": "Skipped",
+  "Errores": "Errors",
+  "Correos de bienvenida": "Welcome emails",
+  "Fila": "Row",
+  "Procesar listado": "Process list",
+  "Listado automático": "Automatic list",
+  "Recordatorio de activación de cuenta": "Account activation reminder",
+  "Hola {nombre}, tienes pendiente activar tu cuenta para entrar a {curso}. Ingresa aquí: {enlace}":
+    "Hi {nombre}, you still need to activate your account to access {curso}. Sign in here: {enlace}",
+  "Plazo": "Window",
+  "Plazo en días": "Window in days",
+  "Plazo actualizado": "Window updated",
+  "1 día": "1 day",
+  "Enviar recordatorios pendientes": "Send pending reminders",
+  "No había cuentas pendientes de recordatorio en este plazo.": "There were no accounts pending a reminder in this window.",
+  "1 recordatorio de activación enviado.": "1 activation reminder sent.",
+  "El recordatorio de activación detecta usuarios asignados por listado que aún no ingresan tras el plazo configurado y deja registro de cada envío.":
+    "The activation reminder finds list-enrolled users who haven't signed in after the configured window and logs every notification.",
+  "Seguimiento de activaciones": "Activation tracking",
+  "Asignado": "Assigned",
+  "Bienvenida": "Welcome",
+  "Recordatorio": "Reminder",
+  "Activada": "Activated",
+  "Pendiente de activar": "Pending activation",
+  "Todavía no hay asignaciones por listado registradas.": "No list-based assignments recorded yet.",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */
@@ -951,4 +985,8 @@ export const I18N_EXTRA_ADMIN_RX: ReadonlyArray<readonly [string, string]> = [
   ["^En uso en (\\d+) banners$", "Used in $1 banners"],
   ["^Publicado · (.+)$", "Published · $1"],
   ["^Ir al destacado (\\d+)$", "Go to highlight $1"],
+  ["^Si el usuario asignado no ha ingresado en (\\d+) días$", "If the assigned user hasn't signed in after $1 days"],
+  ["^(\\d+) días$", "$1 days"],
+  ["^(\\d+) recordatorios de activación enviados\\.$", "$1 activation reminders sent."],
+  ["^Listado procesado: (\\d+) creados, (\\d+) asignados$", "List processed: $1 created, $2 enrolled"],
 ];

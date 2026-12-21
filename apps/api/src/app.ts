@@ -5,7 +5,8 @@ import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
 import { AUTH_MENSAJES, DEMO_ROLE_HEADER, type HealthResponse } from "@kiron/shared";
-import { env, type Env } from "./env";
+import { env, urlWeb, type Env } from "./env";
+import type { EmailProvider } from "./lib/email";
 import { HttpError } from "./lib/http";
 import { readRole, requireRole } from "./lib/demo-role";
 import { originMatcher } from "./lib/origins";
@@ -15,7 +16,7 @@ import { authRoutes } from "./modules/auth/routes";
 import type { OpcionesAuth } from "./modules/auth/service";
 import { bannersAdminRoutes, bannersPublic } from "./modules/banners/routes";
 import type { OpcionesBanners } from "./modules/banners/service";
-import { academiaAdmin } from "./modules/academia/routes";
+import { crearAcademiaAdmin } from "./modules/academia/routes";
 import { configurarPersistencia, persistenciaAcademia } from "./modules/academia/persistencia";
 import { catalogoAdmin, catalogoPublic } from "./modules/catalogo/routes";
 import { clubAdmin, clubMe, clubPublic } from "./modules/club/routes";
@@ -26,7 +27,7 @@ import { demoPublic, demoReset } from "./modules/demo/routes";
 import { editorAdmin } from "./modules/editor/routes";
 import { farmacovigilanciaAdmin, farmacovigilanciaPublic } from "./modules/farmacovigilancia/routes";
 import { examenesAdmin, examenesMe } from "./modules/examenes/routes";
-import { inscripcionesAdmin, inscripcionesMe } from "./modules/inscripciones/routes";
+import { crearInscripcionesAdmin, inscripcionesMe } from "./modules/inscripciones/routes";
 import { medicosAdmin } from "./modules/medicos/routes";
 import { paginasAdmin } from "./modules/paginas/routes";
 import { perfilMe } from "./modules/perfil/routes";
@@ -41,7 +42,7 @@ import { hasDatabase } from "./lib/db";
 import { getSupabaseAdmin } from "./lib/supabase-admin";
 
 /* Lo que la app toma de la configuración. Las pruebas arman la app con otra configuración sin tocar process.env. */
-export type ConfigApp = Pick<Env, "NODE_ENV" | "AUTH_MODE" | "ALLOWED_ORIGINS" | "MARCA"> & Partial<Pick<Env, "ADMIN_SIN_2FA">>;
+export type ConfigApp = Pick<Env, "NODE_ENV" | "AUTH_MODE" | "ALLOWED_ORIGINS" | "MARCA"> & Partial<Pick<Env, "ADMIN_SIN_2FA" | "WEB_URL">>;
 /* Solo pruebas: sustituyen Supabase Auth y el secreto del HMAC. En producción se usan los reales de env. */
 export interface DepsApp {
   auth?: OpcionesAuth;
@@ -53,6 +54,8 @@ export interface DepsApp {
   constancias?: Partial<OpcionesConstancias>;
   /* Storage de los banners del inicio. */
   banners?: Partial<OpcionesBanners>;
+  /* Proveedor de correos transaccionales (K-10, K-12). */
+  email?: EmailProvider;
 }
 
 /* Prefijos: /api (público), /api/me (rol mvz) y /api/admin (rol admin). Ver packages/shared/src/api.ts.
@@ -175,9 +178,9 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .route("/api/me", clubMe)
     /* Administración */
     .route("/api/admin", cursosAdmin)
-    .route("/api/admin", inscripcionesAdmin)
+    .route("/api/admin", crearInscripcionesAdmin({ usuarios, email: deps.email, webUrl: urlWeb({ WEB_URL: e.WEB_URL, ALLOWED_ORIGINS: e.ALLOWED_ORIGINS }) ?? "https://kironmexico.com" }))
     .route("/api/admin", examenesAdmin)
-    .route("/api/admin", academiaAdmin)
+    .route("/api/admin", crearAcademiaAdmin({ email: deps.email, webUrl: urlWeb({ WEB_URL: e.WEB_URL, ALLOWED_ORIGINS: e.ALLOWED_ORIGINS }) ?? "https://kironmexico.com" }))
     .route("/api/admin", plantillasAdmin)
     .route("/api/admin", constanciasAdmin(constancias))
     .route("/api/admin", editorAdmin)

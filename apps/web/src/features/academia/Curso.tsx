@@ -2,10 +2,9 @@
    - Sin inscripción aprobada: landing del curso con inscripción (gratis: al momento; con precio: solicitud).
    - Con inscripción aprobada: vista del curso con avance, reproductor simulado, temario y examen final.
    - Administrador: vista previa sin inscripción si el ajuste adminSinInsc lo permite (no guarda avance). */
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import {
-  DEMO_USER,
   effectiveExpiryDate,
   hasActiveCourseAccess,
   isEnrollmentExpired,
@@ -23,13 +22,12 @@ import {
   type LessonProgressResult,
   type LessonState,
 } from "@kiron/shared";
+import { waInscripcionCurso } from "../../app/links";
 import { ApiStatus, Icon, PageHead, Price } from "../../components";
+import { WhatsAppLogo } from "../../components/WhatsAppLogo";
 import { useI18n, useT, type TFunction } from "../../i18n";
 import { ApiError, apiPost, useApi } from "../../lib/api";
-import { esAuthReal } from "../../lib/authMode";
 import { prefersReducedMotion } from "../../lib/motion";
-import { getCuenta } from "../../state/cuenta";
-import { closeModal, openModal } from "../../state/modal";
 import { navigate, useSession } from "../../state/session";
 import { toast } from "../../state/toasts";
 import { requireSession } from "../auth";
@@ -104,7 +102,7 @@ export function CursoPage() {
   const mine = enrs.data?.find((e) => e.s === slug);
   if (role === "mvz" && hasActiveCourseAccess(mine?.st, d.course.fechaBaja, mine?.venceEl, todayIso())) return <CourseView d={d} onEnrollmentLost={enrs.refetch} />;
   if (role === "admin" && preview.data) return <AdminPreview d={preview.data} focus={!!preview.data.ajustes?.enfoque} />;
-  return <Landing d={d} enr={mine} onChange={enrs.refetch} />;
+  return <Landing d={d} enr={mine} />;
 }
 
 function Unavailable() {
@@ -134,61 +132,6 @@ function Unavailable() {
 }
 
 /* ---------------- Landing (sin inscripción) ---------------- */
-
-function CheckoutForm({ c, onSent }: { c: Course; onSent: () => void }) {
-  const t = useT();
-  const [busy, setBusy] = useState(false);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      await apiPost<Enrollment>("/api/me/inscripciones", { curso: c.slug });
-      closeModal();
-      toast("Solicitud enviada. El equipo de Academia te contacta para confirmar tu inscripción.");
-      onSent();
-    } catch (err) {
-      setBusy(false);
-      toast(err instanceof ApiError ? err.message : "No pudimos enviar la solicitud");
-    }
-  };
-  return (
-    <form className="modal-b" onSubmit={submit}>
-      <p style={{ marginBottom: 16 }}>
-        <b>{c.title}</b>
-      </p>
-      <div className="price" style={{ marginTop: 0, marginBottom: 16 }}>
-        <Price amount={c.price} />
-      </div>
-      <div className="form-row">
-        <label className="l" htmlFor="ck-n">
-          {t("Nombre")}
-        </label>
-        <input className="input" id="ck-n" defaultValue={esAuthReal() ? (getCuenta().nombre ?? "") : DEMO_USER.name.replace(/^Dra?\.\s+/, "")} required autoComplete="name" />
-      </div>
-      <div className="grid2">
-        <div className="form-row">
-          <label className="l" htmlFor="ck-e">
-            {t("Correo")}
-          </label>
-          <input className="input" id="ck-e" type="email" defaultValue={esAuthReal() ? "" : DEMO_USER.email} required autoComplete="email" />
-        </div>
-        <div className="form-row">
-          <label className="l" htmlFor="ck-t">
-            {t("Teléfono")}
-          </label>
-          <input className="input" id="ck-t" type="tel" required autoComplete="tel" />
-        </div>
-      </div>
-      <div className="notice" style={{ marginBottom: 16 }}>
-        <Icon name="info" />
-        <span>{t("El sitio no cobra en línea. El equipo de Academia te contacta y aprueba tu inscripción; en ese momento se abre el curso en tu panel.")}</span>
-      </div>
-      <button className="btn btn-accent btn-block" type="submit" disabled={busy}>
-        <Icon name="send" /> {t("Enviar solicitud")}
-      </button>
-    </form>
-  );
-}
 
 function SyllabusSummary({ temario, modulos }: { temario: LessonInfo[]; modulos: CourseModule[] }) {
   const t = useT();
@@ -236,7 +179,7 @@ function SyllabusSummary({ temario, modulos }: { temario: LessonInfo[]; modulos:
   );
 }
 
-function Landing({ d, enr, onChange }: { d: CourseDetail; enr?: Enrollment; onChange: () => void }) {
+function Landing({ d, enr }: { d: CourseDetail; enr?: Enrollment }) {
   const t = useT();
   const { role } = useSession();
   const c = d.course;
@@ -245,8 +188,6 @@ function Landing({ d, enr, onChange }: { d: CourseDetail; enr?: Enrollment; onCh
   const [tab, setTab] = useState<"info" | "temario" | "resenas">(d.descripcion ? "info" : "temario");
   const mods = d.modulos.length;
 
-  const checkout = () =>
-    requireSession("mvz", () => openModal({ title: "Quiero inscribirme", content: <CheckoutForm c={c} onSent={onChange} /> }));
   const redeem = () =>
     requireSession("mvz", () => {
       navigate("/panel/club");
@@ -290,10 +231,13 @@ function Landing({ d, enr, onChange }: { d: CourseDetail; enr?: Enrollment; onCh
             <span>{t("Tu inscripción a este curso está cancelada. Tus certificados emitidos se conservan.")}</span>
           </div>
         ) : null}
-        <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "6px 0 16px" }}>{t("El equipo de Academia te contacta para confirmar tu inscripción.")}</p>
-        <button className="btn btn-accent btn-block" type="button" onClick={checkout}>
-          <Icon name="send" /> {t(cancelled ? "Solicitar de nuevo" : "Quiero inscribirme")}
-        </button>
+        <div className="notice" style={{ margin: "8px 0 14px" }}>
+          <Icon name="info" />
+          <span>{t("El acceso a este curso lo asigna el equipo de Academia Kirón. Cuando te registren recibirás tus accesos por correo.")}</span>
+        </div>
+        <a className="btn btn-accent btn-block" href={waInscripcionCurso(c.title)} target="_blank" rel="noopener noreferrer">
+          <WhatsAppLogo /> {t("Contactar a Academia por WhatsApp")}
+        </a>
         {reward ? (
           <button className="btn btn-ghost btn-block" type="button" style={{ marginTop: 10 }} onClick={redeem}>
             <Icon name="gift" /> {t("Canjear con puntos Club MVZ")}

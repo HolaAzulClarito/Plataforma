@@ -1,5 +1,7 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
+import { setClock } from "../src/lib/clock";
+import { clearOutboxForTests, outboxForTests } from "../src/lib/email";
 import { admin, get, mvz, useDemo } from "./helpers";
 import { app } from "../src/app";
 
@@ -73,7 +75,13 @@ describe("Academia (administración)", () => {
     expect(q.status).toBe(201);
     expect((await admin.get("/academia/banco")).body[0].usos).toBe(0);
     expect((await admin.post("/academia/banco", { texto: "x", tipo: "zz", tema: "x" })).status).toBe(400);
-    expect((await admin.get("/academia/automatizaciones")).body.map((x: { nombre: string }) => x.nombre)).toEqual(["Recordatorio de avance", "Examen pendiente", "Vencimiento del diplomado", "Recordatorio de webinar"]);
+    expect((await admin.get("/academia/automatizaciones")).body.map((x: { nombre: string }) => x.nombre)).toEqual([
+      "Recordatorio de avance",
+      "Examen pendiente",
+      "Vencimiento del diplomado",
+      "Recordatorio de webinar",
+      "Recordatorio de activación de cuenta",
+    ]);
     const a = await admin.patch("/academia/automatizaciones/5", { panel: true });
     expect(a.body).toMatchObject({ id: 5, panel: true, activa: true });
     expect((await admin.patch("/academia/automatizaciones/99", { panel: true })).status).toBe(404);
@@ -218,5 +226,63 @@ describe("Academia (administración)", () => {
     const csv = (await admin.get("/academia/reportes/instructor")).text;
     expect(csv).toContain("Dr. Carlos Vega");
     expect(csv).not.toContain("[FALTA DATO]");
+  });
+
+  it("K-09, K-10 y K-12: importa listado .xlsx (crea nuevo + asigna existente + bienvenida) y dispara recordatorio configurable", async () => {
+    clearOutboxForTests();
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("Alumnos");
+    ws.addRow(["Nombre", "Correo"]);
+    ws.addRow(["MVZ Karla Medina", "karla.medina@correo-ejemplo.mx"]);
+    ws.addRow(["Dra. Sofía Luna", "sofia.luna@correo-ejemplo.mx"]);
+    ws.addRow(["Repetida", "sofia.luna@correo-ejemplo.mx"]);
+    ws.addRow(["Malo", "no-es-correo"]);
+    const base64 = Buffer.from(await wb.xlsx.writeBuffer()).toString("base64");
+
+    const imp = await admin.post("/inscripciones/importar", {
+      curso: "odontologia",
+      archivo: { nombre: "nuevos.xlsx", base64 },
+    });
+    expect(imp.status).toBe(201);
+    expect(imp.body).toMatchObject({
+      curso: "odontologia",
+      totalFilas: 4,
+      creados: 1,
+      existentes: 1,
+      omitidos: 1,
+      errores: 1,
+      correosBienvenida: 1,
+    });
+    /* K-10: correo de bienvenida enviado para la cuenta nueva. */
+    expect(outboxForTests().some((m) => m.para === "sofia.luna@correo-ejemplo.mx" && m.tipo === "bienvenida")).toBe(true);
+
+    /* K-12: registro de activaciones y recordatorio configurable en días. */
+    const acts = (await admin.get("/academia/activaciones")).body;
+    expect(acts.some((a: { correo: string; activadoEn: string | null }) => a.correo === "sofia.luna@correo-ejemplo.mx" && a.activadoEn === null)).toBe(true);
+
+    const upd = await admin.patch("/academia/automatizaciones/7", { dias: 1 });
+    expect(upd.status).toBe(200);
+    expect(upd.body.dias).toBe(1);
+
+    /* Antes de que pase 1 día, no manda recordatorio. */
+    const pronto = await admin.post("/academia/recordatorios/ejecutar", {});
+    expect(pronto.status).toBe(200);
+    expect(pronto.body.enviados).toBe(0);
+
+    /* Dos días después (28/11/2026), detecta cuentas sin activar y envía recordatorios una sola vez. */
+    setClock(() => new Date("2026-11-28T18:00:00Z"));
+    try {
+      const rem = await admin.post("/academia/recordatorios/ejecutar", {});
+      expect(rem.status).toBe(200);
+      expect(rem.body.dias).toBe(1);
+      expect(rem.body.enviados).toBe(2);
+      expect(outboxForTests().some((m) => m.para === "sofia.luna@correo-ejemplo.mx" && m.tipo === "recordatorio_activacion")).toBe(true);
+      /* Segunda ejecución: idempotente, no duplica correos. */
+      const rem2 = await admin.post("/academia/recordatorios/ejecutar", {});
+      expect(rem2.body.enviados).toBe(0);
+      expect(rem2.body.yaNotificados).toBe(2);
+    } finally {
+      setClock(() => new Date("2026-11-26T18:00:00Z"));
+    }
   });
 });
