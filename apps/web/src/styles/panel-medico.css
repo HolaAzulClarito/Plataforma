@@ -192,3 +192,10 @@
 .pnl .btn-primary:hover{background:var(--lime-hover);border-color:var(--lime-hover);color:var(--ink);box-shadow:var(--lime-glow)}
 .pnl .btn-primary:active{background:var(--lime-press);border-color:var(--lime-press);box-shadow:none;transform:none}
 .pnl .btn-primary .pn-cuenta{background:rgba(24,24,24,.12);color:var(--ink)}
+
+/* Nombre ya registrado (K-33): el campo queda de solo lectura y abajo va el enlace para pedir el cambio por WhatsApp. */
+.pf-card .input[readonly]{background:var(--surface-alt);color:var(--muted);cursor:not-allowed}
+.pf-nombre-fijo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.pf-nombre-cambio{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--green-600)}
+.pf-nombre-cambio .ico{width:15px;height:15px}
+.pf-nombre-cambio:hover{text-decoration:underline}

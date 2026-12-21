@@ -392,6 +392,12 @@ describe("PATCH /api/me/perfil", () => {
     expect(await r.json()).toEqual({ rol: "mvz", perfilCompleto: true, nombre: "Ana Ficticia López", pendientes: ["telefono"] });
   });
 
+  it("con nombre en el perfil, el que viene en el cuerpo se ignora: el médico no puede cambiarlo (K-33)", async () => {
+    const r = await patch(await entrar(ANA), { nombre: "Otro Nombre", cedula: null, nivel: "estudiante" });
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ nombre: "Ana Ficticia López" });
+  });
+
   it("sin nombre en el perfil ni en el cuerpo: 400 en el campo nombre y no marca completo", async () => {
     const r = await patch(await entrar(BETO), { cedula: null, nivel: "otro" });
     expect(r.status).toBe(400);

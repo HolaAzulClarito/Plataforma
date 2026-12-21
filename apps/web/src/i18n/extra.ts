@@ -275,6 +275,21 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "La foto debe ser una imagen JPG, PNG o WebP de hasta 1 MB.": "The photo must be a JPG, PNG or WebP image of up to 1 MB.",
   "No se pudo guardar la foto. Intenta de nuevo en unos minutos.": "The photo could not be saved. Please try again in a few minutes.",
   "Descargar PDF vertical": "Download portrait PDF",
+  // Panel: certificados en tres pestañas, "Ver constancia", barra de descarga y nombre bloqueado (K-30 a K-33)
+  "Ver constancia": "View certificate",
+  "Todavía no tienes certificados de cursos.": "You don't have course certificates yet.",
+  "Todavía no tienes certificados de diplomados.": "You don't have diploma program certificates yet.",
+  "Descargar o imprimir": "Download or print",
+  "Da clic en «Descargar o imprimir» y, en Destino, elige «Guardar como PDF» para descargarlo, o tu impresora para imprimirlo.":
+    "Click “Download or print” and, under Destination, choose “Save as PDF” to download it, or your printer to print it.",
+  "Así aparece tu nombre en tus constancias. Si hay un error, pide el cambio al administrador.":
+    "This is how your name appears on your certificates. If there is a mistake, ask the administrator to change it.",
+  "Solicitar cambio por WhatsApp": "Request the change by WhatsApp",
+  "Escríbelo como quieres que aparezca en tus constancias. Después no podrás cambiarlo.":
+    "Write it as you want it to appear on your certificates. You won't be able to change it later.",
+  "o por correo": "or by email",
+  "Escríbelo como quieres que aparezca en tus constancias. Solo podrás capturarlo una vez.":
+    "Write it as you want it to appear on your certificates. You can only enter it once.",
   "diapositiva": "slide",
   "Tus cursos, los próximos webinars y tus puntos": "Your courses, upcoming webinars and points",
   "Tus cursos, los próximos webinars y tus puntos · datos de ejemplo": "Your courses, upcoming webinars and points · sample data",

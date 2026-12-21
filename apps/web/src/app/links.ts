@@ -13,7 +13,22 @@ export const LINKS = {
   /* Teléfono de distribuidores, el mismo del sitio actual (17/12/2026). */
   telDist: "tel:+525557433839",
   telDistLabel: "55 5743 3839",
+  /* WhatsApp de Elías (administrador) para solicitar cambios de nombre (K-33, 21/12/2026): 55 4370 5139.
+     Solo dígitos con lada de país. */
+  waAdminNum: "525543705139",
+  /* Correo del administrador para la misma solicitud (21/12/2026). */
+  mailAdmin: "esantiago@kironmexico.com",
 } as const;
+
+/* Enlace de WhatsApp para pedir el cambio de nombre: el nombre lo cambia el administrador. */
+export const waCambioNombre = (nombreActual: string): string =>
+  `https://wa.me/${LINKS.waAdminNum}?text=` +
+  encodeURIComponent(`Hola, solicito actualizar el nombre de mi cuenta en la plataforma de Kirón. Nombre actual: ${nombreActual}. Nombre correcto: `);
+
+/* La misma solicitud por correo. */
+export const mailCambioNombre = (nombreActual: string): string =>
+  `mailto:${LINKS.mailAdmin}?subject=${encodeURIComponent("Cambio de nombre en la plataforma de Kirón")}&body=` +
+  encodeURIComponent(`Hola, solicito actualizar el nombre de mi cuenta en la plataforma de Kirón.\nNombre actual: ${nombreActual}\nNombre correcto: `);
 
 /* Pestañas de la academia: [tab, etiqueta en español]. */
 export const AC_TABS = [

@@ -2,7 +2,8 @@
    GET   /api/me/perfil -> PerfilVista: precarga nombre, cédula, siglas, teléfono y foto.
    PATCH /api/me/perfil PerfilBody -> 200 SesionInfo | 400 { campos: [...] }.
    PUT / DELETE /api/me/perfil/foto: la foto se guarda en cuanto se elige (no espera a "Guardar perfil").
-   - Nombre: obligatorio si el perfil no lo tiene (sin nombre no se descarga la constancia); si ya lo tiene, se puede dejar.
+   - Nombre: obligatorio si el perfil no lo tiene (sin nombre no se descarga la constancia). Se captura una sola vez
+     (K-33): con nombre registrado el campo queda bloqueado y se pide el cambio por WhatsApp al administrador.
    - Cédula: opcional (puede estar en trámite); solo dígitos, hasta 8 (CedulaSchema normaliza espacios y guiones).
    - Profesión: siglas en texto libre (MVZ, PMVZ…), opcional.
    - Teléfono: opcional; 10 dígitos o con lada internacional hasta 15 (TelefonoSchema quita espacios y guiones).
@@ -10,6 +11,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { AUTH_MENSAJES, NOMBRE_MAX, PerfilBodySchema, SIGLAS_MAX, type PerfilVista } from "@kiron/shared";
 import { Link } from "react-router";
+import { mailCambioNombre, waCambioNombre } from "../../app/links";
 import { confirmAction, textoConfirmacion } from "../../components/Confirmar";
 import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
@@ -128,6 +130,8 @@ export function MiPerfil() {
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const nombreObligatorio = !nombre;
+  /* Nombre ya registrado: no se edita aquí (la API también lo ignora). */
+  const nombreFijo = (perfil?.nombre ?? nombre ?? "").trim();
 
   useEffect(() => {
     const ac = new AbortController();
@@ -149,7 +153,7 @@ export function MiPerfil() {
       const v = f.get(k);
       return typeof v === "string" ? v : "";
     };
-    const nombreNuevo = texto("nombre").trim();
+    const nombreNuevo = nombreFijo ? "" : texto("nombre").trim();
     if (nombreObligatorio && !nombreNuevo) return setError(FALTA_NOMBRE);
     const cuerpo = { nombre: nombreNuevo || undefined, cedula: texto("cedula") || null, siglas: texto("siglas") || null, telefono: texto("telefono") || null };
     const datos = PerfilBodySchema.safeParse(cuerpo);
@@ -216,8 +220,24 @@ export function MiPerfil() {
               maxLength={NOMBRE_MAX}
               defaultValue={perfil?.nombre ?? nombre ?? ""}
               required={nombreObligatorio}
-              aria-describedby="pf-error"
+              readOnly={!!nombreFijo}
+              aria-describedby="pf-nombre-ayuda pf-error"
             />
+            {nombreFijo ? (
+              <small id="pf-nombre-ayuda" className="pf-ayuda pf-nombre-fijo">
+                <span>{t("Así aparece tu nombre en tus constancias. Si hay un error, pide el cambio al administrador.")}</span>
+                <a className="pf-nombre-cambio" href={waCambioNombre(nombreFijo)} target="_blank" rel="noopener noreferrer">
+                  <Icon name="whatsapp" /> {t("Solicitar cambio por WhatsApp")}
+                </a>
+                <a className="pf-nombre-cambio" href={mailCambioNombre(nombreFijo)}>
+                  <Icon name="mail" /> {t("o por correo")}
+                </a>
+              </small>
+            ) : (
+              <small id="pf-nombre-ayuda" className="pf-ayuda">
+                {t("Escríbelo como quieres que aparezca en tus constancias. Solo podrás capturarlo una vez.")}
+              </small>
+            )}
           </div>
           <div className="form-row">
             <label className="l" htmlFor="pf-telefono">
