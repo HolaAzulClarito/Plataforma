@@ -13,6 +13,8 @@ import {
   progressPct,
   type AcademyReport,
   type AcademySettings,
+  type ActivationRecord,
+  type ActivationReminderResult,
   type Automation,
   type AutomationUpdateRequest,
   type BankQuestion,
@@ -32,7 +34,8 @@ import {
 } from "@kiron/shared";
 import { db, nextId } from "../../store";
 import { hoyIso, hoyMx, now } from "../../lib/clock";
-import { badRequest, notFound } from "../../lib/http";
+import { correoRecordatorioActivacion, defaultEmailProvider, type EmailProvider } from "../../lib/email";
+import { badRequest, conflict, notFound } from "../../lib/http";
 import { allCourses, courseCloseDate, courseTitle, examOf, findCourse, getCourse, lessonsOf } from "../cursos/service";
 import { attemptsOf, finalNoteOf, isPassedRef, maxFor } from "../examenes/service";
 import { certificateFor } from "../constancias/service";
@@ -268,6 +271,94 @@ export const updateAutomation = async (id: number, patch: AutomationUpdateReques
   if (!a) throw notFound("Automatización no encontrada");
   Object.assign(a, patch);
   return a;
+};
+
+const daysBetweenIso = (fromIso: string, toIso: string): number => {
+  const a = Date.parse(`${fromIso}T00:00:00Z`);
+  const b = Date.parse(`${toIso}T00:00:00Z`);
+  if (Number.isNaN(a) || Number.isNaN(b)) return 0;
+  return Math.floor((b - a) / 86_400_000);
+};
+
+/* Seguimiento de usuarios asignados por listado automático y su estado de activación (K-12). */
+export const listActivations = async (): Promise<ActivationRecord[]> => {
+  const s = db();
+  const asignadas = s.inscripciones.filter((e) => Boolean(e.asignadoEn));
+  if (!asignadas.length) return [];
+  const conNombres = await conPersona(asignadas);
+  return conNombres
+    .map((e): ActivationRecord => {
+      const p = s.avance.find((x) => x.u === e.u && x.s === e.s);
+      const hasActivity = Boolean(p && (p.done.length > 0 || Object.keys(p.visto).length > 0)) || s.intentos.some((a) => a.u === e.u && a.s === e.s);
+      const activadoEn = e.activadoEn ?? (hasActivity ? (mxToIso(p?.ultimoAcceso ?? "") || e.asignadoEn!) : null);
+      return {
+        inscripcionId: e.id,
+        u: e.u,
+        nombre: e.nombre,
+        correo: e.correo,
+        s: e.s,
+        titulo: courseTitle(e.s),
+        asignadoEn: e.asignadoEn!,
+        bienvenidaEnviadaEn: e.bienvenidaEnviadaEn ?? null,
+        recordatorioEnviadoEn: e.recordatorioEnviadoEn ?? null,
+        activadoEn,
+      };
+    })
+    .sort((a, b) => b.asignadoEn.localeCompare(a.asignadoEn) || b.inscripcionId - a.inscripcionId);
+};
+
+export const runActivationReminders = async (opts: { dias?: number; email?: EmailProvider; webUrl?: string } = {}): Promise<ActivationReminderResult> => {
+  const s = db();
+  const auto = s.automatizaciones.find((a) => a.id === 7);
+  if (auto && (!auto.activa || !auto.correo)) throw conflict("Activa primero el Recordatorio de activación de cuenta y el canal de Correo");
+  const dias = opts.dias ?? auto?.dias ?? 5;
+  const emailProvider = opts.email ?? defaultEmailProvider;
+  const webUrl = opts.webUrl || "https://kironmexico.com";
+  const hoy = hoyIso();
+
+  const elegibles = s.inscripciones.filter((e) => e.st === "approved" && Boolean(e.asignadoEn));
+  const conNombres = await conPersona(elegibles);
+
+  let enviados = 0;
+  let yaNotificados = 0;
+  let yaActivos = 0;
+  const detalle: ActivationReminderResult["detalle"] = [];
+
+  for (const row of conNombres) {
+    const enr = s.inscripciones.find((x) => x.id === row.id);
+    if (!enr || !enr.asignadoEn) continue;
+    const p = s.avance.find((x) => x.u === enr.u && x.s === enr.s);
+    const active = Boolean(enr.activadoEn) || Boolean(p && (p.done.length > 0 || Object.keys(p.visto).length > 0)) || s.intentos.some((a) => a.u === enr.u && a.s === enr.s);
+    if (active) {
+      if (!enr.activadoEn) enr.activadoEn = hoy;
+      yaActivos++;
+      continue;
+    }
+    if (enr.recordatorioEnviadoEn) {
+      yaNotificados++;
+      continue;
+    }
+    if (daysBetweenIso(enr.asignadoEn, hoy) < dias) continue;
+    if (!row.correo || !row.correo.includes("@")) continue;
+
+    const titulo = courseTitle(enr.s);
+    const res = await emailProvider.send(correoRecordatorioActivacion({ correo: row.correo, nombre: row.nombre, curso: titulo, dias, webUrl }));
+    if (res.enviado) {
+      enr.recordatorioEnviadoEn = hoy;
+      enviados++;
+    }
+    detalle.push({ correo: row.correo, nombre: row.nombre, curso: titulo, enviado: res.enviado });
+  }
+
+  return {
+    dias,
+    revisados: elegibles.length,
+    enviados,
+    yaNotificados,
+    yaActivos,
+    proveedorCorreo: emailProvider.nombre,
+    detalle,
+  };
 };
 
 /* ---------- Reportes (K-42 filtros por fecha, K-43 reporte por instructor) ---------- */

@@ -104,6 +104,10 @@ export const I18N_EXTRA_ACADEMIA: Readonly<Record<string, string>> = {
   // Vigencia de cursos (K-13)
   "Disponible hasta": "Available until",
   "Este curso ya cerró": "This course has already closed",
+  // Inscripción automática por listado (K-09)
+  "El acceso a este curso lo asigna el equipo de Academia Kirón. Cuando te registren recibirás tus accesos por correo.":
+    "Access to this course is assigned by the Kirón Academy team. Once registered, you'll receive your login details by email.",
+  "Contactar a Academia por WhatsApp": "Contact Academy on WhatsApp",
 };
 
 export const I18N_EXTRA_ACADEMIA_RX: ReadonlyArray<readonly [string, string]> = [

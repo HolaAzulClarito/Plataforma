@@ -1,0 +1,265 @@
+/* Inscripción automática por listado Excel (.xlsx) o CSV (K-09 + K-10).
+   Por cada correo del archivo:
+   - Si el usuario ya existe: le asigna acceso aprobado al curso.
+   - Si no existe: crea la cuenta con contraseña temporal segura, le asigna el curso y dispara el correo de bienvenida (K-10).
+   Deja marca asignadoEn / bienvenidaEnviadaEn en la inscripción para el seguimiento de activación (K-12). */
+import ExcelJS from "exceljs";
+import { z } from "zod";
+import {
+  normalize,
+  type EnrollmentImportDetailRow,
+  type EnrollmentImportInputRow,
+  type EnrollmentImportRequest,
+  type EnrollmentImportResult,
+} from "@kiron/shared";
+import { hoyIso } from "../../lib/clock";
+import { correoBienvenida, defaultEmailProvider, generarPasswordTemporal, type EmailProvider } from "../../lib/email";
+import { badRequest, HttpError, notFound } from "../../lib/http";
+import { courseTitle, findCourse } from "../cursos/service";
+import { personasPorCorreo } from "../academia/personas";
+import { altaUsuario, type OpcionesUsuarios } from "../usuarios/service";
+import { hasApprovedEnrollment, upsertEnrollment } from "./service";
+
+const EmailSchema = z.email().max(160);
+const MAX_IMPORT_ROWS = 1000;
+
+export interface ParsedSheetRow extends EnrollmentImportInputRow {
+  fila: number;
+}
+
+const cellText = (v: unknown): string => {
+  if (v === null || v === undefined) return "";
+  if (typeof v === "object") {
+    const obj = v as { text?: unknown; richText?: Array<{ text?: string }>; result?: unknown };
+    if (typeof obj.text === "string") return obj.text.trim();
+    if (Array.isArray(obj.richText)) return obj.richText.map((x) => x.text ?? "").join("").trim();
+    if (obj.result !== undefined) return cellText(obj.result);
+  }
+  return String(v).trim();
+};
+
+const parseCsvLine = (line: string, sep: string): string[] => {
+  const out: string[] = [];
+  let cur = "";
+  let inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]!;
+    if (inQ) {
+      if (ch === '"' && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (ch === '"') inQ = false;
+      else cur += ch;
+    } else if (ch === '"') inQ = true;
+    else if (ch === sep) {
+      out.push(cur.trim());
+      cur = "";
+    } else cur += ch;
+  }
+  out.push(cur.trim());
+  return out;
+};
+
+const detectColumns = (headers: string[]) => {
+  const norm = headers.map((h) => normalize(h));
+  const findIdx = (patterns: RegExp[]) => norm.findIndex((h) => patterns.some((re) => re.test(h)));
+  const emailCol = findIdx([/^correo/, /^e?-?mail/, /correo electronico/]);
+  const nameCol = findIdx([/^nombre/, /^alumno/, /^medico/, /^participante/, /^usuario/]);
+  const cedulaCol = findIdx([/^cedula/]);
+  const siglasCol = findIdx([/^siglas/, /^nivel/, /^grado/, /^titulo/]);
+  return { emailCol, nameCol, cedulaCol, siglasCol };
+};
+
+const matrixToRows = (matrix: string[][]): ParsedSheetRow[] => {
+  const nonEmpty = matrix
+    .map((cells, idx) => ({ fila: idx + 1, cells }))
+    .filter((r) => r.cells.some((c) => c.trim().length > 0));
+  if (!nonEmpty.length) return [];
+
+  const first = nonEmpty[0]!.cells;
+  const cols = detectColumns(first);
+  const hasHeader = cols.emailCol >= 0 || cols.nameCol >= 0;
+  const start = hasHeader ? 1 : 0;
+
+  let emailCol = cols.emailCol;
+  if (emailCol < 0) {
+    /* Si no hubo encabezado explícito, busca la primera columna que parezca correo. */
+    const sample = nonEmpty[start]?.cells ?? first;
+    emailCol = sample.findIndex((c) => c.includes("@"));
+    if (emailCol < 0) emailCol = 0;
+  }
+  const nameCol = cols.nameCol >= 0 ? cols.nameCol : emailCol === 0 && (nonEmpty[start]?.cells.length ?? 0) > 1 ? 1 : -1;
+
+  return nonEmpty.slice(start).map((r) => ({
+    fila: r.fila,
+    correo: (r.cells[emailCol] ?? "").trim(),
+    nombre: nameCol >= 0 ? (r.cells[nameCol] ?? "").trim() : "",
+    cedula: cols.cedulaCol >= 0 ? (r.cells[cols.cedulaCol] ?? "").trim() || undefined : undefined,
+    siglas: cols.siglasCol >= 0 ? (r.cells[cols.siglasCol] ?? "").trim() || undefined : undefined,
+  }));
+};
+
+export async function parseEnrollmentFile(nombre: string, base64: string): Promise<ParsedSheetRow[]> {
+  const cleanB64 = base64.includes(",") ? base64.slice(base64.indexOf(",") + 1) : base64;
+  const buf = Buffer.from(cleanB64, "base64");
+  if (!buf.length) throw badRequest("El archivo está vacío");
+  const lower = nombre.toLowerCase();
+
+  if (lower.endsWith(".xlsx")) {
+    const wb = new ExcelJS.Workbook();
+    try {
+      await wb.xlsx.load(buf as unknown as ArrayBuffer);
+    } catch {
+      throw badRequest("No pudimos leer el archivo .xlsx. Verifica que sea un libro de Excel válido.");
+    }
+    const ws = wb.worksheets[0];
+    if (!ws) throw badRequest("El archivo de Excel no contiene hojas");
+    const matrix: string[][] = [];
+    ws.eachRow({ includeEmpty: false }, (row) => {
+      const vals: string[] = [];
+      for (let c = 1; c <= row.cellCount; c++) vals.push(cellText(row.getCell(c).value));
+      matrix.push(vals);
+    });
+    return matrixToRows(matrix);
+  }
+
+  if (lower.endsWith(".csv") || lower.endsWith(".txt")) {
+    const text = buf.toString("utf8").replace(/^\uFEFF/, "");
+    const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+    if (!lines.length) return [];
+    const sep = lines[0]!.includes(";") && !lines[0]!.includes(",") ? ";" : ",";
+    const matrix = lines.map((l) => parseCsvLine(l, sep));
+    return matrixToRows(matrix);
+  }
+
+  throw badRequest("Formato no soportado. Sube un archivo .xlsx o .csv");
+}
+
+const fallbackName = (correo: string): string => {
+  const local = correo.split("@")[0] ?? "Usuario";
+  const clean = local.replace(/[._-]+/g, " ").trim();
+  return clean.length >= 2 ? clean.replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 120) : "Usuario Kirón";
+};
+
+export interface ImportEnrollDeps {
+  usuarios?: OpcionesUsuarios;
+  email?: EmailProvider;
+  webUrl?: string;
+}
+
+export async function importEnrollments(req: EnrollmentImportRequest, deps: ImportEnrollDeps = {}): Promise<EnrollmentImportResult> {
+  if (!findCourse(req.curso)) throw notFound("Curso no encontrado");
+  const titulo = courseTitle(req.curso);
+  const emailProvider = deps.email ?? defaultEmailProvider;
+  const webUrl = deps.webUrl || "https://kironmexico.com";
+  const usuariosOpts = deps.usuarios ?? {};
+
+  const parsed: ParsedSheetRow[] = req.archivo
+    ? await parseEnrollmentFile(req.archivo.nombre, req.archivo.base64)
+    : (req.filas ?? []).map((f, idx) => ({ fila: idx + 1, correo: f.correo, nombre: f.nombre ?? "", cedula: f.cedula, siglas: f.siglas }));
+
+  if (!parsed.length) throw badRequest("El listado no contiene registros para importar");
+  if (parsed.length > MAX_IMPORT_ROWS) throw badRequest(`El listado supera el límite de ${MAX_IMPORT_ROWS} registros por carga`);
+
+  const hoy = hoyIso();
+  const seen = new Set<string>();
+  const detalle: EnrollmentImportDetailRow[] = [];
+  let creados = 0;
+  let existentes = 0;
+  let omitidos = 0;
+  let errores = 0;
+  let correosBienvenida = 0;
+
+  for (const row of parsed) {
+    const correo = row.correo.trim().toLowerCase();
+    const nombreInput = (row.nombre ?? "").trim();
+    if (!correo || !EmailSchema.safeParse(correo).success) {
+      errores++;
+      detalle.push({ fila: row.fila, correo: row.correo, nombre: nombreInput, resultado: "error", motivo: "Correo inválido" });
+      continue;
+    }
+    if (seen.has(correo)) {
+      omitidos++;
+      detalle.push({ fila: row.fila, correo, nombre: nombreInput, resultado: "ya_inscrito", motivo: "Correo repetido en el archivo" });
+      continue;
+    }
+    seen.add(correo);
+
+    const existing = await personasPorCorreo([correo]);
+    if (existing.length) {
+      const persona = existing[0]!;
+      const alreadyActive = hasApprovedEnrollment(persona.u, req.curso);
+      if (alreadyActive && !req.venceEl) {
+        omitidos++;
+        detalle.push({ fila: row.fila, correo, nombre: persona.nombre, resultado: "ya_inscrito", motivo: "Ya cuenta con acceso vigente" });
+        continue;
+      }
+      const enr = upsertEnrollment(persona.u, req.curso, "approved", "Listado automático", req.venceEl);
+      if (!enr.asignadoEn) enr.asignadoEn = hoy;
+      existentes++;
+      detalle.push({ fila: row.fila, correo, nombre: persona.nombre, resultado: "asignado" });
+      continue;
+    }
+
+    /* Usuario nuevo: alta automática + contraseña temporal + asignación al curso + correo de bienvenida (K-10). */
+    const nombreFinal = nombreInput.length >= 2 ? nombreInput.slice(0, 120) : fallbackName(correo);
+    const password = generarPasswordTemporal();
+    const cedulaClean = row.cedula && /^\d{7,10}$/.test(row.cedula.replace(/\D/g, "")) ? row.cedula.replace(/\D/g, "") : null;
+    const siglasClean = row.siglas && /^[A-Za-zÁÉÍÓÚÜÑ.\s]{1,16}$/.test(row.siglas.trim()) ? row.siglas.trim().toUpperCase() : null;
+
+    try {
+      await altaUsuario(
+        {
+          nombre: nombreFinal,
+          correo,
+          password,
+          cedula: cedulaClean,
+          siglas: siglasClean,
+        },
+        usuariosOpts,
+      );
+    } catch (err) {
+      const msg = err instanceof HttpError ? err.message : "No se pudo crear la cuenta";
+      errores++;
+      detalle.push({ fila: row.fila, correo, nombre: nombreFinal, resultado: "error", motivo: msg });
+      continue;
+    }
+
+    const created = await personasPorCorreo([correo]);
+    if (!created.length) {
+      errores++;
+      detalle.push({ fila: row.fila, correo, nombre: nombreFinal, resultado: "error", motivo: "La cuenta se creó pero no se pudo vincular al curso" });
+      continue;
+    }
+    const u = created[0]!.u;
+    const enr = upsertEnrollment(u, req.curso, "approved", "Listado automático", req.venceEl);
+    enr.asignadoEn = hoy;
+
+    const mailRes = await emailProvider.send(correoBienvenida({ correo, nombre: nombreFinal, password, curso: titulo, webUrl }));
+    if (mailRes.enviado) {
+      enr.bienvenidaEnviadaEn = hoy;
+      correosBienvenida++;
+    }
+    creados++;
+    detalle.push({
+      fila: row.fila,
+      correo,
+      nombre: nombreFinal,
+      resultado: "creado",
+      correoEnviado: mailRes.enviado,
+    });
+  }
+
+  return {
+    curso: req.curso,
+    titulo,
+    totalFilas: parsed.length,
+    creados,
+    existentes,
+    omitidos,
+    errores,
+    correosBienvenida,
+    proveedorCorreo: emailProvider.nombre,
+    detalle,
+  };
+}

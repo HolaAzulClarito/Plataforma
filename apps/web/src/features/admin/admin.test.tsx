@@ -509,4 +509,36 @@ describe("tablero con cifras reales", () => {
     fireEvent.change(screen.getAllByLabelText("Hasta").at(-1)!, { target: { value: "2026-11-30" } });
     await waitFor(() => expect(calls.some((c) => c.url === "/api/admin/academia/reportes?desde=2026-10-01&hasta=2026-11-30")).toBe(true));
   });
+
+  it("K-09 y K-12: modal de importación de listado en Inscripciones y plazo configurable de recordatorios en Automatizaciones", async () => {
+    let autos = [
+      { id: 7, nombre: "Recordatorio de activación de cuenta", disparador: "Si el usuario asignado no ha ingresado en {dias} días", mensaje: "Hola {nombre}", activa: true, correo: true, panel: false, dias: 5 },
+    ];
+    const calls = mockAdmin({
+      ...BASE,
+      "/api/admin/inscripciones": enrollments(),
+      "/api/admin/academia/automatizaciones": () => autos,
+      "/api/admin/academia/automatizaciones/7": (_m: string, b: unknown) => {
+        autos = [{ ...autos[0]!, ...(b as object) }];
+        return autos[0];
+      },
+      "/api/admin/academia/activaciones": [
+        { inscripcionId: 21, u: "MVZ Paola Ruiz", nombre: "MVZ Paola Ruiz", correo: "paola.ruiz@correo-ejemplo.mx", s: "odontologia", titulo: "Odontología", asignadoEn: "2026-11-20", bienvenidaEnviadaEn: "2026-11-20", recordatorioEnviadoEn: null, activadoEn: null },
+      ],
+      "/api/admin/academia/recordatorios/ejecutar": { dias: 1, revisados: 1, enviados: 1, yaNotificados: 0, yaActivos: 0, proveedorCorreo: "registro", detalle: [] },
+    });
+    session.login("admin");
+    renderApp("/admin/academia/inscripciones");
+    fireEvent.click(await screen.findByRole("button", { name: /Importar listado/ }));
+    expect(await screen.findByRole("dialog", { name: "Importar listado (Excel)" })).toBeInTheDocument();
+
+    renderApp("/admin/academia/automatizaciones");
+    const plazo = await screen.findByLabelText("Plazo en días");
+    fireEvent.change(plazo, { target: { value: "1" } });
+    await waitFor(() => expect(sent(calls, "PATCH", "/api/admin/academia/automatizaciones/7")).toEqual([{ dias: 1 }]));
+    expect(await screen.findByText("Seguimiento de activaciones")).toBeInTheDocument();
+    expect(screen.getByText("Pendiente de activar")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Enviar recordatorios pendientes/ }));
+    await waitFor(() => expect(calls.some((c) => c.init?.method === "POST" && c.url === "/api/admin/academia/recordatorios/ejecutar")).toBe(true));
+  });
 });

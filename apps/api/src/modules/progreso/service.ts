@@ -4,10 +4,10 @@
    tenga video (pendiente de grabación). El examen final se abre solo con todas las lecciones completas. */
 import { canIssueCertificate, lessonsDone, nextLesson, progressPct, type CourseProgress, type LessonProgressResult, type MyCoursesResponse } from "@kiron/shared";
 import { db, type ProgressRecord } from "../../store";
-import { hoyMx } from "../../lib/clock";
+import { hoyIso, hoyMx } from "../../lib/clock";
 import { conflict, notFound } from "../../lib/http";
 import { allCourses, isVisible, lessonInfo, lessonLockedUntil, lessonPending, lessonsOf, modulesOf, type CourseRef } from "../cursos/service";
-import { hasApprovedEnrollment } from "../inscripciones/service";
+import { enrollmentOf, hasApprovedEnrollment } from "../inscripciones/service";
 import { awardRule } from "../club/service";
 import { certificateFor, emitirConstanciaCurso, summary } from "../constancias/service";
 import { examStatus, isPassed, requireAccess } from "../examenes/service";
@@ -39,7 +39,12 @@ const progressOf = (r: CourseRef, u: string): CourseProgress => {
   };
 };
 
-export const getProgress = async (u: string, slug: string): Promise<CourseProgress> => progressOf(requireAccess(u, slug), u);
+export const getProgress = async (u: string, slug: string): Promise<CourseProgress> => {
+  const r = requireAccess(u, slug);
+  const enr = enrollmentOf(u, slug);
+  if (enr?.asignadoEn && !enr.activadoEn) enr.activadoEn = hoyIso();
+  return progressOf(r, u);
+};
 
 /* Acceso, índice, desbloqueo por fecha y grabación disponible. Devuelve el registro de avance del alumno. */
 const openLesson = (u: string, slug: string, i: number): { r: CourseRef; p: ProgressRecord } => {

@@ -268,6 +268,69 @@ export interface EnrollmentBulkRequest {
   estado: EnrollmentState;
 }
 
+/* Importación automática por listado Excel/CSV (K-09 + K-10). */
+export interface EnrollmentImportInputRow {
+  correo: string;
+  nombre?: string;
+  cedula?: string;
+  siglas?: string;
+}
+
+export interface EnrollmentImportRequest {
+  curso: string;
+  venceEl?: string;
+  archivo?: { nombre: string; base64: string };
+  filas?: EnrollmentImportInputRow[];
+}
+
+export type EnrollmentImportOutcome = "creado" | "asignado" | "ya_inscrito" | "error";
+
+export interface EnrollmentImportDetailRow {
+  fila: number;
+  correo: string;
+  nombre: string;
+  resultado: EnrollmentImportOutcome;
+  motivo?: string;
+  correoEnviado?: boolean;
+}
+
+export interface EnrollmentImportResult {
+  curso: string;
+  titulo: string;
+  totalFilas: number;
+  creados: number;
+  existentes: number;
+  omitidos: number;
+  errores: number;
+  correosBienvenida: number;
+  proveedorCorreo: string;
+  detalle: EnrollmentImportDetailRow[];
+}
+
+/* Registro de seguimiento de activación y recordatorios (K-12). */
+export interface ActivationRecord {
+  inscripcionId: number;
+  u: string;
+  nombre: string;
+  correo: string;
+  s: string;
+  titulo: string;
+  asignadoEn: string;
+  bienvenidaEnviadaEn: string | null;
+  recordatorioEnviadoEn: string | null;
+  activadoEn: string | null;
+}
+
+export interface ActivationReminderResult {
+  dias: number;
+  revisados: number;
+  enviados: number;
+  yaNotificados: number;
+  yaActivos: number;
+  proveedorCorreo: string;
+  detalle: Array<{ correo: string; nombre: string; curso: string; enviado: boolean }>;
+}
+
 /* ---------- Progreso de lecciones ----------
    GET  /api/me/cursos                           (mvz) -> MyCoursesResponse
    GET  /api/me/cursos/:slug/progreso            (mvz) -> CourseProgress   (403 sin inscripción aprobada)
@@ -908,6 +971,7 @@ export interface AutomationUpdateRequest {
   activa?: boolean;
   correo?: boolean;
   panel?: boolean;
+  dias?: number;
 }
 
 export type AutomationList = Automation[];

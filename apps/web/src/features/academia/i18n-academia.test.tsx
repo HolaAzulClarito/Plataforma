@@ -125,8 +125,7 @@ describe("academia, panel y webinars en inglés", () => {
 
     const r2 = renderApp("/academia/curso/oftalmologia");
     await settle();
-    fireEvent.click(screen.getAllByRole("button").find((b) => b.className.includes("btn-accent btn-block"))!);
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Contact Academy on WhatsApp/ })).toBeInTheDocument();
     r2.unmount();
 
     const r3 = renderApp("/panel/club");

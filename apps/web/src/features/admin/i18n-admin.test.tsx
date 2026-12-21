@@ -89,7 +89,11 @@ const API = {
   "/api/admin/academia/plantillas/c1": TPL,
   "/api/admin/academia/automatizaciones": [
     { id: 1, nombre: "Recordatorio de avance", disparador: "Si el alumno lleva 7 días sin entrar a un curso", mensaje: "Hola {nombre}, vas en {avance} de {curso}. Retoma donde te quedaste: {enlace}", activa: true, correo: true, panel: false },
+    { id: 7, nombre: "Recordatorio de activación de cuenta", disparador: "Si el usuario asignado no ha ingresado en {dias} días", mensaje: "Hola {nombre}, tienes pendiente activar tu cuenta para entrar a {curso}. Ingresa aquí: {enlace}", activa: true, correo: true, panel: false, dias: 5 },
   ] satisfies AutomationList,
+  "/api/admin/academia/activaciones": [
+    { inscripcionId: 11, u: "MVZ Paola Ruiz", nombre: "MVZ Paola Ruiz", correo: "paola.ruiz@correo-ejemplo.mx", s: "oftalmologia", titulo: "Bloque 1", asignadoEn: "2026-11-20", bienvenidaEnviadaEn: "2026-11-20", recordatorioEnviadoEn: null, activadoEn: null },
+  ],
   "/api/admin/academia/reportes": {
     kpis: { tasaFinalizacion: 40, calificacionPromedio: 9.1, activos: 6, inactivos: 2, constancias: 3 },
     inscripcionesPorMes: [{ mes: "10", total: 3 }],

@@ -8,6 +8,8 @@ import type {
   DateRange,
   Enrollment,
   EnrollmentBulkRequest,
+  EnrollmentImportRequest,
+  EnrollmentImportResult,
   EnrollmentState,
   StudentRow,
 } from "@kiron/shared";
@@ -138,6 +140,9 @@ export function InscripcionesTab() {
         <FilterSelect id="ef3" label="Fecha" value={f.rango} options={FECHAS} onChange={(v) => setFilter("rango", v)} />
         <span className="grow" />
         <SearchBox value={f.q} placeholder="Buscar alumno o correo" onSearch={(v) => setFilter("q", v)} loading={loading && Boolean(data)} />
+        <button type="button" className="btn btn-primary btn-sm" onClick={() => openImportEnroll()}>
+          <Icon name="upload" /> {t("Importar listado (Excel)")}
+        </button>
       </div>
       <div className="bulk" id="bulkE">
         <label className="ce-chk">
@@ -357,3 +362,133 @@ export function EnrollForm({ preselect }: { preselect?: string }) {
 }
 
 export const openEnroll = (correo?: string) => openModal({ title: "Inscripción manual", size: "sm", content: <EnrollForm preselect={correo} /> });
+
+const readAsBase64 = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(typeof r.result === "string" ? r.result : "");
+    r.onerror = () => reject(new Error("No se pudo leer el archivo"));
+    r.readAsDataURL(file);
+  });
+
+/* Importación automática por listado Excel (.xlsx) o CSV (K-09 + K-10). */
+export function ImportEnrollForm() {
+  const t = useT();
+  const copts = useCourseOptions();
+  const [curso, setCurso] = useState("");
+  const [venceEl, setVenceEl] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [result, setResult] = useState<EnrollmentImportResult | null>(null);
+  const { busy, run } = useAction();
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!curso) return toast("Selecciona un curso");
+    if (!file) return toast("Selecciona un archivo .xlsx o .csv");
+    const base64 = await readAsBase64(file);
+    const body: EnrollmentImportRequest = {
+      curso,
+      ...(venceEl ? { venceEl } : {}),
+      archivo: { nombre: file.name, base64 },
+    };
+    const r = await run(
+      () => apiPost<EnrollmentImportResult>("/admin/inscripciones/importar", body),
+      (res) => `Listado procesado: ${res.creados} creados, ${res.existentes} asignados`,
+    );
+    if (r) setResult(r);
+  };
+
+  return (
+    <form className="modal-b" onSubmit={submit}>
+      <p className="ce-hint" style={{ marginTop: 0, marginBottom: 14 }}>
+        <Icon name="info" />{" "}
+        {t("Sube un Excel (.xlsx) o CSV con columna de correo (y opcionalmente nombre). Si el usuario ya existe se le asigna el curso; si no existe se crea su cuenta y se prepara su correo de bienvenida.")}
+      </p>
+      <div className="form-row">
+        <label className="l" htmlFor="impC">
+          {t("Curso")}
+        </label>
+        <select className="input" id="impC" value={curso} onChange={(e) => setCurso(e.target.value)}>
+          <option value="">{t("Selecciona un curso")}</option>
+          {copts.map(([s, title]) => (
+            <option key={s} value={s}>
+              {title}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="form-row">
+        <label className="l" htmlFor="impV">
+          {t("Fecha de baja (opcional)")}
+        </label>
+        <input className="input" id="impV" type="date" value={venceEl} onChange={(e) => setVenceEl(e.target.value)} />
+      </div>
+      <div className="form-row">
+        <label className="l" htmlFor="impF">
+          {t("Archivo Excel (.xlsx) o CSV")}
+        </label>
+        <input
+          className="input file"
+          id="impF"
+          type="file"
+          accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+          onChange={(e) => {
+            setFile(e.currentTarget.files?.[0] ?? null);
+            setResult(null);
+          }}
+        />
+      </div>
+
+      {result ? (
+        <div className="panel" style={{ marginTop: 14, padding: 14 }}>
+          <b style={{ display: "block", marginBottom: 8 }}>{t("Resultado de la carga")}</b>
+          <div className="rows" style={{ marginBottom: 10 }}>
+            <div>
+              <span>{t("Cuentas nuevas creadas")}</span>
+              <b>{result.creados}</b>
+            </div>
+            <div>
+              <span>{t("Existentes asignados")}</span>
+              <b>{result.existentes}</b>
+            </div>
+            <div>
+              <span>{t("Omitidos")}</span>
+              <b>{result.omitidos}</b>
+            </div>
+            <div>
+              <span>{t("Errores")}</span>
+              <b>{result.errores}</b>
+            </div>
+            <div>
+              <span>{t("Correos de bienvenida")}</span>
+              <b>{result.correosBienvenida}</b>
+            </div>
+          </div>
+          {result.detalle.some((d) => d.resultado === "error") ? (
+            <div style={{ fontSize: 12.5, color: "#b42318" }}>
+              {result.detalle
+                .filter((d) => d.resultado === "error")
+                .slice(0, 10)
+                .map((d) => (
+                  <div key={`${d.fila}-${d.correo}`}>
+                    {t("Fila")} {d.fila} ({d.correo || "—"}): {t(d.motivo ?? "Error")}
+                  </div>
+                ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="enr-foot" style={{ marginTop: 16 }}>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={closeModal}>
+          {t(result ? "Cerrar" : "Cancelar")}
+        </button>
+        <button className="btn btn-primary btn-sm" type="submit" disabled={busy || !curso || !file}>
+          <Icon name="upload" /> {t("Procesar listado")}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export const openImportEnroll = () => openModal({ title: "Importar listado (Excel)", size: "md", content: <ImportEnrollForm /> });

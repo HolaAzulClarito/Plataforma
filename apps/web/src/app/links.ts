@@ -25,6 +25,11 @@ export const waCambioNombre = (nombreActual: string): string =>
   `https://wa.me/${LINKS.waAdminNum}?text=` +
   encodeURIComponent(`Hola, solicito actualizar el nombre de mi cuenta en la plataforma de Kirón. Nombre actual: ${nombreActual}. Nombre correcto: `);
 
+/* Enlace de WhatsApp para pedir acceso o información sobre un curso en Academia (K-09). */
+export const waInscripcionCurso = (tituloCurso: string): string =>
+  `https://wa.me/${LINKS.waAdminNum}?text=` +
+  encodeURIComponent(`Hola, me interesa información para acceder al curso "${tituloCurso}" en la Academia Kirón.`);
+
 /* La misma solicitud por correo. */
 export const mailCambioNombre = (nombreActual: string): string =>
   `mailto:${LINKS.mailAdmin}?subject=${encodeURIComponent("Cambio de nombre en la plataforma de Kirón")}&body=` +

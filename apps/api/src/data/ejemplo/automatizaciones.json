@@ -34,5 +34,15 @@
     "activa": true,
     "correo": true,
     "panel": true
+  },
+  {
+    "id": 7,
+    "nombre": "Recordatorio de activación de cuenta",
+    "disparador": "Si el usuario asignado no ha ingresado en {dias} días",
+    "mensaje": "Hola {nombre}, tienes pendiente activar tu cuenta para entrar a {curso}. Ingresa aquí: {enlace}",
+    "activa": true,
+    "correo": true,
+    "panel": false,
+    "dias": 5
   }
 ]

@@ -87,6 +87,11 @@ export interface Enrollment {
   por: string;
   /* Fecha de baja individual opcional (ISO AAAA-MM-DD), usada en inscripciones manuales. */
   venceEl?: string;
+  /* Seguimiento de inscripción automática y recordatorio de activación (K-09, K-10, K-12), ISO AAAA-MM-DD. */
+  asignadoEn?: string;
+  bienvenidaEnviadaEn?: string;
+  recordatorioEnviadoEn?: string;
+  activadoEn?: string;
 }
 
 export type GradeCalc = "mas_alta" | "promedio" | "primer_intento" | "ultimo_intento";
@@ -282,6 +287,8 @@ export interface Automation {
   activa: boolean;
   correo: boolean;
   panel: boolean;
+  /* Plazo configurable en días (p. ej. 1, 3 o 5 días en Recordatorio de activación, K-12). */
+  dias?: number;
 }
 
 export type CertificateKind = "curso" | "diplomado" | "webinar";
