@@ -13,8 +13,8 @@ export const LINKS = {
   /* Teléfono de distribuidores, el mismo del sitio actual (17/12/2026). */
   telDist: "tel:+525557433839",
   telDistLabel: "55 5743 3839",
-  /* WhatsApp del administrador para solicitar cambios de nombre (K-33, 21/12/2026).
-     [FALTA DATO] número de Elías; mientras tanto, el WhatsApp general de Kirón. Solo dígitos con lada de país. */
+  /* WhatsApp de Elías (administrador) para solicitar cambios de nombre (K-33, 21/12/2026): 55 4370 5139.
+     Solo dígitos con lada de país. */
   waAdminNum: "525543705139",
 } as const;
 
