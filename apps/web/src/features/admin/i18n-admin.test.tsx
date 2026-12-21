@@ -95,6 +95,7 @@ const API = {
     inscripcionesPorMes: [{ mes: "10", total: 3 }],
     promedioPorExamen: [{ slug: "oftalmologia", titulo: "Bloque 1", intentos: 2, promedio: 9 }],
     porCurso: [{ slug: "oftalmologia", titulo: "Bloque 1", inscritas: 3, terminaron: 1, tasa: 33, promedio: 9.5, constancias: 1 }],
+    porInstructor: [{ instructor: "Sin instructor asignado", cursos: 1, inscritas: 3, terminaron: 1, tasa: 33, promedio: 9.5, constancias: 1 }],
   } satisfies AcademyReport,
   "/api/admin/productos": { items: [expandProduct({ ...PRODUCTS[0]!, sku: "KI-OF-01" })], total: 1, counts: { all: 1, published: 1, draft: 0 } } satisfies AdminProductList,
   "/api/admin/productos/kiroftal": expandProduct({ ...PRODUCTS[0]!, images: ["/img/p2.png"] }),

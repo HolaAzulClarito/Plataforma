@@ -922,6 +922,16 @@ export interface CourseReportRow {
   constancias: number;
 }
 
+export interface InstructorReportRow {
+  instructor: string;
+  cursos: number;
+  inscritas: number;
+  terminaron: number;
+  tasa: number;
+  promedio: number | null;
+  constancias: number;
+}
+
 export interface AcademyReport {
   kpis: {
     tasaFinalizacion: number;
@@ -930,10 +940,12 @@ export interface AcademyReport {
     inactivos: number;
     constancias: number;
   };
-  /* Inscripciones registradas por mes del año en curso. mes = "01".."12". */
+  /* Inscripciones registradas por mes del año seleccionado (o en curso). mes = "01".."12". */
   inscripcionesPorMes: { mes: string; total: number }[];
   promedioPorExamen: { slug: string; titulo: string; intentos: number; promedio: number }[];
   porCurso: CourseReportRow[];
+  /* Resumen agrupado por instructor (K-43). */
+  porInstructor?: InstructorReportRow[];
 }
 
 export type ReportKind = "alumno" | "curso" | "instructor" | "avance" | "inactividad";

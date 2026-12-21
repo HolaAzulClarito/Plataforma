@@ -12,7 +12,7 @@ import { apiPost } from "../../lib/api";
 import { cx } from "../../lib/cx";
 import { prefersReducedMotion } from "../../lib/motion";
 import { toast } from "../../state/toasts";
-import { downloadApiCsv, initialsOf, StateTag, useAction, useAdminApi } from "./common";
+import { DateRangeBar, downloadApiCsv, initialsOf, qs, StateTag, useAction, useAdminApi, type DateRangeFilterValue } from "./common";
 import { MainHead } from "./Shell";
 
 const num = (n: number) => n.toLocaleString("es-MX");
@@ -59,7 +59,7 @@ function Kpi({ icono, nombre, c }: { icono: IconName; nombre: string; c: Contado
 }
 
 /* Barras de un indicador por mes: una sola serie a la vez (se elige arriba), valor encima y tabla para lectores. */
-function PorMes({ data }: { data: Dashboard["porMes"] }) {
+function PorMes({ data, filtered }: { data: Dashboard["porMes"]; filtered: boolean }) {
   const t = useT();
   const [serie, setSerie] = useState<Serie>("registros");
   const ref = useRef<HTMLDivElement>(null);
@@ -78,7 +78,7 @@ function PorMes({ data }: { data: Dashboard["porMes"] }) {
       <div className="tb-chart-h">
         <div>
           <h3>{t(nombre)}</h3>
-          <p className="sub">{t("Por mes, últimos 6 meses")}</p>
+          <p className="sub">{t(filtered ? "Por mes, periodo seleccionado" : "Por mes, últimos 6 meses")}</p>
         </div>
         <div className="seg seg-sm" role="group" aria-label={t("Indicador")}>
           {SERIES.map(([k, l]) => (
@@ -209,9 +209,13 @@ function TopCursos({ c }: { c: Dashboard["topCursos"] }) {
 
 export function TableroPage() {
   const t = useT();
-  const { data, loading, error, refetch } = useAdminApi<Dashboard>("/admin/tablero");
+  const [rango, setRango] = useState<DateRangeFilterValue>({ mes: "", desde: "", hasta: "" });
+  const invalid = Boolean(rango.desde && rango.hasta && rango.desde > rango.hasta);
+  const query = invalid ? "" : qs(rango);
+  const filtered = Boolean(!invalid && (rango.mes || rango.desde || rango.hasta));
+  const { data, loading, error, refetch } = useAdminApi<Dashboard>("/admin/tablero" + query);
   const exportCsv = async () => {
-    if (await downloadApiCsv("/admin/tablero?formato=csv", "tablero-kiron.csv")) toast("Tablero exportado");
+    if (await downloadApiCsv("/admin/tablero" + qs({ formato: "csv", ...(invalid ? {} : rango) }), "tablero-kiron.csv")) toast("Tablero exportado");
   };
   return (
     <>
@@ -224,6 +228,7 @@ export function TableroPage() {
           </button>
         }
       />
+      <DateRangeBar idPrefix="tb" value={rango} onChange={setRango} />
       <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
       {data ? (
         <>
@@ -234,7 +239,7 @@ export function TableroPage() {
             <Kpi icono="award" nombre="Constancias emitidas" c={data.constancias} />
           </div>
           <div className="tb-grid">
-            <PorMes data={data.porMes} />
+            <PorMes data={data.porMes} filtered={filtered} />
             <Pendientes d={data} />
             <ProximosWebinars w={data.proximosWebinars} />
             <TopCursos c={data.topCursos} />

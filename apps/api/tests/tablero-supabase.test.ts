@@ -83,4 +83,17 @@ describe("tablero con Supabase", () => {
     expect(csv).toContain(`"2026-11","2","0","0"`);
     expect(csv).not.toContain("datos del demo");
   });
+
+  it("K-41: filtra por mes y por rango de fechas en Supabase", async () => {
+    const nov = await dashboard(o, { mes: "2026-11" });
+    expect(nov.porMes.map((m) => m.mes)).toEqual(["2026-11"]);
+    expect(nov.medicos.total).toBe(2);
+    expect(nov.registrosWebinars.total).toBe(2);
+    expect(nov.constancias.total).toBe(0);
+
+    const octNov = await dashboard(o, { desde: "2026-10-01", hasta: "2026-11-30" });
+    expect(octNov.porMes.map((m) => m.mes)).toEqual(["2026-10", "2026-11"]);
+    expect(octNov.medicos.total).toBe(2);
+    expect(octNov.constancias.total).toBe(1);
+  });
 });
