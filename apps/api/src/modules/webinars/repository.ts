@@ -31,6 +31,9 @@ export interface FilaWebinar {
   grabacion_id: string | null;
   flyer_ruta: string | null;
   publicado: boolean;
+  /* K-20. Se leen con to_jsonb para que la consulta no falle si la migración 20261231001000 aún no se aplica. */
+  categoria: string | null;
+  especie: "perro" | "gato" | "ambos" | null;
   registrados: number;
   asistentes: number;
 }
@@ -48,12 +51,14 @@ let tieneColAcceso: boolean | null = null;
 const COLUMNAS_CON_ACCESO = sql`w.id, w.slug, w.titulo, w.titulo_en, w.subtitulo, w.subtitulo_en, w.descripcion, w.descripcion_en, w.grado, w.ponente,
   to_char(w.inicio at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as inicio, w.duracion, w.umbral, w.modo,
   w.youtube_id, w.zoom_url, w.facebook_url, w.grabacion_id, w.flyer_ruta, w.publicado,
+  to_jsonb(w)->>'categoria' as categoria, to_jsonb(w)->>'especie' as especie,
   (select count(*)::int from public.webinar_registros r where r.webinar_id = w.id) as registrados,
   (select count(*)::int from public.webinar_registros r where r.webinar_id = w.id and r.entro_transmision_en is not null) as asistentes`;
 
 const COLUMNAS_SIN_ACCESO = sql`w.id, w.slug, w.titulo, w.titulo_en, w.subtitulo, w.subtitulo_en, w.descripcion, w.descripcion_en, w.grado, w.ponente,
   to_char(w.inicio at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as inicio, w.duracion, w.umbral, w.modo,
   w.youtube_id, w.zoom_url, w.facebook_url, w.grabacion_id, w.flyer_ruta, w.publicado,
+  to_jsonb(w)->>'categoria' as categoria, to_jsonb(w)->>'especie' as especie,
   (select count(*)::int from public.webinar_registros r where r.webinar_id = w.id) as registrados,
   0::int as asistentes`;
 
@@ -108,6 +113,17 @@ export async function grabaciones(marca: string, ahora: Date): Promise<FilaWebin
   );
 }
 
+/* Categoría y especie (K-20) van aparte: sin la migración aplicada no se guardan, pero el resto del webinar sí. */
+async function guardarClasificacion(marca: string, slug: string, d: DatosWebinar): Promise<void> {
+  await withDb(async (db) => {
+    try {
+      await db.execute(sql`update public.webinars set categoria = ${d.categoria}, especie = ${d.especie} where marca = ${marca} and slug = ${slug}`);
+    } catch (e) {
+      if (!esFaltaColumna(e)) throw e;
+    }
+  });
+}
+
 export async function crear(marca: string, d: DatosWebinar): Promise<void> {
   try {
     await withDb(async (db) => {
@@ -120,6 +136,7 @@ export async function crear(marca: string, d: DatosWebinar): Promise<void> {
     if (esDuplicado(e)) throw conflict(YA_EXISTE);
     throw e;
   }
+  await guardarClasificacion(marca, d.slug, d);
 }
 
 /* Reemplaza los datos del webinar `slug` (que puede cambiar a d.slug). */
@@ -137,6 +154,7 @@ export async function actualizar(marca: string, slug: string, d: DatosWebinar): 
     if (esDuplicado(e)) throw conflict(YA_EXISTE);
     throw e;
   }
+  await guardarClasificacion(marca, d.slug, d);
 }
 
 export async function publicar(marca: string, slug: string, publicado: boolean): Promise<void> {

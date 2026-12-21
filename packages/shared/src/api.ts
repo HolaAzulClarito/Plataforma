@@ -30,6 +30,7 @@ import type {
   EditorQuestionType,
   Enrollment,
   EnrollmentState,
+  EspecieWebinar,
   ExamConfig,
   ExamLayout,
   GradeCalc,
@@ -540,6 +541,9 @@ export interface WebinarCreateRequest {
   /* "grabacion": alta de un webinar que ya pasó, solo con su video (fecha pasada y grabación obligatoria; no lleva
      transmisión ni registro). Sin valor: "evento". */
   tipo?: TipoWebinar;
+  /* Categoría o especialidad y especie, para los filtros de las grabaciones (K-20). */
+  categoria?: string;
+  especie?: EspecieWebinar | null;
 }
 
 export type TipoWebinar = "evento" | "grabacion";

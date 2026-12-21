@@ -23,6 +23,8 @@ const W: WebinarSummary = {
   flyer: null,
   modo: "cloudflare",
   publicado: true,
+  categoria: "",
+  especie: null,
 };
 const st = (over: Partial<MyWebinarStatus> = {}): MyWebinarStatus => ({ slug: "proximo", registrado: false, asistio: false, youtube: null, puntos: 0, constancia: null, asistenciaDisponible: true, ...over });
 

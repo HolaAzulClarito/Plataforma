@@ -354,6 +354,11 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
     "Recommended: landscape, 1920 × 1080 px (16:9). Other sizes are shown in full, uncropped, on the landing page, in the Academy and in the vet dashboard carousel.",
   "Este flyer mide {w} × {h} px. Para que se vea a todo lo ancho, súbelo en 1920 × 1080 px.":
     "This flyer is {w} × {h} px. To fill the full width, upload it at 1920 × 1080 px.",
+  "Categoría y especie": "Category and species",
+  "Categoría o especialidad": "Category or specialty",
+  "Por ejemplo, Parasitología": "For example, Parasitology",
+  "Sin especificar": "Not specified",
+  "Opcionales. Sirven para buscar y filtrar en Webinars anteriores.": "Optional. Used to search and filter Past webinars.",
   // Webinars en Facebook Live (09/12/2026)
   "Transmisión en Facebook Live": "Facebook Live stream",
   "Liga de la transmisión en Facebook": "Facebook stream link",

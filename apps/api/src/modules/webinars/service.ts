@@ -121,6 +121,8 @@ const nextSummary = (): WebinarSummary => {
     flyer: w.img,
     modo: "cloudflare",
     publicado: true,
+    categoria: "",
+    especie: null,
   };
 };
 
@@ -142,6 +144,8 @@ const toSummary = (w: StoredWebinar): WebinarSummary => ({
   flyer: w.flyer,
   modo: w.modo,
   publicado: w.publicado,
+  categoria: w.categoria ?? "",
+  especie: w.especie ?? null,
 });
 
 const toAdmin = (w: StoredWebinar, o: OpcionesWebinars): AdminWebinar => {
@@ -220,6 +224,8 @@ const memoria = {
       flyer: body.flyer === undefined ? (previo?.flyer ?? null) : body.flyer,
       /* En la plataforma la clave la genera Cloudflare Stream. */
       clave: previo?.clave ?? "ejemplo-" + randomBytes(6).toString("hex"),
+      categoria: body.categoria?.trim() ?? "",
+      especie: body.especie ?? null,
     };
   },
 };
@@ -246,6 +252,8 @@ const filaASummary = (f: FilaWebinar, o: OpcionesWebinars): WebinarSummary => {
     flyer: f.flyer_ruta ? almacenUrl(o, f.flyer_ruta) : null,
     modo: f.modo,
     publicado: f.publicado,
+    categoria: f.categoria ?? "",
+    especie: f.especie ?? null,
   };
 };
 
@@ -324,6 +332,8 @@ const filaAEscribir = (body: WebinarCreateRequest, flyerRuta: string | null): Da
   grabacion_id: youtubeId(body.grabacion) ?? null,
   flyer_ruta: flyerRuta,
   publicado: body.publicado,
+  categoria: body.categoria?.trim() || null,
+  especie: body.especie ?? null,
 });
 
 /* Constancia: la de todo registrado, haya entrado o no (decisión del 08/12/2026), desde el día siguiente al webinar a las

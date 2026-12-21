@@ -164,3 +164,8 @@
 @media (max-width:1000px){.wl-cuerpo{grid-template-columns:1fr}.wl-lado{position:static;order:-1}}
 @media (max-width:900px){.wl-barra{justify-content:flex-start}.wl-room .lr-main{min-height:0;grid-template-columns:1fr}.wl-room .lr-stage{aspect-ratio:16/9}}
 @media (max-width:640px){.wl-datos{grid-template-columns:1fr 1fr;width:100%}.wl-datos div:last-child{grid-column:1/-1}.wl-cabeza{text-align:left}.wl-cabeza .badge{margin:0}}
+/* Filtros de Webinars anteriores (K-20). */
+.wf-filtros{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;margin:0 0 24px}
+.wf-filtros .form-row{flex:1 1 200px;max-width:280px;margin:0}
+.wf-filtros .btn{margin-bottom:4px}
+@media (max-width:640px){.wf-filtros .form-row{max-width:none;flex-basis:100%}}

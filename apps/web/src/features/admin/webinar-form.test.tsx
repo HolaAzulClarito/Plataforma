@@ -80,6 +80,8 @@ describe("lista de webinars: pestañas y filtro", () => {
     flyer: null,
     modo: "facebook",
     publicado,
+    categoria: "",
+    especie: null,
     servidor: "",
     clave: "",
     youtube: "",
