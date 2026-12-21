@@ -55,6 +55,7 @@ export const editorToCourse = (e: EditorCourse): Course => ({
   ...(e.precioRegular > e.precio ? { was: e.precioRegular } : {}),
   tone: e.tone ?? "b",
   ...(e.portada ? { img: e.portada } : {}),
+  ...(e.fechaBaja ? { fechaBaja: e.fechaBaja } : {}),
 });
 
 const refOfCatalog = (c: Course): CourseRef => {
@@ -97,6 +98,8 @@ export const getCourse = (slug: string): CourseRef => {
 export const isVisible = (r: CourseRef): boolean => courseIsPublic(r.estado, r.fechaProg, hoyIso());
 
 export const courseTitle = (slug: string): string => findCourse(slug)?.course.title ?? slug;
+
+export const courseCloseDate = (slug: string): string => findCourse(slug)?.course.fechaBaja ?? "";
 
 export const courseKind = (r: CourseRef): CourseKind => (r.editor ? r.editor.tipo : r.course.price ? "Diplomado" : "Curso");
 

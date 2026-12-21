@@ -41,6 +41,7 @@ export const UpdateBody = z.object({
   precio: price.optional(),
   estado: CourseStateSchema.optional(),
   fechaProg: optionalIsoDate.optional(),
+  fechaBaja: optionalIsoDate.optional(),
   portada: Cover.nullish(),
 });
 

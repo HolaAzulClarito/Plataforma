@@ -6,7 +6,11 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { Link, useParams } from "react-router";
 import {
   DEMO_USER,
+  effectiveExpiryDate,
+  hasActiveCourseAccess,
+  isEnrollmentExpired,
   isoToMx,
+  todayIso,
   type AcademySettings,
   type ClubReward,
   type Course,
@@ -98,7 +102,7 @@ export function CursoPage() {
     );
   const d = detail.data;
   const mine = enrs.data?.find((e) => e.s === slug);
-  if (role === "mvz" && mine?.st === "approved") return <CourseView d={d} onEnrollmentLost={enrs.refetch} />;
+  if (role === "mvz" && hasActiveCourseAccess(mine?.st, d.course.fechaBaja, mine?.venceEl, todayIso())) return <CourseView d={d} onEnrollmentLost={enrs.refetch} />;
   if (role === "admin" && preview.data) return <AdminPreview d={preview.data} focus={!!preview.data.ajustes?.enfoque} />;
   return <Landing d={d} enr={mine} onChange={enrs.refetch} />;
 }
@@ -249,10 +253,28 @@ function Landing({ d, enr, onChange }: { d: CourseDetail; enr?: Enrollment; onCh
       if (reward) setTimeout(() => toast(`Este curso cuesta ${reward.puntos.toLocaleString("es-MX")} puntos. Aquí ves tu saldo.`), 300);
     });
 
+  const today = todayIso();
+  const expiry = effectiveExpiryDate(c.fechaBaja, enr?.venceEl);
+  const expired = enr?.st === "approved" && isEnrollmentExpired(expiry, today);
+  const courseClosed = isEnrollmentExpired(c.fechaBaja, today);
   const pending = enr?.st === "pending";
   const cancelled = enr?.st === "cancelled";
   let buy;
-  if (pending)
+  if (expired && expiry)
+    buy = (
+      <div className="notice" style={{ margin: "8px 0 4px" }} role="status">
+        <Icon name="clock" />
+        <span>{t(`Tu acceso a este curso cerró el ${isoToMx(expiry)}. Tus certificados emitidos se conservan.`)}</span>
+      </div>
+    );
+  else if (courseClosed && c.fechaBaja)
+    buy = (
+      <div className="notice" style={{ margin: "8px 0 4px" }} role="status">
+        <Icon name="lock" />
+        <span>{t(`Este curso cerró el ${isoToMx(c.fechaBaja)}.`)}</span>
+      </div>
+    );
+  else if (pending)
     buy = (
       <div className="notice" style={{ margin: "8px 0 4px" }} role="status">
         <Icon name="clock" />
@@ -412,6 +434,14 @@ function Landing({ d, enr, onChange }: { d: CourseDetail; enr?: Enrollment; onCh
                   <Icon name="layers" /> {t("Módulos")}
                 </span>
                 <b>{mods}</b>
+              </div>
+            ) : null}
+            {c.fechaBaja ? (
+              <div className="cl-inc-row">
+                <span>
+                  <Icon name="clock" /> {t("Disponible hasta")}
+                </span>
+                <b>{isoToMx(c.fechaBaja)}</b>
               </div>
             ) : null}
             <div className="cl-inc-row" style={{ borderBottom: 0 }}>

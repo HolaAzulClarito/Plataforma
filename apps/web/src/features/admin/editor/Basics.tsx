@@ -26,13 +26,19 @@ export function BasicsForm({ api, onSaved }: { api: EditorApi; onSaved: (d: Edit
     precio: String(c.precio),
     estado: (c.estado === "papelera" ? "borrador" : c.estado) as CourseState,
     fechaProg: c.fechaProg,
+    fechaBaja: c.fechaBaja ?? "",
   });
   const [portada, setPortada] = useState<string | null | undefined>(undefined);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    setF((p) => ({ ...p, estado: (c.estado === "papelera" ? "borrador" : c.estado) as CourseState, fechaProg: c.fechaProg }));
-  }, [c.estado, c.fechaProg]);
+    setF((p) => ({
+      ...p,
+      estado: (c.estado === "papelera" ? "borrador" : c.estado) as CourseState,
+      fechaProg: c.fechaProg,
+      fechaBaja: c.fechaBaja ?? "",
+    }));
+  }, [c.estado, c.fechaProg, c.fechaBaja]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((p) => ({ ...p, [k]: e.target.value }));
 
   const submit = async (e: FormEvent) => {
@@ -49,6 +55,7 @@ export function BasicsForm({ api, onSaved }: { api: EditorApi; onSaved: (d: Edit
       precio: Number(f.precio),
       estado: f.estado,
       fechaProg: f.estado === "programado" ? f.fechaProg : "",
+      fechaBaja: f.fechaBaja,
       ...(portada !== undefined ? { portada } : {}),
     };
     const pe = priceError(body.precio!, body.precioRegular!);
@@ -166,6 +173,20 @@ export function BasicsForm({ api, onSaved }: { api: EditorApi; onSaved: (d: Edit
             <input className="input" type="date" id="bFp" min={todayIso()} value={f.fechaProg} onChange={set("fechaProg")} />
           </div>
         ) : null}
+        <div className="form-row">
+          <label className="l" htmlFor="bFb">{t("Fecha de baja del curso (opcional)")}</label>
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <input className="input" type="date" id="bFb" value={f.fechaBaja} onChange={set("fechaBaja")} />
+            {f.fechaBaja ? (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setF((p) => ({ ...p, fechaBaja: "" }))}>
+                {t("Quitar")}
+              </button>
+            ) : null}
+          </div>
+          <p className="ce-hint" style={{ marginTop: 6 }}>
+            <Icon name="info" /> {t("Ese día todos los alumnos pierden acceso al curso, sin importar cuándo se inscribieron. Sus certificados se conservan.")}
+          </p>
+        </div>
       </div>
       {err ? (
         <p className="err" role="alert" style={{ color: "#b42318", fontSize: 13.5, marginBottom: 12 }}>

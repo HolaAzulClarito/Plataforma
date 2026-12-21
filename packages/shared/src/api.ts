@@ -238,6 +238,10 @@ export interface AdminEnrollment extends Enrollment {
   nombre: string;
   correo: string;
   titulo: string;
+  /* Fecha efectiva de baja (la más temprana entre cierre del curso y fecha manual), o null. */
+  venceEfectiva?: string | null;
+  /* true si el acceso ya venció por fecha de baja. */
+  vencida?: boolean;
 }
 
 export interface AdminEnrollmentList {
@@ -249,10 +253,14 @@ export interface AdminEnrollRequest {
   curso: string;
   /* Correos de alumnos registrados. */
   correos: string[];
+  /* Fecha de baja opcional (ISO AAAA-MM-DD) para casos aislados de inscripción manual. */
+  venceEl?: string;
 }
 
 export interface EnrollmentStateRequest {
   estado: EnrollmentState;
+  /* Opcional: actualiza o limpia (cadena vacía) la fecha de baja individual. */
+  venceEl?: string;
 }
 
 export interface EnrollmentBulkRequest {
@@ -858,11 +866,20 @@ export interface StudentAttempt {
   enCurso: boolean;
 }
 
-/* Un curso del alumno en su detalle. Avance, nota y estado solo aplican con la inscripción aprobada. */
+/* Un curso del alumno en su detalle. Distingue acceso vigente hoy de histórico (vencido o desactivado), conservando constancias y notas. */
+export type InactiveAccessReason = "vencido" | "cancelado" | "pendiente";
+
 export interface StudentCourse {
+  inscripcionId: number;
   s: string;
   titulo: string;
   inscripcion: EnrollmentState;
+  /* true si hoy tiene acceso activo al curso (aprobada y no vencida). */
+  accesoActivo: boolean;
+  /* Fecha efectiva de baja (ISO AAAA-MM-DD), o null si no tiene fecha de cierre. */
+  venceEl: string | null;
+  /* Motivo por el que ya no tiene acceso activo, o null si está vigente. */
+  motivoInactivo: InactiveAccessReason | null;
   /* Fecha de la inscripción DD/MM/AAAA. */
   inscrito: string;
   avance: number | null;
@@ -1039,6 +1056,7 @@ export interface EditorCourseUpdateRequest {
   precio?: number;
   estado?: CourseState;
   fechaProg?: string;
+  fechaBaja?: string;
   portada?: string | null;
 }
 

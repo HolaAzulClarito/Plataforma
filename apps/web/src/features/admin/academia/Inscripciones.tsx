@@ -11,7 +11,7 @@ import type {
   EnrollmentState,
   StudentRow,
 } from "@kiron/shared";
-import { normalize } from "@kiron/shared";
+import { isoToMx, normalize } from "@kiron/shared";
 import { Icon } from "../../../components/Icon";
 import { ApiStatus, Notice } from "../../../components/ui";
 import { useT } from "../../../i18n";
@@ -48,7 +48,12 @@ function EnrollRow({ e, checked, onCheck }: { e: AdminEnrollment; checked: boole
       <td>{e.titulo}</td>
       <td className="nowrap">{e.f}</td>
       <td>
-        <StateTag cls={cls}>{t(label)}</StateTag>
+        {e.st === "approved" && e.vencida ? <StateTag cls="st-rev">{t("Vencida")}</StateTag> : <StateTag cls={cls}>{t(label)}</StateTag>}
+        {e.venceEfectiva ? (
+          <small style={{ display: "block", color: "var(--muted)", marginTop: 3 }}>
+            {t("Baja")} · {isoToMx(e.venceEfectiva)}
+          </small>
+        ) : null}
       </td>
       <td>{t(e.por)}</td>
       <td className="nowrap">
@@ -208,6 +213,7 @@ export function EnrollForm({ preselect }: { preselect?: string }) {
   const [busqueda, setBusqueda] = useState("");
   const students = useAdminApi<StudentRow[]>("/admin/academia/alumnos" + qs({ q: busqueda }));
   const [curso, setCurso] = useState("");
+  const [venceEl, setVenceEl] = useState("");
   const [filter, setFilter] = useState("");
   const deferredFilter = useDeferredValue(filter);
   useEffect(() => {
@@ -243,7 +249,7 @@ export function EnrollForm({ preselect }: { preselect?: string }) {
       toast("Elige al menos un estudiante");
       return;
     }
-    const body: AdminEnrollRequest = { curso, correos: [...picked.keys()] };
+    const body: AdminEnrollRequest = { curso, correos: [...picked.keys()], ...(venceEl ? { venceEl } : {}) };
     const n = picked.size;
     const r = await run(
       () => apiPost<{ inscritas: Enrollment[] }>("/admin/inscripciones", body),
@@ -269,6 +275,16 @@ export function EnrollForm({ preselect }: { preselect?: string }) {
             </option>
           ))}
         </select>
+      </div>
+
+      <div className="form-row">
+        <label className="l" htmlFor="enV">
+          {t("Fecha de baja (opcional)")}
+        </label>
+        <input className="input" id="enV" type="date" value={venceEl} onChange={(e) => setVenceEl(e.target.value)} />
+        <p className="ce-hint" style={{ marginTop: 6 }}>
+          {t("Déjalo vacío para usar solo la fecha de cierre del curso (si tiene).")}
+        </p>
       </div>
 
       <div className="form-row">
