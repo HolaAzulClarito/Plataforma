@@ -59,6 +59,17 @@ describe("constancia de cada curso o webinar (demo)", () => {
     expect((await call("GET", `/api/me/constancias/${folio}?orientacion=vertical`, { role: "mvz" })).status).toBe(404);
   });
 
+  it("sin plantilla la de por defecto es la vertical; la primera vertical que se sube es con la que se emiten (21/12/2026)", async () => {
+    const sinDiseno = (await admin.get("/constancias/webinars/opciones")).body.find((x: { diseno: unknown }) => !x.diseno) as { ref: string } | undefined;
+    expect(sinDiseno).toBeDefined();
+    const ini = (await admin.get(`/constancias/webinars/de/${sinDiseno!.ref}`)).body;
+    expect(ini).toMatchObject({ porDefecto: "vertical", horizontal: null, vertical: null });
+    const v = (await admin.post(`/constancias/webinars/de/${sinDiseno!.ref}/vertical`, V)).body;
+    expect(v).toMatchObject({ porDefecto: "vertical", horizontal: null });
+    const opcion = (await admin.get("/constancias/webinars/opciones")).body.find((x: { ref: string }) => x.ref === sinDiseno!.ref);
+    expect(opcion.diseno).toBe(v.vertical.clave);
+  });
+
   it("una plantilla por defecto vertical (webinars migrados) va en Vertical; una horizontal nueva la deja como alterna", async () => {
     const alta = await admin.post("/constancias/cursos/disenos", { ...V, nombre: "Migrada vertical" });
     expect(alta.status).toBe(201);

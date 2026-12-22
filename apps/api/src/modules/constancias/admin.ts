@@ -272,14 +272,14 @@ async function opcionDe(g: GrupoConstancias, ref: string, o: OpcionesConstancias
 }
 
 /* La de por defecto (con la que se emiten) va en la pestaña de su orientación real; la versión alterna solo cuenta si es
-   vertical y la de por defecto horizontal (el médico la descarga como "vertical"). Sin plantilla, la de por defecto es el
-   diseño horizontal de Kirón. */
+   vertical y la de por defecto horizontal (el médico la descarga como "vertical"). Sin plantilla, la de por defecto es la
+   vertical (21/12/2026): la primera que se suba, vertical u horizontal, es con la que se emiten. */
 export async function constanciaDeRef(g: GrupoConstancias, ref: string, o: OpcionesConstancias = {}): Promise<ConstanciaDeRef> {
   const x = await opcionDe(g, ref, o);
   const disenos = await listarDisenos(g, o);
   const de = (clave: string | null | undefined) => (clave ? (disenos.find((d) => d.clave === clave) ?? null) : null);
   const principal = de(x.diseno);
-  const porDefecto: OrientacionDiseno = principal ? orientacionDeDiseno(principal) : "horizontal";
+  const porDefecto: OrientacionDiseno = principal ? orientacionDeDiseno(principal) : "vertical";
   const alterna = de(x.vertical);
   const vertical = porDefecto === "vertical" ? principal : alterna && alterna.clave !== principal?.clave && orientacionDeDiseno(alterna) === "vertical" ? alterna : null;
   return { grupo: g, ref, titulo: x.titulo, emitidas: x.emitidas, horizontal: porDefecto === "horizontal" ? principal : null, vertical, porDefecto };

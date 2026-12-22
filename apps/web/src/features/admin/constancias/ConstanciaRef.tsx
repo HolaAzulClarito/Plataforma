@@ -2,7 +2,8 @@
    /admin/constancias/:grupo/de/:ref. Dos versiones, cada una con su plantilla y su espacio del nombre (posición, ancho,
    tamaño, grosor y color):
    - La de por defecto: con ella se emiten las constancias. Va en la pestaña de su orientación real (16/12/2026: las de los
-     webinars migrados son verticales) y la página abre en esa pestaña. Sin plantilla, el diseño horizontal de Kirón.
+     webinars migrados son verticales) y la página abre en esa pestaña. Sin plantilla abre en Vertical (21/12/2026) y el
+     médico ve "Constancia aún no disponible" hasta que se suba una.
    - Vertical alterna, opcional (solo si la de por defecto es horizontal): el médico la puede elegir al descargar.
    Cada plantilla es un diseño normal: también aparece en Constancias > Diseños. */
 import { useState, type ReactNode } from "react";
@@ -92,7 +93,9 @@ function SinPlantilla({ data, orientacion }: { data: ConstanciaDeRef; orientacio
   const t = useT();
   const horizontal = orientacion === "horizontal";
   /* Una horizontal que entra sobre una vertical de por defecto pasa a ser la de por defecto: cambia las ya emitidas. */
-  const sobreVertical = horizontal && data.porDefecto === "vertical";
+  const sobreVertical = horizontal && data.porDefecto === "vertical" && !!data.vertical;
+  /* Sin ninguna plantilla: la primera que se suba (vertical u horizontal) es con la que se emiten. */
+  const ninguna = !data.horizontal && !data.vertical;
   return (
     <div className="cr-vacio">
       <ElegirPlantilla grupo={data.grupo} refCurso={data.ref} orientacion={orientacion} reemplaza={sobreVertical ? data.emitidas : 0} className="ce-drop">
@@ -103,10 +106,12 @@ function SinPlantilla({ data, orientacion }: { data: ConstanciaDeRef; orientacio
       <p className="ce-hint">
         <Icon name="info" />{" "}
         {t(
-          sobreVertical
-            ? "Opcional. Si la subes, las constancias se emiten en horizontal y la vertical queda como opción al descargar."
-            : horizontal
-              ? "Sin plantilla, las constancias usan el diseño por defecto de Kirón."
+          ninguna
+            ? horizontal
+              ? "Si la constancia va en horizontal, súbela aquí: con ella se emiten las constancias."
+              : "Sin plantilla, el médico ve «Constancia aún no disponible». Súbela para que pueda descargarla."
+            : sobreVertical
+              ? "Opcional. Si la subes, las constancias se emiten en horizontal y la vertical queda como opción al descargar."
               : "Opcional. Si la subes, el médico puede elegir descargar su constancia en vertical.",
         )}
       </p>
@@ -174,7 +179,7 @@ export function ConstanciaRefPage({ grupo, refCurso }: { grupo: GrupoConstancias
   const { data, loading, error, refetch } = useAdminApi<ConstanciaDeRef>(`/admin/constancias/${grupo}/de/${encodeURIComponent(refCurso)}`);
   /* Abre en la pestaña de la plantilla con la que se emiten (la de los webinars migrados es vertical). */
   const [elegida, setOrientacion] = useState<OrientacionDiseno | null>(null);
-  const orientacion = elegida ?? data?.porDefecto ?? "horizontal";
+  const orientacion = elegida ?? data?.porDefecto ?? "vertical";
   const webinars = grupo === "webinars";
   const d = data ? data[orientacion] : null;
   return (
@@ -199,7 +204,7 @@ export function ConstanciaRefPage({ grupo, refCurso }: { grupo: GrupoConstancias
               <button key={o} type="button" role="tab" aria-selected={orientacion === o} className={cx("chip-t", orientacion === o && "on")} onClick={() => setOrientacion(o)}>
                 <Icon name={o === "horizontal" ? "rectangle-horizontal" : "rectangle-vertical"} /> {t(label)}
                 {o === data.porDefecto ? <small className="cr-tag">{t("por defecto")}</small> : null}
-                <small className="cr-tag">{t(data[o] ? "lista" : o === data.porDefecto ? "diseño de Kirón" : "sin plantilla")}</small>
+                <small className="cr-tag">{t(data[o] ? "lista" : "sin plantilla")}</small>
               </button>
             ))}
           </div>

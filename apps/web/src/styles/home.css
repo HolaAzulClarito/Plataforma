@@ -4,7 +4,7 @@
 /* ---------- Tu panel ----------
    Sección clara y sobria: lista con divisiones finas a la izquierda y una captura real del panel a la derecha. */
 .hp-sec{padding-top:88px;padding-bottom:88px;overflow-x:clip}
-.hp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:72px;align-items:center}
+.hp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:56px;align-items:center}
 .hp-h{margin-top:16px;max-width:520px}
 .hp-lead{margin-top:16px;max-width:520px}
 .hp-lista{list-style:none;margin:32px 0 0;padding:0;border-top:1px solid var(--border)}
@@ -23,8 +23,8 @@
 .hp-link:hover{color:var(--green-800)}
 .hp-ico{display:none}
 .hp-fig{margin:0;min-width:0}
-/* La captura sale del borde derecho de la columna (se recorta con la página), como una ventana que sigue. */
-.hp-captura{display:block;width:128%;max-width:none;height:auto;border-radius:16px;border:1px solid var(--border);box-shadow:0 1px 2px rgba(24,24,24,.06),0 28px 60px rgba(24,24,24,.14)}
+/* La captura cabe en su columna en cualquier monitor (21/12/2026: antes salía del borde derecho y se cortaba). */
+.hp-captura{display:block;width:100%;max-width:100%;height:auto;border-radius:16px;border:1px solid var(--border);box-shadow:0 1px 2px rgba(24,24,24,.06),0 28px 60px rgba(24,24,24,.14)}
 .hp-fig figcaption{margin:16px 0 0;max-width:420px;font-size:13.5px;line-height:1.5;color:var(--muted)}
 
 /* ---------- Lo que encuentras aquí ---------- */
@@ -191,26 +191,31 @@
 /* Buscador en escritorio (15/12/2026): caja con título a la izquierda y buscador ancho a la derecha; en tablet y móvil
    se queda como estaba (sin título y sin la etiqueta de las píldoras). */
 .hf-intro,.hf-chips-t{display:none}
+/* 21/12/2026: bloque verde oscuro de Kirón (#3A5806) con brillo verde, más compacto; buscador blanco y píldoras claras. */
 @media (min-width:981px){
-  .hf-inicio .wrap{padding-top:40px;padding-bottom:56px}
-  .hf-caja{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;align-items:center;background:var(--surface-alt);border:1px solid var(--border);border-radius:28px;padding:40px 48px}
+  .hf-inicio .wrap{padding-top:32px;padding-bottom:44px}
+  .hf-caja{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px;align-items:center;border-radius:28px;padding:34px 40px;color:#fff;
+    background:radial-gradient(circle at 94% -20%,rgba(140,200,2,.34) 0,rgba(140,200,2,0) 46%),radial-gradient(circle at -4% 130%,rgba(169,202,72,.2) 0,rgba(169,202,72,0) 42%),var(--green-800);
+    box-shadow:0 24px 50px -24px rgba(58,88,6,.55)}
   .hf-intro{display:block}
-  .hf-titulo{font:700 30px/1.15 var(--f-display);color:var(--ink);margin:14px 0 10px;letter-spacing:-.01em}
-  .hf-intro p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.55;max-width:400px}
+  .hf-intro .eyebrow{color:var(--cyan)}
+  .hf-titulo{font:700 30px/1.15 var(--f-display);color:#fff;margin:12px 0 8px;letter-spacing:-.01em}
+  .hf-intro p{margin:0;color:rgba(255,255,255,.8);font-size:15px;line-height:1.55;max-width:380px}
   .hf-busqueda .hero-search-wrap{max-width:none}
-  .hf-inicio .hero-search{max-width:none;min-height:66px;padding:7px 7px 7px 24px;border:1.5px solid var(--border);box-shadow:0 10px 30px rgba(15,23,42,.06);transition:border-color .2s,box-shadow .2s}
-  .hf-inicio .hero-search:focus-within{border-color:var(--green-700);box-shadow:0 0 0 4px var(--green-50),0 12px 32px rgba(15,23,42,.08)}
+  .hf-inicio .hero-search{max-width:none;min-height:64px;padding:7px 7px 7px 22px;border:0;box-shadow:0 14px 34px rgba(0,0,0,.22);transition:box-shadow .2s}
+  .hf-inicio .hero-search:focus-within{box-shadow:0 0 0 4px rgba(140,200,2,.55),0 14px 34px rgba(0,0,0,.22)}
   .hf-inicio .hero-search>.ico{width:20px;height:20px}
   .hf-inicio .hero-search input{font-size:17px;padding:14px 14px}
   .hf-inicio .hf-btn{gap:8px;padding:15px 26px;font-size:15px}
   .hf-btn>.ico{display:block;width:18px;height:18px;transition:transform .2s}
   .hf-btn:hover>.ico{transform:translateX(3px)}
-  .hf-inicio .hero-chips{align-items:center;margin-top:18px}
-  .hf-chips-t{display:inline-flex;margin-right:4px;font:600 13px var(--f-body);color:var(--muted)}
-  .hf-inicio .hero-chips a{padding:8px 16px;transition:background .2s,border-color .2s}
+  .hf-inicio .hero-chips{align-items:center;margin-top:16px}
+  .hf-chips-t{display:inline-flex;margin-right:4px;font:600 13px var(--f-body);color:rgba(255,255,255,.72)}
+  .hf-inicio .hero-chips a{padding:8px 16px;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.32);color:#fff;transition:background .2s,border-color .2s,color .2s}
+  .hf-inicio .hero-chips a:hover{background:var(--green-500);border-color:var(--green-500);color:#181818}
 }
 @media (min-width:981px) and (max-width:1180px){
-  .hf-caja{grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:32px;padding:32px 36px}
+  .hf-caja{grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:28px;padding:30px 32px}
   .hf-titulo{font-size:25px}
   .hf-intro p{font-size:14.5px}
   .hf-inicio .hf-btn{padding:15px 22px}
