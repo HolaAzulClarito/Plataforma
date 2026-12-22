@@ -235,8 +235,6 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Volver a la Academia": "Back to the Academy",
   "Buscar por título o ponente": "Search by title or speaker",
   "Buscar por título, ponente o categoría": "Search by title, speaker or category",
-  "Filtrar grabaciones": "Filter recordings",
-  "Quitar filtros": "Clear filters",
   "Perro y gato": "Dog and cat",
   "Registro confirmado. La liga de Zoom te llegará a tu correo.": "Registration confirmed. The Zoom link will be sent to your email.",
   "Webinar exclusivo para médicos veterinarios": "Webinar exclusive to veterinarians",

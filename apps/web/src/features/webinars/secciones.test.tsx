@@ -142,7 +142,7 @@ describe("Ver más", () => {
     expect(await screen.findByText("Grabaciones disponibles con sesión iniciada")).toBeInTheDocument();
   });
 
-  it("anteriores: filtra por categoría, ponente y especie; 'perro' incluye los de perro y gato (K-20)", async () => {
+  it("anteriores: solo buscador, sin filtros; busca por categoría y muestra categoría · especie en la tarjeta", async () => {
     act(() => session.login("mvz"));
     const g = (slug: string, titulo: string, ponente: string, categoria: string, especie: WebinarGrabacion["especie"]): WebinarGrabacion => ({
       ...resumen(slug, titulo, "2026-10-15T20:00:00-06:00"),
@@ -164,18 +164,8 @@ describe("Ver más", () => {
     expect(await screen.findByText("Control de pulgas")).toBeInTheDocument();
     expect(screen.getByText("Parasitología · Perro y gato")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Categoría"), { target: { value: "Dermatología" } });
-    expect(titulos()).toEqual(["Otitis felina", "Piel canina"]);
-    fireEvent.change(screen.getByLabelText("Ponente"), { target: { value: "MVZ Ana Ruiz" } });
-    expect(titulos()).toEqual(["Piel canina"]);
-
-    fireEvent.click(screen.getByRole("button", { name: /Quitar filtros/ }));
-    fireEvent.change(screen.getByLabelText("Especie"), { target: { value: "perro" } });
-    expect(titulos()).toEqual(["Control de pulgas", "Piel canina"]);
-    fireEvent.change(screen.getByLabelText("Especie"), { target: { value: "ambos" } });
-    expect(titulos()).toEqual(["Control de pulgas"]);
-
-    fireEvent.click(screen.getByRole("button", { name: /Quitar filtros/ }));
+    expect(screen.queryByRole("group", { name: "Filtrar grabaciones" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Especie")).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole("searchbox", { name: "Buscar por título, ponente o categoría" }), { target: { value: "parasitologia" } });
     expect(await screen.findByText("Control de pulgas")).toBeInTheDocument();
     await vi.waitFor(() => expect(titulos()).toEqual(["Control de pulgas"]));

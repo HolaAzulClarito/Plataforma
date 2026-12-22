@@ -617,7 +617,8 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Plantilla cargada. Acomoda el nombre y guarda.": "Template uploaded. Place the name and save.",
   "Sube la plantilla horizontal": "Upload the landscape template",
   "Sube la plantilla vertical": "Upload the portrait template",
-  "Sin plantilla, las constancias usan el diseño por defecto de Kirón.": "Without a template, certificates use Kirón's default design.",
+  "Sin plantilla, el médico ve «Constancia aún no disponible». Súbela para que pueda descargarla.": "Without a template, the vet sees “Certificate not available yet”. Upload it so they can download it.",
+  "Si la constancia va en horizontal, súbela aquí: con ella se emiten las constancias.": "If the certificate is landscape, upload it here: certificates are issued with it.",
   "Opcional. Si la subes, el médico puede elegir descargar su constancia en vertical.": "Optional. If you upload it, the vet can choose to download their certificate in portrait.",
   "Opcional. Si la subes, las constancias se emiten en horizontal y la vertical queda como opción al descargar.": "Optional. If you upload it, certificates are issued in landscape and the portrait version remains a download option.",
   "Quitar versión vertical": "Remove portrait version",
@@ -635,7 +636,6 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Orientación de la constancia": "Certificate orientation",
   "por defecto": "default",
   "lista": "ready",
-  "diseño de Kirón": "Kirón design",
   "sin plantilla": "no template",
   /* Tablero con cifras reales (11/12/2026). */
   "{n} este mes": "{n} this month",

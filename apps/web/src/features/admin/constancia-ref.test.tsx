@@ -38,6 +38,19 @@ const REF = (o: Partial<ConstanciaDeRef> = {}): ConstanciaDeRef => ({
 const RUTA = "/api/admin/constancias/webinars/de/dermatitis-atopica";
 
 describe("constancia de un webinar en el administrador", () => {
+  it("sin ninguna plantilla abre en Vertical, marcada por defecto, y avisa que el médico la ve como no disponible", async () => {
+    mockAdmin({ [RUTA]: REF({ horizontal: null, vertical: null, porDefecto: "vertical" }) });
+    act(() => session.login("admin"));
+    renderApp("/admin/constancias/webinars/de/dermatitis-atopica");
+    const vertical = await screen.findByRole("tab", { name: /Vertical/ });
+    expect(vertical).toHaveAttribute("aria-selected", "true");
+    expect(vertical).toHaveTextContent(/por defecto/);
+    expect(screen.getByRole("tab", { name: /Horizontal/ })).toHaveTextContent(/sin plantilla/);
+    expect(screen.queryByText(/diseño de Kirón/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Sin plantilla, el médico ve «Constancia aún no disponible»/)).toBeInTheDocument();
+    expect(screen.getByText("Sube la plantilla vertical")).toBeInTheDocument();
+  });
+
   it("horizontal por defecto con su editor; vertical sin plantilla pide subirla", async () => {
     const calls = mockAdmin({
       [RUTA]: REF(),

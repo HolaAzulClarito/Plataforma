@@ -2,18 +2,8 @@
    - Próximos: eventos publicados que no han terminado. En la Academia van en carrusel (ProximosCarrusel); aquí, la lista completa.
    - Anteriores: grabaciones en YouTube de webinars que ya concluyeron. Solo aparecen los que tienen su video y solo los ven
      usuarios con sesión iniciada (GET /api/me/grabaciones; el admin, GET /api/admin/grabaciones). */
-import { useState } from "react";
 import { Link } from "react-router";
-import {
-  coincideEspecie,
-  ESPECIE_ETIQUETA,
-  ESPECIES_WEBINAR,
-  estadoWebinar,
-  normalize,
-  type EspecieWebinar,
-  type WebinarGrabacion,
-  type WebinarSummary,
-} from "@kiron/shared";
+import { ESPECIE_ETIQUETA, estadoWebinar, normalize, type WebinarGrabacion, type WebinarSummary } from "@kiron/shared";
 import { ApiStatus, Icon } from "../../components";
 import { Notice } from "../../components/ui";
 import { useI18n, useT } from "../../i18n";
@@ -73,80 +63,10 @@ export const ANTERIORES_HREF = "/academia/webinars/anteriores";
 /* Cuántos webinars muestra cada sección en la Academia; "Ver más" lleva a la página con todos. */
 export const LIMITE_ACADEMIA = 3;
 
-/* Búsqueda sin acentos por título (en los dos idiomas), ponente o categoría. */
+/* Búsqueda sin acentos por título (en los dos idiomas), ponente, categoría o especie. Webinars anteriores lleva solo el
+   buscador; los filtros por categoría, ponente y especie se quitaron (21/12/2026). */
 const coincide = (w: WebinarSummary, q: string) =>
-  !q || normalize(`${w.titulo} ${w.tituloEn} ${w.grado} ${w.ponente} ${w.categoria}`).includes(normalize(q));
-
-const nombrePonente = (w: WebinarSummary) => `${w.grado} ${w.ponente}`.trim();
-const unicos = (xs: string[]) => [...new Set(xs.filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
-
-interface Filtros {
-  categoria: string;
-  ponente: string;
-  especie: EspecieWebinar | "";
-}
-const SIN_FILTROS: Filtros = { categoria: "", ponente: "", especie: "" };
-
-/* Filtros de Webinars anteriores (K-20): categoría y ponente salen de las grabaciones que hay; especie, de la lista fija. */
-function BarraFiltros({ lista, filtros, onChange }: { lista: WebinarSummary[]; filtros: Filtros; onChange: (f: Filtros) => void }) {
-  const t = useT();
-  const categorias = unicos(lista.map((w) => w.categoria.trim()));
-  const ponentes = unicos(lista.map(nombrePonente));
-  const activos = filtros.categoria || filtros.ponente || filtros.especie;
-  return (
-    <div className="wf-filtros" role="group" aria-label={t("Filtrar grabaciones")}>
-      <div className="form-row">
-        <label className="l" htmlFor="wfCategoria">
-          {t("Categoría")}
-        </label>
-        <select className="select" id="wfCategoria" value={filtros.categoria} onChange={(e) => onChange({ ...filtros, categoria: e.target.value })}>
-          <option value="">{t("Todas")}</option>
-          {categorias.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="form-row">
-        <label className="l" htmlFor="wfPonente">
-          {t("Ponente")}
-        </label>
-        <select className="select" id="wfPonente" value={filtros.ponente} onChange={(e) => onChange({ ...filtros, ponente: e.target.value })}>
-          <option value="">{t("Todos")}</option>
-          {ponentes.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="form-row">
-        <label className="l" htmlFor="wfEspecie">
-          {t("Especie")}
-        </label>
-        <select
-          className="select"
-          id="wfEspecie"
-          value={filtros.especie}
-          onChange={(e) => onChange({ ...filtros, especie: e.target.value as Filtros["especie"] })}
-        >
-          <option value="">{t("Todas")}</option>
-          {ESPECIES_WEBINAR.map((x) => (
-            <option key={x} value={x}>
-              {t(ESPECIE_ETIQUETA[x])}
-            </option>
-          ))}
-        </select>
-      </div>
-      {activos ? (
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => onChange(SIN_FILTROS)}>
-          <Icon name="x" /> {t("Quitar filtros")}
-        </button>
-      ) : null}
-    </div>
-  );
-}
+  !q || normalize(`${w.titulo} ${w.tituloEn} ${w.grado} ${w.ponente} ${w.categoria} ${w.especie ? ESPECIE_ETIQUETA[w.especie] : ""}`).includes(normalize(q));
 
 export function VerMas({ to, label }: { to: string; label: string }) {
   const t = useT();
@@ -183,21 +103,11 @@ export function ProximosWebinars({ busqueda = "" }: { busqueda?: string }) {
 function ListaGrabaciones({ limite, busqueda = "", admin = false }: { limite?: number; busqueda?: string; admin?: boolean }) {
   const t = useT();
   const list = useApi<WebinarGrabacion[]>(admin ? "/api/admin/grabaciones" : "/api/me/grabaciones");
-  const [filtros, setFiltros] = useState<Filtros>(SIN_FILTROS);
   if (!list.data) return <ApiStatus loading={list.loading} error={list.error} onRetry={list.refetch} />;
   if (!list.data.length) return <Notice>{t("Todavía no hay grabaciones. Aquí aparecerán los webinars anteriores en cuanto se suba su video.")}</Notice>;
-  const visibles = limite
-    ? list.data.slice(0, limite)
-    : list.data.filter(
-        (w) =>
-          coincide(w, busqueda) &&
-          (!filtros.categoria || w.categoria.trim() === filtros.categoria) &&
-          (!filtros.ponente || nombrePonente(w) === filtros.ponente) &&
-          coincideEspecie(w.especie, filtros.especie),
-      );
+  const visibles = limite ? list.data.slice(0, limite) : list.data.filter((w) => coincide(w, busqueda));
   return (
     <>
-      {limite ? null : <BarraFiltros lista={list.data} filtros={filtros} onChange={setFiltros} />}
       {visibles.length ? (
         <div className="grid-p three">
           {visibles.map((w) => (
