@@ -53,9 +53,7 @@ export function Footer() {
             <Link to="/academia?tab=cursos">{t("Cursos")}</Link>
             <Link to="/academia?tab=diplomados">{t("Diplomados")}</Link>
             <Link to="/academia?tab=webinars">{t("Webinars")}</Link>
-            <GatedLink role="mvz" to="/panel/club">
-              {t("Club MVZ")}
-            </GatedLink>
+            <Link to="/club">{t("Club MVZ")}</Link>
             <GatedLink role="mvz" to="/panel/constancias">
               {t("Mis certificados")}
             </GatedLink>

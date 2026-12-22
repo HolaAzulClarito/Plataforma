@@ -267,6 +267,7 @@ function MobileNav({ open, onClose }: { open: boolean; onClose: () => void }) {
           {t(label)}
         </MLink>
       ))}
+      <MLink onClose={onClose} to="/club">{t("Club MVZ")}</MLink>
       <GatedLink role="admin" to="/admin" onClick={onClose}>
         {t("Administrador")}
       </GatedLink>
@@ -350,6 +351,9 @@ export function Header() {
               active={on("/videoteca") || on("/recetas")}
               items={VT_TABS.map(([, label, href]) => [href, t(label)] as const)}
             />
+            <Link to="/club" className={on("/club") ? "on" : undefined}>
+              {t("Club MVZ")}
+            </Link>
           </nav>
           <div className="hdr-actions">
             <button className="lang" type="button" onClick={() => session.toggleLang()} aria-label={t("Cambiar idioma")}>
