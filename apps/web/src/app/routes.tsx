@@ -15,6 +15,7 @@ import { LegacyRedirects } from "./redirects";
 const Producto = lazy(() => import("../features/sitio/Producto").then((m) => ({ default: m.Producto })));
 const Distribuidores = lazy(() => import("../features/sitio/Red").then((m) => ({ default: m.Distribuidores })));
 const Representantes = lazy(() => import("../features/sitio/Red").then((m) => ({ default: m.Representantes })));
+const ClubPage = lazy(() => import("../features/sitio/Club").then((m) => ({ default: m.ClubPage })));
 const Videoteca = lazy(() => import("../features/sitio/Videoteca").then((m) => ({ default: m.Videoteca })));
 const Recetas = lazy(() => import("../features/sitio/Videoteca").then((m) => ({ default: m.Recetas })));
 const Farmacovigilancia = lazy(() => import("../features/sitio/Paginas").then((m) => ({ default: m.Farmacovigilancia })));
@@ -50,6 +51,7 @@ export function AppRoutes() {
           <Route path="confirmar" element={lz(<ConfirmarPage />)} />
           <Route path="verificar/:folio" element={lz(<VerificarPage />)} />
           <Route path="webinar/:slug" element={lz(<WebinarPage />)} />
+          <Route path="club" element={lz(<ClubPage />)} />
           <Route path="videoteca" element={lz(<Videoteca />)} />
           <Route path="recetas-cuantificadas" element={lz(<Recetas />)} />
           <Route path="distribuidores/:region" element={lz(<Distribuidores />)} />

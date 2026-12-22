@@ -637,6 +637,9 @@ function Club() {
           <h1>{t("Club MVZ")}</h1>
           <p>{t("Suma puntos y canjéalos por cursos y promociones")}</p>
         </div>
+        <Link className="btn btn-ghost btn-sm" to="/club">
+          <Icon name="info" /> {t("Cómo funciona el Club")}
+        </Link>
       </div>
       <ApiStatus loading={pts.loading && !pts.data} error={pts.error ?? premios.error ?? reglas.error} onRetry={reload} />
       <div className="pn-club-top">

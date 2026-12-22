@@ -1,5 +1,6 @@
 /* Club MVZ (adminClub, APP.ruleSave, APP.rewardAdd, APP.rewardEdit, APP.rewardDel). */
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { isoToMx, todayIso, type AdminCourseList, type AdminCourseRow, type ClubReward, type ClubRule, type RewardCreateRequest, type RewardUpdateRequest } from "@kiron/shared";
 import { Icon, type IconName } from "../../components/Icon";
 import { ICONS } from "../../components/icons";
@@ -283,7 +284,15 @@ export function ClubPage() {
 
   return (
     <>
-      <MainHead title="Club MVZ" sub="Reglas para sumar y premios para canjear" />
+      <MainHead
+        title="Club MVZ"
+        sub="Reglas para sumar y premios para canjear"
+        actions={
+          <Link className="btn btn-ghost btn-sm" to="/club">
+            <Icon name="eye" /> {t("Ver página del Club")}
+          </Link>
+        }
+      />
       <div className="two" style={{ marginTop: 0 }}>
         <div className="panel">
           <h3>{t("Cómo se suman puntos")}</h3>
