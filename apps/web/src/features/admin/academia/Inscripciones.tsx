@@ -381,8 +381,8 @@ export function ImportEnrollForm() {
   const [result, setResult] = useState<EnrollmentImportResult | null>(null);
   const { busy, run } = useAction();
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  /* Paso 1: validar (no escribe nada). Paso 2: aplicar solo las filas válidas. */
+  const enviar = async (soloValidar: boolean) => {
     if (!curso) return toast("Selecciona un curso");
     if (!file) return toast("Selecciona un archivo .xlsx o .csv");
     const base64 = await readAsBase64(file);
@@ -390,13 +390,35 @@ export function ImportEnrollForm() {
       curso,
       ...(venceEl ? { venceEl } : {}),
       archivo: { nombre: file.name, base64 },
+      soloValidar,
     };
     const r = await run(
       () => apiPost<EnrollmentImportResult>("/admin/inscripciones/importar", body),
-      (res) => `Listado procesado: ${res.creados} creados, ${res.existentes} asignados`,
+      (res) => (soloValidar ? `Listado revisado: ${res.creados + res.existentes} válidos, ${res.errores} con error` : `Listado procesado: ${res.creados} creados, ${res.existentes} asignados`),
     );
     if (r) setResult(r);
   };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void enviar(true);
+  };
+
+  const descargarProblemas = () => {
+    if (!result) return;
+    const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
+    const filas = result.detalle.filter((d) => d.resultado === "error" || d.resultado === "ya_inscrito");
+    const csv = ["Fila,Correo,Resultado,Motivo", ...filas.map((d) => [d.fila, esc(d.correo), d.resultado === "error" ? "Error" : "Omitido", esc(d.motivo ?? "")].join(","))].join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "correos-con-problemas.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const validos = result ? result.creados + result.existentes : 0;
+  const revisado = Boolean(result?.soloValidacion);
 
   return (
     <form className="modal-b" onSubmit={submit}>
@@ -436,19 +458,20 @@ export function ImportEnrollForm() {
             setFile(e.currentTarget.files?.[0] ?? null);
             setResult(null);
           }}
+          onClick={() => setResult(null)}
         />
       </div>
 
       {result ? (
         <div className="panel" style={{ marginTop: 14, padding: 14 }}>
-          <b style={{ display: "block", marginBottom: 8 }}>{t("Resultado de la carga")}</b>
+          <b style={{ display: "block", marginBottom: 8 }}>{t(revisado ? "Revisión del listado (aún no se aplicó nada)" : "Resultado de la carga")}</b>
           <div className="rows" style={{ marginBottom: 10 }}>
             <div>
-              <span>{t("Cuentas nuevas creadas")}</span>
+              <span>{t(revisado ? "Cuentas nuevas por crear" : "Cuentas nuevas creadas")}</span>
               <b>{result.creados}</b>
             </div>
             <div>
-              <span>{t("Existentes asignados")}</span>
+              <span>{t(revisado ? "Existentes por asignar" : "Existentes asignados")}</span>
               <b>{result.existentes}</b>
             </div>
             <div>
@@ -459,22 +482,35 @@ export function ImportEnrollForm() {
               <span>{t("Errores")}</span>
               <b>{result.errores}</b>
             </div>
-            <div>
-              <span>{t("Correos de bienvenida")}</span>
-              <b>{result.correosBienvenida}</b>
-            </div>
+            {revisado ? null : (
+              <div>
+                <span>{t("Correos de bienvenida")}</span>
+                <b>{result.correosBienvenida}</b>
+              </div>
+            )}
           </div>
-          {result.detalle.some((d) => d.resultado === "error") ? (
-            <div style={{ fontSize: 12.5, color: "#b42318" }}>
+          {result.detalle.some((d) => d.resultado === "error" || d.resultado === "ya_inscrito" || d.motivo) ? (
+            <div style={{ fontSize: 12.5, maxHeight: 220, overflowY: "auto" }}>
               {result.detalle
-                .filter((d) => d.resultado === "error")
-                .slice(0, 10)
+                .filter((d) => d.resultado === "error" || d.resultado === "ya_inscrito" || d.motivo)
                 .map((d) => (
-                  <div key={`${d.fila}-${d.correo}`}>
-                    {t("Fila")} {d.fila} ({d.correo || "—"}): {t(d.motivo ?? "Error")}
+                  <div key={`${d.fila}-${d.correo}`} style={{ color: d.resultado === "error" ? "#b42318" : d.resultado === "ya_inscrito" ? "#6b7280" : "#b54708" }}>
+                    <b>{d.resultado === "error" ? "✖" : d.resultado === "ya_inscrito" ? "•" : "⚠"}</b> {t("Fila")} {d.fila} ({d.correo || "—"}): {t(d.motivo ?? "Error")}
                   </div>
                 ))}
             </div>
+          ) : null}
+          {revisado ? (
+            <p className="ce-hint" style={{ marginBottom: 0 }}>
+              {validos > 0
+                ? `Se aplicarán ${validos} correo(s) válido(s). Los marcados con ✖ no se aplicarán; corrígelos en el Excel y súbelos de nuevo.`
+                : "No hay correos válidos para aplicar. Corrige el archivo y vuelve a validarlo."}
+            </p>
+          ) : null}
+          {result.errores + result.omitidos > 0 ? (
+            <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 8 }} onClick={descargarProblemas}>
+              <Icon name="download" /> {t("Descargar correos con problemas (CSV)")}
+            </button>
           ) : null}
         </div>
       ) : null}
@@ -483,9 +519,15 @@ export function ImportEnrollForm() {
         <button type="button" className="btn btn-ghost btn-sm" onClick={closeModal}>
           {t(result ? "Cerrar" : "Cancelar")}
         </button>
-        <button className="btn btn-primary btn-sm" type="submit" disabled={busy || !curso || !file}>
-          <Icon name="upload" /> {t("Procesar listado")}
-        </button>
+        {revisado && validos > 0 ? (
+          <button className="btn btn-primary btn-sm" type="button" disabled={busy} onClick={() => void enviar(false)}>
+            <Icon name="upload" /> {`${t("Aplicar")} ${validos} ${t("válidos")}`}
+          </button>
+        ) : result ? null : (
+          <button className="btn btn-primary btn-sm" type="submit" disabled={busy || !curso || !file}>
+            <Icon name="search" /> {t("Validar listado")}
+          </button>
+        )}
       </div>
     </form>
   );

@@ -21,7 +21,49 @@ import { altaUsuario, type OpcionesUsuarios } from "../usuarios/service";
 import { hasApprovedEnrollment, upsertEnrollment } from "./service";
 
 const EmailSchema = z.email().max(160);
-const MAX_IMPORT_ROWS = 1000;
+const MAX_IMPORT_ROWS = 3000;
+const PERSONAS_BATCH = 500;
+
+/* Errores de escritura frecuentes en el dominio. Se marcan como error (no se aplican) y se sugiere la corrección. */
+const DOMINIOS_CON_ERROR: Record<string, string> = {
+  "gmial.com": "gmail.com",
+  "gmai.com": "gmail.com",
+  "gamil.com": "gmail.com",
+  "gnail.com": "gmail.com",
+  "gmail.con": "gmail.com",
+  "gmail.co": "gmail.com",
+  "gmail.cm": "gmail.com",
+  "hotmial.com": "hotmail.com",
+  "hotmai.com": "hotmail.com",
+  "hotmal.com": "hotmail.com",
+  "hotmail.con": "hotmail.com",
+  "outlok.com": "outlook.com",
+  "outlook.con": "outlook.com",
+  "yahooo.com": "yahoo.com",
+  "yaho.com": "yahoo.com",
+  "yahoo.con": "yahoo.com",
+  "icloud.con": "icloud.com",
+};
+
+/* Devuelve el motivo por el que un correo no es válido, o null si está bien. */
+export function motivoCorreoInvalido(raw: string): string | null {
+  const c = raw.trim().replace(/^mailto:/i, "").toLowerCase();
+  if (!c) return "Correo vacío";
+  if (/[\s;,]/.test(c)) return "Hay más de un correo o espacios dentro de la misma celda";
+  const arrobas = c.split("@").length - 1;
+  if (arrobas === 0) return "Falta el símbolo @";
+  if (arrobas > 1) return "Tiene más de un @";
+  const [local, dominio] = c.split("@") as [string, string];
+  if (!local) return "Falta el texto antes del @";
+  if (!dominio) return "Falta el dominio después del @ (por ejemplo gmail.com)";
+  if (!dominio.includes(".")) return "Dominio incompleto: falta la terminación (.com, .mx, etc.)";
+  if (dominio.startsWith(".") || dominio.endsWith(".") || dominio.includes("..")) return "Dominio con puntos mal colocados";
+  const sugerido = DOMINIOS_CON_ERROR[dominio];
+  if (sugerido) return `Posible error de escritura en el dominio: ¿quisiste decir @${sugerido}?`;
+  if (c.length > 160) return "Correo demasiado largo (máximo 160 caracteres)";
+  if (!EmailSchema.safeParse(c).success) return "Formato inválido: contiene caracteres no permitidos";
+  return null;
+}
 
 export interface ParsedSheetRow extends EnrollmentImportInputRow {
   fila: number;
@@ -161,8 +203,9 @@ export async function importEnrollments(req: EnrollmentImportRequest, deps: Impo
   if (!parsed.length) throw badRequest("El listado no contiene registros para importar");
   if (parsed.length > MAX_IMPORT_ROWS) throw badRequest(`El listado supera el límite de ${MAX_IMPORT_ROWS} registros por carga`);
 
+  const soloValidar = req.soloValidar === true;
   const hoy = hoyIso();
-  const seen = new Set<string>();
+  const seen = new Map<string, number>();
   const detalle: EnrollmentImportDetailRow[] = [];
   let creados = 0;
   let existentes = 0;
@@ -170,32 +213,51 @@ export async function importEnrollments(req: EnrollmentImportRequest, deps: Impo
   let errores = 0;
   let correosBienvenida = 0;
 
-  for (const row of parsed) {
-    const correo = row.correo.trim().toLowerCase();
-    const nombreInput = (row.nombre ?? "").trim();
-    if (!correo || !EmailSchema.safeParse(correo).success) {
-      errores++;
-      detalle.push({ fila: row.fila, correo: row.correo, nombre: nombreInput, resultado: "error", motivo: "Correo inválido" });
-      continue;
+  /* Precarga en bloques de 500 correos para evitar N consultas secuenciales con listados grandes (hasta 3,000 filas). */
+  const correosValidos = [
+    ...new Set(
+      parsed
+        .map((r) => r.correo.trim().replace(/^mailto:/i, "").toLowerCase())
+        .filter((c) => motivoCorreoInvalido(c) === null),
+    ),
+  ];
+  const existingByEmail = new Map<string, Awaited<ReturnType<typeof personasPorCorreo>>[number]>();
+  for (let i = 0; i < correosValidos.length; i += PERSONAS_BATCH) {
+    const found = await personasPorCorreo(correosValidos.slice(i, i + PERSONAS_BATCH));
+    for (const p of found) {
+      if (p.correo) existingByEmail.set(p.correo.trim().toLowerCase(), p);
     }
-    if (seen.has(correo)) {
-      omitidos++;
-      detalle.push({ fila: row.fila, correo, nombre: nombreInput, resultado: "ya_inscrito", motivo: "Correo repetido en el archivo" });
-      continue;
-    }
-    seen.add(correo);
+  }
 
-    const existing = await personasPorCorreo([correo]);
-    if (existing.length) {
-      const persona = existing[0]!;
+  for (const row of parsed) {
+    const correo = row.correo.trim().replace(/^mailto:/i, "").toLowerCase();
+    const nombreInput = (row.nombre ?? "").trim();
+    const motivoInvalido = motivoCorreoInvalido(correo);
+    if (motivoInvalido) {
+      errores++;
+      detalle.push({ fila: row.fila, correo: row.correo, nombre: nombreInput, resultado: "error", motivo: motivoInvalido });
+      continue;
+    }
+    const filaPrevia = seen.get(correo);
+    if (filaPrevia !== undefined) {
+      omitidos++;
+      detalle.push({ fila: row.fila, correo, nombre: nombreInput, resultado: "ya_inscrito", motivo: `Correo repetido en el archivo (ya aparece en la fila ${filaPrevia})` });
+      continue;
+    }
+    seen.set(correo, row.fila);
+
+    const persona = existingByEmail.get(correo);
+    if (persona) {
       const alreadyActive = hasApprovedEnrollment(persona.u, req.curso);
       if (alreadyActive && !req.venceEl) {
         omitidos++;
         detalle.push({ fila: row.fila, correo, nombre: persona.nombre, resultado: "ya_inscrito", motivo: "Ya cuenta con acceso vigente" });
         continue;
       }
-      const enr = upsertEnrollment(persona.u, req.curso, "approved", "Listado automático", req.venceEl);
-      if (!enr.asignadoEn) enr.asignadoEn = hoy;
+      if (!soloValidar) {
+        const enr = upsertEnrollment(persona.u, req.curso, "approved", "Listado automático", req.venceEl);
+        if (!enr.asignadoEn) enr.asignadoEn = hoy;
+      }
       existentes++;
       detalle.push({ fila: row.fila, correo, nombre: persona.nombre, resultado: "asignado" });
       continue;
@@ -204,8 +266,22 @@ export async function importEnrollments(req: EnrollmentImportRequest, deps: Impo
     /* Usuario nuevo: alta automática + contraseña temporal + asignación al curso + correo de bienvenida (K-10). */
     const nombreFinal = nombreInput.length >= 2 ? nombreInput.slice(0, 120) : fallbackName(correo);
     const password = generarPasswordTemporal();
-    const cedulaClean = row.cedula && /^\d{7,10}$/.test(row.cedula.replace(/\D/g, "")) ? row.cedula.replace(/\D/g, "") : null;
+    const cedulaDigits = row.cedula ? row.cedula.replace(/\D/g, "") : "";
+    const cedulaClean = /^\d{1,8}$/.test(cedulaDigits) ? cedulaDigits : null;
     const siglasClean = row.siglas && /^[A-Za-zÁÉÍÓÚÜÑ.\s]{1,16}$/.test(row.siglas.trim()) ? row.siglas.trim().toUpperCase() : null;
+
+    /* Avisos que no impiden el alta: se informan junto a la fila. */
+    const avisos: string[] = [];
+    if (nombreInput.length < 2) avisos.push("Sin nombre en el archivo: se usará uno provisional");
+    if (row.cedula && !cedulaClean) avisos.push("Cédula omitida (debe tener de 1 a 8 dígitos)");
+    if (row.siglas && !siglasClean) avisos.push("Siglas omitidas (solo letras, máximo 16)");
+    const avisoTexto = avisos.length ? avisos.join(". ") : undefined;
+
+    if (soloValidar) {
+      creados++;
+      detalle.push({ fila: row.fila, correo, nombre: nombreFinal, resultado: "creado", ...(avisoTexto ? { motivo: avisoTexto } : {}) });
+      continue;
+    }
 
     try {
       await altaUsuario(
@@ -247,6 +323,7 @@ export async function importEnrollments(req: EnrollmentImportRequest, deps: Impo
       nombre: nombreFinal,
       resultado: "creado",
       correoEnviado: mailRes.enviado,
+      ...(avisoTexto ? { motivo: avisoTexto } : {}),
     });
   }
 
@@ -260,6 +337,7 @@ export async function importEnrollments(req: EnrollmentImportRequest, deps: Impo
     errores,
     correosBienvenida,
     proveedorCorreo: emailProvider.nombre,
+    soloValidacion: soloValidar,
     detalle,
   };
 }
