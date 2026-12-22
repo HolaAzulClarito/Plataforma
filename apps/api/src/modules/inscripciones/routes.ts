@@ -29,7 +29,8 @@ const ImportBody = z
     curso: slug,
     venceEl: optionalIsoDate.optional(),
     archivo: z.object({ nombre: text(180).min(3), base64: z.string().min(4).max(6_500_000) }).optional(),
-    filas: z.array(ImportRowSchema).min(1).max(1000).optional(),
+    filas: z.array(ImportRowSchema).min(1).max(3000).optional(),
+    soloValidar: z.boolean().optional(),
   })
   .refine((b) => Boolean(b.archivo || b.filas?.length), { message: "Adjunta un archivo .xlsx/.csv o envía filas para importar" });
 

@@ -281,6 +281,8 @@ export interface EnrollmentImportRequest {
   venceEl?: string;
   archivo?: { nombre: string; base64: string };
   filas?: EnrollmentImportInputRow[];
+  /* true = solo revisa el listado y devuelve qué pasaría con cada fila, sin crear cuentas, inscribir ni enviar correos. */
+  soloValidar?: boolean;
 }
 
 export type EnrollmentImportOutcome = "creado" | "asignado" | "ya_inscrito" | "error";
@@ -304,6 +306,7 @@ export interface EnrollmentImportResult {
   errores: number;
   correosBienvenida: number;
   proveedorCorreo: string;
+  soloValidacion?: boolean;
   detalle: EnrollmentImportDetailRow[];
 }
 

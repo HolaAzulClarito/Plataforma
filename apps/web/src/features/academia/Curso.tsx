@@ -24,7 +24,6 @@ import {
 } from "@kiron/shared";
 import { waInscripcionCurso } from "../../app/links";
 import { ApiStatus, Icon, PageHead, Price } from "../../components";
-import { WhatsAppLogo } from "../../components/WhatsAppLogo";
 import { useI18n, useT, type TFunction } from "../../i18n";
 import { ApiError, apiPost, useApi } from "../../lib/api";
 import { prefersReducedMotion } from "../../lib/motion";
@@ -237,7 +236,7 @@ function Landing({ d, enr }: { d: CourseDetail; enr?: Enrollment }) {
           <span>{t("El acceso a este curso lo asigna el equipo de Academia Kirón. Cuando te registren recibirás tus accesos por correo.")}</span>
         </div>
         <a className="btn btn-accent btn-block" href={waInscripcionCurso(c.title)} target="_blank" rel="noopener noreferrer">
-          <WhatsAppLogo /> {t("Contactar a Academia por WhatsApp")}
+          <Icon name="whatsapp" /> {t("Contactar a Academia por WhatsApp")}
         </a>
         {reward ? (
           <button className="btn btn-ghost btn-block" type="button" style={{ marginTop: 10 }} onClick={redeem}>
