@@ -10,8 +10,6 @@ export interface CuentaState {
   verificada: boolean;
   nombre: string | null;
   perfilCompleto: boolean;
-  /* Foto de perfil (URL), o null sin foto. Se actualiza al subirla o quitarla en Mi perfil. */
-  foto: string | null;
   /* Datos que le faltan al perfil (nombre, teléfono): el panel muestra un aviso para actualizarlos. */
   pendientes: DatoPendiente[];
   /* true cuando el usuario debe confirmar o corregir su nombre en el primer acceso (K-11). */
@@ -25,7 +23,6 @@ const INICIAL: CuentaState = {
   verificada: false,
   nombre: null,
   perfilCompleto: false,
-  foto: null,
   pendientes: [],
   confirmarNombre: false,
   error: null,
@@ -41,7 +38,6 @@ export function aplicarSesion(info: SesionInfo | null): void {
     verificada: true,
     nombre: info?.nombre ?? null,
     perfilCompleto: info?.perfilCompleto ?? false,
-    foto: info?.foto ?? null,
     pendientes: info?.pendientes ?? [],
     confirmarNombre: info?.confirmarNombre === true,
     error: null,
@@ -51,7 +47,7 @@ export function aplicarSesion(info: SesionInfo | null): void {
 
 /* GET /api/auth/yo falló por algo distinto de un 401: no hay sesión en esta pestaña y se guarda el motivo. */
 export function fallaVerificacion(motivo: string): void {
-  cuentaStore.set({ verificada: true, nombre: null, perfilCompleto: false, foto: null, pendientes: [], confirmarNombre: false, error: motivo });
+  cuentaStore.set({ verificada: true, nombre: null, perfilCompleto: false, pendientes: [], confirmarNombre: false, error: motivo });
   session.setRole(null);
 }
 
@@ -62,13 +58,9 @@ export function reiniciarVerificacion(): void {
 
 /* Sesión cerrada: borra los datos de la cuenta sin tocar el rol (session.signOut lo quita al salir de la zona privada). */
 export function limpiarCuenta(): void {
-  cuentaStore.set({ verificada: true, nombre: null, perfilCompleto: false, foto: null, pendientes: [], confirmarNombre: false, error: null });
+  cuentaStore.set({ verificada: true, nombre: null, perfilCompleto: false, pendientes: [], confirmarNombre: false, error: null });
 }
 
-/* La foto cambió en Mi perfil: el encabezado y la barra del panel la muestran sin volver a pedir la sesión. */
-export function fijarFotoCuenta(foto: string | null): void {
-  cuentaStore.set({ ...cuentaStore.get(), foto });
-}
 
 /* Iniciales para el avatar: "María López Ruiz" -> "ML". Sin nombre, null. */
 export function iniciales(nombre: string | null): string | null {

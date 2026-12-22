@@ -187,7 +187,6 @@ export async function perfilDeCuenta(cuentaId: string, marca: Marca = env.MARCA)
     rol: Role;
     perfil_completo: boolean;
     nombre: string | null;
-    foto: string | null;
     telefono: string | null;
     nombre_confirmado?: boolean;
   };
@@ -195,13 +194,13 @@ export async function perfilDeCuenta(cuentaId: string, marca: Marca = env.MARCA)
     try {
       return filas<FilaPerfil>(
         await db.execute(
-          sql`select rol, perfil_completo, nombre, foto, telefono, nombre_confirmado from public.perfiles where cuenta_id = ${cuentaId} and marca = ${marca}`,
+          sql`select rol, perfil_completo, nombre, telefono, nombre_confirmado from public.perfiles where cuenta_id = ${cuentaId} and marca = ${marca}`,
         ),
       );
     } catch (err) {
       if (!esColumnaFaltante(err)) throw err;
       return filas<FilaPerfil>(
-        await db.execute(sql`select rol, perfil_completo, nombre, foto, telefono from public.perfiles where cuenta_id = ${cuentaId} and marca = ${marca}`),
+        await db.execute(sql`select rol, perfil_completo, nombre, telefono from public.perfiles where cuenta_id = ${cuentaId} and marca = ${marca}`),
       );
     }
   });
@@ -212,7 +211,6 @@ export async function perfilDeCuenta(cuentaId: string, marca: Marca = env.MARCA)
     rol: p.rol,
     perfilCompleto: p.perfil_completo,
     nombre: p.nombre,
-    ...(p.foto ? { foto: p.foto } : {}),
     ...(pendientes.length ? { pendientes } : {}),
     ...(p.nombre_confirmado === false ? { confirmarNombre: true } : {}),
   };

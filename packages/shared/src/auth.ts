@@ -13,7 +13,6 @@
    PATCH /api/me/perfil       PerfilBody -> 200 SesionInfo   (rol mvz; completa el perfil del médico migrado)
    POST  /api/me/perfil/confirmar-nombre ConfirmarNombreBody -> 200 SesionInfo | 409 (K-11: primer acceso)
    GET   /api/me/perfil       -> 200 PerfilVista             (datos para precargar Mi perfil)
-   PUT   /api/me/perfil/foto  FotoPerfilBody -> 200 FotoPerfilRespuesta; DELETE la quita
 
    Errores de validación: 400 { error, campos } como el resto de la API. Nombre, duración y atributos de las cookies se
    definen en el Bloque 0 (ADR de sesión); no forman parte de este contrato. */
@@ -30,7 +29,6 @@ export const AUTH_MENSAJES = {
   recuperacionEnviada: "Si el correo está registrado, te enviaremos instrucciones para restablecer tu contraseña.",
   cedulaInvalida: "La cédula debe tener solo dígitos, hasta 8",
   telefonoInvalido: "Escribe tu teléfono a 10 dígitos (o con lada internacional, hasta 15).",
-  fotoInvalida: "La foto debe ser una imagen JPG, PNG o WebP de hasta 1 MB.",
   enlaceInvalido: "El enlace para restablecer tu contraseña no es válido o ya venció. Pide uno nuevo.",
   passwordPolitica: "La contraseña debe tener entre 8 y 72 caracteres.",
   passwordRestablecida: "Listo. Ya puedes iniciar sesión con tu nueva contraseña.",
@@ -107,8 +105,8 @@ export const SesionInfoSchema = z.object({
   rol: z.enum(["mvz", "admin"] as const satisfies readonly Role[]),
   perfilCompleto: z.boolean(),
   nombre: z.string().max(NOMBRE_MAX).nullable(),
-  /* URL de la foto de perfil (o data URL sin almacenamiento). Solo viaja si la persona tiene foto. */
-  foto: z.string().max(400_000).optional(),
+  /* Puntos del Club otorgados en esta respuesta por completar el registro (K-38). Solo viaja la primera vez. */
+  puntosRegistro: z.number().int().positive().optional(),
   /* Datos que le faltan al perfil (datosPendientes). Solo viaja si falta alguno. */
   pendientes: z.array(z.enum(DATOS_PENDIENTES)).optional(),
   /* true cuando el usuario debe confirmar o corregir su nombre en el primer acceso (K-11). Solo viaja si es true. */
@@ -173,30 +171,15 @@ export const ConfirmarNombreBodySchema = z.object({
 });
 export type ConfirmarNombreBody = z.input<typeof ConfirmarNombreBodySchema>;
 
-/* GET /api/me/perfil -> 200 PerfilVista: lo que Mi perfil muestra precargado. foto es una URL lista para <img> o null. */
+/* GET /api/me/perfil -> 200 PerfilVista: lo que Mi perfil muestra precargado. Sin foto de perfil (se quitó el 22/12/2026). */
 export interface PerfilVista {
   nombre: string | null;
   cedula: string | null;
   nivel: NivelAcademico;
   siglas: string | null;
   telefono: string | null;
-  foto: string | null;
   /* Solo viaja en true cuando el nombre aún está pendiente de confirmación en el primer acceso (K-11). */
   confirmarNombre?: boolean;
-}
-
-/* PUT /api/me/perfil/foto FotoPerfilBody -> 200 { foto } | 400 fotoInvalida. DELETE /api/me/perfil/foto -> 200 { foto: null }.
-   El navegador la recorta a cuadrado y la reduce antes de mandarla; el límite protege al servidor. */
-export const FOTO_PERFIL_MAX_BYTES = 1024 * 1024;
-export const FotoPerfilBodySchema = z.object({
-  dataUrl: z
-    .string()
-    .max(Math.ceil((FOTO_PERFIL_MAX_BYTES * 4) / 3) + 64)
-    .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, AUTH_MENSAJES.fotoInvalida),
-});
-export type FotoPerfilBody = z.infer<typeof FotoPerfilBodySchema>;
-export interface FotoPerfilRespuesta {
-  foto: string | null;
 }
 
 /* POST /api/auth/registro RegistroBody -> 202 RegistroResponse  (siempre igual, exista o no el correo)

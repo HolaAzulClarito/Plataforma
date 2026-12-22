@@ -74,18 +74,21 @@ describe("sitio público en inglés", () => {
 });
 
 describe("Representantes", () => {
-  it("filtra por estado sin importar acentos y ofrece el contacto nacional si no hay zona", async () => {
+  it("filtra por estado o ciudad sin importar acentos y ofrece el contacto nacional si no hay zona", async () => {
     mockFetch(CATALOG);
     session.setLang("en");
     clearMissing();
     renderApp("/representantes");
     await screen.findByText("Persona Ejemplo");
-    const buscar = screen.getByPlaceholderText("Search your state");
+    const buscar = screen.getByPlaceholderText("Search your state or city");
     fireEvent.change(buscar, { target: { value: "nuevo leon" } });
     expect(screen.getByText("Persona Ejemplo")).toBeTruthy();
+    fireEvent.change(buscar, { target: { value: "Tijuana" } });
+    expect(screen.getByText("Persona Ejemplo")).toBeTruthy();
+    expect(screen.getByText("Tijuana · Baja California")).toBeTruthy();
     fireEvent.change(buscar, { target: { value: "Jalisco" } });
     expect(screen.queryByText("Persona Ejemplo")).toBeNull();
-    expect(screen.getByText(/couldn't find a zone for that state/)).toBeTruthy();
+    expect(screen.getByText(/couldn't find a zone for that state or city/)).toBeTruthy();
     expect(screen.getByText("Contacto Ejemplo")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "View all zones" }));
     expect(screen.getByText("Persona Ejemplo")).toBeTruthy();
