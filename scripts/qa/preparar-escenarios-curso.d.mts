@@ -12,11 +12,15 @@ export interface AdminAuthQa {
     password: string;
     email_confirm: boolean;
     app_metadata?: Record<string, unknown>;
-  }): Promise<{ data: { user: { id: string } | null } | null; error: { code?: string; message?: string } | null }>;
+  }): Promise<{ data: { user: { id: string } | null } | null; error: { code?: string; status?: number; message?: string } | null }>;
   updateUserById?(
     id: string,
     args: { password?: string; email_confirm?: boolean },
   ): Promise<{ data: unknown; error: { code?: string; message?: string } | null }>;
+  listUsers?(args?: {
+    page?: number;
+    perPage?: number;
+  }): Promise<{ data: { users: Array<{ id: string; email?: string | null }> } | null; error: unknown }>;
 }
 
 export declare const MARCAS: string[];

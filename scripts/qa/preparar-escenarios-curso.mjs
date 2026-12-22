@@ -3,12 +3,18 @@
  * Prepara de forma reproducible e idempotente los 4 usuarios de prueba por escenario de curso (K-07)
  * y el usuario limpio para grabar tutoriales de video (K-28) en el ambiente de pruebas de Supabase.
  *
+ * Funciona tanto con el rol de la API (kiron_api, el de apps/api/.env) como con postgres:
+ *   - Cuentas de Auth: vía Supabase Auth Admin API (createUser / listUsers / updateUserById).
+ *   - Perfiles: vía public.admin_alta_usuario + UPDATE permitido a kiron_api.
+ *   - Avance, inscripciones e intentos: vía public.academia_registros.
+ *   - Constancias: vía public.emitir_constancia_curso y public.emitir_constancias_webinar.
+ *
  * Escenarios que crea/restaura:
- *   - escenario.a@kiron.test    (K-07 A): inscrito, avance parcial (~30 % de lecciones completadas), listo para marcar «Lección completa».
+ *   - escenario.a@kiron.test    (K-07 A): inscrito, avance parcial (~30 % de lecciones completadas).
  *   - escenario.b@kiron.test    (K-07 B): inscrito, 100 % de lecciones completadas, examen habilitado + 1 intento REPROBADO (50 %).
  *   - escenario.c@kiron.test    (K-07 C): inscrito, 100 % completado, examen APROBADO (95 %) y constancia de curso emitida.
- *   - escenario.d@kiron.test    (K-07 D): constancias de curso, webinar concluido (y diplomado si existe) listas en /panel/constancias.
- *   - tutoriales.video@kiron.test (K-28): inscrito con 0 % de avance, limpio para grabar tutoriales de la plataforma.
+ *   - escenario.d@kiron.test    (K-07 D): constancias de curso, webinar concluido (y diplomado si existe) en /panel/constancias.
+ *   - tutoriales.video@kiron.test (K-28): inscrito con 0 % de avance, limpio para grabar tutoriales de video.
  *
  * Seguridad:
  *   - Usa guarda.mjs: por defecto SOLO corre contra el proyecto de PRUEBAS de Supabase y solo correos .test.
@@ -16,8 +22,7 @@
  *   - Soporta --simular (dry-run sin escribir en Supabase).
  *
  * Uso (desde la raíz del repositorio):
- *   DATABASE_URL=... SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... QA_PASSWORD=... \
- *     npm run qa:escenarios -- [marca] [--curso=<slug>] [--simular] [--produccion=<ref>]
+ *   $env:QA_PASSWORD = "<tu-clave-min-8>"; npx tsx --env-file=apps/api/.env scripts/qa/preparar-escenarios-curso.mjs kiron
  */
 import { pathToFileURL } from "node:url";
 import { GuardaError, opcion, verificarCorreos, verificarProyecto } from "../migracion/guarda.mjs";
@@ -79,22 +84,39 @@ export const CONSULTAS = {
      where marca = $1 and estado = 'publicado'
      order by orden asc, creado_en desc`,
   webinarConcluido: `
-    select id, slug, titulo
+    select id::text as id, slug, titulo
       from public.webinars
      where marca = $1 and publicado = true
        and inicio + make_interval(mins => duracion) <= $2::timestamptz
      order by inicio desc
      limit 1`,
-  cuentaPorCorreo: `select id::text as id from auth.users where lower(email) = lower(btrim($1)) limit 1`,
-  upsertPerfil: `
-    insert into public.perfiles (cuenta_id, marca, nombre, nivel, siglas, perfil_completo, nombre_confirmado, rol)
-    values ($1::uuid, $2, $3, 'medico_veterinario', $4, true, true, 'mvz')
-    on conflict (cuenta_id, marca) do update
-       set nombre = excluded.nombre,
-           nivel = excluded.nivel,
-           siglas = excluded.siglas,
+  crearWebinarConcluidoRespaldo: `
+    insert into public.webinars (marca, slug, titulo, titulo_en, grado, ponente, inicio, duracion, umbral, modo, youtube_id, publicado)
+    values ($1, 'webinar-qa-muestra', 'Webinar de muestra Kirón (QA)', 'Sample QA Webinar', 'MVZ', 'Ponente Kirón',
+            ($2::timestamptz - interval '7 days'), 90, 45, 'youtube', 'abcdefghijk', true)
+    on conflict (marca, slug) do update set publicado = true
+    returning id::text as id, slug, titulo`,
+  altaPerfilAdmin: `
+    select public.admin_alta_usuario($1::text, $2::text, $3::text, null::text, $4::text) as resultado`,
+  actualizarPerfil: `
+    update public.perfiles
+       set nombre = $3,
+           nivel = 'medico_veterinario',
+           siglas = $4,
            perfil_completo = true,
-           nombre_confirmado = true`,
+           nombre_confirmado = true
+     where cuenta_id = $1::uuid and marca = $2`,
+  actualizarPerfilSinConfirmado: `
+    update public.perfiles
+       set nombre = $3,
+           nivel = 'medico_veterinario',
+           siglas = $4,
+           perfil_completo = true
+     where cuenta_id = $1::uuid and marca = $2`,
+  cuentaPorCorreoMarca: `
+    select cuenta_id::text as id
+      from public.admin_personas($1::text, '{}'::uuid[], array[$2::text])
+     limit 1`,
   maxIdColeccion: `
     select coalesce(max((datos->>'id')::int), 0)::int as n
       from public.academia_registros
@@ -123,23 +145,25 @@ export const CONSULTAS = {
       from public.constancias
      where marca = $1 and cuenta_id = $2::uuid
      order by creada_en asc`,
-  insertarConstanciaWebinarRespaldo: `
-    insert into public.constancias (folio, cuenta_id, marca, tipo, ref, titulo, fecha, origen)
-    select 'KI-' || to_char($3::timestamptz at time zone 'America/Mexico_City', 'YYYY') || '-'
-             || lpad(nextval('public.constancias_folio_seq')::text, 6, '0'),
-           $2::uuid, $1, 'webinar', 'webinar-qa-muestra', 'Webinar de muestra Kirón (QA)',
-           ($3::timestamptz at time zone 'America/Mexico_City')::date, 'webinar'
-     where not exists (
-       select 1 from public.constancias
-        where marca = $1 and cuenta_id = $2::uuid and tipo = 'webinar' and origen <> 'migrada'
-     )`,
 };
+
+const esColumnaFaltante = (err) => err?.code === "42703" || err?.cause?.code === "42703";
 
 export const repositorioQa = (ejecutar) => ({
   cursosPublicados: (marca) => ejecutar(CONSULTAS.cursosPublicados, [marca]),
   webinarConcluido: async (marca, ahoraIso) => (await ejecutar(CONSULTAS.webinarConcluido, [marca, ahoraIso]))[0] ?? null,
-  cuentaPorCorreo: async (correo) => (await ejecutar(CONSULTAS.cuentaPorCorreo, [correo]))[0]?.id ?? null,
-  upsertPerfil: (cuentaId, marca, nombre, siglas) => ejecutar(CONSULTAS.upsertPerfil, [cuentaId, marca, nombre, siglas]),
+  crearWebinarConcluidoRespaldo: async (marca, ahoraIso) =>
+    (await ejecutar(CONSULTAS.crearWebinarConcluidoRespaldo, [marca, ahoraIso]))[0] ?? null,
+  cuentaPorCorreoMarca: async (marca, correo) => (await ejecutar(CONSULTAS.cuentaPorCorreoMarca, [marca, correo]))[0]?.id ?? null,
+  asegurarPerfil: async (cuentaId, marca, correo, nombre, siglas) => {
+    await ejecutar(CONSULTAS.altaPerfilAdmin, [marca, correo, nombre, siglas]);
+    try {
+      await ejecutar(CONSULTAS.actualizarPerfil, [cuentaId, marca, nombre, siglas]);
+    } catch (err) {
+      if (!esColumnaFaltante(err)) throw err;
+      await ejecutar(CONSULTAS.actualizarPerfilSinConfirmado, [cuentaId, marca, nombre, siglas]);
+    }
+  },
   maxIdColeccion: async (marca, coleccion) => Number((await ejecutar(CONSULTAS.maxIdColeccion, [marca, coleccion]))[0]?.n ?? 0),
   limpiarRegistrosCuenta: (marca, cuentaId) => ejecutar(CONSULTAS.limpiarRegistrosCuenta, [marca, cuentaId]),
   upsertRegistro: (marca, coleccion, clave, cuentaId, datos) =>
@@ -149,8 +173,6 @@ export const repositorioQa = (ejecutar) => ({
   registrarWebinar: (webinarId, cuentaId, ahoraIso) => ejecutar(CONSULTAS.registrarWebinar, [webinarId, cuentaId, ahoraIso]),
   emitirConstanciasWebinar: (marca, cuentaId, ahoraIso) => ejecutar(CONSULTAS.emitirConstanciasWebinar, [marca, cuentaId, ahoraIso]),
   constanciasCuenta: (marca, cuentaId) => ejecutar(CONSULTAS.constanciasCuenta, [marca, cuentaId]),
-  insertarConstanciaWebinarRespaldo: (marca, cuentaId, ahoraIso) =>
-    ejecutar(CONSULTAS.insertarConstanciaWebinarRespaldo, [marca, cuentaId, ahoraIso]),
 });
 
 const tipoConstancia = (tipo) => (String(tipo).toLowerCase() === "diplomado" ? "diplomado" : "curso");
@@ -161,9 +183,24 @@ const progresoConIndices = (indices, fecha) => {
   return { done: indices, visto, ultimoAcceso: fecha };
 };
 
+const yaExisteEnAuth = (e) => e?.code === "email_exists" || e?.status === 422 || /already|registered|exists/i.test(e?.message ?? "");
+
+async function buscarCuentaEnAuth(admin, correo) {
+  if (!admin?.listUsers) return null;
+  const objetivo = correo.trim().toLowerCase();
+  for (let page = 1; page <= 20; page++) {
+    const r = await admin.listUsers({ page, perPage: 1000 });
+    const lista = r?.data?.users ?? [];
+    const hit = lista.find((u) => String(u.email ?? "").trim().toLowerCase() === objetivo);
+    if (hit?.id) return hit.id;
+    if (lista.length < 1000) break;
+  }
+  return null;
+}
+
 /**
  * Crea/actualiza los 5 usuarios QA (A, B, C, D + Tutoriales) en la marca indicada.
- * db = repositorioQa(...); admin = { createUser, updateUserById } de supabase.auth.admin (null con simular).
+ * db = repositorioQa(...); admin = { createUser, updateUserById, listUsers } de supabase.auth.admin (null con simular).
  */
 export async function prepararEscenarios({
   db,
@@ -207,7 +244,7 @@ export async function prepararEscenarios({
   const ahoraIso = ahora.toISOString();
   const hoyMx = fechaMx(ahora);
   const hoyIso = fechaIsoMx(ahora);
-  const webinar = await db.webinarConcluido(marca, ahoraIso);
+  let webinar = await db.webinarConcluido(marca, ahoraIso);
 
   if (simular) {
     return {
@@ -228,8 +265,9 @@ export async function prepararEscenarios({
   const resultados = [];
 
   for (const esc of escenarios) {
-    let cuentaId = await db.cuentaPorCorreo(esc.correo);
+    let cuentaId = await db.cuentaPorCorreoMarca(marca, esc.correo);
     let cuentaEstado = "existente";
+
     if (!cuentaId) {
       const r = await admin.createUser({
         email: esc.correo,
@@ -237,16 +275,25 @@ export async function prepararEscenarios({
         email_confirm: true,
         app_metadata: { origen: "qa", escenario: esc.clave },
       });
-      if (r.error) throw new Error(`No se pudo crear la cuenta para escenario ${esc.clave}: ${r.error.message ?? r.error.code}`);
-      cuentaId = r.data?.user?.id ?? (await db.cuentaPorCorreo(esc.correo));
-      cuentaEstado = "creada";
-    } else if (admin.updateUserById) {
+      if (!r.error && r.data?.user?.id) {
+        cuentaId = r.data.user.id;
+        cuentaEstado = "creada";
+      } else if (yaExisteEnAuth(r.error)) {
+        cuentaId = await buscarCuentaEnAuth(admin, esc.correo);
+        cuentaEstado = "existente";
+      } else {
+        throw new Error(`No se pudo crear la cuenta para escenario ${esc.clave}: ${r.error?.message ?? r.error?.code ?? "error desconocido"}`);
+      }
+    }
+
+    if (!cuentaId) throw new Error(`Cuenta no encontrada para escenario ${esc.clave}.`);
+
+    if (cuentaEstado === "existente" && admin.updateUserById) {
       const r = await admin.updateUserById(cuentaId, { password, email_confirm: true });
       if (r.error) throw new Error(`No se pudo actualizar contraseña para escenario ${esc.clave}: ${r.error.message ?? r.error.code}`);
     }
-    if (!cuentaId) throw new Error(`Cuenta no encontrada tras crear escenario ${esc.clave}.`);
 
-    await db.upsertPerfil(cuentaId, marca, esc.nombre, esc.siglas);
+    await db.asegurarPerfil(cuentaId, marca, esc.correo, esc.nombre, esc.siglas);
     await db.limpiarRegistrosCuenta(marca, cuentaId);
 
     /* Inscripción aprobada al curso principal */
@@ -311,11 +358,10 @@ export async function prepararEscenarios({
       await db.emitirConstanciaCurso(marca, cuentaId, tipoConstancia(elegido.tipo), elegido.slug, elegido.titulo, ahoraIso);
 
       if (esc.clave === "D") {
+        if (!webinar) webinar = await db.crearWebinarConcluidoRespaldo(marca, ahoraIso);
         if (webinar) {
           await db.registrarWebinar(webinar.id, cuentaId, ahoraIso);
           await db.emitirConstanciasWebinar(marca, cuentaId, ahoraIso);
-        } else {
-          await db.insertarConstanciaWebinarRespaldo(marca, cuentaId, ahoraIso);
         }
         if (diplomadoExtra) {
           const dipEnrId = nextEnrId++;
@@ -383,7 +429,7 @@ async function main() {
   }
 
   const { default: postgres } = await import("postgres");
-  const sql = postgres(process.env.DATABASE_URL, { max: 1 });
+  const sql = postgres(process.env.DATABASE_URL, { max: 1, prepare: false });
   let admin = null;
   if (!simular) {
     if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
