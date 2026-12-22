@@ -1,14 +1,6 @@
-/* Avatar circular: la foto de perfil si existe y carga; si no, las iniciales. Si la URL falla (p. ej. una foto antigua
-   alojada fuera de la plataforma que ya no existe), vuelve a las iniciales sin dejar una imagen rota. */
-import { useState } from "react";
+/* Avatar circular con las iniciales. Sin foto de perfil: la función se quitó (22/12/2026, K-34 descartada). */
 import { cx } from "../lib/cx";
 
-export function Avatar({ foto, iniciales, className }: { foto?: string | null; iniciales: string; className?: string }) {
-  const [rota, setRota] = useState<string | null>(null);
-  const conFoto = !!foto && foto !== rota;
-  return (
-    <span className={cx("avatar", conFoto && "avatar-foto", className)}>
-      {conFoto ? <img src={foto} alt="" onError={() => setRota(foto)} /> : iniciales}
-    </span>
-  );
+export function Avatar({ iniciales, className }: { iniciales: string; className?: string }) {
+  return <span className={cx("avatar", className)}>{iniciales}</span>;
 }

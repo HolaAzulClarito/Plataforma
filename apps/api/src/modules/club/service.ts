@@ -20,6 +20,14 @@ export const awardRule = (u: string, id: RuleId, concepto: string): number => {
   return r ? addPoints(u, r.puntos, concepto) : 0;
 };
 
+/* Puntos por completar el registro (K-38): una sola vez por cuenta, aunque guarde su perfil muchas veces. Devuelve los
+   puntos otorgados ahora (0 si ya los tenía o la regla vale 0). */
+export const CONCEPTO_REGISTRO = "Registro completo";
+export const otorgarRegistroCompleto = (u: string): number => {
+  if (db().movimientos.some((m) => m.u === u && m.concepto === CONCEPTO_REGISTRO)) return 0;
+  return awardRule(u, "registro", CONCEPTO_REGISTRO);
+};
+
 export const balanceOf = (u: string): number => db().puntos[u] ?? 0;
 
 export const listRules = async (): Promise<ClubRule[]> => db().reglas;

@@ -50,14 +50,13 @@ const firstName = DEMO_USER.name.replace("Laura ", "");
 
 /* Quién aparece en el panel: el médico de ejemplo (demo) o la cuenta de la sesión real. Ya traducido: el nombre de una
    persona nunca pasa por t(). */
-function useQuien(): { nombre: string; iniciales: string; foto: string | null; nota: string; saludo: string } {
+function useQuien(): { nombre: string; iniciales: string; nota: string; saludo: string } {
   const t = useT();
   const cuenta = useCuenta();
-  if (!esAuthReal()) return { nombre: DEMO_USER.name, iniciales: DEMO_USER.initials, foto: null, nota: t("Cédula verificada"), saludo: firstName };
+  if (!esAuthReal()) return { nombre: DEMO_USER.name, iniciales: DEMO_USER.initials, nota: t("Cédula verificada"), saludo: firstName };
   return {
     nombre: cuenta.nombre ?? t("Mi cuenta"),
     iniciales: iniciales(cuenta.nombre) ?? "MV",
-    foto: cuenta.foto,
     nota: t(cuenta.perfilCompleto ? "Perfil completo" : "Perfil incompleto"),
     saludo: cuenta.nombre ?? "",
   };
@@ -73,7 +72,7 @@ function Shell({ tab, children }: { tab: Tab; children: ReactNode }) {
     <div className="app pnl">
       <nav className="side" aria-label={t("Mi panel")}>
         <div className="who">
-          <Avatar foto={quien.foto} iniciales={quien.iniciales} />
+          <Avatar iniciales={quien.iniciales} />
           <div>
             <b>{quien.nombre}</b>
             <small>
@@ -528,7 +527,7 @@ function MisConstancias() {
 
 /* ---------------- Club MVZ ---------------- */
 
-const RULE_ICON: Record<ClubRule["id"], IconName> = { cedula: "badge-check", webinar: "video", curso: "award", leccion: "book-open" };
+const RULE_ICON: Record<ClubRule["id"], IconName> = { cedula: "badge-check", registro: "user", webinar: "video", curso: "award", leccion: "book-open" };
 
 function RedeemConfirm({ r, saldo, onDone }: { r: ClubReward; saldo: number; onDone: () => void }) {
   const t = useT();

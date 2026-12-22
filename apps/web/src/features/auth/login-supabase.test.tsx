@@ -164,14 +164,14 @@ describe("VITE_AUTH_MODE=supabase", () => {
   it("completar perfil: precarga con GET /api/me/perfil y manda nombre, teléfono, cédula y siglas en el PATCH; vuelve al panel", async () => {
     const ll = api({
       "/api/auth/yo": ok(INCOMPLETO),
-      "/api/me/perfil": () => ok({ nombre: null, cedula: null, nivel: "sin_dato", siglas: null, telefono: "5500000001", foto: null }),
-      "PATCH /api/me/perfil": () => ok({ rol: "mvz", perfilCompleto: true, nombre: "María López Ruiz" }),
+      "/api/me/perfil": () => ok({ nombre: null, cedula: null, nivel: "sin_dato", siglas: null, telefono: "5500000001" }),
+      "PATCH /api/me/perfil": () => ok({ rol: "mvz", perfilCompleto: true, nombre: "María López Ruiz", puntosRegistro: 100 }),
       ...PANEL,
     });
     renderApp("/panel/perfil");
     const form = await screen.findByRole("form", { name: "Mi perfil" });
     expect(within(form).getByLabelText("Teléfono")).toHaveValue("5500000001");
-    expect(within(form).getByRole("button", { name: /Subir foto/ })).toBeInTheDocument();
+    expect(within(form).queryByRole("button", { name: /foto/i })).toBeNull();
     fireEvent.change(within(form).getByLabelText("Nombre completo"), { target: { value: "María López Ruiz" } });
     fireEvent.change(within(form).getByLabelText("Teléfono"), { target: { value: "55 0000 0002" } });
     fireEvent.change(within(form).getByLabelText("Cédula profesional"), { target: { value: "1234-567" } });
@@ -182,6 +182,7 @@ describe("VITE_AUTH_MODE=supabase", () => {
       { nombre: "María López Ruiz", cedula: "1234-567", siglas: "MVZ", telefono: "55 0000 0002" },
     ]);
     expect(getCuenta()).toMatchObject({ perfilCompleto: true, nombre: "María López Ruiz" });
+    expect(await screen.findByText("Registro completo: sumaste 100 puntos en el Club MVZ.")).toBeInTheDocument();
   });
 
   it("completar perfil: sin nombre no llama a la API; cédula inválida y 400 de la API se muestran en la alerta", async () => {
@@ -358,7 +359,7 @@ describe("VITE_AUTH_MODE=supabase", () => {
     const POR_CONFIRMAR: SesionInfo = { rol: "mvz", perfilCompleto: true, nombre: "Juan Excel", confirmarNombre: true };
     const ll = api({
       "/api/auth/yo": ok(POR_CONFIRMAR),
-      "/api/me/perfil": () => ok({ nombre: "Juan Excel", cedula: null, nivel: "sin_dato", siglas: null, telefono: null, foto: null, confirmarNombre: true }),
+      "/api/me/perfil": () => ok({ nombre: "Juan Excel", cedula: null, nivel: "sin_dato", siglas: null, telefono: null, confirmarNombre: true }),
       "PATCH /api/me/perfil": () => ok({ rol: "mvz", perfilCompleto: true, nombre: "Juan Pérez García" }),
       ...PANEL,
     });

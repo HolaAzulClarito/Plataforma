@@ -14,7 +14,7 @@ import { GatedLink, openLogin } from "../auth/LoginModal";
 import { useMe } from "../panel/useMe";
 
 const fmt = (n: number) => n.toLocaleString("es-MX");
-const RULE_ICON: Record<ClubRule["id"], IconName> = { cedula: "badge-check", webinar: "video", curso: "award", leccion: "book-open" };
+const RULE_ICON: Record<ClubRule["id"], IconName> = { cedula: "badge-check", registro: "user", webinar: "video", curso: "award", leccion: "book-open" };
 const iconoPremio = (r: ClubReward): IconName => (Object.hasOwn(ICONS, r.icono) ? r.icono : "gift") as IconName;
 
 const PASOS: ReadonlyArray<readonly [string, string]> = [

@@ -263,19 +263,9 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "carrusel": "carousel",
   "Ver cursos anteriores": "Previous courses",
   "Ver más cursos": "More courses",
-  /* Mi perfil: teléfono y foto (15/12/2026) */
-  "Foto actualizada": "Photo updated",
-  "Foto eliminada": "Photo removed",
-  "Subir foto": "Upload photo",
-  "Cambiar foto": "Change photo",
-  "Foto de perfil": "Profile photo",
-  "Tu foto de perfil": "Your profile photo",
-  "Elegir foto de perfil": "Choose profile photo",
-  "JPG, PNG o WebP. Se recorta en cuadrado.": "JPG, PNG or WebP. It is cropped to a square.",
+  /* Mi perfil: teléfono (15/12/2026) */
   "Opcional. A 10 dígitos, o con lada internacional.": "Optional. 10 digits, or with the international code.",
   "Escribe tu teléfono a 10 dígitos (o con lada internacional, hasta 15).": "Enter your phone number with 10 digits (or with the international code, up to 15).",
-  "La foto debe ser una imagen JPG, PNG o WebP de hasta 1 MB.": "The photo must be a JPG, PNG or WebP image of up to 1 MB.",
-  "No se pudo guardar la foto. Intenta de nuevo en unos minutos.": "The photo could not be saved. Please try again in a few minutes.",
   "Descargar PDF vertical": "Download portrait PDF",
   // Panel: certificados en tres pestañas, "Ver constancia", barra de descarga y nombre bloqueado (K-30 a K-33)
   "Ver constancia": "View certificate",
@@ -348,10 +338,9 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Jalisco, Nayarit, Colima, Sinaloa, Sonora, Durango, Aguascalientes y Michoacán": "Jalisco, Nayarit, Colima, Sinaloa, Sonora, Durango, Aguascalientes and Michoacán",
   "Filtrar por zona": "Filter by zone",
   "Todas las zonas": "All zones",
-  "Busca tu estado": "Search your state",
+  "Busca tu estado o ciudad": "Search your state or city",
   "1 representante": "1 representative",
   "{n} representantes": "{n} representatives",
-  "No encontramos una zona para ese estado. Escríbenos y te ponemos en contacto con tu representante.": "We couldn't find a zone for that state. Write to us and we'll connect you with your representative.",
   "Ver todas las zonas": "View all zones",
   "¿No encuentras tu zona?": "Can't find your zone?",
   "El equipo nacional te atiende desde cualquier estado.": "The national team can help you from any state.",
@@ -433,6 +422,11 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Elige un premio en Club MVZ de tu panel. Si es un curso, quedas inscrito en ese momento.": "Choose a reward in MVZ Club in your dashboard. If it's a course, you're enrolled right away.",
   "Cómo funciona el Club": "How the Club works",
   "Ver página del Club": "View Club page",
+  // Representantes por ciudad y puntos por registro completo (K-38, 22/12/2026)
+  "Encuentra a quién contactar en tu estado o ciudad.": "Find who to contact in your state or city.",
+  "No encontramos una zona para ese estado o ciudad. Escríbenos y te ponemos en contacto con tu representante.": "We couldn't find a zone for that state or city. Write to us and we'll connect you with your representative.",
+  "Completar tu registro": "Complete your registration",
+  "Una sola vez, con nombre y teléfono": "Once only, with name and phone number",
 };
 
 /* Reglas nuevas con expresión regular (se prueban antes que las del demo). */
@@ -440,6 +434,7 @@ export const I18N_EXTRA_RX: ReadonlyArray<readonly [string, string]> = [
   ["^Presencia en (\\d+) países$", "Presence in $1 countries"],
   ["^(\\d+) de (\\d+)$", "$1 of $2"],
   ["^Ir al webinar (\\d+)$", "Go to webinar $1"],
+  ["^Registro completo: sumaste (\\d+) puntos en el Club MVZ\\.$", "Registration complete: you earned $1 points in the MVZ Club."],
   [
     "^Gracias por registrarte\\. Tu constancia estará disponible a partir del (.+) a las 8:00 a\\.m\\., aquí y en tu panel\\.$",
     "Thanks for registering. Your certificate will be available from $1 at 8:00 a.m., here and in your dashboard.",

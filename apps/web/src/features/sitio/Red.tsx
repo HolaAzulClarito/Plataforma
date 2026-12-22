@@ -10,6 +10,7 @@ import { toast } from "../../state/toasts";
 import { LINKS } from "../../app/links";
 import { WhatsAppLogo } from "../../components/WhatsAppLogo";
 import { Banderas } from "./Banderas";
+import { ciudadEncontrada, zonaCoincide } from "./ciudades";
 import { usePaises, useRepresentantes } from "./data";
 
 const tel10 = (p: string) => "tel:+52" + p.replace(/\D/g, "");
@@ -20,13 +21,6 @@ const initials = (name: string) =>
     .map((w) => w[0] ?? "")
     .join("");
 
-/* Sin acentos ni mayúsculas, para buscar el estado como sea que lo escriban. */
-const normal = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
 
 function RepCard({ p }: { p: RepPerson }) {
   const t = useT();
@@ -71,12 +65,12 @@ export function Representantes() {
   const [zona, setZona] = useState("");
   const [estado, setEstado] = useState("");
   const zonas = res.data?.zonas ?? [];
-  const q = normal(estado);
-  const visibles = zonas.filter((z) => (!zona || z.zone === zona) && (!q || normal(z.states).includes(q)));
+  const visibles = zonas.filter((z) => (!zona || z.zone === zona) && zonaCoincide(z.states, estado));
+  const ciudad = ciudadEncontrada(estado);
   const total = zonas.reduce((n, z) => n + z.people.length, 0);
   return (
     <>
-      <PageHead eyebrow="Representantes" title="El equipo de Kirón en tu zona" lead="Encuentra a quién contactar en tu estado." />
+      <PageHead eyebrow="Representantes" title="El equipo de Kirón en tu zona" lead="Encuentra a quién contactar en tu estado o ciudad." />
       <section className="sec rp-sec">
         <div className="wrap">
           <ApiStatus loading={res.loading && !res.data} error={res.error} onRetry={res.refetch} />
@@ -95,10 +89,15 @@ export function Representantes() {
                 </div>
                 <label className="rp-search">
                   <Icon name="search" />
-                  <span className="sr">{t("Busca tu estado")}</span>
-                  <input type="search" value={estado} placeholder={t("Busca tu estado")} onChange={(e) => setEstado(e.target.value)} />
+                  <span className="sr">{t("Busca tu estado o ciudad")}</span>
+                  <input type="search" value={estado} placeholder={t("Busca tu estado o ciudad")} onChange={(e) => setEstado(e.target.value)} />
                 </label>
               </div>
+              {ciudad && visibles.length ? (
+                <p className="rp-hint" role="status">
+                  <Icon name="map-pin" /> {ciudad}
+                </p>
+              ) : null}
               {visibles.map((z) => (
                 <section className="rp-zone rv" key={z.zone} aria-labelledby={`rpz-${z.zone}`}>
                   <header className="rp-zone-h">
@@ -119,7 +118,7 @@ export function Representantes() {
               ))}
               {!visibles.length ? (
                 <div className="rp-empty" role="status">
-                  <p>{t("No encontramos una zona para ese estado. Escríbenos y te ponemos en contacto con tu representante.")}</p>
+                  <p>{t("No encontramos una zona para ese estado o ciudad. Escríbenos y te ponemos en contacto con tu representante.")}</p>
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => (setEstado(""), setZona(""))}>
                     {t("Ver todas las zonas")}
                   </button>

@@ -427,6 +427,19 @@ describe("PATCH /api/me/perfil", () => {
     expect(fila).toEqual([{ rol: "mvz" }]);
   });
 
+  it("registro completo (K-38): con nombre y teléfono suma los puntos de la regla una sola vez", async () => {
+    const c = await entrar(ANA);
+    const saldo = async () => ((await json(pedir(app, "GET", "/api/me/puntos", { headers: c }))) as { saldo: number }).saldo;
+    const antes = await saldo();
+    const r1 = await json(patch(c, { cedula: null, nivel: "estudiante", telefono: "5500000031" }));
+    expect(r1).toMatchObject({ perfilCompleto: true, puntosRegistro: 100 });
+    expect(r1).not.toHaveProperty("pendientes");
+    expect(await saldo()).toBe(antes + 100);
+    const r2 = await json(patch(c, { cedula: null, nivel: "estudiante", telefono: "5500000032" }));
+    expect(r2).not.toHaveProperty("puntosRegistro");
+    expect(await saldo()).toBe(antes + 100);
+  });
+
   it("sin sesión: 401; desde otro origen: 403", async () => {
     expect((await pedir(app, "PATCH", "/api/me/perfil", { body: { cedula: null, nivel: "otro" } })).status).toBe(401);
     expect((await patch({ ...(await entrar(ANA)), Origin: "https://malicioso.ficticio.test" }, { cedula: null, nivel: "otro" })).status).toBe(403);

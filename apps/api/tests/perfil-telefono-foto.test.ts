@@ -1,5 +1,6 @@
-/* Teléfono y foto de perfil (20261231000000_perfil_telefono_foto.sql y modules/perfil). Migraciones reales en PGlite; la
-   API escribe como kiron_api. Solo datos ficticios: correos .test, teléfonos 55 0000 00xx e imágenes de un pixel. */
+/* Teléfono de perfil (20261231000000_perfil_telefono_foto.sql y modules/perfil). Migraciones reales en PGlite; la API
+   escribe como kiron_api. La foto de perfil se quitó (22/12/2026): la migración aún copia la columna, pero la API ya no la
+   lee ni la escribe. Solo datos ficticios: correos .test y teléfonos 55 0000 00xx. */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -7,14 +8,9 @@ import { AUTH_MENSAJES } from "@kiron/shared";
 import { setDbForTests } from "../src/lib/db";
 import { HttpError } from "../src/lib/http";
 import { perfilDeCuenta } from "../src/lib/session";
-import { fotoDeSesion, type AlmacenAvatares } from "../src/modules/perfil/avatares";
-import { completarPerfil, confirmarNombre, guardarFoto, leerPerfil, quitarFoto } from "../src/modules/perfil/service";
+import { completarPerfil, confirmarNombre, leerPerfil } from "../src/modules/perfil/service";
 import { createTestDb, fakeAccount, MIGRATIONS_DIR, type TestDb } from "./db/pglite";
 
-/* PNG de 1 × 1 válido (firma real). */
-const PNG_1PX =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
-const NO_IMAGEN = "data:image/png;base64," + Buffer.from("esto no es una imagen").toString("base64");
 const MIGRACION = readFileSync(join(MIGRATIONS_DIR, "20261231000000_perfil_telefono_foto.sql"), "utf8");
 
 let t: TestDb;
@@ -31,22 +27,6 @@ const legado = (wp: number, cuenta: string | null, telefono: string | null, what
     "insert into legado.usuarios (marca, wp_id, email, telefono, whatsapp, foto_url, cuenta_id) values ('kiron', $1, $2, $3, $4, $5, $6)",
     [wp, `legado${wp}@ficticio.test`, telefono, whatsapp, foto, cuenta],
   );
-
-/* Almacén en memoria con la misma interfaz que el de Supabase Storage. */
-const almacenFalso = () => {
-  const archivos = new Set<string>();
-  const a: AlmacenAvatares & { archivos: Set<string> } = {
-    archivos,
-    async subir(ruta) {
-      archivos.add(ruta);
-    },
-    async borrar(ruta) {
-      archivos.delete(ruta);
-    },
-    url: (ruta) => `https://storage.ficticio.test/avatares/${ruta}`,
-  };
-  return a;
-};
 
 beforeAll(async () => {
   t = await createTestDb();
@@ -98,15 +78,15 @@ describe("API de Mi perfil (como kiron_api)", () => {
     setDbForTests(t.db);
   });
 
-  it("GET devuelve los datos para precargar el formulario", async () => {
-    expect(await leerPerfil(ana, "kiron", null)).toEqual({
+  it("GET devuelve los datos para precargar el formulario, sin foto aunque la base la tenga", async () => {
+    expect(await leerPerfil(ana, "kiron")).toEqual({
       nombre: "Ana Ficticia",
       cedula: null,
       nivel: "sin_dato",
       siglas: null,
       telefono: "5500000001",
-      foto: "https://kiron.ficticio.test/wp-content/uploads/foto.jpg",
     });
+    expect(await perfilDeCuenta(ana, "kiron")).not.toHaveProperty("foto");
   });
 
   it("PATCH guarda el teléfono, lo deja igual si no viene y lo borra con null", async () => {
@@ -120,11 +100,11 @@ describe("API de Mi perfil (como kiron_api)", () => {
 
   it("siglas: se guardan, se conservan si no vienen y se borran con null; nivel no cambia si no se manda", async () => {
     await completarPerfil(beto, { cedula: null, siglas: "PMVZ" }, "kiron");
-    expect(await leerPerfil(beto, "kiron", null)).toMatchObject({ siglas: "PMVZ", nivel: "medico_veterinario" });
+    expect(await leerPerfil(beto, "kiron")).toMatchObject({ siglas: "PMVZ", nivel: "medico_veterinario" });
     await completarPerfil(beto, { cedula: null }, "kiron");
-    expect((await leerPerfil(beto, "kiron", null)).siglas).toBe("PMVZ");
+    expect((await leerPerfil(beto, "kiron")).siglas).toBe("PMVZ");
     await completarPerfil(beto, { cedula: null, siglas: null }, "kiron");
-    expect((await leerPerfil(beto, "kiron", null)).siglas).toBeNull();
+    expect((await leerPerfil(beto, "kiron")).siglas).toBeNull();
   });
 
   it("la sesión avisa qué datos faltan y deja de avisar cuando se capturan", async () => {
@@ -135,51 +115,9 @@ describe("API de Mi perfil (como kiron_api)", () => {
     expect(await perfilDeCuenta(beto, "kiron")).not.toHaveProperty("pendientes");
   });
 
-  it("con Storage: sube la foto con una ruta sin datos personales y borra la anterior del bucket", async () => {
-    const a = almacenFalso();
-    const url1 = await guardarFoto(dani, PNG_1PX, "kiron", a);
-    const ruta1 = (await fila(dani))!.foto!;
-    expect(ruta1).toMatch(new RegExp(`^kiron/${dani}/foto-[0-9a-f]{12}\\.png$`));
-    expect(url1).toBe(`https://storage.ficticio.test/avatares/${ruta1}`);
-    await guardarFoto(dani, PNG_1PX, "kiron", a);
-    const ruta2 = (await fila(dani))!.foto!;
-    expect(ruta2).not.toBe(ruta1);
-    expect([...a.archivos]).toEqual([ruta2]);
-    expect((await leerPerfil(dani, "kiron", a)).foto).toBe(a.url(ruta2));
-    await quitarFoto(dani, "kiron", a);
-    expect((await fila(dani))?.foto).toBeNull();
-    expect(a.archivos.size).toBe(0);
-  });
-
-  it("sin Storage: la foto reducida se guarda en la base como data URL", async () => {
-    expect(await guardarFoto(beto, PNG_1PX, "kiron", null)).toBe(PNG_1PX);
-    expect((await fila(beto))?.foto).toBe(PNG_1PX);
-  });
-
-  it("la sesión manda la URL pública de la foto, no la ruta guardada en el bucket (al guardar el perfil o recargar)", () => {
-    const almacen = { url: (r: string) => `https://cdn.test/avatares/${r}` } as unknown as AlmacenAvatares;
-    expect(fotoDeSesion("kiron/abc/foto-1.webp", almacen)).toEqual({ foto: "https://cdn.test/avatares/kiron/abc/foto-1.webp" });
-    expect(fotoDeSesion("https://kironmexico.com/wp-content/uploads/a.jpg", almacen)).toEqual({ foto: "https://kironmexico.com/wp-content/uploads/a.jpg" });
-    expect(fotoDeSesion(PNG_1PX, null)).toEqual({ foto: PNG_1PX });
-    expect(fotoDeSesion("kiron/abc/foto-1.webp", null)).toEqual({});
-    expect(fotoDeSesion(undefined, almacen)).toEqual({});
-  });
-
-  it("la sesión trae la foto para el encabezado y la barra del panel; sin foto, el campo no viaja", async () => {
-    expect((await perfilDeCuenta(beto, "kiron"))?.foto).toBe(PNG_1PX);
-    await quitarFoto(beto, "kiron", null);
-    expect(await perfilDeCuenta(beto, "kiron")).not.toHaveProperty("foto");
-    await guardarFoto(beto, PNG_1PX, "kiron", null);
-  });
-
-  it("rechaza lo que no es JPG, PNG ni WebP por su firma, aunque diga image/png", async () => {
-    await expect(guardarFoto(beto, NO_IMAGEN, "kiron", null)).rejects.toMatchObject({ status: 400, message: AUTH_MENSAJES.fotoInvalida });
-  });
-
   it("una cuenta sin perfil en la marca recibe 401", async () => {
     const otra = "00000000-0000-4000-8000-000000000000";
-    await expect(leerPerfil(otra, "kiron", null)).rejects.toBeInstanceOf(HttpError);
-    await expect(guardarFoto(otra, PNG_1PX, "kiron", null)).rejects.toMatchObject({ status: 401 });
+    await expect(leerPerfil(otra, "kiron")).rejects.toBeInstanceOf(HttpError);
   });
 
   it("confirmación de nombre en primer acceso (K-11): alta desde admin permite editar una vez y luego bloquea (K-33)", async () => {
@@ -193,13 +131,13 @@ describe("API de Mi perfil (como kiron_api)", () => {
     const r1 = (await t.pg.query<{ r: string }>("select public.admin_alta_usuario('kiron', 'eva@ficticio.test', 'Eva Excel', null, null) as r")).rows[0]?.r;
     expect(r1).toBe("creado");
     expect((await perfilDeCuenta(eva, "kiron"))?.confirmarNombre).toBe(true);
-    expect((await leerPerfil(eva, "kiron", null)).confirmarNombre).toBe(true);
+    expect((await leerPerfil(eva, "kiron")).confirmarNombre).toBe(true);
 
     const confirmada = await confirmarNombre(eva, "  Eva   Martínez  ", "kiron");
     expect(confirmada.nombre).toBe("Eva Martínez");
     expect(confirmada).not.toHaveProperty("confirmarNombre");
     expect(await perfilDeCuenta(eva, "kiron")).not.toHaveProperty("confirmarNombre");
-    expect(await leerPerfil(eva, "kiron", null)).not.toHaveProperty("confirmarNombre");
+    expect(await leerPerfil(eva, "kiron")).not.toHaveProperty("confirmarNombre");
     await expect(confirmarNombre(eva, "Otro Nombre", "kiron")).rejects.toMatchObject({ status: 409, message: AUTH_MENSAJES.nombreYaConfirmado });
 
     const r2 = (await t.pg.query<{ r: string }>("select public.admin_alta_usuario('kiron', 'fran@ficticio.test', 'Fran Excel', null, null) as r")).rows[0]?.r;

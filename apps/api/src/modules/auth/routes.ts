@@ -28,7 +28,6 @@ import {
 import { env } from "../../env";
 import { v } from "../../lib/http";
 import { originMatcher } from "../../lib/origins";
-import { fotoDeSesion } from "../perfil/avatares";
 import {
   escribirCookiesSesion,
   leerCookiesSesion,
@@ -69,7 +68,6 @@ const info = (s: SesionActual): SesionInfo => ({
   rol: s.rol,
   perfilCompleto: s.perfilCompleto,
   nombre: s.nombre,
-  ...fotoDeSesion(s.foto),
   ...(s.pendientes?.length ? { pendientes: s.pendientes } : {}),
   ...(s.confirmarNombre ? { confirmarNombre: true } : {}),
 });

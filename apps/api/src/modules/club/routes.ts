@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
+import { RULE_IDS } from "@kiron/shared";
 import { usuarioActual } from "../../lib/usuario";
 import { v } from "../../lib/http";
 import { required, text } from "../../lib/schemas";
@@ -60,7 +61,7 @@ export const clubMe = new Hono()
   .post("/canjes", v("json", z.object({ premio: RewardId })), async (c) => c.json(await redeem(usuarioActual(c), c.req.valid("json").premio), 201));
 
 export const clubAdmin = new Hono()
-  .put("/club/reglas/:id", v("param", z.object({ id: z.enum(["cedula", "webinar", "curso", "leccion"]) })), v("json", z.object({ puntos: z.number().int().min(0).max(100_000) })), async (c) =>
+  .put("/club/reglas/:id", v("param", z.object({ id: z.enum(RULE_IDS) })), v("json", z.object({ puntos: z.number().int().min(0).max(100_000) })), async (c) =>
     c.json(await updateRule(c.req.valid("param").id, c.req.valid("json").puntos)),
   )
   .post("/club/premios", v("json", RewardCreateBody), async (c) => c.json(await addReward(c.req.valid("json")), 201))
