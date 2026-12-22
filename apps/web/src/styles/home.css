@@ -191,28 +191,24 @@
 /* Buscador en escritorio (15/12/2026): caja con título a la izquierda y buscador ancho a la derecha; en tablet y móvil
    se queda como estaba (sin título y sin la etiqueta de las píldoras). */
 .hf-intro,.hf-chips-t{display:none}
-/* 21/12/2026: bloque verde oscuro de Kirón (#3A5806) con brillo verde, más compacto; buscador blanco y píldoras claras. */
+/* 22/12/2026: vuelve el color claro de antes (el verde oscuro no gustó); se conserva el espaciado más compacto. */
 @media (min-width:981px){
   .hf-inicio .wrap{padding-top:32px;padding-bottom:44px}
-  .hf-caja{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px;align-items:center;border-radius:28px;padding:34px 40px;color:#fff;
-    background:radial-gradient(circle at 94% -20%,rgba(140,200,2,.34) 0,rgba(140,200,2,0) 46%),radial-gradient(circle at -4% 130%,rgba(169,202,72,.2) 0,rgba(169,202,72,0) 42%),var(--green-800);
-    box-shadow:0 24px 50px -24px rgba(58,88,6,.55)}
+  .hf-caja{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px;align-items:center;background:var(--surface-alt);border:1px solid var(--border);border-radius:28px;padding:34px 40px}
   .hf-intro{display:block}
-  .hf-intro .eyebrow{color:var(--cyan)}
-  .hf-titulo{font:700 30px/1.15 var(--f-display);color:#fff;margin:12px 0 8px;letter-spacing:-.01em}
-  .hf-intro p{margin:0;color:rgba(255,255,255,.8);font-size:15px;line-height:1.55;max-width:380px}
+  .hf-titulo{font:700 30px/1.15 var(--f-display);color:var(--ink);margin:12px 0 8px;letter-spacing:-.01em}
+  .hf-intro p{margin:0;color:var(--muted);font-size:15px;line-height:1.55;max-width:380px}
   .hf-busqueda .hero-search-wrap{max-width:none}
-  .hf-inicio .hero-search{max-width:none;min-height:64px;padding:7px 7px 7px 22px;border:0;box-shadow:0 14px 34px rgba(0,0,0,.22);transition:box-shadow .2s}
-  .hf-inicio .hero-search:focus-within{box-shadow:0 0 0 4px rgba(140,200,2,.55),0 14px 34px rgba(0,0,0,.22)}
+  .hf-inicio .hero-search{max-width:none;min-height:64px;padding:7px 7px 7px 22px;border:1.5px solid var(--border);box-shadow:0 10px 30px rgba(15,23,42,.06);transition:border-color .2s,box-shadow .2s}
+  .hf-inicio .hero-search:focus-within{border-color:var(--green-700);box-shadow:0 0 0 4px var(--green-50),0 12px 32px rgba(15,23,42,.08)}
   .hf-inicio .hero-search>.ico{width:20px;height:20px}
   .hf-inicio .hero-search input{font-size:17px;padding:14px 14px}
   .hf-inicio .hf-btn{gap:8px;padding:15px 26px;font-size:15px}
   .hf-btn>.ico{display:block;width:18px;height:18px;transition:transform .2s}
   .hf-btn:hover>.ico{transform:translateX(3px)}
   .hf-inicio .hero-chips{align-items:center;margin-top:16px}
-  .hf-chips-t{display:inline-flex;margin-right:4px;font:600 13px var(--f-body);color:rgba(255,255,255,.72)}
-  .hf-inicio .hero-chips a{padding:8px 16px;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.32);color:#fff;transition:background .2s,border-color .2s,color .2s}
-  .hf-inicio .hero-chips a:hover{background:var(--green-500);border-color:var(--green-500);color:#181818}
+  .hf-chips-t{display:inline-flex;margin-right:4px;font:600 13px var(--f-body);color:var(--muted)}
+  .hf-inicio .hero-chips a{padding:8px 16px;transition:background .2s,border-color .2s}
 }
 @media (min-width:981px) and (max-width:1180px){
   .hf-caja{grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:28px;padding:30px 32px}
