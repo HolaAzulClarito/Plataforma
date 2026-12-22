@@ -427,6 +427,8 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "No encontramos una zona para ese estado o ciudad. Escríbenos y te ponemos en contacto con tu representante.": "We couldn't find a zone for that state or city. Write to us and we'll connect you with your representative.",
   "Completar tu registro": "Complete your registration",
   "Una sola vez, con nombre y teléfono": "Once only, with name and phone number",
+  "Ver premios anteriores": "Previous rewards",
+  "Ver más premios": "More rewards",
 };
 
 /* Reglas nuevas con expresión regular (se prueban antes que las del demo). */
