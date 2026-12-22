@@ -34,6 +34,7 @@ import { requireSession } from "../auth";
 import { refreshMe } from "../panel/useMe";
 import { useMyEnrollments } from "./Academia";
 import { openExam } from "./Exam";
+import { ConstanciaNoDisponible } from "./ConstanciaNoDisponible";
 import { downloadCertificate, printMaterial } from "./print";
 
 const nn = (i: number) => String(i).padStart(2, "0");
@@ -413,6 +414,8 @@ interface ViewModel {
   pct: number;
   examen: ExamStatus | null;
   folio: string | null;
+  /* La constancia ya se emitió pero el curso aún no tiene diseño: "Constancia aún no disponible". */
+  sinDiseno?: boolean;
   siguiente: number;
 }
 
@@ -444,6 +447,7 @@ function CourseView({ d, onEnrollmentLost }: { d: CourseDetail; onEnrollmentLost
     pct: p.pct,
     examen: p.examen,
     folio: p.constancia?.folio ?? null,
+    sinDiseno: !!p.constancia?.sinDiseno,
     siguiente: p.siguiente,
   };
   /* Modo enfoque para el médico, como en el demo (legacy app.js: focusNow = !!G.enfoque). */
@@ -482,7 +486,7 @@ function LessonView({
 }) {
   const t = useT();
   const { lang } = useI18n();
-  const { c, lessons, modulos, hechas, total: L, pct, examen, folio } = vm;
+  const { c, lessons, modulos, hechas, total: L, pct, examen, folio, sinDiseno } = vm;
   const slug = c.slug;
   const adminPrev = !onProgress;
   const [sel, setSel] = useState<number | null>(null);
@@ -928,7 +932,11 @@ function LessonView({
                     {folio ? <Link to={`/verificar/${folio}`}>{t("Verificar en línea")}</Link> : t("Disponible al terminar")}
                   </p>
                 </div>
-                {folio ? (
+                {folio && sinDiseno ? (
+                  <p style={{ marginTop: 14 }}>
+                    <ConstanciaNoDisponible />
+                  </p>
+                ) : folio ? (
                   <button className="btn btn-ghost btn-sm" type="button" style={{ marginTop: 14 }} onClick={() => void downloadCertificate(folio, t, lang)}>
                     <Icon name="download" /> {t("Descargar certificado")}
                   </button>

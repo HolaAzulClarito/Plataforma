@@ -507,6 +507,9 @@ export const esFolio = (s: string): boolean => FOLIO_RE.test(s) || FOLIO_TUTOR_R
 export type CertificateSummary = Omit<Certificate, "u" | "plantilla"> & {
   /* true: el curso o webinar tiene versión vertical y se puede descargar así (?orientacion=vertical). */
   vertical?: boolean;
+  /* true: el curso o webinar aún no tiene diseño de constancia. El médico ve "Constancia aún no disponible" y la API no
+     abre el documento hasta que se le asigne uno (el campo no va si ya lo tiene). */
+  sinDiseno?: boolean;
 };
 
 export interface CertificateDocument {

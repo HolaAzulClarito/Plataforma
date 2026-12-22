@@ -26,6 +26,7 @@ import { closeModal, openModal } from "../../state/modal";
 import { session, useSession } from "../../state/session";
 import { toast } from "../../state/toasts";
 import { SAMPLE_FOLIO } from "../../app/links";
+import { ConstanciaNoDisponible } from "../academia/ConstanciaNoDisponible";
 import { downloadCertificate } from "../academia/print";
 import { WebinarCarousel } from "../webinars/Carrusel";
 import { CursosCarrusel } from "./CursosCarrusel";
@@ -253,9 +254,13 @@ function Inicio() {
                 </small>
               </div>
               <span className="end">
-                <button className="btn btn-ghost btn-sm pn-pdf" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Ver constancia")} ${c.folio}`}>
-                  <Icon name="eye" /> <span className="pn-lbl">{t("Ver constancia")}</span>
-                </button>
+                {c.sinDiseno ? (
+                  <ConstanciaNoDisponible />
+                ) : (
+                  <button className="btn btn-ghost btn-sm pn-pdf" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Ver constancia")} ${c.folio}`}>
+                    <Icon name="eye" /> <span className="pn-lbl">{t("Ver constancia")}</span>
+                  </button>
+                )}
               </span>
             </div>
           ))}
@@ -497,9 +502,13 @@ function MisConstancias() {
                           <Link to={`/verificar/${c.folio}`}>{c.folio}</Link>
                         </td>
                         <td className="nowrap pn-td-acc">
-                          <button className="btn btn-ghost btn-sm" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Ver constancia")} ${c.folio}`}>
-                            <Icon name="eye" /> {t("Ver constancia")}
-                          </button>
+                          {c.sinDiseno ? (
+                            <ConstanciaNoDisponible />
+                          ) : (
+                            <button className="btn btn-ghost btn-sm" type="button" onClick={() => void downloadCertificate(c.folio, t, lang)} aria-label={`${t("Ver constancia")} ${c.folio}`}>
+                              <Icon name="eye" /> {t("Ver constancia")}
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))}

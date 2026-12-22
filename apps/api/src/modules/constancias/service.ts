@@ -33,7 +33,15 @@ export interface OpcionesConstancias {
 }
 export const usarBase = (o: OpcionesConstancias): boolean => o.persistente?.() ?? false;
 export const marcaDe = (o: OpcionesConstancias): Marca => o.marca ?? env.MARCA;
-const filaASummary = (f: FilaConstancia): CertificateSummary => ({ folio: f.folio, tipo: f.tipo, ref: f.ref, titulo: f.titulo, fecha: f.fecha, origen: f.origen });
+const filaASummary = (f: FilaConstancia): CertificateSummary => ({
+  folio: f.folio,
+  tipo: f.tipo,
+  ref: f.ref,
+  titulo: f.titulo,
+  fecha: f.fecha,
+  origen: f.origen,
+  ...(f.plantilla ? {} : { sinDiseno: true }),
+});
 /* Nombre del perfil del titular en la marca de la constancia; null si no tiene o la cuenta se borró (H-024). */
 const nombreDeFila = async (f: FilaConstancia, o: OpcionesConstancias): Promise<string | null> =>
   f.cuenta_id ? ((await perfilDeCuenta(f.cuenta_id, (f.marca as Marca | null) ?? marcaDe(o)))?.nombre ?? null) : null;
@@ -77,6 +85,8 @@ export const constanciaWebinar = async (u: string, slug: string, o: OpcionesCons
 /* Sin nombre en el perfil no se descarga la constancia (decisión del 04/12/2026); se emite igual y queda lista. */
 export const NOMBRE_PENDIENTE = "Completa tu perfil para descargar tu certificado";
 export const SIN_VERTICAL = "Este certificado no tiene versión vertical";
+/* Sin diseño asignado al curso o webinar no se abre un documento genérico de ejemplo: se avisa que aún no está. */
+export const SIN_DISENO = "Constancia aún no disponible";
 
 /* Nombre del titular. En demo, u ya es el nombre. Con sesión real, u es el cuentaId y el nombre sale de public.perfiles
    (esta marca): nunca se muestra ni se imprime el id. null = sin nombre o titular anonimizado (H-024). */
@@ -86,7 +96,7 @@ export const nombreTitular = async (u: string | null | undefined): Promise<strin
   return (await perfilDeCuenta(u))?.nombre ?? null;
 };
 
-export const summary = ({ u: _u, plantilla: _p, ...c }: Certificate): CertificateSummary => c;
+export const summary = ({ u: _u, plantilla: p, ...c }: Certificate): CertificateSummary => (p ? c : { ...c, sinDiseno: true });
 
 export const certificateFor = (u: string, ref: string): Certificate | undefined => db().constancias.find((c) => c.u === u && c.ref === ref);
 
@@ -179,6 +189,7 @@ const documentoDeFila = async (f: FilaConstancia, o: OpcionesConstancias, orient
   if (orientacion === "vertical" && !clave) throw notFound(SIN_VERTICAL);
   const p = clave && base ? await repo.plantilla(marca, clave) : null;
   if (orientacion === "vertical" && !p) throw notFound(SIN_VERTICAL);
+  if (!p) throw conflict(SIN_DISENO);
   return {
     constancia: filaASummary(f),
     plantilla: p ? plantillaOriginal(p) : null,
@@ -205,6 +216,7 @@ const documentoDemo = async (c: Certificate, orientacion: OrientacionDiseno = "h
   }
   const copia = db().copias[c.folio];
   const plantilla = copia?.plantilla ?? (c.plantilla ? (db().plantillas.find((t) => t.id === c.plantilla) ?? null) : null);
+  if (!plantilla) throw conflict(SIN_DISENO);
   return {
     constancia: summary(c),
     plantilla,
