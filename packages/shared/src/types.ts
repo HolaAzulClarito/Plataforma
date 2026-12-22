@@ -308,7 +308,9 @@ export interface Certificate {
 }
 
 /* ---------- Club MVZ v2.5 ---------- */
-export type RuleId = "cedula" | "webinar" | "curso" | "leccion";
+/* registro: completar el registro (nombre y teléfono), una sola vez por cuenta (K-38, 22/12/2026). */
+export type RuleId = "cedula" | "registro" | "webinar" | "curso" | "leccion";
+export const RULE_IDS = ["cedula", "registro", "webinar", "curso", "leccion"] as const satisfies readonly RuleId[];
 
 export interface ClubRule {
   id: RuleId;

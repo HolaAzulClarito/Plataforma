@@ -8,6 +8,7 @@ describe("Club MVZ", () => {
   it("reglas y premios públicos; saldo del médico", async () => {
     expect((await get("/api/club/reglas")).body.map((r: { id: string; puntos: number }) => [r.id, r.puntos])).toEqual([
       ["cedula", 200],
+      ["registro", 100],
       ["webinar", 50],
       ["curso", 300],
       ["leccion", 20],

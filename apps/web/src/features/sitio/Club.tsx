@@ -3,18 +3,18 @@
    panel (Panel > Club). Con sesión de médico muestra su saldo en la tarjeta de socio y cuánto le falta para el siguiente
    premio. Los canjes se hacen en el panel: aquí solo se explica y se enlaza. */
 import { isoToMx, todayIso, type ClubReward, type ClubRule, type PointsBalance } from "@kiron/shared";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ApiStatus, ICONS, Icon, type IconName } from "../../components";
 import { useT } from "../../i18n";
 import { useApi } from "../../lib/api";
-import { cx } from "../../lib/cx";
 import { useCuenta } from "../../state/cuenta";
 import { useSession } from "../../state/session";
 import { GatedLink, openLogin } from "../auth/LoginModal";
 import { useMe } from "../panel/useMe";
 
 const fmt = (n: number) => n.toLocaleString("es-MX");
-const RULE_ICON: Record<ClubRule["id"], IconName> = { cedula: "badge-check", webinar: "video", curso: "award", leccion: "book-open" };
+const RULE_ICON: Record<ClubRule["id"], IconName> = { cedula: "badge-check", registro: "user", webinar: "video", curso: "award", leccion: "book-open" };
 const iconoPremio = (r: ClubReward): IconName => (Object.hasOwn(ICONS, r.icono) ? r.icono : "gift") as IconName;
 
 const PASOS: ReadonlyArray<readonly [string, string]> = [
@@ -58,6 +58,60 @@ function Acciones({ cierre = false }: { cierre?: boolean }) {
         {t("Ya tengo cuenta")}
       </button>
     </div>
+  );
+}
+
+/* Premios en carrusel (22/12/2026): una fila que se desliza (con el dedo en celular). Las flechas avanzan una tarjeta y
+   la barra verde marca cuánto se ha recorrido; los controles solo aparecen si hay más premios de los que caben. */
+function PremiosCarrusel({ children, n }: { children: ReactNode; n: number }) {
+  const t = useT();
+  const pista = useRef<HTMLDivElement>(null);
+  const [vista, setVista] = useState({ inicio: true, fin: true, avance: 1 });
+
+  const medir = useCallback(() => {
+    const el = pista.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setVista({ inicio: el.scrollLeft <= 4, fin: el.scrollLeft >= max - 4, avance: max > 4 ? (el.scrollLeft + el.clientWidth) / el.scrollWidth : 1 });
+  }, []);
+
+  useEffect(() => {
+    medir();
+    const el = pista.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [n, medir]);
+
+  const mover = (dir: 1 | -1) => {
+    const el = pista.current;
+    const tarjeta = el?.firstElementChild as HTMLElement | null;
+    if (!el) return;
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+    el.scrollBy({ left: dir * ((tarjeta?.offsetWidth ?? el.clientWidth) + gap), behavior: "smooth" });
+  };
+
+  const desborda = !(vista.inicio && vista.fin);
+  return (
+    <section className="cb-car" aria-roledescription={t("carrusel")} aria-label={t("Premios")}>
+      <div className="cb-car-pista" ref={pista} onScroll={medir}>
+        {children}
+      </div>
+      {desborda ? (
+        <div className="cb-car-ctrl">
+          <span className="cb-car-barra" aria-hidden="true">
+            <i style={{ width: `${Math.round(vista.avance * 100)}%` }} />
+          </span>
+          <button type="button" className="cb-car-nav" aria-label={t("Ver premios anteriores")} disabled={vista.inicio} onClick={() => mover(-1)}>
+            <Icon name="chevron-left" />
+          </button>
+          <button type="button" className="cb-car-nav" aria-label={t("Ver más premios")} disabled={vista.fin} onClick={() => mover(1)}>
+            <Icon name="chevron-right" />
+          </button>
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -267,11 +321,11 @@ export function ClubPage() {
               <p className="cb-sub">{t("Los premios los publica Kirón y cambian durante el año. El canje se hace desde Club MVZ, en tu panel.")}</p>
             </div>
             {listaPremios.length ? (
-              <div className={cx("cb-premios", listaPremios.length < 3 && "pocos")}>
+              <PremiosCarrusel n={listaPremios.length}>
                 {listaPremios.map((r) => (
                   <Premio key={r.id} r={r} saldo={pts.data?.saldo ?? null} />
                 ))}
-              </div>
+              </PremiosCarrusel>
             ) : (
               <p className="cb-vacio">{t("Por ahora no hay premios publicados. Tus puntos se guardan para cuando haya.")}</p>
             )}

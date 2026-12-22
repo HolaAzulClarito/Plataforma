@@ -6,6 +6,12 @@
     "frecuencia": "Una sola vez"
   },
   {
+    "id": "registro",
+    "nombre": "Completar tu registro",
+    "puntos": 100,
+    "frecuencia": "Una sola vez, con nombre y teléfono"
+  },
+  {
     "id": "webinar",
     "nombre": "Asistir a un webinar en vivo",
     "puntos": 50,

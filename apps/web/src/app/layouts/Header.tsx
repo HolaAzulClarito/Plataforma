@@ -135,10 +135,9 @@ function UserMenu() {
     ? {
         name: cuenta.nombre ?? t("Mi cuenta"),
         initials: iniciales(cuenta.nombre) ?? "MV",
-        foto: cuenta.foto,
         detalle: t(cuenta.perfilCompleto ? "Perfil completo" : "Perfil incompleto"),
       }
-    : { name: demo.name, initials: demo.initials, foto: null, detalle: admin ? demo.email : `${demo.email} · ${t("ejemplo")}` };
+    : { name: demo.name, initials: demo.initials, detalle: admin ? demo.email : `${demo.email} · ${t("ejemplo")}` };
   const close = () => setOpen(false);
   return (
     <div className={cx("umenu", open && "open")} ref={ref}>
@@ -152,7 +151,7 @@ function UserMenu() {
         aria-label={t("Mi cuenta")}
         onClick={() => setOpen((o) => !o)}
       >
-        <Avatar foto={who.foto} iniciales={who.initials} />
+        <Avatar iniciales={who.initials} />
         <Icon name="chevron-down" />
       </button>
       <div className="umenu-pop" role="menu" id="umenu-pop">

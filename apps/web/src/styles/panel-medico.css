@@ -118,9 +118,6 @@
 /* ---------- Mi perfil ---------- */
 .pf-card{background:#fff;border:1px solid var(--border);border-radius:18px;max-width:820px;overflow:hidden}
 .pf-cargando{padding:28px;color:var(--muted)}
-.pnl .pf-foto{padding:24px 28px;margin:0;border-bottom:1px solid var(--border);background:linear-gradient(180deg,var(--surface-alt),#fff)}
-.pnl .pf-foto-img{width:96px;height:96px;background:var(--green-900);color:#fff;font-size:30px;box-shadow:0 0 0 4px #fff,0 0 0 5px var(--border)}
-.pnl .pf-foto-txt b{font-size:16px}
 .pf-campos{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;padding:24px 28px 4px}
 .pf-ancho{grid-column:1/-1}
 .pf-ayuda{display:block;margin-top:6px;color:var(--muted);font-size:12.5px}
@@ -177,8 +174,6 @@
   .pnl .pn-canjes .rw-body{padding:16px}
 
   /* Mi perfil */
-  .pnl .pf-foto{padding:18px 16px}
-  .pnl .pf-foto-img{width:76px;height:76px;font-size:24px}
   .pf-campos{grid-template-columns:1fr;padding:18px 16px 0}
   .pf-error{margin:0 16px 8px}
   .pf-pie{flex-direction:column;align-items:stretch;padding:16px}

@@ -8,11 +8,9 @@
    POST /api/auth/salir     -> 204
    PATCH /api/me/perfil     PerfilBody -> 200 SesionInfo | 400 { campos }
    GET  /api/me/perfil      -> 200 PerfilVista
-   PUT  /api/me/perfil/foto FotoPerfilBody -> 200 { foto } | 400; DELETE la quita
    La web nunca ve tokens: viajan en cookies httpOnly. Nada aquí guarda el correo ni la contraseña. */
 import {
   AUTH_MENSAJES,
-  type FotoPerfilRespuesta,
   type LoginBody,
   type PerfilBody,
   type PerfilVista,
@@ -23,10 +21,11 @@ import {
   type RestablecerResponse,
   type SesionInfo,
 } from "@kiron/shared";
-import { ApiError, apiDelete, apiGet, apiPatch, apiPost, apiPut, clearApiCache } from "../../lib/api";
+import { ApiError, apiGet, apiPatch, apiPost, clearApiCache } from "../../lib/api";
 import { esAuthReal } from "../../lib/authMode";
 import { aplicarSesion, fallaVerificacion, limpiarCuenta } from "../../state/cuenta";
 import { session } from "../../state/session";
+import { toast } from "../../state/toasts";
 
 /* /api/auth/yo no existe: la API corre con AUTH_MODE=demo (o /api no llega a la API). */
 export const SESION_REAL_NO_DISPONIBLE = "El servidor no tiene activado el inicio de sesión real. Avisa al equipo de soporte.";
@@ -77,21 +76,28 @@ export async function confirmarCuenta(token: string): Promise<SesionInfo> {
   return info;
 }
 
+/* Registro completo por primera vez (K-38): la API otorga los puntos y aquí se avisa. Va después del aviso de la pantalla
+   ("Perfil actualizado"), para que este no lo tape. */
+const avisarPuntosRegistro = (info: SesionInfo): void => {
+  if (info.puntosRegistro)
+    setTimeout(() => toast(`Registro completo: sumaste ${info.puntosRegistro} puntos en el Club MVZ.`), 0);
+};
+
 export async function completarPerfil(body: PerfilBody): Promise<SesionInfo> {
   const info = await apiPatch<SesionInfo>("/api/me/perfil", body);
   aplicarSesion(info);
+  avisarPuntosRegistro(info);
   return info;
 }
 
 export async function confirmarNombrePerfil(nombre: string): Promise<SesionInfo> {
   const info = await apiPost<SesionInfo>("/api/me/perfil/confirmar-nombre", { nombre });
   aplicarSesion(info);
+  avisarPuntosRegistro(info);
   return info;
 }
 
 export const leerPerfil = (signal?: AbortSignal) => apiGet<PerfilVista>("/api/me/perfil", signal);
-export const subirFotoPerfil = (dataUrl: string) => apiPut<FotoPerfilRespuesta>("/api/me/perfil/foto", { dataUrl });
-export const quitarFotoPerfil = () => apiDelete<FotoPerfilRespuesta>("/api/me/perfil/foto");
 
 /* "Salir" desde cualquier pantalla. Con sesión real revoca la sesión en la API (si falla, igual se cierra aquí: la API
    también borra las cookies al responder, y sin ellas no hay sesión). */

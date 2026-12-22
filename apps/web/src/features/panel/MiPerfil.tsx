@@ -1,126 +1,29 @@
 /* /panel/perfil: completar o actualizar el perfil del médico (solo VITE_AUTH_MODE=supabase).
-   GET   /api/me/perfil -> PerfilVista: precarga nombre, cédula, siglas, teléfono y foto.
+   GET   /api/me/perfil -> PerfilVista: precarga nombre, cédula, siglas y teléfono.
    PATCH /api/me/perfil PerfilBody -> 200 SesionInfo | 400 { campos: [...] }.
-   PUT / DELETE /api/me/perfil/foto: la foto se guarda en cuanto se elige (no espera a "Guardar perfil").
    - Nombre: obligatorio si el perfil no lo tiene (sin nombre no se descarga la constancia). Se captura una sola vez
      (K-33): con nombre registrado el campo queda bloqueado y se pide el cambio por WhatsApp al administrador.
    - Cédula: opcional (puede estar en trámite); solo dígitos, hasta 8 (CedulaSchema normaliza espacios y guiones).
    - Profesión: siglas en texto libre (MVZ, PMVZ…), opcional.
    - Teléfono: opcional; 10 dígitos o con lada internacional hasta 15 (TelefonoSchema quita espacios y guiones).
-   - Foto: el navegador la recorta a cuadrado y la reduce a 400 px antes de subirla. */
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+   - Sin foto de perfil (se quitó el 22/12/2026): el avatar lleva las iniciales.
+   - Con nombre y teléfono el registro queda completo y la primera vez suma los puntos del Club (K-38). */
+import { useEffect, useState, type FormEvent } from "react";
 import { AUTH_MENSAJES, NOMBRE_MAX, PerfilBodySchema, SIGLAS_MAX, type PerfilVista } from "@kiron/shared";
 import { Link } from "react-router";
 import { mailCambioNombre, waCambioNombre } from "../../app/links";
-import { confirmAction, textoConfirmacion } from "../../components/Confirmar";
 import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
 import { ApiError, errorField } from "../../lib/api";
-import { fijarFotoCuenta, iniciales, useCuenta } from "../../state/cuenta";
+import { useCuenta } from "../../state/cuenta";
 import { navigate } from "../../state/session";
 import { toast } from "../../state/toasts";
-import { completarPerfil, leerPerfil, mensajeDeError, quitarFotoPerfil, subirFotoPerfil } from "../auth/sesionReal";
+import { completarPerfil, leerPerfil, mensajeDeError } from "../auth/sesionReal";
 
 const FALTA_NOMBRE = "Escribe tu nombre completo.";
 const DATOS_INVALIDOS = "Revisa los datos del formulario.";
-const FOTO_LADO = 400;
 
 const esLista = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
-
-/* Recorta al centro en cuadrado y reduce a 400 × 400. WebP si el navegador lo genera; si no, JPG. */
-async function prepararFoto(archivo: File): Promise<string> {
-  const url = URL.createObjectURL(archivo);
-  try {
-    const img = await new Promise<HTMLImageElement>((ok, mal) => {
-      const i = new Image();
-      i.onload = () => ok(i);
-      i.onerror = () => mal(new Error("imagen"));
-      i.src = url;
-    });
-    const lado = Math.min(img.naturalWidth, img.naturalHeight);
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = FOTO_LADO;
-    const ctx = canvas.getContext("2d");
-    if (!ctx || !lado) throw new Error("imagen");
-    ctx.drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, FOTO_LADO, FOTO_LADO);
-    const webp = canvas.toDataURL("image/webp", 0.85);
-    return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", 0.85);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-function FotoPerfil({ foto, nombre, onCambio }: { foto: string | null; nombre: string | null; onCambio: (foto: string | null) => void }) {
-  const t = useT();
-  const input = useRef<HTMLInputElement>(null);
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const elegir = async (e: ChangeEvent<HTMLInputElement>) => {
-    const archivo = e.target.files?.[0];
-    e.target.value = "";
-    if (!archivo) return;
-    if (!/^image\/(jpeg|png|webp)$/.test(archivo.type)) return setError(AUTH_MENSAJES.fotoInvalida);
-    setError(null);
-    setOcupado(true);
-    try {
-      const r = await subirFotoPerfil(await prepararFoto(archivo));
-      onCambio(r.foto);
-      toast("Foto actualizada");
-    } catch (err) {
-      setError(err instanceof ApiError ? mensajeDeError(err) : AUTH_MENSAJES.fotoInvalida);
-    } finally {
-      setOcupado(false);
-    }
-  };
-
-  const quitar = async () => {
-    setError(null);
-    setOcupado(true);
-    try {
-      await quitarFotoPerfil();
-      onCambio(null);
-      toast("Foto eliminada");
-    } catch (err) {
-      setError(mensajeDeError(err));
-    } finally {
-      setOcupado(false);
-    }
-  };
-
-  return (
-    <div className="pf-foto">
-      <span className="pf-foto-img" aria-hidden={foto ? undefined : true}>
-        {foto ? <img src={foto} alt={t("Tu foto de perfil")} width={88} height={88} /> : (iniciales(nombre) ?? <Icon name="user" />)}
-      </span>
-      <div className="pf-foto-txt">
-        <b>{t("Foto de perfil")}</b>
-        <small>{t("JPG, PNG o WebP. Se recorta en cuadrado.")}</small>
-        <div className="pf-foto-acc">
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => input.current?.click()} disabled={ocupado}>
-            <Icon name="upload" /> {t(ocupado ? "Guardando…" : foto ? "Cambiar foto" : "Subir foto")}
-          </button>
-          {foto ? (
-            <button
-              type="button"
-              className="pf-foto-quitar"
-              onClick={() => confirmAction({ title: "Quitar foto", message: textoConfirmacion("Se quita tu foto de perfil."), confirm: "Quitar", onConfirm: quitar })}
-              disabled={ocupado}
-            >
-              {t("Quitar")}
-            </button>
-          ) : null}
-        </div>
-        {error ? (
-          <small role="alert" className="pf-foto-error">
-            {t(error)}
-          </small>
-        ) : null}
-      </div>
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={elegir} aria-label={t("Elegir foto de perfil")} />
-    </div>
-  );
-}
 
 export function MiPerfil() {
   const t = useT();
@@ -204,11 +107,6 @@ export function MiPerfil() {
         </div>
       ) : (
         <form className="pf-card" onSubmit={guardar} noValidate aria-label={t("Mi perfil")}>
-          <FotoPerfil foto={perfil?.foto ?? null} nombre={perfil?.nombre ?? nombre} onCambio={(foto) => {
-              setPerfil((p) => (p ? { ...p, foto } : p));
-              fijarFotoCuenta(foto);
-            }}
-          />
           <div className="pf-campos">
           <div className="form-row pf-ancho">
             <label className="l" htmlFor="pf-nombre">

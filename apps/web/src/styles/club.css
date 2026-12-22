@@ -74,8 +74,20 @@
 .cb-r-pts small{margin-left:4px;font:600 12px var(--f-body);color:var(--green-700)}
 
 /* Premios en forma de boleto: talón con los puntos y muescas de corte. */
-.cb-premios{margin-top:44px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:24px}
-.cb-premios.pocos{grid-template-columns:repeat(auto-fill,minmax(250px,320px))}
+/* Premios en carrusel (22/12/2026): tres a la vista en escritorio, dos en tableta y una y media en celular. */
+.cb-car{margin-top:40px}
+.cb-car-pista{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 48px)/3);gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:8px 2px 28px;margin:-8px -2px 0;scrollbar-width:none}
+.cb-car-pista::-webkit-scrollbar{display:none}
+.cb-car-pista>.cb-premio{scroll-snap-align:start;min-width:0}
+.cb-car-ctrl{display:flex;align-items:center;gap:10px;margin-top:4px}
+.cb-car-barra{flex:1;height:3px;margin-right:14px;border-radius:3px;background:var(--border);overflow:hidden}
+.cb-car-barra i{display:block;height:100%;border-radius:3px;background:var(--green-700);transition:width .3s var(--ease)}
+.cb-car-nav{width:44px;height:44px;flex:none;border-radius:50%;border:1.5px solid var(--ink);background:#fff;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s,color .2s}
+.cb-car-nav:hover:not(:disabled){background:var(--ink);color:#fff}
+.cb-car-nav:disabled{border-color:var(--border);color:var(--border);cursor:default}
+.cb-car-nav:focus-visible{outline:3px solid var(--green-500);outline-offset:2px}
+.cb-car-nav .ico{width:18px;height:18px}
+@media (max-width:1000px){.cb-car-pista{grid-auto-columns:calc((100% - 24px)/2)}}
 .cb-premio{position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid var(--border);border-radius:18px;transition:transform .25s var(--ease),box-shadow .25s}
 .cb-premio:hover{transform:translateY(-4px);box-shadow:0 22px 40px -22px rgba(24,24,24,.28)}
 .cb-p-talon{position:relative;display:flex;align-items:baseline;gap:6px;padding:18px 22px;border-bottom:2px dashed var(--border)}
@@ -132,8 +144,8 @@
   .cb-cabeza-fila{flex-direction:column;align-items:flex-start;gap:12px}
   .cb-reglas{padding:2px 18px}
   .cb-r-pts{font-size:21px}
-  .cb-premios,.cb-premios.pocos{grid-template-columns:1fr}
+  .cb-car-pista{grid-auto-columns:78%;gap:16px}
   .cb-cierre{padding:28px 24px}
   .cb-cierre h2{font-size:24px}
 }
-@media (prefers-reduced-motion:reduce){.cb-tarjeta,.cb-premio,.cb-ctas .btn .ico{transition:none}}
+@media (prefers-reduced-motion:reduce){.cb-tarjeta,.cb-premio,.cb-ctas .btn .ico,.cb-car-barra i{transition:none}.cb-car-pista{scroll-behavior:auto}}
