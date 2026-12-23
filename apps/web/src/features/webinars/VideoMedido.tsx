@@ -2,7 +2,8 @@
    sin clave): mientras el video corre, cada segundo se anota el tramo visto; adelantar no cuenta y 1.5x o 2x regresan a
    velocidad normal. El avance acumulado se manda a la API cada AVISO_VISTA_MS, al pausar, al terminar y al salir de la
    pestaña; la API lo fusiona y lo limita al tiempo real (packages/shared/src/webinar-vista.ts).
-   Sin medición (quien no la necesita) o si la API de YouTube no carga, es el mismo iframe de siempre. */
+   El iframe es siempre el mismo (con enablejsapi): la medición se engancha a él sin recargar el video, también si el médico
+   se registra con el video corriendo. La API de YouTube se precarga en cuanto la medición puede hacer falta (preparar). */
 import { useEffect, useRef, useState } from "react";
 import { AVISO_VISTA_MS, VELOCIDAD_MAXIMA_WEBINAR, fusionarTramos, type MyWebinarStatus, type TramoVisto } from "@kiron/shared";
 import { useT } from "../../i18n";
@@ -18,7 +19,7 @@ interface ReproductorYT {
   destroy(): void;
 }
 interface ApiYT {
-  Player: new (el: HTMLElement, opciones: Record<string, unknown>) => ReproductorYT;
+  Player: new (el: HTMLElement | HTMLIFrameElement, opciones: Record<string, unknown>) => ReproductorYT;
 }
 declare global {
   interface Window {
@@ -71,6 +72,7 @@ export function VideoMedido({
   video,
   titulo,
   medir,
+  preparar = false,
   onAvance,
 }: {
   slug: string;
@@ -78,14 +80,16 @@ export function VideoMedido({
   titulo: string;
   /* true mientras falte medir (registro tardío sin constancia ni 85 % visto). */
   medir: boolean;
+  /* true si la medición puede hacer falta pronto (médico sin registro): se precarga la API de YouTube. */
+  preparar?: boolean;
   onAvance: (st: MyWebinarStatus) => void;
 }) {
   const t = useT();
-  /* Una vez medido, el reproductor no se cambia por el iframe simple: el video seguiría donde va. */
+  /* Una vez enganchada, la medición sigue hasta salir de la página (el avance solo se manda si falta medir). */
   const conApi = useRef(false);
   if (medir) conApi.current = true;
   const [fallo, setFallo] = useState(false);
-  const caja = useRef<HTMLDivElement>(null);
+  const marco = useRef<HTMLIFrameElement>(null);
   const medirRef = useRef(medir);
   medirRef.current = medir;
   const avanceRef = useRef(onAvance);
@@ -93,7 +97,12 @@ export function VideoMedido({
   const usarApi = conApi.current && !fallo;
 
   useEffect(() => {
-    if (!usarApi || !caja.current) return;
+    if (preparar && !fallo) cargarApiYoutube().catch(() => undefined);
+  }, [preparar, fallo]);
+
+  useEffect(() => {
+    if (!usarApi || !marco.current) return;
+    const iframe = marco.current;
     let vivo = true;
     let player: ReproductorYT | null = null;
     let tramos: TramoVisto[] = [];
@@ -101,11 +110,11 @@ export function VideoMedido({
     let enviando = false;
     let pendiente = false;
     let ultimoEnvio = Date.now();
-    const destino = document.createElement("div");
-    caja.current.appendChild(destino);
+    /* Al engancharse a un iframe que ya existe, los métodos del reproductor existen hasta onReady. */
+    let listo = false;
 
     const enviar = async () => {
-      if (!player || !medirRef.current || tramos.length === 0) return;
+      if (!player || !listo || !medirRef.current || tramos.length === 0) return;
       if (enviando) {
         pendiente = true;
         return;
@@ -132,7 +141,7 @@ export function VideoMedido({
     };
 
     const tic = () => {
-      if (!player) return;
+      if (!player || !listo) return;
       if (player.getPlayerState() !== REPRODUCIENDO) {
         ultimo = null;
         return;
@@ -152,13 +161,11 @@ export function VideoMedido({
     cargarApiYoutube()
       .then((YT) => {
         if (!vivo) return;
-        player = new YT.Player(destino, {
-          host: "https://www.youtube-nocookie.com",
-          videoId: video,
-          width: "100%",
-          height: "100%",
-          playerVars: { rel: 0, playsinline: 1 },
+        player = new YT.Player(iframe, {
           events: {
+            onReady: () => {
+              listo = true;
+            },
             onStateChange: (e: { data: number }) => {
               if (e.data === PAUSADO || e.data === TERMINADO) void enviar();
             },
@@ -185,28 +192,28 @@ export function VideoMedido({
       vivo = false;
       window.clearInterval(reloj);
       document.removeEventListener("visibilitychange", alOcultar);
-      player?.destroy();
-      destino.remove();
+      /* No se destruye el reproductor: el iframe es de React y el video sigue donde va. */
+      player = null;
     };
   }, [usarApi, slug, video]);
 
-  if (!usarApi)
-    return (
-      <>
-        <div className="wl-video">
-          <iframe
-            src={`https://www.youtube-nocookie.com/embed/${video}?rel=0`}
-            title={`${t("Grabación del webinar")}: ${titulo}`}
-            allow="autoplay; encrypted-media; picture-in-picture"
-            allowFullScreen
-          />
-        </div>
-        {fallo && medir ? (
-          <p className="wl-video-aviso" role="status">
-            {t("No pudimos medir tu avance. Si usas un bloqueador de contenido, desactívalo en este sitio y recarga la página.")}
-          </p>
-        ) : null}
-      </>
-    );
-  return <div className="wl-video" ref={caja} data-testid="video-medido" />;
+  const origen = typeof window === "undefined" ? "" : `&origin=${encodeURIComponent(window.location.origin)}`;
+  return (
+    <>
+      <div className="wl-video">
+        <iframe
+          ref={marco}
+          src={`https://www.youtube-nocookie.com/embed/${video}?rel=0&playsinline=1&enablejsapi=1${origen}`}
+          title={`${t("Grabación del webinar")}: ${titulo}`}
+          allow="autoplay; encrypted-media; picture-in-picture"
+          allowFullScreen
+        />
+      </div>
+      {fallo && medir ? (
+        <p className="wl-video-aviso" role="status">
+          {t("No pudimos medir tu avance. Si usas un bloqueador de contenido, desactívalo en este sitio y recarga la página.")}
+        </p>
+      ) : null}
+    </>
+  );
 }

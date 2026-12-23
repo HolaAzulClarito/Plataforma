@@ -252,6 +252,7 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Regístrate y ve la grabación: al completar el 85 % recibes la constancia de este webinar en tu panel.":
     "Register and watch the recording: once you complete 85%, you get this webinar's certificate in your dashboard.",
   "Registrarme y ver la grabación": "Register and watch the recording",
+  "Registrando…": "Registering…",
   "Avance de la grabación": "Recording progress",
   "Adelantar el video o verlo a 1.5x o 2x no cuenta. Puedes pausar y continuar después: tu avance se guarda.":
     "Skipping ahead or watching at 1.5x or 2x doesn't count. You can pause and continue later: your progress is saved.",

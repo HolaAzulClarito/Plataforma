@@ -99,14 +99,19 @@ describe("landing del webinar en Zoom", () => {
     act(() => session.login("mvz"));
     const G = { ...Z, modo: "youtube" as const };
     /* Reproductor de YouTube simulado: avanza 1 s por consulta; a 2x el sitio lo regresa a 1x. */
-    let opciones: { events: { onStateChange: (e: { data: number }) => void; onPlaybackRateChange: (e: { data: number }) => void } } | null = null;
+    let opciones: {
+      events: { onReady: () => void; onStateChange: (e: { data: number }) => void; onPlaybackRateChange: (e: { data: number }) => void };
+    } | null = null;
+    let enganchado: unknown = null;
     let tiempo = 100;
     let velocidad = 1;
     const fijadas: number[] = [];
     window.YT = {
       Player: class {
-        constructor(_el: HTMLElement, o: typeof opciones) {
+        constructor(el: HTMLElement, o: typeof opciones) {
           opciones = o;
+          enganchado = el;
+          setTimeout(() => o!.events.onReady(), 0);
         }
         getCurrentTime = () => (tiempo += 1);
         getDuration = () => 3600;
@@ -135,10 +140,18 @@ describe("landing del webinar en Zoom", () => {
     });
     try {
       renderApp("/webinar/dermatitis");
+      const video = await screen.findByTitle(/^Grabación del webinar/);
+      expect(video).toHaveAttribute("src", expect.stringContaining("enablejsapi=1"));
+      const lecturas = () => calls.filter((c) => c.url === "/api/me/webinars/dermatitis" && (c.init?.method ?? "GET") === "GET").length;
+      const antes = lecturas();
       fireEvent.click(await screen.findByRole("button", { name: "Registrarme y ver la grabación" }));
       expect(await screen.findByText("Ve al menos el 85 % de la grabación para liberar tu constancia. Llevas 0 %.")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Descargar constancia" })).not.toBeInTheDocument();
+      /* Sin recargar: el registro usa su propia respuesta y la medición se engancha al mismo iframe. */
+      expect(lecturas()).toBe(antes);
       await waitFor(() => expect(opciones).not.toBeNull());
+      expect(enganchado).toBe(video);
+      expect(screen.getByTitle(/^Grabación del webinar/)).toBe(video);
       /* Tres segundos de reproducción y una pausa: se manda lo visto. */
       await new Promise((r) => setTimeout(r, 3_200));
       act(() => opciones!.events.onStateChange({ data: 2 }));

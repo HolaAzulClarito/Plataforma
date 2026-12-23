@@ -198,6 +198,8 @@ export function WebinarPage() {
       const ok = await registerWebinar(slug);
       setBusy(false);
       if (ok) {
+        /* La respuesta del registro ya trae el estado: se usa tal cual, sin otra petición ni parpadeo. */
+        me.mutate({ ...ok, slug });
         toast(
           vista === "concluido"
             ? "Registro confirmado. Ve la grabación para liberar tu constancia."
@@ -207,7 +209,6 @@ export function WebinarPage() {
                 ? "Registro confirmado. La liga de Zoom te llegará a tu correo."
                 : "Registro confirmado",
         );
-        me.refetch();
       }
     });
   };
@@ -256,6 +257,8 @@ export function WebinarPage() {
   const avance = st?.vista ?? null;
   const vistaLista = !!avance?.suficiente;
   const medirVista = !!grab && medicoConcluido && reg && tardio && !st?.constancia && !vistaLista;
+  /* Médico sin registro frente a la grabación: se precarga la API de YouTube para medir en cuanto se registre. */
+  const prepararVista = !!grab && medicoConcluido && !reg && !!st;
   const descargaConstancia = st?.constancia?.sinDiseno ? (
     <ConstanciaNoDisponible />
   ) : st?.constancia ? (
@@ -273,7 +276,7 @@ export function WebinarPage() {
           <h3>{t("¿No alcanzaste a registrarte?")}</h3>
           <p className="sub">{t("Regístrate y ve la grabación: al completar el 85 % recibes la constancia de este webinar en tu panel.")}</p>
           <button className="btn btn-primary" type="button" onClick={register} disabled={busy}>
-            <Icon name="award" /> {t("Registrarme y ver la grabación")}
+            <Icon name="award" /> {t(busy ? "Registrando…" : "Registrarme y ver la grabación")}
           </button>
         </div>
       </div>
@@ -584,7 +587,14 @@ export function WebinarPage() {
           </div>
           <div className={grab ? "wl-media wl-media-video" : "wl-media"}>
             {grab ? (
-              <VideoMedido slug={d.slug} video={grab.video} titulo={titulo} medir={medirVista} onAvance={() => me.refetch()} />
+              <VideoMedido
+                slug={d.slug}
+                video={grab.video}
+                titulo={titulo}
+                medir={medirVista}
+                preparar={prepararVista}
+                onAvance={(r) => me.mutate({ ...r, slug: d.slug })}
+              />
             ) : d.flyer ? (
               <img className="wl-flyer" src={d.flyer} alt={t("Flyer del webinar")} />
             ) : (
