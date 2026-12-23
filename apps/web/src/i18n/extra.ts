@@ -248,8 +248,18 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
     "Join with the Zoom link sent to your email. If you can't find it, check your spam folder.",
   // Registro tardío a un webinar concluido (23/12/2026)
   "¿No alcanzaste a registrarte?": "Didn't get to register?",
-  "Regístrate ahora y recibe la constancia de este webinar en tu panel.": "Register now and get this webinar's certificate in your dashboard.",
-  "Registrarme y obtener constancia": "Register and get my certificate",
+  // Vista medida de la grabación para el registro tardío (23/12/2026)
+  "Regístrate y ve la grabación: al completar el 85 % recibes la constancia de este webinar en tu panel.":
+    "Register and watch the recording: once you complete 85%, you get this webinar's certificate in your dashboard.",
+  "Registrarme y ver la grabación": "Register and watch the recording",
+  "Avance de la grabación": "Recording progress",
+  "Adelantar el video o verlo a 1.5x o 2x no cuenta. Puedes pausar y continuar después: tu avance se guarda.":
+    "Skipping ahead or watching at 1.5x or 2x doesn't count. You can pause and continue later: your progress is saved.",
+  "No pudimos medir tu avance. Si usas un bloqueador de contenido, desactívalo en este sitio y recarga la página.":
+    "We couldn't track your progress. If you use a content blocker, turn it off for this site and reload the page.",
+  "Para tu constancia, la grabación se ve a velocidad normal.": "For your certificate, the recording plays at normal speed.",
+  "Registro confirmado. Ve la grabación para liberar tu constancia.": "Registration confirmed. Watch the recording to unlock your certificate.",
+  "Este webinar ya concluyó y no tiene grabación: el registro está cerrado.": "This webinar has ended and has no recording: registration is closed.",
   "Tu constancia": "Your certificate",
   "Gracias por registrarte. Tu constancia ya está en tu panel.": "Thanks for registering. Your certificate is now in your dashboard.",
   "Cuando se suba la grabación, la encontrarás en Grabaciones de la Academia con tu sesión de médico.":
@@ -446,4 +456,9 @@ export const I18N_EXTRA_RX: ReadonlyArray<readonly [string, string]> = [
     "^Gracias por registrarte\\. Tu constancia estará disponible a partir del (.+) a las 8:00 a\\.m\\., aquí y en tu panel\\.$",
     "Thanks for registering. Your certificate will be available from $1 at 8:00 a.m., here and in your dashboard.",
   ],
+  [
+    "^Ya viste la grabación\\. Tu constancia estará disponible a partir del (.+) a las 8:00 a\\.m\\., aquí y en tu panel\\.$",
+    "You've watched the recording. Your certificate will be available from $1 at 8:00 a.m., here and in your dashboard.",
+  ],
+  ["^Ve al menos el (\\d+) % de la grabación para liberar tu constancia\\. Llevas (\\d+) %\\.$", "Watch at least $1% of the recording to unlock your certificate. You've watched $2%."],
 ];

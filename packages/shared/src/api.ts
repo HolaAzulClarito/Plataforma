@@ -50,6 +50,7 @@ import type {
 import type { DateRange } from "./format";
 import type { AdminProduct } from "./productos";
 import type { InventoryStatus, ProductStatus } from "./types";
+import type { WebinarVista } from "./webinar-vista";
 
 export const DEMO_ROLE_HEADER = "X-Demo-Role";
 export const DEMO_USER = { name: "Dra. Laura Méndez", email: "laura.mendez@clinica.mx", initials: "LM" } as const;
@@ -540,7 +541,10 @@ export interface CertificateVerification {
         con enlace de grabación, del más reciente al más antiguo. Solo con sesión de médico (decisión del 08/12/2026).
    GET  /api/me/webinars/:slug               (mvz)     -> MyWebinarStatus
    POST /api/me/webinars/:slug/registro      (mvz)     -> MyWebinarStatus   (idempotente). También con el webinar concluido
-        (registro tardío, 23/12/2026): da la constancia como a cualquier registrado, desde el día siguiente a las 8:00 a.m.; sin puntos.
+        (registro tardío, 23/12/2026) si tiene grabación (409 si no): la constancia se libera al ver el 85 % de la grabación,
+        desde el día siguiente a las 8:00 a.m.; sin puntos.
+   POST /api/me/webinars/:slug/vista         (mvz)     WebinarVistaRequest -> MyWebinarStatus   avance del reproductor
+        (registro tardío). 409 si no hay registro tardío o el webinar no tiene grabación.
    POST /api/me/webinars/:slug/asistencia    (mvz)     -> MyWebinarStatus   (+puntos de la regla "webinar" y constancia la primera vez)
         Solo con AUTH_MODE=demo (asistencia simulada). Con AUTH_MODE=supabase responde 409 ASISTENCIA_NO_DISPONIBLE hasta que
         el reproductor mida los minutos vistos (decisión del 07/12/2026): no se emiten constancias ni puntos de webinar.
@@ -584,6 +588,10 @@ export interface MyWebinarStatus {
   transmision?: string | null;
   /* ISO 8601: desde cuándo se descarga la constancia del webinar (día siguiente, 8:00 a.m. del centro de México). */
   constanciaDesde?: string | null;
+  /* Registro tardío (con el webinar ya concluido): la constancia exige ver el VISTA_MINIMA_WEBINAR % de la grabación. */
+  tardio?: boolean;
+  /* Avance de la grabación medido por el reproductor. Solo en el registro tardío; null si aún no hay avisos. */
+  vista?: WebinarVista | null;
 }
 
 /* Respuesta 409 de POST /api/me/webinars/:slug/asistencia con AUTH_MODE=supabase. */

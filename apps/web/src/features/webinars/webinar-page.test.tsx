@@ -87,43 +87,91 @@ describe("landing del webinar en Zoom", () => {
     expect(screen.queryByText("EN VIVO")).not.toBeInTheDocument();
   });
 
-  it("registro tardío: con el webinar concluido, el médico sin registro se registra y descarga su constancia", async () => {
+  it("registro tardío: sin grabación no hay invitación a registrarse", async () => {
     act(() => session.login("mvz"));
-    let reg = false;
-    const calls = mockApi({
-      "/api/webinars": [Z],
-      "/api/me/grabaciones": [],
-      "/api/me/webinars/dermatitis": () => ({ ...st(reg ? { registrado: true, constancia: CONST } : {}), slug: "dermatitis" }),
-      "/api/me/webinars/dermatitis/registro": () => {
-        reg = true;
-        return { ...st({ registrado: true, constancia: CONST }), slug: "dermatitis" };
-      },
-    });
+    mockApi({ "/api/webinars": [Z], "/api/me/grabaciones": [], "/api/me/webinars/dermatitis": () => ({ ...st(), slug: "dermatitis" }) });
     renderApp("/webinar/dermatitis");
-    expect(await screen.findByText("¿No alcanzaste a registrarte?")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Registrarme y obtener constancia" }));
-    expect(await screen.findByRole("button", { name: "Descargar constancia" })).toBeInTheDocument();
-    expect(posts(calls, "/api/me/webinars/dermatitis/registro")).toHaveLength(1);
+    expect(await screen.findByText("Este webinar ya concluyó")).toBeInTheDocument();
     expect(screen.queryByText("¿No alcanzaste a registrarte?")).not.toBeInTheDocument();
   });
 
-  it("registro tardío con grabación: la invitación va debajo del video; ya registrado, solo su constancia", async () => {
+  it("registro tardío con grabación: se registra, el reproductor mide lo visto y al 85 % sale la constancia", async () => {
     act(() => session.login("mvz"));
     const G = { ...Z, modo: "youtube" as const };
-    let reg = false;
+    /* Reproductor de YouTube simulado: avanza 1 s por consulta; a 2x el sitio lo regresa a 1x. */
+    let opciones: { events: { onStateChange: (e: { data: number }) => void; onPlaybackRateChange: (e: { data: number }) => void } } | null = null;
+    let tiempo = 100;
+    let velocidad = 1;
+    const fijadas: number[] = [];
+    window.YT = {
+      Player: class {
+        constructor(_el: HTMLElement, o: typeof opciones) {
+          opciones = o;
+        }
+        getCurrentTime = () => (tiempo += 1);
+        getDuration = () => 3600;
+        getPlaybackRate = () => velocidad;
+        setPlaybackRate = (r: number) => {
+          fijadas.push(r);
+          velocidad = r;
+        };
+        getPlayerState = () => 1;
+        destroy = () => undefined;
+      } as never,
+    };
+    let estado: Partial<MyWebinarStatus> = {};
+    const calls = mockApi({
+      "/api/webinars": [G],
+      "/api/me/grabaciones": [{ ...G, video: "abcdefghijk" }],
+      "/api/me/webinars/dermatitis": () => ({ ...st(estado), slug: "dermatitis" }),
+      "/api/me/webinars/dermatitis/registro": () => {
+        estado = { registrado: true, tardio: true, vista: null };
+        return { ...st(estado), slug: "dermatitis" };
+      },
+      "/api/me/webinars/dermatitis/vista": () => {
+        estado = { registrado: true, tardio: true, vista: { segundos: 1440, duracion: 3600, porcentaje: 40, suficiente: false } };
+        return { ...st(estado), slug: "dermatitis" };
+      },
+    });
+    try {
+      renderApp("/webinar/dermatitis");
+      fireEvent.click(await screen.findByRole("button", { name: "Registrarme y ver la grabación" }));
+      expect(await screen.findByText("Ve al menos el 85 % de la grabación para liberar tu constancia. Llevas 0 %.")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Descargar constancia" })).not.toBeInTheDocument();
+      await waitFor(() => expect(opciones).not.toBeNull());
+      /* Tres segundos de reproducción y una pausa: se manda lo visto. */
+      await new Promise((r) => setTimeout(r, 3_200));
+      act(() => opciones!.events.onStateChange({ data: 2 }));
+      await waitFor(() => expect(posts(calls, "/api/me/webinars/dermatitis/vista")).toHaveLength(1));
+      const aviso = posts(calls, "/api/me/webinars/dermatitis/vista")[0] as { tramos: [number, number][]; duracion: number };
+      expect(aviso.duracion).toBe(3600);
+      expect(aviso.tramos.length).toBe(1);
+      expect(aviso.tramos[0]![1] - aviso.tramos[0]![0]).toBeGreaterThanOrEqual(1);
+      expect(await screen.findByText("Ve al menos el 85 % de la grabación para liberar tu constancia. Llevas 40 %.")).toBeInTheDocument();
+      /* 2x no se permite. */
+      act(() => opciones!.events.onPlaybackRateChange({ data: 2 }));
+      expect(fijadas).toContain(1);
+      expect(await screen.findByText("Para tu constancia, la grabación se ve a velocidad normal.")).toBeInTheDocument();
+    } finally {
+      delete window.YT;
+    }
+  }, 15_000);
+
+  it("registro tardío: con el 85 % visto y la constancia emitida, se descarga debajo del video", async () => {
+    act(() => session.login("mvz"));
+    const G = { ...Z, modo: "youtube" as const };
     mockApi({
       "/api/webinars": [G],
       "/api/me/grabaciones": [{ ...G, video: "abcdefghijk" }],
-      "/api/me/webinars/dermatitis": () => ({ ...st(reg ? { registrado: true, constancia: CONST } : {}), slug: "dermatitis" }),
-      "/api/me/webinars/dermatitis/registro": () => {
-        reg = true;
-        return { ...st({ registrado: true, constancia: CONST }), slug: "dermatitis" };
-      },
+      "/api/me/webinars/dermatitis": () => ({
+        ...st({ registrado: true, tardio: true, constancia: CONST, vista: { segundos: 3100, duracion: 3600, porcentaje: 86, suficiente: true } }),
+        slug: "dermatitis",
+      }),
     });
     renderApp("/webinar/dermatitis");
-    fireEvent.click(await screen.findByRole("button", { name: "Registrarme y obtener constancia" }));
     expect(await screen.findByText("Gracias por registrarte. Tu constancia ya está en tu panel.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Descargar constancia" })).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
   it("antes del evento: registrado, la liga de Zoom llega por correo", async () => {

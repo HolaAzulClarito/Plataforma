@@ -194,7 +194,7 @@ describe("H-024: borrar un perfil", () => {
 });
 
 describe("H-024: estructura", () => {
-  it("ninguna llave hacia auth.users borra en cascada, salvo perfiles y la academia de la persona", async () => {
+  it("ninguna llave hacia auth.users borra en cascada, salvo perfiles, la academia y el avance de las grabaciones de la persona", async () => {
     t = await createTestDb();
     const fks = await q<{ tabla: string; accion: string }>(
       `select conrelid::regclass::text as tabla, confdeltype::text as accion from pg_constraint
@@ -206,6 +206,7 @@ describe("H-024: estructura", () => {
       { tabla: "legado.usuarios", accion: "n" }, // set null
       { tabla: "perfiles", accion: "c" }, // cascade: datos personales del perfil
       { tabla: "webinar_registros", accion: "n" }, // set null: se conserva el conteo de registrados (20261209000000)
+      { tabla: "webinar_vistas", accion: "c" }, // cascade: avance de la grabación de la persona (20261231001300)
     ]);
     /* Las constancias no tienen llaves que puedan borrarlas en cascada. */
     for (const tabla of ["legado.constancias_cursos", "public.constancias"]) {

@@ -5,7 +5,7 @@
    no mida los minutos (la API responde 409; decisión del 07/12/2026), y la página lo dice. */
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useParams } from "react-router";
-import { isoToMx, youtubeId, type MyWebinarStatus, type NextWebinar, type WebinarGrabacion, type WebinarSummary } from "@kiron/shared";
+import { isoToMx, VISTA_MINIMA_WEBINAR, youtubeId, type MyWebinarStatus, type NextWebinar, type WebinarGrabacion, type WebinarSummary } from "@kiron/shared";
 import { ApiStatus, Countdown, Icon } from "../../components";
 import { useI18n, useT } from "../../i18n";
 import { ApiError, apiPost, useApi } from "../../lib/api";
@@ -21,6 +21,7 @@ import { refreshMe } from "../panel/useMe";
 import { NotFound } from "../sitio/NotFound";
 import { registerWebinar, useWebinarStatus, webinarRegStore, webinarViewStore, type WebinarView } from "./actions";
 import { ASISTENCIA_SIN_MEDICION, webinarTimeZones } from "./status";
+import { VideoMedido } from "./VideoMedido";
 
 const VIEWS: Array<[WebinarView, string]> = [
   ["antes", "Antes del evento"],
@@ -199,7 +200,7 @@ export function WebinarPage() {
       if (ok) {
         toast(
           vista === "concluido"
-            ? "Registro confirmado"
+            ? "Registro confirmado. Ve la grabación para liberar tu constancia."
             : facebook
               ? "Registro confirmado. Aquí verás la liga de la transmisión en Facebook Live."
               : zoom
@@ -247,9 +248,14 @@ export function WebinarPage() {
     </>
   );
 
-  /* Registro tardío (23/12/2026): con el webinar concluido, el médico que no alcanzó a registrarse lo hace aquí y recibe su
-     constancia como cualquier registrado (desde el día siguiente al webinar, 8:00 a.m.). */
+  /* Registro tardío (23/12/2026): con el webinar concluido y su grabación, el médico que no alcanzó a registrarse lo hace aquí.
+     Su constancia se libera al ver el 85 % de la grabación (a velocidad normal), desde el día siguiente al webinar, 8:00 a.m.
+     Quien se registró a tiempo la recibe sin medir nada. */
   const medicoConcluido = vista === "concluido" && logged && role !== "admin";
+  const tardio = !!st?.tardio;
+  const avance = st?.vista ?? null;
+  const vistaLista = !!avance?.suficiente;
+  const medirVista = !!grab && medicoConcluido && reg && tardio && !st?.constancia && !vistaLista;
   const descargaConstancia = st?.constancia?.sinDiseno ? (
     <ConstanciaNoDisponible />
   ) : st?.constancia ? (
@@ -259,28 +265,42 @@ export function WebinarPage() {
   ) : null;
 
   let body;
-  if (medicoConcluido && !reg)
+  if (grab && medicoConcluido && !reg && st)
     body = (
       <div className="panel wl-box">
         <Icon name="award" />
         <div>
           <h3>{t("¿No alcanzaste a registrarte?")}</h3>
-          <p className="sub">{t("Regístrate ahora y recibe la constancia de este webinar en tu panel.")}</p>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <button className="btn btn-primary" type="button" onClick={register} disabled={busy}>
-              <Icon name="award" /> {t("Registrarme y obtener constancia")}
-            </button>
-            {grab ? null : (
-              <Link className="btn btn-ghost" to="/academia/webinars/anteriores">
-                {t("Ver grabaciones")}
-              </Link>
-            )}
+          <p className="sub">{t("Regístrate y ve la grabación: al completar el 85 % recibes la constancia de este webinar en tu panel.")}</p>
+          <button className="btn btn-primary" type="button" onClick={register} disabled={busy}>
+            <Icon name="award" /> {t("Registrarme y ver la grabación")}
+          </button>
+        </div>
+      </div>
+    );
+  else if (medirVista)
+    body = (
+      <div className="panel wl-box">
+        <Icon name="award" />
+        <div>
+          <h3>{t("Tu constancia")}</h3>
+          <p className="sub">{t(`Ve al menos el ${VISTA_MINIMA_WEBINAR} % de la grabación para liberar tu constancia. Llevas ${avance?.porcentaje ?? 0} %.`)}</p>
+          <div
+            className="progress wl-progreso"
+            role="progressbar"
+            aria-label={t("Avance de la grabación")}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={avance?.porcentaje ?? 0}
+          >
+            <i style={{ width: `${avance?.porcentaje ?? 0}%` }} />
           </div>
+          <p className="sub wl-nota">{t("Adelantar el video o verlo a 1.5x o 2x no cuenta. Puedes pausar y continuar después: tu avance se guarda.")}</p>
         </div>
       </div>
     );
   /* Con la grabación, debajo del video solo va la constancia del registrado (Kirón, 09/12/2026; 23/12/2026). */
-  else if (grab && medicoConcluido && (st?.constancia || (constanciaPendiente && desde)))
+  else if (grab && medicoConcluido && (st?.constancia || (constanciaPendiente && desde && (!tardio || vistaLista))))
     body = (
       <div className="panel wl-box">
         <Icon name="award" />
@@ -289,7 +309,9 @@ export function WebinarPage() {
           <p className="sub">
             {st?.constancia
               ? t("Gracias por registrarte. Tu constancia ya está en tu panel.")
-              : t(`Gracias por registrarte. Tu constancia estará disponible a partir del ${desde} a las 8:00 a.m., aquí y en tu panel.`)}
+              : tardio
+                ? t(`Ya viste la grabación. Tu constancia estará disponible a partir del ${desde} a las 8:00 a.m., aquí y en tu panel.`)
+                : t(`Gracias por registrarte. Tu constancia estará disponible a partir del ${desde} a las 8:00 a.m., aquí y en tu panel.`)}
           </p>
           {descargaConstancia}
         </div>
@@ -562,14 +584,7 @@ export function WebinarPage() {
           </div>
           <div className={grab ? "wl-media wl-media-video" : "wl-media"}>
             {grab ? (
-              <div className="wl-video">
-                <iframe
-                  src={`https://www.youtube-nocookie.com/embed/${grab.video}?rel=0`}
-                  title={`${t("Grabación del webinar")}: ${titulo}`}
-                  allow="autoplay; encrypted-media; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
+              <VideoMedido slug={d.slug} video={grab.video} titulo={titulo} medir={medirVista} onAvance={() => me.refetch()} />
             ) : d.flyer ? (
               <img className="wl-flyer" src={d.flyer} alt={t("Flyer del webinar")} />
             ) : (
