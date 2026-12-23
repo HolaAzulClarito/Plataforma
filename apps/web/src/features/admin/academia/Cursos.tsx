@@ -245,7 +245,7 @@ export function CursosTab() {
                 <td className="chk">
                   <input type="checkbox" aria-label={`${t("Seleccionar curso")} · ${r.titulo}`} checked={sel.has(r.key)} onChange={(e) => toggle(r.key, e.target.checked)} />
                 </td>
-                <td>
+                <td className="crs-titulo-col">
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     {r.img ? (
                       <img
@@ -303,7 +303,7 @@ export function CursosTab() {
                 <td>
                   <StateTag cls={CST_CLS[r.estado]}>{t(CSTATES[r.estado])}</StateTag>
                 </td>
-                <td className="nowrap">
+                <td className="crs-acc">
                   {r.nuevo ? (
                     <>
                       <Link className="mini" to={rowHref(r)}>

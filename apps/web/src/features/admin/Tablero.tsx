@@ -38,8 +38,11 @@ function Tendencia({ c }: { c: ContadorTablero }) {
   const pct = Math.round(((c.mes - c.mesAnterior) / c.mesAnterior) * 100);
   return (
     <span className={cx("tb-trend", pct < 0 && "baja")}>
-      <Icon name="trending-up" /> {pct > 0 ? "+" : ""}
-      {pct} % {t("vs. mes anterior")} · {t("{n} este mes").replace("{n}", num(c.mes))}
+      <Icon name="trending-up" />{" "}
+      <span>
+        {pct > 0 ? "+" : ""}
+        {pct} % {t("vs. mes anterior")} · {t("{n} este mes").replace("{n}", num(c.mes))}
+      </span>
     </span>
   );
 }

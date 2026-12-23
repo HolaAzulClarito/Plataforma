@@ -25,7 +25,7 @@ h1,h2,h3,h4{font-weight:600}
 .btn-ghost.btn-sm{border-width:1.5px}
 .btn-light{color:var(--ink)}
 .btn-outline-light{border:2px solid rgba(255,255,255,.55)}
-.mini{border-radius:var(--r-pill)}
+.mini{border-radius:var(--r-pill);vertical-align:middle}
 .demo-bar .tag,.badge-new,.side a .ct{color:var(--ink)}
 .demo-bar .demo-adm:hover{color:var(--ink)}
 .badge-soft{background:var(--green-50);color:var(--green-800)}

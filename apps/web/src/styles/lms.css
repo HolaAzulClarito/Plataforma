@@ -7,7 +7,7 @@
 .kpi-btn{text-align:left;font:inherit;cursor:pointer;border:1px solid var(--border)}
 .kpi-btn.on{border-color:var(--green-700);box-shadow:inset 0 0 0 1px var(--green-700)}
 .srch{position:relative;display:flex;align-items:center}
-.srch .input{height:44px;min-width:240px;padding-left:38px;padding-right:34px}
+.srch .input{height:44px;min-width:300px;padding-left:38px;padding-right:34px}
 .srch-ico{position:absolute;left:12px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);pointer-events:none}
 .srch-ico .ico{width:16px;height:16px}
 .srch-spin{width:15px;height:15px;border:2px solid var(--border-strong);border-top-color:var(--green-700);border-radius:50%;animation:srch-rot .65s linear infinite}
@@ -18,6 +18,8 @@
 .tbl-wrap{transition:opacity .15s ease}
 .tbl-wrap.is-loading{opacity:.65}
 .crs-kind{display:inline-flex;align-items:center;font:600 12px/1 var(--f-body);padding:5px 10px;border-radius:999px;background:var(--surface-alt);color:var(--web-navy);border:1px solid var(--border)}
+/* Columna del título: con td{overflow-wrap:anywhere} la tabla la encogía a una letra por renglón en tableta (QA 23/12/2026); la tabla se desplaza dentro de su marco. */
+@media (min-width:681px){.crs-titulo-col{min-width:200px;hyphens:auto;hyphenate-limit-chars:10 4 4;overflow-wrap:break-word}.crs-acc{width:1%;white-space:nowrap}.crs-acc .mini{display:flex;width:max-content;margin:3px 0}}
 .crs-kind.is-dipl{background:var(--green-50);color:var(--green-800);border-color:rgba(87,127,0,.22)}
 .bulk{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-alt);margin-bottom:12px}
 .bulk .grow{flex:1}

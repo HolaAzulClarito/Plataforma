@@ -19,6 +19,8 @@
 .panel{background:#fff;border:1px solid var(--border);border-radius:18px;padding:24px}
 .panel h3{font-size:19px;margin-bottom:4px}
 .panel .sub{color:var(--muted);font-size:13.5px}
+/* Subtítulo de un panel seguido de su formulario: aire antes del primer campo (QA 23/12/2026). */
+.panel>.sub+form{margin-top:18px}
 .dash{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
 .qa{display:flex;flex-direction:column;gap:14px;padding:22px;border-radius:18px;background:#fff;border:1px solid var(--border);transition:transform .25s var(--ease),box-shadow .25s;color:var(--ink)}
 .qa:hover{transform:translateY(-3px);box-shadow:var(--shadow-pop)}
@@ -67,7 +69,7 @@
 .tbl th{text-align:left;font:600 12px var(--f-body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--border);background:#F0F4F5}
 .tbl td{padding:14px;border-bottom:1px solid #F0F4F5;vertical-align:middle}
 .tbl tr:hover td{background:#F0F4F5}
-.tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:14px;background:#fff}
+.tbl-wrap{position:relative;overflow-x:auto;border:1px solid var(--border);border-radius:14px;background:#fff}
 
 /* Receta */
 .rx-field{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px;background:#fff}

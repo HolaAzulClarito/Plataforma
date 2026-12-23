@@ -324,7 +324,8 @@ a.mini{text-decoration:none}
 .pn-pildoras .chip-t{padding:8px 16px;font-size:14px}
 .pn-pildoras .chip-t b{font-weight:700;opacity:.7}
 .pn-meta{display:flex;justify-content:space-between;align-items:center;gap:8px}
-@media (max-width:900px){.pn-cols{grid-template-columns:1fr}}
+/* minmax(0,…): una fila con texto largo o sin cortes no debe ensanchar la columna más allá de la pantalla (QA 23/12/2026). */
+@media (max-width:900px){.pn-cols{grid-template-columns:minmax(0,1fr)}}
 /* Mis cursos en carrusel (10/12/2026): una fila con snap; tarjetas más compactas que en la academia. */
 .ccar{position:relative;margin:0 0 6px}
 .ccar-pista{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 36px)/3);gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:4px 2px 14px;scrollbar-width:thin}
@@ -366,8 +367,8 @@ label.busy{opacity:.6;pointer-events:none}
 .tb-kpi-ic .ico{width:20px;height:20px}
 .tb-kpi small{color:var(--muted);font-size:13px;padding-right:46px}
 .tb-kpi b{font:600 34px/1.1 var(--f-camp);color:var(--ink);margin:4px 0 2px;font-variant-numeric:tabular-nums}
-.tb-trend{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--muted)}
-.tb-trend .ico{width:15px;height:15px;color:var(--green-700)}
+.tb-trend{display:flex;align-items:flex-start;gap:5px;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.tb-trend .ico{width:15px;height:15px;flex:none;margin-top:1px;color:var(--green-700)}
 .tb-trend.baja .ico{transform:scaleY(-1);color:var(--muted)}
 .tb-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;align-items:start}
 .tb-grid .panel{margin:0}
@@ -422,6 +423,8 @@ label.busy{opacity:.6;pointer-events:none}
 .el-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 18px;background:#fff;color:var(--ink);border-bottom:1px solid var(--border)}
 .el-top-left,.el-top-center,.el-top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .el-doc-name{font:700 14.5px var(--f-display);color:var(--web-navy);padding-left:4px}
+/* En celular el nombre del editor va primero, como título, y no después del botón (QA 23/12/2026). */
+@media (max-width:680px){.el-doc-name{order:-1;flex-basis:100%;padding-left:0;font-size:16px}}
 .el-top-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:#fff;color:var(--ink);font:600 12.5px var(--f-body);cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s,color .15s}
 .el-top-btn:hover,.el-top-btn.on{background:var(--green-50);border-color:var(--green-700);color:var(--green-700)}
 .el-top-btn .ico{width:15px;height:15px}
