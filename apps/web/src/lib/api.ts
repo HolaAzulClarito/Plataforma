@@ -135,6 +135,8 @@ export interface ApiState<T> {
   status: number | null;
   loading: boolean;
   refetch: () => void;
+  /* Reemplaza los datos con los que ya devolvió otra petición (p. ej. un POST), sin volver a pedirlos. */
+  mutate: (data: T) => void;
 }
 
 interface InnerState<T> {
@@ -198,5 +200,13 @@ export function useApi<T>(path: string | null): ApiState<T> {
   }, [key, path, nonce]);
 
   const refetch = useCallback(() => setNonce((n) => n + 1), []);
-  return { data: state.data, error: state.error, status: state.status, loading: state.loading, refetch };
+  const mutate = useCallback(
+    (data: T) => {
+      if (key === null) return;
+      setCache(key, data);
+      setState({ key, data, error: null, status: null, loading: false });
+    },
+    [key],
+  );
+  return { data: state.data, error: state.error, status: state.status, loading: state.loading, refetch, mutate };
 }
