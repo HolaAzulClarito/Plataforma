@@ -8,3 +8,4 @@ export * from "./productos";
 export * from "./usuarios";
 export * from "./constancias";
 export * from "./banners";
+export * from "./webinar-vista";

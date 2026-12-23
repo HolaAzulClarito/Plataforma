@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { usuarioActual } from "../../lib/usuario";
 import { v } from "../../lib/http";
 import { SlugParam } from "../../lib/schemas";
-import { PublicadoBody, WebinarCreateBody } from "./schemas";
+import { PublicadoBody, VistaBody, WebinarCreateBody } from "./schemas";
 import {
   adminWebinars,
   attend,
@@ -15,6 +15,7 @@ import {
   myWebinar,
   nextWebinar,
   recordStreamAccess,
+  recordView,
   register,
   registrados,
   registradosDatos,
@@ -36,6 +37,9 @@ export const webinarsMe = (o: OpcionesWebinars) =>
     .get("/grabaciones", async (c) => c.json(await grabaciones(o)))
     .get("/webinars/:slug", v("param", SlugParam), async (c) => c.json(await myWebinar(usuarioActual(c), c.req.valid("param").slug, o)))
     .post("/webinars/:slug/registro", v("param", SlugParam), async (c) => c.json(await register(usuarioActual(c), c.req.valid("param").slug, o)))
+    .post("/webinars/:slug/vista", v("param", SlugParam), v("json", VistaBody), async (c) =>
+      c.json(await recordView(usuarioActual(c), c.req.valid("param").slug, c.req.valid("json"), o)),
+    )
     .post("/webinars/:slug/transmision", v("param", SlugParam), async (c) => c.json(await recordStreamAccess(usuarioActual(c), c.req.valid("param").slug, o)))
     .post("/webinars/:slug/asistencia", v("param", SlugParam), async (c) => c.json(await attend(usuarioActual(c), c.req.valid("param").slug, o)));
 

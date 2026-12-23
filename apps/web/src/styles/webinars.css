@@ -41,6 +41,10 @@
 .wl-box{display:flex;gap:18px;align-items:flex-start;max-width:760px}
 .wl-box > .ico{width:28px;height:28px;color:var(--green-700);flex:none;margin-top:4px}
 .wl-box .btn{margin-top:14px}
+/* Avance de la grabación del registro tardío (23/12/2026). */
+.wl-box .wl-progreso{margin-top:12px;max-width:420px}
+.wl-box .wl-nota{margin-top:10px;font-size:13px}
+.wl-video-aviso{margin:10px 0 0;font-size:13px;color:var(--muted)}
 .wl-wait{background:var(--green-900);color:#fff;border-radius:24px;padding:40px}
 .wl-wait h3{color:#fff;font-size:28px;margin:12px 0 18px}
 .wl-wait p{color:rgba(255,255,255,.85);margin:18px 0 0;max-width:620px}

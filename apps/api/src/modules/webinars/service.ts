@@ -8,11 +8,15 @@
    Cloudflare Stream no se conecta; "youtube" queda para grabaciones y para eventos anteriores a Zoom. */
 import { randomBytes } from "node:crypto";
 import {
+  aplicarAviso,
   ASISTENCIA_NO_DISPONIBLE,
   constanciaWebinarDesde,
   estadoWebinar,
   FACEBOOK_KIRON,
   isoToMx,
+  resumenVista,
+  segundosVistos,
+  vistaSuficiente,
   youtubeId,
   type AdminWebinar,
   type AdminWebinarList,
@@ -22,6 +26,8 @@ import {
   type WebinarGrabacion,
   type WebinarRegistradoDatos,
   type WebinarSummary,
+  type WebinarVista,
+  type WebinarVistaRequest,
 } from "@kiron/shared";
 import { env, urlWeb, type Env } from "../../env";
 import { db, type StoredWebinar } from "../../store";
@@ -57,6 +63,11 @@ export const BORRAR_CON_REGISTROS = "No se puede borrar: ya hay médicos registr
 /* Con sesión real la asistencia se guarda con el id de la cuenta: se muestra el nombre del perfil, nunca el id. */
 export const SIN_NOMBRE = "Médico sin nombre en su perfil";
 export const CUENTA_ELIMINADA = "Cuenta eliminada";
+/* Registro tardío y vista medida de la grabación (23/12/2026). */
+export const REGISTRO_SIN_GRABACION = "Este webinar ya concluyó y no tiene grabación: el registro está cerrado.";
+export const VISTA_SIN_GRABACION = "Este webinar no tiene grabación que medir.";
+export const VISTA_SIN_REGISTRO = "Regístrate al webinar para que cuente lo que ves de la grabación.";
+export const VISTA_DURACION = "La duración del video no es válida.";
 export const GRABACION_PASADA = "Una grabación es de un webinar que ya terminó: usa una fecha y hora pasadas";
 
 const usarBase = (o: OpcionesWebinars): boolean => o.persistente?.() ?? false;
@@ -175,11 +186,37 @@ const publicWebinar = (slug: string): WebinarSummary => {
   return toSummary(w);
 };
 
+/* Demo: grabación del webinar (el próximo no tiene). */
+const grabacionDemo = (slug: string): string | null => {
+  const w = stored(slug);
+  return w ? (youtubeId(w.grabacion) ?? null) : null;
+};
+
+const vistaDemo = (u: string, slug: string) => db().vistas.find((x) => x.u === u && x.slug === slug);
+
+const resumenDe = (avance: { tramos: [number, number][]; duracion: number } | null | undefined): WebinarVista | null =>
+  avance ? resumenVista(segundosVistos(avance.tramos), avance.duracion) : null;
+
+/* Demo: la constancia del registro tardío se emite al llegar al 85 % de la grabación, desde el día siguiente a las 8:00 a.m.
+   (con sesión real lo hace public.emitir_constancias_webinar). */
+const emitirTardiaDemo = (u: string, slug: string): void => {
+  const w = stored(slug);
+  const r = db().registros.find((x) => x.u === u && x.slug === slug);
+  const v = vistaDemo(u, slug);
+  if (!w || !r?.tardio || !v || certificateFor(u, slug)) return;
+  if (!vistaSuficiente(segundosVistos(v.avance.tramos), v.avance.duracion)) return;
+  if (now().getTime() < constanciaWebinarDesde(toSummary(w).inicio).getTime()) return;
+  issueCertificate(u, "webinar", slug, `Webinar · ${w.titulo}`);
+};
+
 const statusOf = (u: string, slug: string, o: OpcionesWebinars, puntos = 0): MyWebinarStatus => {
   const s = db();
+  emitirTardiaDemo(u, slug);
   const cert = certificateFor(u, slug);
   const w = stored(slug);
-  const registrado = s.registros.some((r) => r.u === u && r.slug === slug);
+  const reg = s.registros.find((r) => r.u === u && r.slug === slug);
+  const registrado = !!reg;
+  const tardio = !!reg?.tardio;
   return {
     slug,
     registrado,
@@ -190,6 +227,8 @@ const statusOf = (u: string, slug: string, o: OpcionesWebinars, puntos = 0): MyW
     asistenciaDisponible: o.asistenciaSimulada,
     transmision: registrado && w?.modo === "facebook" ? w.facebook || FACEBOOK_KIRON : null,
     constanciaDesde: w ? constanciaWebinarDesde(toSummary(w).inicio).toISOString() : null,
+    tardio,
+    vista: tardio ? resumenDe(vistaDemo(u, slug)?.avance) : null,
   };
 };
 
@@ -338,7 +377,9 @@ const filaAEscribir = (body: WebinarCreateRequest, flyerRuta: string | null): Da
 /* Constancia: la de todo registrado, haya entrado o no (decisión del 08/12/2026), desde el día siguiente al webinar a las
    8:00 a.m. del centro de México (aclaración del 09/12/2026). */
 const statusBase = async (o: OpcionesWebinars, u: string, f: FilaWebinar): Promise<MyWebinarStatus> => {
-  const registrado = await repo.estaRegistrado(f.id, u);
+  const reg = await repo.registro(f.id, u);
+  const registrado = !!reg;
+  const tardio = !!reg?.tardio;
   return {
     slug: f.slug,
     registrado,
@@ -350,6 +391,8 @@ const statusBase = async (o: OpcionesWebinars, u: string, f: FilaWebinar): Promi
     /* La página de Facebook es pública; aun así la liga se entrega a quien se registró, como en el correo. */
     transmision: registrado && f.modo === "facebook" ? f.facebook_url || FACEBOOK_KIRON : null,
     constanciaDesde: constanciaWebinarDesde(f.inicio).toISOString(),
+    tardio,
+    vista: tardio ? resumenDe(await repo.vista(f.id, u)) : null,
   };
 };
 
@@ -384,20 +427,60 @@ export const myWebinar = async (u: string, slug: string, o: OpcionesWebinars): P
   return statusOf(u, slug, o);
 };
 
-/* Registro tardío (decisión del 23/12/2026): quien no alcanzó a registrarse puede hacerlo con el webinar ya concluido, desde
-   Webinars anteriores, y recibe la constancia como cualquier registrado (desde el día siguiente al webinar, 8:00 a.m.).
-   No suma puntos de asistencia. Con sesión real la emite public.emitir_constancias_webinar al consultar el estado. */
+/* Registro tardío (decisiones del 23/12/2026): quien no alcanzó a registrarse puede hacerlo con el webinar ya concluido, desde
+   Webinars anteriores, si tiene grabación (sin ella, 409). Su constancia se libera al ver el 85 % de la grabación
+   (POST .../vista), desde el día siguiente al webinar a las 8:00 a.m. No suma puntos de asistencia. Quien se registró a
+   tiempo no cambia: constancia a todo registrado. Con sesión real la emite public.emitir_constancias_webinar. */
 export const register = async (u: string, slug: string, o: OpcionesWebinars): Promise<MyWebinarStatus> => {
   if (usarBase(o)) {
     const f = await publicoBase(o, slug);
-    await repo.registrar(f.id, u);
+    if (await repo.registro(f.id, u)) return statusBase(o, u, f);
+    const tardio = estadoWebinar(filaASummary(f, o), now().getTime()) === "concluido";
+    if (tardio && !f.grabacion_id) throw conflict(REGISTRO_SIN_GRABACION);
+    await repo.registrar(f.id, u, tardio);
     return statusBase(o, u, f);
   }
   const w = publicWebinar(slug);
-  if (!db().registros.some((r) => r.u === u && r.slug === slug)) db().registros.push({ u, slug });
-  /* Demo: la misma regla, en memoria. */
-  if (estadoWebinar(w, now().getTime()) === "concluido" && now().getTime() >= constanciaWebinarDesde(w.inicio).getTime())
-    issueCertificate(u, "webinar", slug, `Webinar · ${w.titulo}`);
+  if (!db().registros.some((r) => r.u === u && r.slug === slug)) {
+    const tardio = estadoWebinar(w, now().getTime()) === "concluido";
+    if (tardio && !grabacionDemo(slug)) throw conflict(REGISTRO_SIN_GRABACION);
+    db().registros.push(tardio ? { u, slug, tardio } : { u, slug });
+  }
+  return statusOf(u, slug, o);
+};
+
+/* Avance de la grabación que manda el reproductor (registro tardío). Lo nuevo se limita al tiempo real entre avisos
+   (aplicarAviso); quien se registró a tiempo no necesita medición y su aviso no se guarda. La duración del video se fija
+   con el primer aviso y no puede ser menor a un tercio de la duración programada del webinar. */
+export const recordView = async (u: string, slug: string, entrada: WebinarVistaRequest, o: OpcionesWebinars): Promise<MyWebinarStatus> => {
+  const ahora = now().getTime();
+  const validarDuracion = (programada: number) => {
+    if (entrada.duracion * 3 < programada * 60) throw badRequest(VISTA_DURACION);
+  };
+  if (usarBase(o)) {
+    const f = await publicoBase(o, slug);
+    if (!f.grabacion_id || estadoWebinar(filaASummary(f, o), ahora) !== "concluido") throw conflict(VISTA_SIN_GRABACION);
+    const reg = await repo.registro(f.id, u);
+    if (!reg) throw conflict(VISTA_SIN_REGISTRO);
+    if (reg.tardio) {
+      const previo = await repo.vista(f.id, u);
+      if (!previo) validarDuracion(f.duracion);
+      const avance = aplicarAviso(previo, entrada, ahora);
+      if (avance) await repo.guardarVista(f.id, u, avance, segundosVistos(avance.tramos));
+    }
+    return statusBase(o, u, f);
+  }
+  const w = publicWebinar(slug);
+  if (!grabacionDemo(slug) || estadoWebinar(w, ahora) !== "concluido") throw conflict(VISTA_SIN_GRABACION);
+  const reg = db().registros.find((r) => r.u === u && r.slug === slug);
+  if (!reg) throw conflict(VISTA_SIN_REGISTRO);
+  if (reg.tardio) {
+    const previo = vistaDemo(u, slug);
+    if (!previo) validarDuracion(w.duracion);
+    const avance = aplicarAviso(previo?.avance ?? null, entrada, ahora);
+    if (avance && previo) previo.avance = avance;
+    else if (avance) db().vistas.push({ u, slug, avance });
+  }
   return statusOf(u, slug, o);
 };
 
@@ -414,14 +497,18 @@ export const grabaciones = async (o: OpcionesWebinars): Promise<WebinarGrabacion
 
 /* Registra cuando un médico registrado entra a la transmisión en Facebook Live ("Ver la transmisión en Facebook"). */
 export const recordStreamAccess = async (u: string, slug: string, o: OpcionesWebinars): Promise<{ ok: true }> => {
+  /* Con el webinar concluido no da de alta un registro: el tardío pasa por register (y su constancia exige la vista). */
   if (usarBase(o)) {
     const f = await publicoBase(o, slug);
+    if (estadoWebinar(filaASummary(f, o), now().getTime()) === "concluido" && !(await repo.registro(f.id, u))) return { ok: true };
     await repo.registrarAccesoTransmision(f.id, u);
     return { ok: true };
   }
-  publicWebinar(slug);
+  const w = publicWebinar(slug);
   const s = db();
-  if (!s.registros.some((r) => r.u === u && r.slug === slug)) s.registros.push({ u, slug });
+  const registrado = s.registros.some((r) => r.u === u && r.slug === slug);
+  if (!registrado && estadoWebinar(w, now().getTime()) === "concluido") return { ok: true };
+  if (!registrado) s.registros.push({ u, slug });
   if (!s.asistencias.some((r) => r.u === u && r.slug === slug)) s.asistencias.push({ u, slug });
   return { ok: true };
 };

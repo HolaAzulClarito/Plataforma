@@ -64,6 +64,7 @@ describe("Migraciones", () => {
       "20261231001000_webinars_categoria_especie.sql",
       "20261231001100_cursos_fecha_baja.sql",
       "20261231001200_perfil_nombre_confirmado.sql",
+      "20261231001300_webinar_vista_tardia.sql",
     ]);
   });
 
@@ -113,6 +114,7 @@ describe("Seguridad", () => {
       "representantes",
       "videos",
       "webinar_registros",
+      "webinar_vistas",
       "webinars",
       "zonas_representacion",
     ]);
@@ -142,6 +144,8 @@ describe("Seguridad", () => {
       "representantes:UPDATE",
       "webinar_registros:INSERT",
       "webinar_registros:UPDATE",
+      "webinar_vistas:INSERT",
+      "webinar_vistas:UPDATE",
       "webinars:DELETE",
       "webinars:INSERT",
       "webinars:UPDATE",

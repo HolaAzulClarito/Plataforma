@@ -23,6 +23,7 @@ import {
   listWebinars,
   myWebinar,
   nextWebinar,
+  recordView,
   register,
   registrados,
   registradosDatos,
@@ -184,20 +185,60 @@ describe("sitio público y médico", () => {
     expect((await falla(nextWebinar(o))).status).toBe(404);
   });
 
-  it("registro idempotente con la cuenta real; asistencia aún no se mide; el concluido acepta registro tardío", async () => {
+  it("registro idempotente con la cuenta real; asistencia aún no se mide; el concluido sin grabación no acepta registro", async () => {
     await createWebinar(base(), o);
     expect(await myWebinar(ana, "dermatitis-atopica", o)).toMatchObject({ registrado: false, youtube: "https://youtu.be/abcdefghijk", asistenciaDisponible: false });
     expect((await register(ana, "proximo", o)).registrado).toBe(true);
-    expect((await register(ana, "dermatitis-atopica", o)).registrado).toBe(true);
+    expect(await register(ana, "dermatitis-atopica", o)).toMatchObject({ registrado: true, tardio: false, vista: null });
     expect((await adminWebinars(o)).nuevos[0]!.registrados).toBe(1);
     expect((await falla(attend(ana, "dermatitis-atopica", o))).status).toBe(409);
     setClock(() => new Date("2026-12-11T04:00:00Z"));
     expect((await adminWebinars(o)).nuevos[0]!.estado).toBe("concluido");
-    /* Registro tardío (23/12/2026): se acepta; la constancia sale desde el día siguiente a las 8:00 a.m. del centro de México. */
-    expect(await register(beto, "dermatitis-atopica", o)).toMatchObject({ registrado: true, constancia: null, puntos: 0, constanciaDesde: "2026-12-11T14:00:00.000Z" });
+    /* Sin grabación no hay registro tardío (no habría qué ver para liberar la constancia). */
+    expect((await falla(register(beto, "dermatitis-atopica", o))).status).toBe(409);
+    expect((await adminWebinars(o)).nuevos[0]!.registrados).toBe(1);
+  });
+
+  it("registro tardío (23/12/2026): la constancia sale al ver el 85 % de la grabación; el registro a tiempo no cambia", async () => {
+    await createWebinar(base(), o);
+    await register(ana, "dermatitis-atopica", o);
+    setClock(() => new Date("2026-12-11T04:00:00Z"));
+    await updateWebinar("dermatitis-atopica", base({ grabacion: "https://youtu.be/zyxwvutsrqp" }), o);
+    expect(await register(beto, "dermatitis-atopica", o)).toMatchObject({
+      registrado: true,
+      tardio: true,
+      vista: null,
+      constancia: null,
+      puntos: 0,
+      constanciaDesde: "2026-12-11T14:00:00.000Z",
+    });
     expect((await adminWebinars(o)).nuevos[0]!.registrados).toBe(2);
-    setClock(() => new Date("2026-12-11T15:00:00Z"));
-    expect((await myWebinar(beto, "dermatitis-atopica", o)).constancia).toMatchObject({ tipo: "webinar", ref: "dermatitis-atopica" });
+    let t = Date.parse("2026-12-11T15:00:00Z");
+    setClock(() => new Date(t));
+    /* Registro a tiempo: constancia desde el día siguiente a las 8:00 a.m., sin medir nada. Su aviso no se guarda. */
+    expect((await myWebinar(ana, "dermatitis-atopica", o)).constancia).toMatchObject({ tipo: "webinar", ref: "dermatitis-atopica" });
+    expect(await recordView(ana, "dermatitis-atopica", { tramos: [[0, 20]], duracion: 3600 }, o)).toMatchObject({ tardio: false, vista: null });
+    /* Tardío sin vista: no hay constancia aunque ya pasó el día siguiente. */
+    expect((await myWebinar(beto, "dermatitis-atopica", o)).constancia).toBeNull();
+    expect((await falla(recordView(beto, "dermatitis-atopica", { tramos: [[0, 20]], duracion: 1200 }, o))).status).toBe(400);
+    expect((await recordView(beto, "dermatitis-atopica", { tramos: [[0, 20]], duracion: 3600 }, o)).vista).toEqual({
+      segundos: 20,
+      duracion: 3600,
+      porcentaje: 0,
+      suficiente: false,
+    });
+    /* La duración se fija con el primer aviso; adelantar no cuenta más que el tiempo real. */
+    t += 30_000;
+    expect((await recordView(beto, "dermatitis-atopica", { tramos: [[0, 3600]], duracion: 60 }, o)).vista).toMatchObject({ segundos: 55, duracion: 3600 });
+    let st = await myWebinar(beto, "dermatitis-atopica", o);
+    while (st.vista!.segundos < 3060) {
+      expect(st.constancia).toBeNull();
+      t += 110_000;
+      st = await recordView(beto, "dermatitis-atopica", { tramos: [[0, st.vista!.segundos + 110]], duracion: 3600 }, o);
+    }
+    expect(st.vista!.suficiente).toBe(true);
+    expect(st.constancia).toMatchObject({ tipo: "webinar", ref: "dermatitis-atopica" });
+    expect((await myWebinar(beto, "dermatitis-atopica", o)).constancia!.folio).toBe(st.constancia!.folio);
   });
 });
 

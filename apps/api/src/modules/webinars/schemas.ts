@@ -45,3 +45,13 @@ export const WebinarCreateBody = z
   .refine((w) => !w.subtitulo === !w.subtituloEn, { path: ["subtituloEn"], message: "El subtítulo va en español y en inglés, o en ninguno" });
 
 export const PublicadoBody = z.object({ publicado: z.boolean() });
+
+/* Avance de la grabación (registro tardío): tramos [inicio, fin) en segundos del video y la duración del video (1 min a
+   6 h). Hasta 300 tramos por aviso. */
+const segundo = z.number().finite().min(0).max(21600);
+export const VistaBody = z.object({
+  tramos: z
+    .array(z.tuple([segundo, segundo]).refine(([a, b]) => b > a, { message: "Tramo vacío" }))
+    .max(300),
+  duracion: z.number().finite().min(60).max(21600),
+});

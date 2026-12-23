@@ -178,17 +178,84 @@ export async function borrar(marca: string, slug: string): Promise<boolean> {
 }
 
 /* Idempotente. */
-export async function registrar(webinarId: string, cuentaId: string): Promise<void> {
+/* tardio: el registro se hace con el webinar ya concluido (20261231001300_webinar_vista_tardia.sql). Sin esa migración
+   el registro se guarda sin la marca y la base emite la constancia como a cualquier registrado. */
+let tieneColTardio: boolean | null = null;
+
+export async function registrar(webinarId: string, cuentaId: string, tardio = false): Promise<void> {
   await withDb(async (db) => {
+    if (tieneColTardio !== false) {
+      try {
+        await db.execute(sql`insert into public.webinar_registros (webinar_id, cuenta_id, tardio)
+          values (${webinarId}::uuid, ${cuentaId}::uuid, ${tardio}) on conflict do nothing`);
+        tieneColTardio = true;
+        return;
+      } catch (e) {
+        if (!esFaltaColumna(e)) throw e;
+        tieneColTardio = false;
+      }
+    }
     await db.execute(sql`insert into public.webinar_registros (webinar_id, cuenta_id) values (${webinarId}::uuid, ${cuentaId}::uuid) on conflict do nothing`);
   });
 }
 
-export async function estaRegistrado(webinarId: string, cuentaId: string): Promise<boolean> {
+/* Registro de la cuenta: null = no está registrada. to_jsonb para no fallar sin la columna tardio. */
+export async function registro(webinarId: string, cuentaId: string): Promise<{ tardio: boolean } | null> {
   const [r] = await withDb(async (db) =>
-    filas<{ n: number }>(await db.execute(sql`select count(*)::int as n from public.webinar_registros where webinar_id = ${webinarId}::uuid and cuenta_id = ${cuentaId}::uuid`)),
+    filas<{ tardio: boolean }>(
+      await db.execute(sql`select coalesce((to_jsonb(r)->>'tardio')::boolean, false) as tardio from public.webinar_registros r
+        where r.webinar_id = ${webinarId}::uuid and r.cuenta_id = ${cuentaId}::uuid`),
+    ),
   );
-  return (r?.n ?? 0) > 0;
+  return r ? { tardio: !!r.tardio } : null;
+}
+
+/* Avance de la grabación (public.webinar_vistas). Sin la migración, no hay avance que leer ni guardar. */
+const esFaltaTabla = (e: unknown): boolean => {
+  const c = e as { code?: string; cause?: { code?: string } };
+  return c?.code === "42P01" || c?.cause?.code === "42P01";
+};
+
+export interface FilaVista {
+  tramos: [number, number][];
+  duracion: number;
+  /* ms desde epoch. */
+  ultimoAviso: number;
+}
+
+export async function vista(webinarId: string, cuentaId: string): Promise<FilaVista | null> {
+  return withDb(async (db) => {
+    try {
+      const [r] = filas<{ tramos: [number, number][] | string; duracion: number; ultimo: string }>(
+        await db.execute(sql`select tramos, duracion, to_char(ultimo_aviso at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as ultimo
+          from public.webinar_vistas where webinar_id = ${webinarId}::uuid and cuenta_id = ${cuentaId}::uuid`),
+      );
+      if (!r) return null;
+      const tramos = typeof r.tramos === "string" ? (JSON.parse(r.tramos) as [number, number][]) : r.tramos;
+      return { tramos, duracion: r.duracion, ultimoAviso: Date.parse(r.ultimo) };
+    } catch (e) {
+      if (esFaltaTabla(e)) return null;
+      throw e;
+    }
+  });
+}
+
+/* Guarda el avance ya fusionado y limitado por la API. false = la tabla aún no existe. */
+export async function guardarVista(webinarId: string, cuentaId: string, v: FilaVista, segundos: number): Promise<boolean> {
+  return withDb(async (db) => {
+    try {
+      const tramos = JSON.stringify(v.tramos);
+      const ultimo = new Date(v.ultimoAviso).toISOString();
+      await db.execute(sql`insert into public.webinar_vistas (webinar_id, cuenta_id, tramos, segundos, duracion, ultimo_aviso)
+        values (${webinarId}::uuid, ${cuentaId}::uuid, ${tramos}::jsonb, ${segundos}, ${v.duracion}, ${ultimo}::timestamptz)
+        on conflict (webinar_id, cuenta_id) do update
+          set tramos = excluded.tramos, segundos = excluded.segundos, ultimo_aviso = excluded.ultimo_aviso`);
+      return true;
+    } catch (e) {
+      if (esFaltaTabla(e)) return false;
+      throw e;
+    }
+  });
 }
 
 /* Nombre del perfil de cada registrado en esta marca, por orden de registro. nombre null = sin nombre en su perfil;

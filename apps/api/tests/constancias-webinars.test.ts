@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { admin, get, mvz, useDemo } from "./helpers";
 import { shortName } from "../src/modules/constancias/service";
+import { setClock } from "../src/lib/clock";
 
 useDemo();
 
@@ -184,17 +185,60 @@ describe("Webinars", () => {
     expect((await admin.get("/grabaciones")).body).toMatchObject([{ slug: "otitis", video: "zyxwvutsrqp" }]);
     expect((await get("/api/admin/grabaciones")).status).toBe(401);
   });
-  it("registro tardío (23/12/2026): con el webinar concluido el médico se registra y recibe su constancia, sin puntos", async () => {
+  it("registro tardío (23/12/2026): la constancia se libera al ver el 85 % de la grabación a velocidad normal, sin puntos", async () => {
     const pasado = { ...nuevo, tipo: "grabacion", slug: "otitis", fecha: "2025-10-15", youtube: "", grabacion: "https://youtu.be/zyxwvutsrqp" };
     expect((await admin.post("/webinars", pasado)).status).toBe(201);
     expect((await mvz.get("/webinars/otitis")).body).toMatchObject({ registrado: false, constancia: null });
+    /* Entrar a "la transmisión" de un webinar concluido no da de alta un registro (no sería tardío). */
+    expect((await mvz.post("/webinars/otitis/transmision")).status).toBe(200);
+    expect((await mvz.get("/webinars/otitis")).body.registrado).toBe(false);
+    /* Sin registro no se mide. */
+    expect((await mvz.post("/webinars/otitis/vista", { tramos: [[0, 20]], duracion: 3600 })).status).toBe(409);
     const saldo = (await mvz.get("/puntos")).body.saldo;
     const r = await mvz.post("/webinars/otitis/registro");
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ registrado: true, puntos: 0, constancia: { tipo: "webinar", ref: "otitis" } });
-    const folio = r.body.constancia.folio;
-    expect((await mvz.post("/webinars/otitis/registro")).body.constancia.folio).toBe(folio);
-    expect((await mvz.get("/constancias")).body.map((c: { folio: string }) => c.folio)).toContain(folio);
-    expect((await mvz.get("/puntos")).body.saldo).toBe(saldo);
+    expect(r.body).toMatchObject({ registrado: true, tardio: true, puntos: 0, constancia: null, vista: null });
+    let t = Date.parse("2026-12-23T18:00:00Z");
+    setClock(() => new Date(t));
+    try {
+      /* La duración no puede ser menor a un tercio de la programada (90 min). */
+      expect((await mvz.post("/webinars/otitis/vista", { tramos: [[0, 20]], duracion: 600 })).status).toBe(400);
+      expect((await mvz.post("/webinars/otitis/vista", { tramos: [[0, 20]], duracion: 3600 })).body.vista).toEqual({
+        segundos: 20,
+        duracion: 3600,
+        porcentaje: 0,
+        suficiente: false,
+      });
+      /* Adelantar o mandar todo de golpe no cuenta: antes de 10 s se ignora, después solo cuenta el tiempo real. */
+      t += 5_000;
+      expect((await mvz.post("/webinars/otitis/vista", { tramos: [[0, 3600]], duracion: 3600 })).body.vista.segundos).toBe(20);
+      t += 25_000;
+      expect((await mvz.post("/webinars/otitis/vista", { tramos: [[0, 3600]], duracion: 3600 })).body.vista.segundos).toBe(55);
+      /* Viendo a velocidad normal: 110 s cada 110 s hasta el 85 % (3060 s). */
+      let st = (await mvz.get("/webinars/otitis")).body;
+      while (st.vista.segundos < 3060) {
+        expect(st.constancia).toBeNull();
+        t += 110_000;
+        st = (await mvz.post("/webinars/otitis/vista", { tramos: [[0, st.vista.segundos + 110]], duracion: 3600 })).body;
+      }
+      expect(st.vista.suficiente).toBe(true);
+      expect(st.vista.porcentaje).toBeGreaterThanOrEqual(85);
+      expect(st.constancia).toMatchObject({ tipo: "webinar", ref: "otitis" });
+      const folio = st.constancia.folio;
+      expect((await mvz.post("/webinars/otitis/registro")).body.constancia.folio).toBe(folio);
+      expect((await mvz.get("/constancias")).body.map((c: { folio: string }) => c.folio)).toContain(folio);
+      expect((await mvz.get("/puntos")).body.saldo).toBe(saldo);
+    } finally {
+      setClock(null);
+    }
+  });
+
+  it("registro tardío: sin grabación el registro está cerrado", async () => {
+    const pasado = { ...nuevo, tipo: "grabacion", slug: "otitis", fecha: "2025-10-15", youtube: "", grabacion: "https://youtu.be/zyxwvutsrqp" };
+    expect((await admin.post("/webinars", pasado)).status).toBe(201);
+    expect((await admin.put("/webinars/otitis", { ...pasado, tipo: "evento", modo: "zoom", zoom: "https://zoom.us/j/123456789", grabacion: "" })).status).toBe(200);
+    const r = await mvz.post("/webinars/otitis/registro");
+    expect(r.status).toBe(409);
+    expect((await mvz.get("/webinars/otitis")).body.registrado).toBe(false);
   });
 });

@@ -2,6 +2,7 @@
    Los servicios solo leen y escriben a través de db(); al pasar a Drizzle/PostgreSQL se reemplaza este archivo y el
    interior de los servicios, sin tocar rutas, contrato ni frontend. */
 import type {
+  AvanceVista,
   AcademySettings,
   AnswerDetail,
   AnswerResult,
@@ -174,7 +175,10 @@ export interface DemoState {
   editor: EditorCourse[];
   webinarsNuevos: StoredWebinar[];
   historial: WebinarHistory[];
-  registros: { u: string; slug: string }[];
+  /* tardio: registro con el webinar ya concluido (23/12/2026); su constancia exige ver el 85 % de la grabación. */
+  registros: { u: string; slug: string; tardio?: boolean }[];
+  /* Avance de la grabación del registro tardío (packages/shared/src/webinar-vista.ts). */
+  vistas: { u: string; slug: string; avance: AvanceVista }[];
   asistencias: { u: string; slug: string }[];
   puntos: Record<string, number>;
   movimientos: (PointsMovement & { u: string })[];
@@ -267,6 +271,7 @@ const buildState = (): DemoState => {
     bannerImagenes: [],
     historial: clone(webinarsHistorial),
     registros: medico.webinarsRegistrados.map((slug) => ({ u: Object.keys(medico.puntos)[0]!, slug })),
+    vistas: [],
     asistencias: medico.webinarsAsistidos.map((slug) => ({ u: Object.keys(medico.puntos)[0]!, slug })),
     puntos: medico.puntos,
     movimientos: [],
