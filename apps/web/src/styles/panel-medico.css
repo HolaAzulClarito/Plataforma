@@ -84,7 +84,7 @@
 @media (min-width:821px) and (max-width:1180px){
   .pnl{grid-template-columns:232px minmax(0,1fr)}
   .pnl .main{padding:28px 28px 64px}
-  .pnl .pn-cols{grid-template-columns:1fr}
+  .pnl .pn-cols{grid-template-columns:minmax(0,1fr)}
   .pnl .pn-canjes{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pnl .wcar-slide{grid-template-columns:1fr;gap:18px;padding:20px}
   .pnl .wcar-img{max-width:100%;justify-self:center}
@@ -150,6 +150,10 @@
   .pnl .list-row .end .link-arrow .ico{width:20px;height:20px}
   .pnl .pn-pdf{width:40px;height:40px;padding:0;justify-content:center}
   .pnl .pn-curso{margin:0 -8px;padding:12px 8px}
+  /* Constancia sin diseño: el aviso baja debajo del título en vez de apretarlo (QA 23/12/2026). */
+  .pnl .list-row:has(.cnd){flex-wrap:wrap;row-gap:6px}
+  .pnl .list-row:has(.cnd) .end{flex-basis:100%;margin-left:52px;text-align:left}
+  .pnl .list-row .cnd{font-size:13px}
 
   /* Tablas como tarjetas */
   .pnl .pn-tbl{border:0;background:none;overflow:visible;font-size:14px}

@@ -67,6 +67,8 @@
   /* Primera celda = título de la tarjeta */
   .adm .tbl td:first-child,.adm .tbl td.chk+td{text-align:left;font-size:15px;padding-top:14px}
   .adm .tbl td:first-child::before,.adm .tbl td.chk+td::before{content:none}
+  /* Si la primera celda es un campo editable (Admin > Representantes), conserva su etiqueta arriba (QA 23/12/2026). */
+  .adm .tbl td:first-child:has(input,textarea,select)::before{content:attr(data-label);float:none;display:block;max-width:none;margin:0 0 6px}
   /* Casilla de selección: esquina superior derecha */
   .adm .tbl td.chk{position:absolute;top:12px;right:14px;width:auto;padding:0;border:0}
   .adm .tbl td.chk+td{padding-right:34px}

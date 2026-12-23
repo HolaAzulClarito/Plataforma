@@ -410,8 +410,8 @@ export function DateRangeBar({
   const hasAny = Boolean(value.mes || value.desde || value.hasta);
   const invalid = Boolean(value.desde && value.hasta && value.desde > value.hasta);
   return (
-    <div className="tool-row" style={{ marginBottom: 18 }}>
-      <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+    <div className="tool-row drb" style={{ marginBottom: 18 }}>
+      <div className="drb-campo drb-mes">
         <label className="l" htmlFor={`${idPrefix}Mes`} style={{ margin: 0, fontSize: 13 }}>
           {t("Mes")}
         </label>
@@ -424,7 +424,7 @@ export function DateRangeBar({
           style={{ width: "auto" }}
         />
       </div>
-      <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+      <div className="drb-campo">
         <label className="l" htmlFor={`${idPrefix}Desde`} style={{ margin: 0, fontSize: 13 }}>
           {t("Desde")}
         </label>
@@ -437,7 +437,7 @@ export function DateRangeBar({
           style={{ width: "auto" }}
         />
       </div>
-      <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+      <div className="drb-campo">
         <label className="l" htmlFor={`${idPrefix}Hasta`} style={{ margin: 0, fontSize: 13 }}>
           {t("Hasta")}
         </label>

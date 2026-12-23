@@ -242,7 +242,7 @@ function DistribuidoresView({ kind }: { kind: Kind }) {
                 }}
               >
                 <h3>{t("Permítenos conocerte")}</h3>
-                <p className="sub">{t("Todos los campos son obligatorios, salvo los indicados.")}</p>
+                <p className="sub" style={{ margin: "6px 0 22px" }}>{t("Todos los campos son obligatorios, salvo los indicados.")}</p>
                 <div className="grid2">
                   <div className="form-row">
                     {lab("d1", "Tu nombre")}

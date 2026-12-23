@@ -38,7 +38,7 @@
 .cb-t-saldo b.cb-t-vacio{font-size:30px}
 .cb-t-saldo span{font-size:13px;color:var(--muted)}
 .cb-t-pie{display:grid;gap:8px;padding-top:12px;border-top:1px dashed var(--border)}
-.cb-t-nombre{font:600 14px var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb-t-nombre{font:600 14px/1.6 var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cb-t-meta{font-size:12.5px;line-height:1.4;color:var(--muted)}
 .cb-t-meta b{color:var(--ink);font-weight:600}
 .cb-t-barra{display:block;height:4px;border-radius:4px;background:var(--border);margin-bottom:6px;overflow:hidden}
