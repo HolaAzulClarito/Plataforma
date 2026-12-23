@@ -305,7 +305,7 @@ const rowOf = (a: AttemptRecord & { nombre: string }): AttemptRow => ({
   nota: a.nota,
   ok: a.ok,
   t: a.t,
-  conDetalle: !!a.ans,
+  conDetalle: Boolean(a.ans?.length || a.detalleHistorico?.length),
   conConstancia: !!certificateFor(a.u, a.s),
 });
 
@@ -331,7 +331,7 @@ export const listAttempts = async (f: AttemptFilter): Promise<AttemptRow[]> => {
       nota: a.nota,
       ok: a.ok,
       t: a.t,
-      conDetalle: !!a.ans,
+      conDetalle: Boolean(a.ans?.length || a.detalleHistorico?.length),
       conConstancia: certKeys.has(`${a.u}|${a.s}`),
     }));
 };
@@ -342,7 +342,8 @@ export const attemptDetail = async (id: number): Promise<AttemptDetail> => {
   if (!a) throw notFound("Intento no encontrado");
   const r = getCourse(a.s);
   const [conNombre] = await conPersona([a]);
-  return { ...rowOf(conNombre!), respuestas: a.ans ? detailOf(examOf(r).preguntas, a.ans) : [] };
+  const respuestas = a.ans?.length ? detailOf(examOf(r).preguntas, a.ans) : (a.detalleHistorico ?? []);
+  return { ...rowOf(conNombre!), respuestas };
 };
 
 /* Borra un intento para que el alumno pueda iniciar un nuevo examen. Con la constancia del curso ya emitida no se borra
