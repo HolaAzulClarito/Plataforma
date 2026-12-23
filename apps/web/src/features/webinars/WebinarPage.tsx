@@ -197,7 +197,15 @@ export function WebinarPage() {
       const ok = await registerWebinar(slug);
       setBusy(false);
       if (ok) {
-        toast(facebook ? "Registro confirmado. Aquí verás la liga de la transmisión en Facebook Live." : zoom ? "Registro confirmado. La liga de Zoom te llegará a tu correo." : "Registro confirmado");
+        toast(
+          vista === "concluido"
+            ? "Registro confirmado"
+            : facebook
+              ? "Registro confirmado. Aquí verás la liga de la transmisión en Facebook Live."
+              : zoom
+                ? "Registro confirmado. La liga de Zoom te llegará a tu correo."
+                : "Registro confirmado",
+        );
         me.refetch();
       }
     });
@@ -239,9 +247,55 @@ export function WebinarPage() {
     </>
   );
 
+  /* Registro tardío (23/12/2026): con el webinar concluido, el médico que no alcanzó a registrarse lo hace aquí y recibe su
+     constancia como cualquier registrado (desde el día siguiente al webinar, 8:00 a.m.). */
+  const medicoConcluido = vista === "concluido" && logged && role !== "admin";
+  const descargaConstancia = st?.constancia?.sinDiseno ? (
+    <ConstanciaNoDisponible />
+  ) : st?.constancia ? (
+    <button className="btn btn-primary" type="button" onClick={() => void downloadCertificate(st.constancia!.folio, t, lang)}>
+      <Icon name="award" /> {t("Descargar constancia")}
+    </button>
+  ) : null;
+
   let body;
-  /* Con la grabación, la página muestra solo el video: sin recuadro debajo (Kirón, 09/12/2026). */
-  if (grab) body = null;
+  if (medicoConcluido && !reg)
+    body = (
+      <div className="panel wl-box">
+        <Icon name="award" />
+        <div>
+          <h3>{t("¿No alcanzaste a registrarte?")}</h3>
+          <p className="sub">{t("Regístrate ahora y recibe la constancia de este webinar en tu panel.")}</p>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <button className="btn btn-primary" type="button" onClick={register} disabled={busy}>
+              <Icon name="award" /> {t("Registrarme y obtener constancia")}
+            </button>
+            {grab ? null : (
+              <Link className="btn btn-ghost" to="/academia/webinars/anteriores">
+                {t("Ver grabaciones")}
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  /* Con la grabación, debajo del video solo va la constancia del registrado (Kirón, 09/12/2026; 23/12/2026). */
+  else if (grab && medicoConcluido && (st?.constancia || (constanciaPendiente && desde)))
+    body = (
+      <div className="panel wl-box">
+        <Icon name="award" />
+        <div>
+          <h3>{t("Tu constancia")}</h3>
+          <p className="sub">
+            {st?.constancia
+              ? t("Gracias por registrarte. Tu constancia ya está en tu panel.")
+              : t(`Gracias por registrarte. Tu constancia estará disponible a partir del ${desde} a las 8:00 a.m., aquí y en tu panel.`)}
+          </p>
+          {descargaConstancia}
+        </div>
+      </div>
+    );
+  else if (grab) body = null;
   /* Concluido sin sesión de médico: se pide iniciar sesión para ver la grabación, no el aviso de la transmisión. */
   else if (vista === "concluido" && !logged && role !== "admin")
     body = (
@@ -356,13 +410,7 @@ export function WebinarPage() {
                 : t("Cuando se suba la grabación, la encontrarás en Grabaciones de la Academia con tu sesión de médico.")}
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {st?.constancia?.sinDiseno ? (
-              <ConstanciaNoDisponible />
-            ) : st?.constancia ? (
-              <button className="btn btn-primary" type="button" onClick={() => void downloadCertificate(st.constancia!.folio, t, lang)}>
-                <Icon name="award" /> {t("Descargar constancia")}
-              </button>
-            ) : null}
+            {descargaConstancia}
             <Link className="btn btn-ghost" to="/academia/webinars/anteriores">
               {t("Ver grabaciones")}
             </Link>

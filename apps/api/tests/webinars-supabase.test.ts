@@ -30,7 +30,6 @@ import {
   SIN_NOMBRE,
   SLUG_CON_REGISTROS,
   updateWebinar,
-  WEBINAR_CONCLUIDO,
   type OpcionesWebinars,
 } from "../src/modules/webinars/service";
 import { createTestDb, fakeAccount, type TestDb } from "./db/pglite";
@@ -185,7 +184,7 @@ describe("sitio público y médico", () => {
     expect((await falla(nextWebinar(o))).status).toBe(404);
   });
 
-  it("registro idempotente con la cuenta real; asistencia aún no se mide; concluido cierra el registro", async () => {
+  it("registro idempotente con la cuenta real; asistencia aún no se mide; el concluido acepta registro tardío", async () => {
     await createWebinar(base(), o);
     expect(await myWebinar(ana, "dermatitis-atopica", o)).toMatchObject({ registrado: false, youtube: "https://youtu.be/abcdefghijk", asistenciaDisponible: false });
     expect((await register(ana, "proximo", o)).registrado).toBe(true);
@@ -193,8 +192,12 @@ describe("sitio público y médico", () => {
     expect((await adminWebinars(o)).nuevos[0]!.registrados).toBe(1);
     expect((await falla(attend(ana, "dermatitis-atopica", o))).status).toBe(409);
     setClock(() => new Date("2026-12-11T04:00:00Z"));
-    expect((await falla(register(beto, "dermatitis-atopica", o))).message).toBe(WEBINAR_CONCLUIDO);
     expect((await adminWebinars(o)).nuevos[0]!.estado).toBe("concluido");
+    /* Registro tardío (23/12/2026): se acepta; la constancia sale desde el día siguiente a las 8:00 a.m. del centro de México. */
+    expect(await register(beto, "dermatitis-atopica", o)).toMatchObject({ registrado: true, constancia: null, puntos: 0, constanciaDesde: "2026-12-11T14:00:00.000Z" });
+    expect((await adminWebinars(o)).nuevos[0]!.registrados).toBe(2);
+    setClock(() => new Date("2026-12-11T15:00:00Z"));
+    expect((await myWebinar(beto, "dermatitis-atopica", o)).constancia).toMatchObject({ tipo: "webinar", ref: "dermatitis-atopica" });
   });
 });
 

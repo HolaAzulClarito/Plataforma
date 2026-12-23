@@ -539,7 +539,8 @@ export interface CertificateVerification {
    GET  /api/me/grabaciones                  (mvz)     -> WebinarGrabacion[]   Webinars anteriores: publicados, ya concluidos y
         con enlace de grabación, del más reciente al más antiguo. Solo con sesión de médico (decisión del 08/12/2026).
    GET  /api/me/webinars/:slug               (mvz)     -> MyWebinarStatus
-   POST /api/me/webinars/:slug/registro      (mvz)     -> MyWebinarStatus   (idempotente)
+   POST /api/me/webinars/:slug/registro      (mvz)     -> MyWebinarStatus   (idempotente). También con el webinar concluido
+        (registro tardío, 23/12/2026): da la constancia como a cualquier registrado, desde el día siguiente a las 8:00 a.m.; sin puntos.
    POST /api/me/webinars/:slug/asistencia    (mvz)     -> MyWebinarStatus   (+puntos de la regla "webinar" y constancia la primera vez)
         Solo con AUTH_MODE=demo (asistencia simulada). Con AUTH_MODE=supabase responde 409 ASISTENCIA_NO_DISPONIBLE hasta que
         el reproductor mida los minutos vistos (decisión del 07/12/2026): no se emiten constancias ni puntos de webinar.
