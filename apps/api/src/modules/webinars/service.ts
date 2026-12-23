@@ -54,7 +54,6 @@ const STREAM_SERVER = "rtmps://live.cloudflare.com:443/live/";
 export const CLOUDFLARE_NO_DISPONIBLE = "La transmisión por Zoom con el reproductor del sitio todavía no está conectada. Usa YouTube en vivo no listado.";
 export const SLUG_CON_REGISTROS = "No se puede cambiar la dirección: ya hay médicos registrados y el enlace que recibieron dejaría de servir.";
 export const BORRAR_CON_REGISTROS = "No se puede borrar: ya hay médicos registrados. Despublícalo para quitarlo del sitio.";
-export const WEBINAR_CONCLUIDO = "Este webinar ya concluyó; el registro está cerrado.";
 /* Con sesión real la asistencia se guarda con el id de la cuenta: se muestra el nombre del perfil, nunca el id. */
 export const SIN_NOMBRE = "Médico sin nombre en su perfil";
 export const CUENTA_ELIMINADA = "Cuenta eliminada";
@@ -385,15 +384,20 @@ export const myWebinar = async (u: string, slug: string, o: OpcionesWebinars): P
   return statusOf(u, slug, o);
 };
 
+/* Registro tardío (decisión del 23/12/2026): quien no alcanzó a registrarse puede hacerlo con el webinar ya concluido, desde
+   Webinars anteriores, y recibe la constancia como cualquier registrado (desde el día siguiente al webinar, 8:00 a.m.).
+   No suma puntos de asistencia. Con sesión real la emite public.emitir_constancias_webinar al consultar el estado. */
 export const register = async (u: string, slug: string, o: OpcionesWebinars): Promise<MyWebinarStatus> => {
   if (usarBase(o)) {
     const f = await publicoBase(o, slug);
-    if (estadoWebinar(filaASummary(f, o), now().getTime()) === "concluido") throw conflict(WEBINAR_CONCLUIDO);
     await repo.registrar(f.id, u);
     return statusBase(o, u, f);
   }
-  publicWebinar(slug);
+  const w = publicWebinar(slug);
   if (!db().registros.some((r) => r.u === u && r.slug === slug)) db().registros.push({ u, slug });
+  /* Demo: la misma regla, en memoria. */
+  if (estadoWebinar(w, now().getTime()) === "concluido" && now().getTime() >= constanciaWebinarDesde(w.inicio).getTime())
+    issueCertificate(u, "webinar", slug, `Webinar · ${w.titulo}`);
   return statusOf(u, slug, o);
 };
 

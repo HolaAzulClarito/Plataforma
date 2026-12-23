@@ -184,4 +184,17 @@ describe("Webinars", () => {
     expect((await admin.get("/grabaciones")).body).toMatchObject([{ slug: "otitis", video: "zyxwvutsrqp" }]);
     expect((await get("/api/admin/grabaciones")).status).toBe(401);
   });
+  it("registro tardío (23/12/2026): con el webinar concluido el médico se registra y recibe su constancia, sin puntos", async () => {
+    const pasado = { ...nuevo, tipo: "grabacion", slug: "otitis", fecha: "2025-10-15", youtube: "", grabacion: "https://youtu.be/zyxwvutsrqp" };
+    expect((await admin.post("/webinars", pasado)).status).toBe(201);
+    expect((await mvz.get("/webinars/otitis")).body).toMatchObject({ registrado: false, constancia: null });
+    const saldo = (await mvz.get("/puntos")).body.saldo;
+    const r = await mvz.post("/webinars/otitis/registro");
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ registrado: true, puntos: 0, constancia: { tipo: "webinar", ref: "otitis" } });
+    const folio = r.body.constancia.folio;
+    expect((await mvz.post("/webinars/otitis/registro")).body.constancia.folio).toBe(folio);
+    expect((await mvz.get("/constancias")).body.map((c: { folio: string }) => c.folio)).toContain(folio);
+    expect((await mvz.get("/puntos")).body.saldo).toBe(saldo);
+  });
 });

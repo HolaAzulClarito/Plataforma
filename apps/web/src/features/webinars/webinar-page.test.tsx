@@ -87,6 +87,45 @@ describe("landing del webinar en Zoom", () => {
     expect(screen.queryByText("EN VIVO")).not.toBeInTheDocument();
   });
 
+  it("registro tardío: con el webinar concluido, el médico sin registro se registra y descarga su constancia", async () => {
+    act(() => session.login("mvz"));
+    let reg = false;
+    const calls = mockApi({
+      "/api/webinars": [Z],
+      "/api/me/grabaciones": [],
+      "/api/me/webinars/dermatitis": () => ({ ...st(reg ? { registrado: true, constancia: CONST } : {}), slug: "dermatitis" }),
+      "/api/me/webinars/dermatitis/registro": () => {
+        reg = true;
+        return { ...st({ registrado: true, constancia: CONST }), slug: "dermatitis" };
+      },
+    });
+    renderApp("/webinar/dermatitis");
+    expect(await screen.findByText("¿No alcanzaste a registrarte?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Registrarme y obtener constancia" }));
+    expect(await screen.findByRole("button", { name: "Descargar constancia" })).toBeInTheDocument();
+    expect(posts(calls, "/api/me/webinars/dermatitis/registro")).toHaveLength(1);
+    expect(screen.queryByText("¿No alcanzaste a registrarte?")).not.toBeInTheDocument();
+  });
+
+  it("registro tardío con grabación: la invitación va debajo del video; ya registrado, solo su constancia", async () => {
+    act(() => session.login("mvz"));
+    const G = { ...Z, modo: "youtube" as const };
+    let reg = false;
+    mockApi({
+      "/api/webinars": [G],
+      "/api/me/grabaciones": [{ ...G, video: "abcdefghijk" }],
+      "/api/me/webinars/dermatitis": () => ({ ...st(reg ? { registrado: true, constancia: CONST } : {}), slug: "dermatitis" }),
+      "/api/me/webinars/dermatitis/registro": () => {
+        reg = true;
+        return { ...st({ registrado: true, constancia: CONST }), slug: "dermatitis" };
+      },
+    });
+    renderApp("/webinar/dermatitis");
+    fireEvent.click(await screen.findByRole("button", { name: "Registrarme y obtener constancia" }));
+    expect(await screen.findByText("Gracias por registrarte. Tu constancia ya está en tu panel.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Descargar constancia" })).toBeInTheDocument();
+  });
+
   it("antes del evento: registrado, la liga de Zoom llega por correo", async () => {
     act(() => session.login("mvz"));
     const futuro = { ...Z, inicio: "2099-12-15T20:00:00-06:00", fecha: "15/12/2099" };

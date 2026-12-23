@@ -210,7 +210,6 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "Videos de producto y tutoriales para el médico veterinario.": "Product videos and tutorials for veterinarians.",
   "Por ahora no hay webinars próximos. Te avisaremos cuando se publique el siguiente.":
     "There are no upcoming webinars for now. We'll let you know when the next one is published.",
-  "Este webinar ya concluyó; el registro está cerrado.": "This webinar has ended; registration is closed.",
   "Webinar no encontrado": "Webinar not found",
   // Academia: próximos webinars y grabaciones (08/12/2026)
   "Grabación": "Recording",
@@ -247,6 +246,12 @@ export const I18N_EXTRA: Readonly<Record<string, string>> = {
   "El webinar está en vivo en Zoom": "The webinar is live on Zoom",
   "Entra con la liga de Zoom que te llegará a tu correo. Si no la encuentras, revisa tu carpeta de correo no deseado.":
     "Join with the Zoom link sent to your email. If you can't find it, check your spam folder.",
+  // Registro tardío a un webinar concluido (23/12/2026)
+  "¿No alcanzaste a registrarte?": "Didn't get to register?",
+  "Regístrate ahora y recibe la constancia de este webinar en tu panel.": "Register now and get this webinar's certificate in your dashboard.",
+  "Registrarme y obtener constancia": "Register and get my certificate",
+  "Tu constancia": "Your certificate",
+  "Gracias por registrarte. Tu constancia ya está en tu panel.": "Thanks for registering. Your certificate is now in your dashboard.",
   "Cuando se suba la grabación, la encontrarás en Grabaciones de la Academia con tu sesión de médico.":
     "Once the recording is uploaded, you'll find it in the Academy's Recordings when signed in as a vet.",
   "El reproductor aparece en esta página a la hora del evento.": "The player appears on this page at the time of the event.",
