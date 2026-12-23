@@ -34,11 +34,19 @@ function AttemptView({ id }: { id: number }) {
               <span>{t("Resultado")}</span>
               <b>{t(a.ok ? "Aprobado" : "No aprobado")}</b>
             </div>
+            {a.respuestas.length ? (
+              <div>
+                <span>{t("Aciertos")}</span>
+                <b>
+                  {a.respuestas.filter((x) => x.ok).length} / {a.respuestas.length}
+                </b>
+              </div>
+            ) : null}
           </div>
           {a.respuestas.length ? (
             <div className="q-res">
               {a.respuestas.map((x, n) => (
-                <div key={x.i} className={x.ok ? "ok" : "bad"}>
+                <div key={`${x.i}-${n}`} className={x.ok ? "ok" : "bad"}>
                   <Icon name={x.ok ? "circle-check" : "x"} />
                   <div>
                     <b>
