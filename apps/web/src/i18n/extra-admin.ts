@@ -95,6 +95,7 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
 
   // Calificaciones, intentos y exámenes
   "historial": "history",
+  "Aciertos": "Correct answers",
   "Respondió": "Answered",
   "Correcta": "Correct",
   "Sin respuesta": "No answer",

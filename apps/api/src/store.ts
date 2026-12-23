@@ -3,6 +3,7 @@
    interior de los servicios, sin tocar rutas, contrato ni frontend. */
 import type {
   AcademySettings,
+  AnswerDetail,
   AnswerResult,
   AttemptRequest,
   Automation,
@@ -87,6 +88,8 @@ export interface AttemptRecord {
   estado: AttemptStatus;
   /* Respuestas calificadas; null en intentos migrados de ejemplo. */
   ans: AnswerResult[] | null;
+  /* Desglose histórico migrado de WordPress (solo visible para administración). */
+  detalleHistorico?: AnswerDetail[] | null;
   /* Índices de las preguntas que le tocaron, en el orden mostrado. */
   preguntas: number[];
   sesion: string | null;
