@@ -29,7 +29,10 @@ export function useLenis(): void {
     document.documentElement.classList.toggle("no-motion", reduced);
     if (reduced) return;
     register();
-    const l = new Lenis({ duration: 1.1, smoothWheel: true });
+    /* allowNestedScroll: las listas y paneles con scroll propio (asignación de diseños, panel del editor de banners, lista
+       de banners) se desplazan con la rueda del mouse; antes Lenis se quedaba con el gesto y no se movían (24/12/2026).
+       Al llegar al final de la lista, la rueda sigue con la página. */
+    const l = new Lenis({ duration: 1.1, smoothWheel: true, allowNestedScroll: true });
     lenis = l;
     l.on("scroll", ScrollTrigger.update);
     let raf = 0;
