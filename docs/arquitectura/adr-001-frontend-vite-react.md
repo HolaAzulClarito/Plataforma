@@ -23,3 +23,7 @@ Vite + React 19 + TypeScript, con React Router 7 en modo librería y `BrowserRou
 
 ## Cuándo revisar esta decisión
 Si la plataforma se convierte en el sitio público de kironmexico.com y necesita SEO por producto, migrar a Next.js (los componentes React se reutilizan).
+
+## Actualización 24/12/2026
+- **Hosting.** La web de pruebas está en Vercel (`kiron-plataforma.vercel.app`), que reenvía `/api/*` a la API de Render (`vercel.json`). La producción será el servidor de Grupo Garvo (ADR-007).
+- **Disparador de revisión.** La plataforma va a reemplazar el sitio de kironmexico.com en el corte. Eso cumple la condición de "Cuándo revisar". ADR-008 la dejó abierta y la decisión sobre SEO por página sigue pendiente: [FALTA DATO] si Kirón necesita posicionamiento por producto al momento del corte.

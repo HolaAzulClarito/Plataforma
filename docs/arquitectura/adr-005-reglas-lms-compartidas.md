@@ -26,3 +26,8 @@ En el demo, el navegador califica el examen y decide si se emite la constancia. 
 
 ## Cuándo revisar esta decisión
 Si Kirón pide exámenes por módulo: se cambia la regla 1 aquí, con su ADR.
+
+## Actualización 24/12/2026
+- **Regla 3:** ADR-010 agregó la casilla "Lección completa" como otra forma de completar una lección. El administrador la muestra u oculta en Ajustes (`marcarVisto`).
+- **Regla 5:** la aprobación por nota final de ADR-006 está implementada (`examPassed` en `packages/shared/src/lms.ts`), aunque ese ADR sigue como propuesto.
+- Las constancias de webinar no siguen estas reglas: ver ADR-018.

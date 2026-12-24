@@ -23,3 +23,7 @@ Node LTS + Hono + Zod. Monorepo con npm workspaces (`apps/web`, `apps/api`, `pac
 
 ## Cuándo revisar esta decisión
 Si el chatbot o los reportes requieren procesamiento con LLM o datos que convenga hacer en Python.
+
+## Actualización 24/12/2026
+- Node 22. En Render, la API se empaqueta con esbuild y corre `apps/api/dist/server.mjs` (`render.yaml`).
+- Base de datos con Drizzle y el driver `postgres` (ADR-007).

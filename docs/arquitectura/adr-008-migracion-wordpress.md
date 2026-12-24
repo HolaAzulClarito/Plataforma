@@ -23,6 +23,7 @@
 > - Por ahora solo Kirón. Dominios de Pet's Pharma y Vets Pharma: `null`.
 > - Entornos (04/12/2026): Vercel quedó retirado (web y API). Render es solo un entorno provisional de pruebas (API y web). La producción
 >   definitiva será el servidor propio de Grupo Garvo (`docs/despliegue-render.md`, sección 4).
+>   **Corrección (07/12/2026):** la web de pruebas volvió a Vercel con el rewrite de `/api/*` a Render del punto 6.
 >   Los puntos 5 y 6 de la decisión ya no usan Vercel: las redirecciones 301 y el mismo origen para web y API (cookies de
 >   sesión) se configuran en el servidor de Grupo Garvo. [FALTA DATO] servidor web y formato de esa configuración.
 
@@ -91,3 +92,8 @@ Opción A. El paquete se integra por piezas, cada una con su lugar en el monorep
 
 ## Plan
 Detalle técnico, archivo por archivo: `docs/plan-migracion-wordpress.md`.
+
+## Actualización 24/12/2026
+- **Punto 6, sesión real:** en uso. Vercel reenvía `/api/*` a Render (`vercel.json`), así que la web y la API comparten origen y la sesión viaja en cookies `httpOnly` (ADR-003).
+- **Punto 5, redirecciones 301:** todavía no están en `vercel.json`. Hoy solo hay redirecciones en el cliente (`apps/web/src/app/redirects.tsx`) para las rutas viejas del demo y los enlaces de recuperación de contraseña. Las 301 de las URLs de WordPress se configuran en el servidor de Grupo Garvo para el corte: [FALTA DATO] servidor web y formato.
+- **Historial de WordPress:** `scripts/migracion/subir-progreso.mjs` sube los registros a webinars y las constancias. Los intentos de examen migrados se guardan en `academia_registros` y su desglose de respuestas lo carga `cargar-respuestas-examen.mjs`; solo lo ve la administración (PR #145). Según el propio script, el avance de lecciones y las inscripciones a cursos de WordPress todavía no se suben.

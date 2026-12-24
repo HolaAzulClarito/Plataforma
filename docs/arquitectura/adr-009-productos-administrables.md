@@ -35,3 +35,9 @@ como en un e-commerce: alta, edición, duplicado, borrado, fotos, borradores y f
 - Guardar fotos en base64 dentro de la fila es aceptable para el prototipo, pero engorda la tabla y cada lectura del
   catálogo. Pendiente: mover las fotos a Supabase Storage y guardar solo la URL.
 - [FALTA DATO] Si Kirón quiere mostrar inventario o SKU en el sitio público; hoy solo se ven en el administrador.
+
+## Actualización 24/12/2026
+- **Fotos.** Ya existe una biblioteca de medios en Supabase Storage (bucket público `productos`, carpetas `kiron` y `petspharma`; `apps/api/src/modules/catalogo/storage.ts`), con la misma vía para las fichas técnicas. Una foto elegida de ahí se guarda como URL `https://`. Las subidas directas se siguen aceptando como data URL, así que el pendiente de dejar de guardar base64 en la fila sigue abierto para esas.
+- **Categorías:** administrables desde ADR-017.
+- **Acceso:** con `AUTH_MODE=supabase` el administrador entra con sesión real (ADR-003).
+- El estado sigue como "Propuesto": falta validar con Marketing de Kirón el flujo de publicación. [FALTA DATO]

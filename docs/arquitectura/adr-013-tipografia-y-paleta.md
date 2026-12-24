@@ -24,7 +24,7 @@ El documento "Paleta de colores Kirón" (10/12/2026) fija dos cosas:
    | Uso | Variable | Color |
    |---|---|---|
    | Superficies y bloques | `--green-500` | #8CC802 |
-   | Botones y estados activos | `--green-600` | #689901, con texto negro |
+   | Botones y estados activos | `--green-600` | #689901, con texto negro (cambió el 17/12/2026: ver la adenda) |
    | Enlaces y texto en verde | `--green-700` | #577F00 (propuesta del documento) |
    | Solo decorativo | `--green-400`, `--green-300` | #A9CA48 y #ACCA57 |
    | Texto principal | `--ink` | #181818 |
@@ -56,3 +56,9 @@ Cómo se reemplazó lo demás:
 - **Texto verde pequeño sobre #F0F4F5:** pasa a #181818, porque #577F00 sobre #F0F4F5 da 4.27:1, debajo de 4.5:1.
 
 **Excepción pendiente de confirmar:** el rojo de error (#B42318 y sus fondos claros) se conserva solo en mensajes de error, botones de borrar y respuestas incorrectas. Sin él, esos estados no se distinguen.
+
+## Adenda 17/12/2026: #689901 solo en detalles
+- **Botones y bloques verdes:** en #8CC802 (`--green-500`) con texto negro. Al pasar el cursor se aclaran (`--lime-hover`, #9BD71C) con sombra del mismo verde, y al presionar se oscurecen apenas (`--lime-press`).
+- **#689901 (`--green-600`):** solo en detalles chicos, como letras, números, íconos o bordes. Nunca de fondo en botones, encabezados o barras.
+- **Fondos oscuros y enlaces sin cambio:** #3A5806 y #577F00 siguen vigentes. El 15/12/2026 se probó dejar solo los cuatro verdes del PDF y se revirtió (PR #80). Las tarjetas grandes en #3A5806 del panel se quedan así.
+- **Tipografías:** sin cambio. League Spartan y Poppins en la plataforma; Montserrat solo en las constancias (`--f-constancia`).
