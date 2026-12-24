@@ -44,3 +44,8 @@ Kirón imparte las clases en vivo y entrega cada grabación después de la sesi�
 ## Cuándo revisar esta decisión
 - Al integrar el reproductor real de Bunny: decidir si la casilla "Visto" se retira.
 - Si las clases dejan de llegar en orden: pasar el avance a IDs estables de lección (plan de mejoras, fase B).
+
+## Actualización 24/12/2026
+- **La casilla es configurable.** En Ajustes de la academia, `marcarVisto` muestra u oculta la casilla "Lección completa" para todos los cursos (`AcademySettings.marcarVisto`). La vista del alumno recibe ese ajuste en `CourseDetail.ajustes`.
+- **Prueba en rojo.** `apps/api/tests/cursos-inscripciones.test.ts` ("hallazgo 4") espera que `ajustes` traiga solo `enfoque`, pero ya trae también `marcarVisto`. Hay que decidir con Migue si se actualiza la prueba. El alumno necesita ese dato para que se le muestre la casilla.
+- Los webinars miden la grabación aparte, solo para el registro tardío (ADR-018). La casilla no aplica ahí.

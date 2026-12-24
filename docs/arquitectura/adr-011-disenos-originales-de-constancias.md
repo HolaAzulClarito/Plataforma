@@ -45,7 +45,7 @@ La exportación de WordPress del 24/11/2026 trae los diseños con que se emitier
 ## Adenda (10/12/2026): sección Constancias del administrador
 Las constancias tienen su propia sección en el administrador (`/admin/constancias`), separada en **Cursos y diplomados** y **Webinars**. Sustituye la pestaña "Certificados" de Academia, que ahora lleva aquí.
 
-- **Solo diseños.** Las constancias se emiten por las reglas (registro a un webinar concluido, curso aprobado). El administrador no las emite ni las revoca a mano.
+- **Solo diseños.** Las constancias se emiten por las reglas (registro a un webinar concluido, curso aprobado; el registro tardío exige además el 85 % de la grabación, ADR-018). El administrador no las emite ni las revoca a mano.
 - **Emitidas.** Lista paginada con titular, correo, curso o webinar, fecha y folio. Busca por nombre, correo o folio (también el de WordPress) y filtra por curso o webinar. Descarga cualquier constancia y abre su verificación. Sin nombre en el perfil no se descarga.
   - Con sesión real, `public.admin_constancias` (security definer: kiron_api no lee `auth.users`).
 - **Diseños.** Galería con el diseño real y el nombre de muestra.

@@ -37,3 +37,6 @@ Opción B.
 ## Cuándo revisar esta decisión
 - Si Kirón quiere que con `primer_intento` el alumno pueda aprobar con un intento autorizado por la administración (habría que definir qué nota cuenta).
 - Si se permite volver a presentar un examen aprobado para subir la nota.
+
+## Actualización 24/12/2026
+La opción B está en el código (`examPassed` y `canStillPass` en `packages/shared/src/lms.ts`) y la usan la API y la web. El estado sigue como "Propuesto" porque falta la aprobación de Kirón: [FALTA DATO] quién la da y cuándo.

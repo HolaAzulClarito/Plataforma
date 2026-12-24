@@ -1,6 +1,6 @@
 # ADR-003: Etapa 1 con datos semilla en memoria y login simulado
 
-**Estado:** Aceptado
+**Estado:** Aceptado. Superado en parte por ADR-007 y ADR-012 (ver actualización del 24/12/2026)
 **Fecha:** 26/11/2026
 **Decide:** Tech lead Azul Clarito (aprobado en conversación, Gate 2)
 
@@ -23,3 +23,12 @@ La API carga los JSON de `apps/api/src/data/` al arrancar y guarda los cambios e
 
 ## Cuándo revisar esta decisión
 Antes de cualquier uso con médicos reales: se requiere PostgreSQL, un proveedor de auth gestionado y un aviso de privacidad conforme a la LFPDPPP.
+
+## Actualización 24/12/2026
+La API tiene dos modos (`AUTH_MODE` en `apps/api/src/env.ts`):
+- **`demo`:** lo que describe este ADR. Datos semilla en memoria y rol simulado. Se usa en desarrollo local y en las pruebas.
+- **`supabase`:** sesión real con Supabase Auth, en cookies `httpOnly`, `SameSite=Lax` y, fuera de desarrollo, `Secure` con prefijo `__Host-` (`apps/api/src/lib/session.ts`). Los datos viven en Supabase (ADR-007 y ADR-012). Es el modo de Render de pruebas.
+
+La API no arranca con `AUTH_MODE=demo` y `NODE_ENV=production`, así que el rol simulado no puede llegar a producción.
+
+Sigue pendiente de este ADR: confirmar que el aviso de privacidad publicado cumple la LFPDPPP con los datos que hoy se guardan, entre ellos el avance de las grabaciones (ADR-018). [FALTA DATO]

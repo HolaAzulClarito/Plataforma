@@ -59,5 +59,11 @@ El equipo de diseño de Kirón manda banners terminados en WebP, con el texto ya
 ## Consecuencias
 - Cambiar el inicio ya no requiere desarrollo: el equipo reutiliza o sube, acomoda, ordena y publica.
 - El texto del banner vive en la imagen. Por eso el texto alternativo es obligatorio, para lectores de pantalla y buscadores.
-- La migración no está aplicada todavía en Supabase de pruebas. Hasta aplicarla, el inicio con sesión real se muestra sin cabecera.
+- ~~La migración no está aplicada todavía en Supabase de pruebas. Hasta aplicarla, el inicio con sesión real se muestra sin cabecera.~~ Aplicada en la base de pruebas.
 - Pendiente: quitar metadatos (EXIF) de las imágenes al subirlas, igual que con los flyers.
+
+## Adenda 21/12/2026: caducidad (K-25)
+- Cada banner tiene una fecha de vencimiento (`banners.vence`, migración `20261231000900_banners_vence.sql`): el primer día, en hora de México, en que ya no sale en el inicio.
+- Al crearlo, la API la calcula: si es de un webinar, el día siguiente al webinar; si no, a los 6 meses. Sin fecha, no vence.
+- El banner vencido se queda en el administrador, marcado como vencido, y deja de mostrarse en el sitio.
+- A los banners que ya existían se les aplicó la misma regla al correr la migración.

@@ -22,3 +22,6 @@ Un `I18nProvider` propio con `t(es)`: devuelve el texto en español o su traducc
 
 ## Cuándo revisar esta decisión
 Si se agrega un tercer idioma o un equipo de traducción externo: migrar a llaves con react-i18next.
+
+## Actualización 24/12/2026
+Las traducciones nuevas van en `apps/web/src/i18n/extra.ts` (sitio, academia y panel) y `extra-admin.ts` (administrador). Los textos con datos variables usan entradas de expresión regular en esos mismos archivos.
