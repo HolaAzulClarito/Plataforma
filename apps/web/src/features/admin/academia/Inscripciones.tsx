@@ -21,7 +21,7 @@ import { apiPatch, apiPost } from "../../../lib/api";
 import { closeModal, openModal } from "../../../state/modal";
 import { navigate } from "../../../state/session";
 import { toast } from "../../../state/toasts";
-import { EmptyRow, EST, FECHAS, FILAS_POR_LOTE, FilterSelect, qs, SearchBox, StateTag, TablePager, useAction, useAdminApi } from "../common";
+import { confirmAction, EmptyRow, EST, FECHAS, FILAS_POR_LOTE, FilterSelect, qs, SearchBox, StateTag, TablePager, useAction, useAdminApi } from "../common";
 import { useCourseOptions } from "./options";
 
 const KPIS: Array<[EnrollmentState, string, string]> = [
@@ -102,6 +102,21 @@ export function InscripcionesTab() {
       toast("Selecciona al menos una inscripción");
       return;
     }
+    /* QA 24/12/2026: aprobar o cancelar en lote avisa al médico; se confirma antes. */
+    const n = sel.size;
+    const aprobar = estado === "approved";
+    confirmAction({
+      title: aprobar ? "Aprobar inscripciones" : "Cancelar inscripciones",
+      message: (aprobar
+        ? n === 1 ? t("Se aprobará 1 inscripción y el médico tendrá acceso al curso.") : t("Se aprobarán {n} inscripciones y los médicos tendrán acceso al curso.")
+        : n === 1 ? t("Se cancelará 1 inscripción y el médico perderá el acceso al curso.") : t("Se cancelarán {n} inscripciones y los médicos perderán el acceso al curso.")
+      ).replace("{n}", String(n)),
+      confirm: aprobar ? "Aprobar" : "Cancelar inscripciones",
+      tone: aprobar ? undefined : "danger",
+      onConfirm: () => aplicarLote(estado),
+    });
+  };
+  const aplicarLote = async (estado: EnrollmentState) => {
     const body: EnrollmentBulkRequest = { ids: [...sel], estado };
     const r = await run(
       () => apiPost<{ actualizadas: number }>("/admin/inscripciones/lote", body),
@@ -159,7 +174,7 @@ export function InscripcionesTab() {
           <Icon name="check" /> {t("Aprobar")}
         </button>
         <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => bulk("cancelled")}>
-          <Icon name="x" /> {t("Cancelar")}
+          <Icon name="x" /> {t("Cancelar inscripciones")}
         </button>
       </div>
       <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />

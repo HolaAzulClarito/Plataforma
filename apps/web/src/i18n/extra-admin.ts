@@ -943,6 +943,25 @@ export const I18N_EXTRA_ADMIN: Readonly<Record<string, string>> = {
   "Activada": "Activated",
   "Pendiente de activar": "Pending activation",
   "Todavía no hay asignaciones por listado registradas.": "No list-based assignments recorded yet.",
+  /* QA del 24/12/2026: confirmaciones. */
+  "Restaurar valores originales": "Restore original values",
+  "Se reemplaza la configuración publicada de /farmacovigilancia por la original. Se pierden los campos y textos personalizados.": "The published /farmacovigilancia setup is replaced with the original. Custom fields and texts are lost.",
+  "Restaurar": "Restore",
+  "Aprobar inscripciones": "Approve enrollments",
+  "Cancelar inscripciones": "Cancel enrollments",
+  "Se aprobará 1 inscripción y el médico tendrá acceso al curso.": "1 enrollment will be approved and the veterinarian will get access to the course.",
+  "Se aprobarán {n} inscripciones y los médicos tendrán acceso al curso.": "{n} enrollments will be approved and the veterinarians will get access to the course.",
+  "Se cancelará 1 inscripción y el médico perderá el acceso al curso.": "1 enrollment will be cancelled and the veterinarian will lose access to the course.",
+  "Se cancelarán {n} inscripciones y los médicos perderán el acceso al curso.": "{n} enrollments will be cancelled and the veterinarians will lose access to the course.",
+  "«{accion}» se aplica a {n} cursos. Dejan de verse en la academia para los médicos.": "“{accion}” applies to {n} courses. Veterinarians will no longer see them in the academy.",
+  "Enviar recordatorios": "Send reminders",
+  "Se manda el recordatorio de activación por correo a las cuentas pendientes dentro del plazo configurado.": "The activation reminder is emailed to pending accounts within the configured period.",
+  "Aprobar cédula": "Approve license",
+  "Se marca a {n} como médico verificado, se le avisa por correo y suma sus puntos del Club MVZ.": "{n} is marked as a verified veterinarian, notified by email and earns their Club MVZ points.",
+  "El alumno deja de entrar a «{c}». Sus constancias emitidas se conservan.": "The student can no longer access “{c}”. Issued certificates are kept.",
+  "Despublicar webinar": "Unpublish webinar",
+  "«{w}» tiene {n} médicos registrados. Deja de verse en el sitio y en su panel.": "“{w}” has {n} registered veterinarians. It will no longer show on the site or in their dashboard.",
+  "La lección queda pendiente de grabación hasta que cargues otro video.": "The lesson stays pending recording until you upload another video.",
 };
 
 /* Reglas con expresión regular para textos del admin que llevan datos (se prueban antes que las del demo). */

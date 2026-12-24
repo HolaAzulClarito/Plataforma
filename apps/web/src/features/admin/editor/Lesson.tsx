@@ -78,6 +78,7 @@ export function LessonEditor({ api, mi, li }: { api: EditorApi; mi: number; li: 
       title: "Eliminar lección",
       message: t("Se elimina «{l}» del temario. Esta acción no se puede deshacer.").replace("{l}", l.titulo),
       confirm: "Eliminar",
+      tone: "danger",
       onConfirm: async () => {
         if (await mut(() => apiDelete<EditorCourseDetail>(path), "Elemento eliminado del temario", true)) navigate(ceHref(c.id, mi, Math.max(li - 1, 0)));
       },
@@ -165,7 +166,16 @@ export function LessonEditor({ api, mi, li }: { api: EditorApi; mi: number; li: 
                 <button type="button" className="mini" onClick={() => openModal({ title: "Prueba del reproductor", content: <PlayerTest lib={l.video.lib} vid={l.video.vid} /> })}>
                   <Icon name="play" /> {t("Probar reproductor")}
                 </button>
-                <button type="button" className="mini" disabled={busy} onClick={() => void save({ video: "" }, "Video quitado")}>
+                <button type="button" className="mini" disabled={busy} onClick={() =>
+                    confirmAction({
+                      title: "Quitar video",
+                      message: t("La lección queda pendiente de grabación hasta que cargues otro video."),
+                      confirm: "Quitar video",
+                      tone: "danger",
+                      onConfirm: () => save({ video: "" }, "Video quitado"),
+                    })
+                  }
+                >
                   <AIcon name="trash" /> {t("Quitar video")}
                 </button>
               </div>
@@ -234,6 +244,7 @@ export function LessonEditor({ api, mi, li }: { api: EditorApi; mi: number; li: 
                     title: "Quitar archivo",
                     message: t("Se quita «{a}» de la lección.").replace("{a}", a.nombre),
                     confirm: "Quitar",
+                    tone: "danger",
                     onConfirm: () => mut(() => apiDelete<EditorCourseDetail>(`${path}/adjuntos/${k}`), "Archivo quitado"),
                   })
                 }

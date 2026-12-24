@@ -6,7 +6,7 @@ import { useT } from "../../../i18n";
 import { apiPatch, apiPost } from "../../../lib/api";
 import { cx } from "../../../lib/cx";
 import { openModal } from "../../../state/modal";
-import { EmptyRow, StateTag, Switch, useAction, useAdminApi } from "../common";
+import { confirmAction, EmptyRow, StateTag, Switch, useAction, useAdminApi } from "../common";
 
 const DIAS_OPCIONES = [1, 3, 5, 7] as const;
 
@@ -28,7 +28,7 @@ function Preview({ a }: { a: Automation }) {
   );
 }
 
-function AutoCard({ a, onRunReminders }: { a: Automation; onRunReminders?: () => void }) {
+function AutoCard({ a, onRunReminders, enviando }: { a: Automation; onRunReminders?: () => void; enviando?: boolean }) {
   const t = useT();
   const { busy, run } = useAction();
   const toggle = (k: "activa" | "correo" | "panel") => run(() => apiPatch<Automation>(`/admin/academia/automatizaciones/${a.id}`, { [k]: !a[k] }));
@@ -71,7 +71,7 @@ function AutoCard({ a, onRunReminders }: { a: Automation; onRunReminders?: () =>
         ) : null}
         <span className="grow" />
         {onRunReminders ? (
-          <button type="button" className="btn btn-primary btn-sm" disabled={busy || !a.activa || !a.correo} onClick={onRunReminders}>
+          <button type="button" className="btn btn-primary btn-sm" disabled={busy || enviando || !a.activa || !a.correo} onClick={onRunReminders}>
             <Icon name="send" /> {t("Enviar recordatorios pendientes")}
           </button>
         ) : null}
@@ -87,10 +87,19 @@ export function AutomatizacionesTab() {
   const t = useT();
   const { data, loading, error, refetch } = useAdminApi<AutomationList>("/admin/academia/automatizaciones");
   const activations = useAdminApi<ActivationRecord[]>("/admin/academia/activaciones");
-  const { run } = useAction();
+  const { busy: enviando, run } = useAction();
 
-  const runReminders = () => {
-    void run(
+  /* QA 24/12/2026: el envío manda correos reales; se confirma y el botón queda deshabilitado mientras corre (antes se
+     podía mandar dos veces). */
+  const runReminders = () =>
+    confirmAction({
+      title: "Enviar recordatorios",
+      message: t("Se manda el recordatorio de activación por correo a las cuentas pendientes dentro del plazo configurado."),
+      confirm: "Enviar recordatorios",
+      onConfirm: enviarRecordatorios,
+    });
+  const enviarRecordatorios = () =>
+    run(
       () => apiPost<ActivationReminderResult>("/admin/academia/recordatorios/ejecutar", {}),
       (r) =>
         r.enviados === 0
@@ -101,7 +110,6 @@ export function AutomatizacionesTab() {
     ).then((ok) => {
       if (ok) activations.refetch();
     });
-  };
 
   return (
     <>
@@ -109,7 +117,7 @@ export function AutomatizacionesTab() {
         {t("El recordatorio de activación detecta usuarios asignados por listado que aún no ingresan tras el plazo configurado y deja registro de cada envío.")}
       </Notice>
       <ApiStatus loading={loading && !data} error={error} onRetry={refetch} />
-      <div className="auto-list">{data?.map((a) => <AutoCard key={a.id} a={a} onRunReminders={a.id === 7 ? runReminders : undefined} />)}</div>
+      <div className="auto-list">{data?.map((a) => <AutoCard key={a.id} a={a} onRunReminders={a.id === 7 ? runReminders : undefined} enviando={enviando} />)}</div>
 
       <h3 style={{ margin: "28px 0 12px", fontSize: 20 }}>{t("Seguimiento de activaciones")}</h3>
       <ApiStatus loading={activations.loading && !activations.data} error={activations.error} onRetry={activations.refetch} />

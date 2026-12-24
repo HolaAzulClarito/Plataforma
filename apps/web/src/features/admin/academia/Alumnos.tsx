@@ -8,7 +8,7 @@ import { ApiStatus } from "../../../components/ui";
 import { useT } from "../../../i18n";
 import { apiPatch } from "../../../lib/api";
 import { openModal } from "../../../state/modal";
-import { attTxt, EmptyRow, EST, FECHAS, FILAS_POR_LOTE, FilterSelect, MiniProgress, qs, SearchBox, StateTag, TablePager, useAction, useAdminApi } from "../common";
+import { attTxt, confirmAction, EmptyRow, EST, FECHAS, FILAS_POR_LOTE, FilterSelect, MiniProgress, qs, SearchBox, StateTag, TablePager, useAction, useAdminApi } from "../common";
 import { GB_CLS } from "./Calificaciones";
 import { useCourseOptions } from "./options";
 
@@ -137,7 +137,22 @@ export function StudentView({ correo }: { correo: string }) {
   const { busy, run } = useAction();
   const activos = data?.cursos.filter((c) => c.accesoActivo) ?? [];
   const historico = data?.cursos.filter((c) => !c.accesoActivo) ?? [];
+  /* QA 24/12/2026: desactivar el acceso se confirma; la confirmación se abre encima del detalle sin cerrarlo. */
   const setState = (id: number, estado: "approved" | "cancelled") => {
+    if (estado === "cancelled") {
+      const curso = data?.cursos.find((c) => c.inscripcionId === id)?.titulo ?? "";
+      confirmAction({
+        title: "Desactivar acceso",
+        message: t("El alumno deja de entrar a «{c}». Sus constancias emitidas se conservan.").replace("{c}", curso),
+        confirm: "Desactivar acceso",
+        tone: "danger",
+        onConfirm: () => aplicarEstado(id, estado),
+      });
+      return;
+    }
+    aplicarEstado(id, estado);
+  };
+  const aplicarEstado = (id: number, estado: "approved" | "cancelled") => {
     void run(
       () => apiPatch<Enrollment>(`/admin/inscripciones/${id}`, { estado }),
       estado === "cancelled"

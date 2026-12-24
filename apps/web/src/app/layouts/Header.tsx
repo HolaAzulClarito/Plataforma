@@ -6,6 +6,7 @@ import { Icon } from "../../components/Icon";
 import { Avatar } from "../../components/Avatar";
 import { useT } from "../../i18n";
 import { cx } from "../../lib/cx";
+import { bloquearScroll } from "../../lib/motion";
 import { session, useSession } from "../../state/session";
 import { confirmarCerrarSesion, GatedLink, openLogin } from "../../features/auth";
 import { esAuthReal } from "../../lib/authMode";
@@ -230,12 +231,17 @@ function MobileNav({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
+    /* QA 24/12/2026: con el menú abierto, la página de fondo ya no se desplaza. */
+    const liberar = bloquearScroll();
     ref.current?.querySelector<HTMLElement>("button")?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      liberar();
+    };
   }, [open, onClose]);
   const login = (signup: boolean) => {
     onClose();

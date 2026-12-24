@@ -4,6 +4,12 @@ import { getSession, session } from "../../state/session";
 import { renderApp } from "../../test/utils";
 import { COURSE_LIST, DASHBOARD, editorServer, enrollments, mockAdmin, rewards, RULES, sent, SETTINGS, verifs } from "./testing";
 
+/* Confirma la acción en el diálogo de arriba (QA 24/12/2026: confirmaciones antes de acciones con efecto). */
+const confirmar = async (name: string) => {
+  const arriba = (await screen.findAllByRole("dialog")).at(-1)!;
+  fireEvent.click(await within(arriba).findByRole("button", { name }));
+};
+
 const where = () => screen.getByTestId("location").textContent;
 const toastText = () => document.querySelector(".toast .msg")?.textContent ?? "";
 
@@ -63,6 +69,7 @@ describe("médicos", () => {
     });
     renderApp("/admin/medicos");
     fireEvent.click(await screen.findByRole("button", { name: "Aprobar · Dr. Andrés Salinas" }));
+    await confirmar("Aprobar cédula");
     await waitFor(() => expect(sent(calls, "POST", "/api/admin/medicos/verificaciones/1/aprobar")).toHaveLength(1));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Aprobar · Dr. Andrés Salinas" })).toBeNull());
     expect(screen.getAllByText("Verificado")).toHaveLength(2);
@@ -101,6 +108,7 @@ describe("inscripciones", () => {
     expect(screen.getByText("2 seleccionadas")).toBeInTheDocument();
     const bar = document.getElementById("bulkE")!;
     fireEvent.click(within(bar).getByRole("button", { name: "Aprobar" }));
+    await confirmar("Aprobar");
     await waitFor(() => expect(sent(calls, "POST", "/api/admin/inscripciones/lote")).toEqual([{ ids: [7, 8], estado: "approved" }]));
   });
 });
@@ -249,6 +257,8 @@ describe("alumnos e inscripción manual", () => {
     expect(within(dialog).getByText("Histórico de inscripciones (1)")).toBeInTheDocument();
     expect(within(dialog).getByText("Folio KI-2026-000099")).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Desactivar acceso · Temas selectos de odontología" }));
+    /* QA 24/12/2026: la confirmación se abre encima del detalle sin cerrarlo. */
+    await confirmar("Desactivar acceso");
     await waitFor(() => expect(sent(calls, "PATCH", "/api/admin/inscripciones/8")).toEqual([{ estado: "cancelled" }]));
     await waitFor(() => expect(within(dialog).getByText("Acceso vigente (0)")).toBeInTheDocument());
     expect(within(dialog).getByText("Histórico de inscripciones (2)")).toBeInTheDocument();
@@ -539,6 +549,7 @@ describe("tablero con cifras reales", () => {
     expect(await screen.findByText("Seguimiento de activaciones")).toBeInTheDocument();
     expect(screen.getByText("Pendiente de activar")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Enviar recordatorios pendientes/ }));
+    await confirmar("Enviar recordatorios");
     await waitFor(() => expect(calls.some((c) => c.init?.method === "POST" && c.url === "/api/admin/academia/recordatorios/ejecutar")).toBe(true));
   });
 });

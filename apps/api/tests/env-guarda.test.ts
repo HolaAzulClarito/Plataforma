@@ -89,12 +89,19 @@ describe("Sin modo demo en producción", () => {
     expect(falla({ NODE_ENV: "production", AUTH_MODE: "supabase" })).toMatch(/LOGIN_HMAC_SECRET: Obligatoria con AUTH_MODE=supabase/);
   });
 
-  it("desarrollo y pruebas con modo demo sí arrancan, con base local o remota", () => {
+  it("desarrollo y pruebas con modo demo sí arrancan con base local; la remota solo en desarrollo", () => {
     for (const NODE_ENV of ["development", "test"]) {
       expect(parseEnv({ NODE_ENV, AUTH_MODE: "demo" }).AUTH_MODE).toBe("demo");
-      expect(parseEnv({ NODE_ENV, DATABASE_URL: REMOTA }).DATABASE_URL).toBe(REMOTA);
       expect(parseEnv({ NODE_ENV, DATABASE_URL: LOCAL }).DATABASE_URL).toBe(LOCAL);
     }
+    expect(parseEnv({ NODE_ENV: "development", DATABASE_URL: REMOTA }).DATABASE_URL).toBe(REMOTA);
+  });
+
+  it("NODE_ENV=test (Render) con modo demo rechaza la base remota y la llave service_role", () => {
+    expect(falla({ NODE_ENV: "test", DATABASE_URL: REMOTA })).toMatch(/DATABASE_URL: Base remota con AUTH_MODE=demo fuera de desarrollo/);
+    const m = falla({ NODE_ENV: "test", SUPABASE_URL: "https://ficticio.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "llave-ficticia-de-prueba-no-es-real" });
+    expect(m).toMatch(/SUPABASE_SERVICE_ROLE_KEY/);
+    expect(m).not.toContain("llave-ficticia");
   });
 
   it("reconoce como local solo localhost, 127.0.0.1 y ::1", () => {

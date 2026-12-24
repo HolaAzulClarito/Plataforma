@@ -88,6 +88,7 @@ export function Biblioteca({ onElegir, elegida, movil }: { onElegir?: (img: Bann
       title: "Quitar de la biblioteca",
       message: t("Se borra la imagen de la biblioteca. Esta acción no se puede deshacer."),
       confirm: "Quitar",
+      tone: "danger",
       onConfirm: () => run(() => apiDelete(`/admin/banners/biblioteca/${i.id}`), "Imagen quitada"),
     });
 
@@ -207,6 +208,7 @@ function ListaBanners() {
       title: "Borrar banner",
       message: t("Se borra el banner. La imagen se queda en la biblioteca."),
       confirm: "Borrar",
+      tone: "danger",
       onConfirm: () => run(() => apiDelete(`/admin/banners/${b.id}`), "Banner borrado"),
     });
 

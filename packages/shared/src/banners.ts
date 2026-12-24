@@ -94,8 +94,8 @@ export const ENCUADRE_INICIAL: BannerEncuadre = { ajuste: "rellenar", x: 50, y: 
 export const REF_BANNER = /^(subida:[0-9a-f-]{36}|webinar:[a-z0-9-]{1,120}|curso:[a-z0-9-]{1,160})$/;
 export const origenDeRef = (ref: string): BannerOrigen => ref.slice(0, ref.indexOf(":")) as BannerOrigen;
 
-/* Ruta del sitio (/academia) o dirección https://. Nada de javascript:, //otro.sitio ni http://. */
-export const esEnlaceBanner = (s: string): boolean => s.length <= 500 && (/^\/(?!\/)[^\s]*$/.test(s) || /^https:\/\/[^\s]+$/.test(s));
+/* Ruta del sitio (/academia) o dirección https://. Nada de javascript:, //otro.sitio, /\otro.sitio ni http://. */
+export const esEnlaceBanner = (s: string): boolean => s.length <= 500 && (/^\/(?![/\\])[^\s\\]*$/.test(s) || /^https:\/\/[^\s]+$/.test(s));
 
 /* Variables CSS del encuadre de una versión ("d" = web, "m" = móvil). El inicio usa una sola <img> dentro de <picture> y la
    hoja de estilos toma las de "m" en celular cuando hay versión móvil. */

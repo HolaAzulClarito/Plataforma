@@ -488,6 +488,7 @@ export function ClubPage() {
                           title: "Quitar premio",
                           message: t("Se quita «{p}» del Club: los médicos ya no podrán canjearlo.").replace("{p}", r.nombre),
                           confirm: "Quitar",
+                          tone: "danger",
                           onConfirm: () => run(() => apiDelete(`/admin/club/premios/${r.id}`), `Premio quitado · ${r.nombre}`),
                         })
                       }

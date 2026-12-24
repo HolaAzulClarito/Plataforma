@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from "react-router";
 import { useT } from "../i18n";
 import { scrollToTop } from "../lib/motion";
 import { closeModal } from "../state/modal";
+import { cerrarConfirmacion } from "../components/Confirmar";
 import { avisarRuta, setNavigator } from "../state/session";
 
 const TITLES: Record<string, string> = {
@@ -53,6 +54,7 @@ export function RouteEffects() {
   /* Al cambiar de página: cierra el modal y sube al inicio (salvo que la URL pida una sección con ?sec=). */
   useEffect(() => {
     closeModal();
+    cerrarConfirmacion();
     if (!new URLSearchParams(search).get("sec")) scrollToTop();
   }, [pathname, search]);
 

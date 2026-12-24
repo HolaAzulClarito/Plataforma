@@ -179,6 +179,7 @@ function QuestionEditor({ api, i, initial }: { api: EditorApi; i: number; initia
               title: "Eliminar pregunta",
               message: t("Se elimina la pregunta {n} del examen. Esta acción no se puede deshacer.").replace("{n}", String(n)),
               confirm: "Eliminar",
+              tone: "danger",
               onConfirm: () => api.mut(() => apiDelete<EditorCourseDetail>(`${api.base}/examen/preguntas/${i}`), "Pregunta eliminada", true),
             })
           }
@@ -219,18 +220,23 @@ function BankPicker({ api }: { api: EditorApi }) {
   const t = useT();
   const { data, loading, error, refetch } = useAdminApi<BankList>("/admin/academia/banco");
   const [sel, setSel] = useState<Set<number>>(new Set());
+  /* QA 24/12/2026: estado local (el api del modal es una foto al abrirlo); evita agregar dos veces las mismas preguntas. */
+  const [enviando, setEnviando] = useState(false);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (enviando) return;
     if (!sel.size) {
       toast("Elige al menos una pregunta");
       return;
     }
     const n = sel.size;
+    setEnviando(true);
     const r = await api.mut(
       () => apiPost<EditorCourseDetail>(`${api.base}/examen/banco`, { ids: [...sel] }),
       n === 1 ? "1 pregunta agregada desde el banco" : `${n} preguntas agregadas desde el banco`,
       true,
     );
+    setEnviando(false);
     if (r) closeModal();
   };
   return (
@@ -259,7 +265,7 @@ function BankPicker({ api }: { api: EditorApi }) {
           </div>
         </label>
       ))}
-      <button className="btn btn-primary btn-block" style={{ marginTop: 14 }} type="submit">
+      <button className="btn btn-primary btn-block" style={{ marginTop: 14 }} type="submit" disabled={enviando}>
         <Icon name="plus" /> {t("Agregar seleccionadas")}
       </button>
     </form>

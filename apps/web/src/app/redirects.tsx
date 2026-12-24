@@ -13,6 +13,8 @@ import { Navigate, useLocation } from "react-router";
 export function legacyHashToPath(hash: string): string | null {
   if (!hash.startsWith("#/")) return null;
   const path = hash.slice(1);
+  /* "#//otro.sitio" o "#/\\otro.sitio" no salen del sitio (QA de seguridad 24/12/2026). */
+  if (path.startsWith("//") || path.startsWith("/\\")) return "/";
   return path || "/";
 }
 

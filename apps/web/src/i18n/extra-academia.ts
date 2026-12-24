@@ -108,6 +108,13 @@ export const I18N_EXTRA_ACADEMIA: Readonly<Record<string, string>> = {
   "El acceso a este curso lo asigna el equipo de Academia Kirón. Cuando te registren recibirás tus accesos por correo.":
     "Access to this course is assigned by the Kirón Academy team. Once registered, you'll receive your login details by email.",
   "Contactar a Academia por WhatsApp": "Contact Academy on WhatsApp",
+  /* QA del 24/12/2026: confirmaciones. */
+  "Salir del examen": "Leave the exam",
+  "Si sales ahora se pierden las respuestas que no has enviado. El intento sigue contando y el tiempo no se detiene.": "If you leave now, the answers you haven't submitted are lost. The attempt still counts and the timer keeps running.",
+  "Enviar examen": "Submit exam",
+  "Te falta 1 pregunta por responder. Si envías ahora, cuenta como incorrecta.": "You have 1 unanswered question. If you submit now, it counts as incorrect.",
+  "Te faltan {n} preguntas por responder. Si envías ahora, cuentan como incorrectas.": "You have {n} unanswered questions. If you submit now, they count as incorrect.",
+  "Enviar de todos modos": "Submit anyway",
 };
 
 export const I18N_EXTRA_ACADEMIA_RX: ReadonlyArray<readonly [string, string]> = [

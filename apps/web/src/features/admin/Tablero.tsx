@@ -12,7 +12,7 @@ import { apiPost } from "../../lib/api";
 import { cx } from "../../lib/cx";
 import { prefersReducedMotion } from "../../lib/motion";
 import { toast } from "../../state/toasts";
-import { DateRangeBar, downloadApiCsv, initialsOf, qs, StateTag, useAction, useAdminApi, type DateRangeFilterValue } from "./common";
+import { confirmAction, DateRangeBar, downloadApiCsv, initialsOf, qs, StateTag, useAction, useAdminApi, type DateRangeFilterValue } from "./common";
 import { MainHead } from "./Shell";
 
 const num = (n: number) => n.toLocaleString("es-MX");
@@ -256,7 +256,15 @@ export function TableroPage() {
 function VerifRow({ m }: { m: CedulaVerification }) {
   const t = useT();
   const { busy, run } = useAction();
+  /* QA 24/12/2026: aprobar la cédula avisa por correo y suma puntos; se confirma antes. */
   const approve = () =>
+    confirmAction({
+      title: "Aprobar cédula",
+      message: t("Se marca a {n} como médico verificado, se le avisa por correo y suma sus puntos del Club MVZ.").replace("{n}", m.nombre),
+      confirm: "Aprobar cédula",
+      onConfirm: aprobar,
+    });
+  const aprobar = () =>
     run(
       () => apiPost<CedulaVerification>(`/admin/medicos/verificaciones/${m.id}/aprobar`),
       /* toast() traduce: la parte fija va en español después de " · ". */

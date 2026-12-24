@@ -125,6 +125,7 @@ function Editor({ inicial }: { inicial: RepsResponse }) {
       title: "Quitar zona",
       message: t("Se quitará la zona {zona} con sus representantes. El cambio se publica al guardar.").replace("{zona}", zonas[i]!.zone || String(i + 1)),
       confirm: "Quitar zona",
+      tone: "danger",
       onConfirm: () => setZonas((l) => l.filter((_, j) => j !== i)),
     });
   const guardar = async (e: FormEvent) => {

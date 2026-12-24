@@ -32,7 +32,8 @@ services:
       - key: NODE_ENV
         value: test
       # Sesión real (Etapa 2). Con supabase la API no arranca sin SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DATABASE_URL y
-      # LOGIN_HMAC_SECRET. Para volver al rol simulado: demo (y VITE_AUTH_MODE=demo en kiron-web).
+      # LOGIN_HMAC_SECRET. Con demo (rol simulado, sin autenticación) la API ya no arranca aquí si quedan DATABASE_URL remota
+      # o SUPABASE_SERVICE_ROLE_KEY: cualquiera podría escribir en Supabase con X-Demo-Role (QA de seguridad 24/12/2026).
       - key: AUTH_MODE
         value: supabase
       - key: MARCA

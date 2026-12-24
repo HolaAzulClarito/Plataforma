@@ -19,14 +19,29 @@ export interface ModalState extends ModalOptions {
 export const modalStore = createStore<ModalState | null>(null);
 let seq = 0;
 
+/* Guardia de cierre (QA 24/12/2026): el contenido del modal la registra cuando cerrarlo perdería algo (un examen en
+   curso). Si devuelve un aviso, Escape, el clic fuera y la X piden confirmación antes de cerrar. closeModal() la ignora. */
+export interface AvisoCierre {
+  title: string;
+  message: string;
+  confirm: string;
+}
+let guardia: (() => AvisoCierre | null) | null = null;
+export function protegerCierre(g: (() => AvisoCierre | null) | null): void {
+  guardia = g;
+}
+export const avisoCierre = (): AvisoCierre | null => guardia?.() ?? null;
+
 export function openModal(opts: ModalOptions): void {
   seq += 1;
+  guardia = null;
   modalStore.set({ ...opts, id: seq });
 }
 
 export function closeModal(): void {
   const cur = modalStore.get();
   if (!cur) return;
+  guardia = null;
   modalStore.set(null);
   cur.onClose?.();
 }

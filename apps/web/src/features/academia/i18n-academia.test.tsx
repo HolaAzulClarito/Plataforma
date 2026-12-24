@@ -120,6 +120,9 @@ describe("academia, panel y webinars en inglés", () => {
     await within(dialog).findAllByRole("radio");
     fireEvent.click(within(dialog).getAllByRole("button").at(-1)!);
     fireEvent.click(within(dialog).getByRole("button", { name: /Submit|Enviar/ }));
+    /* Con preguntas sin responder se confirma antes de enviar (QA 24/12/2026). */
+    const aviso = screen.queryAllByRole("dialog").at(-1)!;
+    if (aviso !== dialog) fireEvent.click(within(aviso).getByRole("button", { name: "Submit anyway" }));
     await within(dialog).findByRole("status");
     r1.unmount();
 

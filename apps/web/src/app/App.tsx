@@ -2,6 +2,7 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter } from "react-router";
 import { ModalHost } from "../components/Modal";
+import { ConfirmHost } from "../components/Confirmar";
 import { ToastHost } from "../components/Toast";
 import { ModoAuthAviso, SesionRealBoot } from "../features/auth";
 import { I18nProvider, useT } from "../i18n";
@@ -32,6 +33,7 @@ export function AppShell() {
       <SesionRealBoot />
       <AppRoutes />
       <ModalHost />
+      <ConfirmHost />
       <ToastHost />
       <Suspense fallback={null}>
         <Chatbot />

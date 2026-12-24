@@ -50,6 +50,36 @@ export function useLenis(): void {
 export const stopScroll = () => lenis?.stop();
 export const startScroll = () => lenis?.start();
 
+/* Bloqueo del fondo mientras hay un modal, el menú móvil o un diálogo encima (QA 24/12/2026: sin Lenis, con movimiento
+   reducido, la página seguía desplazándose detrás del modal). Cuenta los bloqueos: con un diálogo sobre otro, el fondo
+   se libera solo cuando se cierra el último. Compensa el ancho de la barra para que la página no brinque. */
+let bloqueos = 0;
+let previo: { overflow: string; padding: string } | null = null;
+export function bloquearScroll(): () => void {
+  bloqueos += 1;
+  if (bloqueos === 1 && typeof document !== "undefined") {
+    const html = document.documentElement;
+    const barra = window.innerWidth - html.clientWidth;
+    previo = { overflow: html.style.overflow, padding: html.style.paddingRight };
+    html.style.overflow = "hidden";
+    if (barra > 0) html.style.paddingRight = `${barra}px`;
+    stopScroll();
+  }
+  let liberado = false;
+  return () => {
+    if (liberado) return;
+    liberado = true;
+    bloqueos = Math.max(0, bloqueos - 1);
+    if (bloqueos === 0 && typeof document !== "undefined") {
+      const html = document.documentElement;
+      html.style.overflow = previo?.overflow ?? "";
+      html.style.paddingRight = previo?.padding ?? "";
+      previo = null;
+      startScroll();
+    }
+  };
+}
+
 /* Sube al inicio sin animación (cambio de ruta). */
 export function scrollToTop(): void {
   if (lenis) lenis.scrollTo(0, { immediate: true });
@@ -62,12 +92,35 @@ export function scrollToTop(): void {
   }
 }
 
-/* Desplaza hasta un id (APP.scrollTo del demo). */
-export function scrollToId(id: string, offset = -90): void {
-  const el = document.getElementById(id);
-  if (!el) return;
-  if (lenis) lenis.scrollTo(el, { offset });
-  else el.scrollIntoView?.({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
+/* Desplaza hasta un id (APP.scrollTo del demo), dejándolo debajo del encabezado fijo. Si la página sigue creciendo
+   (imágenes o secciones que cargan después), corrige la posición una vez (QA 24/12/2026: ?sec=grabaciones quedaba
+   debajo del encabezado o no llegaba). */
+export function scrollToId(id: string, offset?: number): void {
+  const ir = () => {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    const hdr = document.querySelector("header")?.getBoundingClientRect();
+    const margen = offset ?? -((hdr && hdr.bottom > 0 ? hdr.bottom : 0) + 16);
+    const destino = Math.max(0, el.getBoundingClientRect().top + window.scrollY + margen);
+    if (lenis) lenis.scrollTo(destino, { immediate: prefersReducedMotion() });
+    else if (typeof window.scrollTo === "function") {
+      try {
+        window.scrollTo({ top: destino, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      } catch {
+        /* jsdom no implementa scrollTo */
+      }
+    }
+    return destino;
+  };
+  const primero = ir();
+  if (primero === null) return;
+  window.setTimeout(() => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const top = el.getBoundingClientRect().top;
+    const hdr = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+    if (top < hdr - 2 || top > hdr + 200) ir();
+  }, 900);
 }
 
 const showNow = (el: HTMLElement) => {

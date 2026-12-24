@@ -15,6 +15,11 @@ describe("enlaces viejos con #/ y alias", () => {
     expect(legacyHashToPath("")).toBeNull();
   });
 
+  it("un hash como #//otro.sitio no sale del sitio (QA de seguridad 24/12/2026)", () => {
+    expect(legacyHashToPath("#//evil.example")).toBe("/");
+    expect(legacyHashToPath("#/\\evil.example")).toBe("/");
+  });
+
   it("resuelve los alias del demo", () => {
     expect(resolveAlias("/consultorio")).toBe("/panel");
     expect(resolveAlias("/consultorio/cursos")).toBe("/panel/cursos");

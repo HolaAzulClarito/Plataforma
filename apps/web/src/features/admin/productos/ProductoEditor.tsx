@@ -287,6 +287,7 @@ function FichaTecnicaDocs({ slug }: { slug: string }) {
                         title: "Quitar archivo",
                         message: t("Se quita el archivo «{a}» del producto.").replace("{a}", t(label)),
                         confirm: "Quitar",
+                        tone: "danger",
                         onConfirm: () => onRemove(lang),
                       })
                     } aria-label={`${t("Quitar")} ${t(label)}`}>
@@ -443,6 +444,7 @@ function Editor({ product, categories }: { product: AdminProduct | null; categor
       title: "Restablecer contenido",
       message: t("Se limpiará el texto actual de la descripción completa."),
       confirm: "Restablecer",
+      tone: "danger",
       onConfirm: async () => {
         set("desc", "");
       },
@@ -473,6 +475,7 @@ function Editor({ product, categories }: { product: AdminProduct | null; categor
       title: "Eliminar producto",
       message: `${t("Se eliminará")} «${product.name}» ${t("del catálogo.")} ${t("No se puede deshacer.")}`,
       confirm: "Eliminar",
+      tone: "danger",
       onConfirm: async () => {
         const r = await run(() => apiDelete(`/admin/productos/${product.slug}`).then(() => true), "Producto eliminado");
         if (r) navigate(productsHref);

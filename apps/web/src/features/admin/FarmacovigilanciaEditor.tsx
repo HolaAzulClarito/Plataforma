@@ -11,7 +11,7 @@ import { cx } from "../../lib/cx";
 import { openModal } from "../../state/modal";
 import { toast } from "../../state/toasts";
 import { DEFAULT_FV_CONFIG, type FarmacovigilanciaConfig, type FvCustomField } from "../sitio/Farmacovigilancia";
-import { EmptyRow, readImage, useAction, useAdminApi } from "./common";
+import { confirmAction, EmptyRow, readImage, useAction, useAdminApi } from "./common";
 
 interface FvReport {
   folio: string;
@@ -109,7 +109,16 @@ export function FarmacovigilanciaEditorPage() {
     }
   };
 
-  const restore = async () => {
+  /* QA 24/12/2026: restaurar borra toda la configuración publicada; antes corría sin preguntar. */
+  const restore = () =>
+    confirmAction({
+      title: "Restaurar valores originales",
+      message: t("Se reemplaza la configuración publicada de /farmacovigilancia por la original. Se pierden los campos y textos personalizados."),
+      confirm: "Restaurar",
+      tone: "danger",
+      onConfirm: restaurar,
+    });
+  const restaurar = async () => {
     const res = await run(() => apiPost<FarmacovigilanciaConfig>("/admin/farmacovigilancia/config/restaurar"), "Valores originales restaurados");
     if (res) {
       setCfg(res);
