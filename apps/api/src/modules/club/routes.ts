@@ -26,7 +26,7 @@ const LinkOpt = z
   .string()
   .trim()
   .max(400)
-  .refine((s) => s === "" || /^https?:\/\//i.test(s) || (s.startsWith("/") && !s.startsWith("//")), "Enlace inválido (usa https:// o una ruta /...)");
+  .refine((s) => s === "" || /^https?:\/\//i.test(s) || (s.startsWith("/") && !s.startsWith("//") && !s.includes("\\")), "Enlace inválido (usa https:// o una ruta /...)");
 
 const RewardCreateBody = z.object({
   nombre: required(120),

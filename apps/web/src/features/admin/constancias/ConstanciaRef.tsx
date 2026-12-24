@@ -67,6 +67,7 @@ function ElegirPlantilla({
       title: "Cambiar plantilla",
       message: t("Las {n} constancias ya emitidas también cambiarán a la nueva plantilla. Folio, nombre y fecha no cambian.").replace("{n}", num(reemplaza)),
       confirm: "Cambiar plantilla",
+      tone: "danger",
       onConfirm: cargar,
     });
   };
@@ -130,6 +131,7 @@ function ConPlantilla({ data, d, orientacion }: { data: ConstanciaDeRef; d: Dise
       title: "Quitar versión vertical",
       message: t("El médico volverá a descargar solo la versión horizontal. La plantilla se queda en Diseños."),
       confirm: "Quitar",
+      tone: "danger",
       onConfirm: () => run(() => apiDelete<ConstanciaDeRef>(`/admin/constancias/${data.grupo}/de/${encodeURIComponent(data.ref)}/vertical`), "Versión vertical quitada"),
     });
   return (

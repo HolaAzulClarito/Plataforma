@@ -39,7 +39,11 @@ import type { OpcionesUsuarios } from "./modules/usuarios/service";
 import { webinarsAdmin, webinarsMe, webinarsPublic } from "./modules/webinars/routes";
 import type { OpcionesWebinars } from "./modules/webinars/service";
 import { hasDatabase } from "./lib/db";
+import { codigoError } from "./lib/diagnostico";
+import { limitePorIp } from "./lib/limite";
 import { getSupabaseAdmin } from "./lib/supabase-admin";
+
+const MIN = 60_000;
 
 /* Lo que la app toma de la configuración. Las pruebas arman la app con otra configuración sin tocar process.env. */
 export type ConfigApp = Pick<Env, "NODE_ENV" | "AUTH_MODE" | "ALLOWED_ORIGINS" | "MARCA"> & Partial<Pick<Env, "ADMIN_SIN_2FA" | "WEB_URL">>;
@@ -128,7 +132,15 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
     .use("*", secureHeaders())
     .use("/api/*", cors({ origin: (o) => allowOrigin(o), credentials: true, allowHeaders }))
     /* Las imágenes van como data URL (hasta 3 MB); 5 MB cubre el base64 con margen. */
-    .use("/api/*", bodyLimit({ maxSize: 5 * 1024 * 1024, onError: (c) => c.json({ error: "El contenido es demasiado grande" }, 413) }));
+    .use("/api/*", bodyLimit({ maxSize: 5 * 1024 * 1024, onError: (c) => c.json({ error: "El contenido es demasiado grande" }, 413) }))
+    /* Límite por IP en lo público que se puede abusar sin sesión (lib/limite.ts, QA de seguridad 24/12/2026). */
+    .use("/api/auth/sesion", limitePorIp(20, 15 * MIN))
+    .use("/api/auth/recuperar", limitePorIp(5, 15 * MIN))
+    .use("/api/auth/registro", limitePorIp(5, 15 * MIN))
+    .use("/api/auth/restablecer", limitePorIp(10, 15 * MIN))
+    .use("/api/auth/confirmar", limitePorIp(10, 15 * MIN))
+    .use("/api/farmacovigilancia/reportes", limitePorIp(10, 60 * MIN))
+    .use("/api/constancias/*", limitePorIp(60, MIN));
 
   /* Respuestas comprimidas. Sin Cache-Control para el navegador: algunas lecturas cambian con la sesión (p. ej. /api/cursos/:slug)
      y el administrador debe ver sus cambios al instante. Las lecturas repetidas las absorben la caché de la API y la de la web. */
@@ -198,7 +210,8 @@ export const crearApp = (e: ConfigApp, deps: DepsApp = {}) => {
       if (err instanceof HttpError) return c.json({ error: err.message, ...err.extra }, err.status);
       /* JSON mal formado y otros errores del framework: se responde sin reflejar el contenido recibido. */
       if (err instanceof HTTPException) return c.json({ error: err.status === 400 ? "Solicitud inválida" : "Error en la solicitud" }, err.status);
-      console.error(err); // En producción: Sentry.
+      /* Solo el tipo y el código: el objeto completo puede traer correos o rutas (QA de seguridad 24/12/2026). */
+      console.error("Error interno", err instanceof Error ? err.name : typeof err, codigoError(err)); // En producción: Sentry.
       return c.json({ error: "Error interno" }, 500);
     });
 };

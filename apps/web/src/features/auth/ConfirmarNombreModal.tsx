@@ -7,7 +7,7 @@ import { ConfirmarNombreBodySchema, NOMBRE_MAX } from "@kiron/shared";
 import { Icon } from "../../components/Icon";
 import { useT } from "../../i18n";
 import { ApiError } from "../../lib/api";
-import { startScroll, stopScroll } from "../../lib/motion";
+import { bloquearScroll } from "../../lib/motion";
 import { toast } from "../../state/toasts";
 import { cargarSesion, cerrarSesion, confirmarNombrePerfil, mensajeDeError } from "./sesionReal";
 
@@ -29,7 +29,7 @@ export function ConfirmarNombreModal({ nombreInicial }: { nombreInicial: string 
 
   useEffect(() => {
     const trigger = document.activeElement as HTMLElement | null;
-    stopScroll();
+    const liberar = bloquearScroll();
     const box = boxRef.current;
     box?.querySelector<HTMLElement>("input")?.focus();
     const onKey = (e: KeyboardEvent) => {
@@ -49,7 +49,7 @@ export function ConfirmarNombreModal({ nombreInicial }: { nombreInicial: string 
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      startScroll();
+      liberar();
       if (trigger && document.contains(trigger)) trigger.focus();
     };
   }, []);

@@ -80,6 +80,16 @@ const EnvSchema = z
         ctx.addIssue({ code: "custom", path: ["DATABASE_URL"], message: "Base remota con AUTH_MODE=demo en producción: los datos quedarían expuestos al rol simulado" });
       }
     }
+    /* QA de seguridad 24/12/2026: fuera de desarrollo local (Render corre con NODE_ENV=test), el rol simulado tampoco
+       convive con la base remota ni con la llave service_role: cualquiera con X-Demo-Role: admin escribiría en Supabase. */
+    if (e.NODE_ENV === "test" && e.AUTH_MODE === "demo") {
+      if (e.DATABASE_URL && !esBaseLocal(e.DATABASE_URL)) {
+        ctx.addIssue({ code: "custom", path: ["DATABASE_URL"], message: "Base remota con AUTH_MODE=demo fuera de desarrollo: usa AUTH_MODE=supabase" });
+      }
+      if (e.SUPABASE_SERVICE_ROLE_KEY) {
+        ctx.addIssue({ code: "custom", path: ["SUPABASE_SERVICE_ROLE_KEY"], message: "La llave service_role con AUTH_MODE=demo fuera de desarrollo: usa AUTH_MODE=supabase" });
+      }
+    }
   });
 
 /* /api/demo/reset solo existe en desarrollo local con el rol simulado. */

@@ -142,6 +142,7 @@ function UserView({ id }: { id: string }) {
       title: "Quitar rol de administrador",
       message: t("{correo} dejará de tener acceso al administrador y pasará a la lista de usuarios. Conserva su cuenta y su contraseña.").replace("{correo}", x.correo),
       confirm: "Quitar rol de administrador",
+      tone: "danger",
       onConfirm: async () => {
         const d = await run(() => apiPost<UsuarioDetalle>(`/admin/usuarios/${x.cuentaId}/quitar-admin`, {}), "Rol de administrador quitado");
         if (d) setEditado(d);
@@ -413,6 +414,7 @@ function Tabla({ vista, onResumen }: { vista: Vista; onResumen: (r: UsuariosPagi
       title: "Eliminar usuario",
       message: t("Se eliminará la cuenta de {quien}. Sus constancias emitidas se conservan con su folio. No se puede deshacer.").replace("{quien}", u.nombre ?? u.correo),
       confirm: "Eliminar usuario",
+      tone: "danger",
       onConfirm: () => run(() => apiDelete<EliminarUsuarioRespuesta>(`/admin/usuarios/${u.cuentaId}`), (r) => (r.cuentaBorrada ? "Usuario eliminado" : "Usuario eliminado de Kirón; su cuenta sigue activa en otra marca")),
     });
   const desde = (pagina - 1) * (data?.porPagina || USUARIOS_POR_PAGINA);

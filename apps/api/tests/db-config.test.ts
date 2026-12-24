@@ -10,8 +10,9 @@ afterEach(() => setDbForTests(undefined));
 
 const URL_FICTICIA = "postgresql://postgres.ficticio:no-es-real@aws-0-us-east-1.pooler.supabase.com:6543/postgres";
 const LLAVE_FICTICIA = "llave-ficticia-de-prueba-no-es-real";
-/* NODE_ENV es obligatoria; estas pruebas validan las demás variables. */
-const BASE = { NODE_ENV: "test" };
+/* NODE_ENV es obligatoria; estas pruebas validan las demás variables. En desarrollo: fuera de él, el modo demo no
+   acepta base remota ni la llave service_role (env-guarda.test.ts). */
+const BASE = { NODE_ENV: "development" };
 
 describe("Variables de entorno", () => {
   it("valores por defecto: modo demo, marca kirón y sin base de datos", () => {

@@ -204,13 +204,25 @@ export const webinarEditHref = (slug: string) => `/admin/webinars/editar/${encod
 function Acciones({ w }: { w: AdminWebinar }) {
   const t = useT();
   const { busy, run } = useAction();
-  const publicar = () =>
+  const cambiarPublicado = () =>
     run(() => apiPatch<AdminWebinar>(`/admin/webinars/${w.slug}/publicado`, { publicado: !w.publicado }), w.publicado ? "Webinar despublicado" : "Webinar publicado");
+  /* QA 24/12/2026: despublicar un webinar con registrados lo quita de su panel; se confirma antes. */
+  const publicar = () =>
+    w.publicado && w.registrados > 0
+      ? confirmAction({
+          title: "Despublicar webinar",
+          message: t("«{w}» tiene {n} médicos registrados. Deja de verse en el sitio y en su panel.").replace("{w}", w.titulo).replace("{n}", String(w.registrados)),
+          confirm: "Despublicar",
+          tone: "danger",
+          onConfirm: cambiarPublicado,
+        })
+      : void cambiarPublicado();
   const borrar = () =>
     confirmAction({
       title: "Borrar webinar",
       message: t("Se borra el webinar y su flyer. Esta acción no se puede deshacer."),
       confirm: "Borrar",
+      tone: "danger",
       onConfirm: () => run(() => apiDelete(`/admin/webinars/${w.slug}`), "Webinar borrado"),
     });
   return (

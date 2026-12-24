@@ -115,7 +115,7 @@ function Editor({ banner, lista }: { banner: Banner | null; lista: Banner[] }) {
 
   const salir = (destino: string) => {
     if (!sucio) return navigate(destino);
-    confirmAction({ title: "Descartar cambios", message: t("Tienes cambios sin guardar en este banner. Si sales, se pierden."), confirm: "Descartar", onConfirm: () => navigate(destino) });
+    confirmAction({ title: "Descartar cambios", message: t("Tienes cambios sin guardar en este banner. Si sales, se pierden."), confirm: "Descartar", tone: "danger", onConfirm: () => navigate(destino) });
   };
 
   const guardar = async () => {

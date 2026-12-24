@@ -361,6 +361,7 @@ function useBorrarDiseno() {
         ? t("«{d}» se quita de {n} cursos o webinars, que vuelven al diseño por defecto. Esta acción no se puede deshacer.").replace("{d}", d.nombre).replace("{n}", num(d.usos.length))
         : t("Se elimina «{d}». Esta acción no se puede deshacer.").replace("{d}", d.nombre),
       confirm: "Eliminar",
+      tone: "danger",
       onConfirm: async () => {
         const r = await run(() => apiDelete(`/admin/constancias/disenos/${d.clave}`).then(() => true), "Diseño eliminado");
         if (r) despues?.();
@@ -377,7 +378,7 @@ function EditorDiseno({ d, opciones, onVolver }: { d: DisenoConstancia; opciones
   }, []);
   const volver = () =>
     sucio.current
-      ? confirmAction({ title: "Cambios sin guardar", message: t("Los cambios a este diseño no se han guardado. ¿Salir sin guardarlos?"), confirm: "Salir sin guardar", onConfirm: onVolver })
+      ? confirmAction({ title: "Cambios sin guardar", message: t("Los cambios a este diseño no se han guardado. ¿Salir sin guardarlos?"), confirm: "Salir sin guardar", tone: "danger", onConfirm: onVolver })
       : onVolver();
   const eliminar = useBorrarDiseno();
   return (

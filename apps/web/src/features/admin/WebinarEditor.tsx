@@ -261,6 +261,7 @@ function Editor({
       title: "Borrar webinar",
       message: t("Se borra el webinar y su flyer. Esta acción no se puede deshacer."),
       confirm: "Borrar",
+      tone: "danger",
       onConfirm: async () => {
         const ok = await borrar.run(() => apiDelete(`/admin/webinars/${inicial.slug}`).then(() => true), "Webinar borrado");
         if (ok) navigate(webinarsHref);

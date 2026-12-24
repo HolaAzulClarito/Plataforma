@@ -112,7 +112,13 @@ const ConfigUpdateSchema = z.object({
   sec2Titulo: z.string().trim().min(1).max(200).optional(),
   sec3Titulo: z.string().trim().min(1).max(200).optional(),
   sec4Titulo: z.string().trim().min(1).max(200).optional(),
-  excelUrl: z.string().trim().max(500).optional(),
+  /* Solo https:// o una ruta del sitio (QA de seguridad 24/12/2026): se pinta como href en /farmacovigilancia. */
+  excelUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((s) => s === "" || /^https:\/\/[^\s]+$/.test(s) || /^\/(?![/\\])[^\s\\]*$/.test(s), "El formato debe ser una dirección https:// o una ruta del sitio")
+    .optional(),
   evidenciasTexto: z.string().trim().max(300).optional(),
   facturaEtiqueta: z.string().trim().max(300).optional(),
   confirmacionTexto: z.string().trim().min(1).max(300).optional(),
@@ -125,7 +131,12 @@ const ReportCreateSchema = z.object({
   reportante: z.string().trim().min(1).max(160),
   producto: z.string().trim().min(1).max(160),
   motivo: z.string().trim().min(1).max(160),
-  datos: z.record(z.string(), z.unknown()),
+  /* Respuestas del formulario. Acotadas (QA de seguridad 24/12/2026): el envío es anónimo y se guarda en memoria; sin
+     tope, unos cientos de envíos de 5 MB tumbaban la API. */
+  datos: z
+    .record(z.string().max(80), z.unknown())
+    .refine((d) => Object.keys(d).length <= 150, "Demasiados campos")
+    .refine((d) => JSON.stringify(d).length <= 40_000, "El reporte es demasiado largo"),
 });
 
 export const farmacovigilanciaPublic = new Hono()

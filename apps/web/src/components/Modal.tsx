@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { closeModal, useModalState } from "../state/modal";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useModalState } from "../state/modal";
+import { pedirCierreModal } from "./Confirmar";
 import { useT } from "../i18n";
-import { startScroll, stopScroll } from "../lib/motion";
+import { bloquearScroll } from "../lib/motion";
 import { cx } from "../lib/cx";
 import { Icon } from "./Icon";
 
@@ -22,7 +23,8 @@ interface ModalProps {
 export function Modal({ title, size = "md", onClose, children }: ModalProps) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
-  const titleId = "modal-title";
+  /* Id único: con una confirmación encima hay dos diálogos a la vez. */
+  const titleId = useId();
   /* onClose en una ref: el efecto de foco corre una sola vez aunque el padre pase una función nueva. */
   const closeRef = useRef(onClose);
   useEffect(() => {
@@ -31,13 +33,16 @@ export function Modal({ title, size = "md", onClose, children }: ModalProps) {
 
   useEffect(() => {
     const trigger = document.activeElement as HTMLElement | null;
-    stopScroll();
+    const liberar = bloquearScroll();
     const box = ref.current;
     const first =
       box?.querySelector<HTMLElement>(".modal-b input:not([type=hidden]), .modal-b button.btn") ??
       box?.querySelector<HTMLElement>(FOCUSABLE);
     first?.focus();
     const onKey = (e: KeyboardEvent) => {
+      /* Con un diálogo encima (confirmación), solo responde el de arriba. */
+      const dialogos = document.querySelectorAll("[role=dialog][aria-modal=true]");
+      if (box && dialogos[dialogos.length - 1] !== box) return;
       if (e.key === "Escape") {
         e.preventDefault();
         closeRef.current();
@@ -59,7 +64,7 @@ export function Modal({ title, size = "md", onClose, children }: ModalProps) {
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      startScroll();
+      liberar();
       if (trigger && document.contains(trigger)) trigger.focus();
     };
   }, []);
@@ -89,7 +94,7 @@ export function ModalHost() {
   const m = useModalState();
   if (!m) return null;
   return (
-    <Modal key={m.id} title={m.title} size={m.size} onClose={closeModal}>
+    <Modal key={m.id} title={m.title} size={m.size} onClose={pedirCierreModal}>
       {m.content}
     </Modal>
   );

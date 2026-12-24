@@ -19,7 +19,7 @@ import { apiPost, apiPut } from "../../../lib/api";
 import { cx } from "../../../lib/cx";
 import { navigate } from "../../../state/session";
 import { toast } from "../../../state/toasts";
-import { CST_CLS, CSTATES, EmptyRow, FECHAS, FilterSelect, qs, SearchBox, StateTag, useAction, useAdminApi } from "../common";
+import { confirmAction, CST_CLS, CSTATES, EmptyRow, FECHAS, FilterSelect, qs, SearchBox, StateTag, useAction, useAdminApi } from "../common";
 import { rutaConstanciaRef } from "../constancias/ConstanciaRef";
 import { openExamConfig } from "./Examenes";
 
@@ -135,6 +135,23 @@ export function CursosTab() {
       toast("Selecciona al menos un curso");
       return;
     }
+    /* QA 24/12/2026: quitar cursos del catálogo en lote (borrador, privado, papelera) se confirma antes. */
+    const accion = BULK.find((b) => b[0] === bulk);
+    if (accion && accion[0] !== "publicar" && accion[0] !== "restaurar") {
+      confirmAction({
+        title: accion[2],
+        message: t("«{accion}» se aplica a {n} cursos. Dejan de verse en la academia para los médicos.")
+          .replace("{accion}", t(accion[2]))
+          .replace("{n}", String(sel.size)),
+        confirm: accion[2],
+        tone: "danger",
+        onConfirm: aplicar,
+      });
+      return;
+    }
+    await aplicar();
+  };
+  const aplicar = async () => {
     const estado = BULK.find((b) => b[0] === bulk)?.[1] ?? "borrador";
     const body: CourseBulkRequest = { claves: [...sel], estado };
     const r = await run(

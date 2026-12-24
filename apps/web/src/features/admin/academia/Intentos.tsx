@@ -105,6 +105,7 @@ export function IntentosTab() {
       title: "Borrar intento",
       message: `${t("Se borrará el intento")} ${r.n} ${t("de")} «${r.nombre}» ${t("en")} «${r.titulo}». ${t("El estudiante podrá iniciar un nuevo examen.")}`,
       confirm: "Borrar intento",
+      tone: "danger",
       onConfirm: () => run(() => apiDelete(`/admin/academia/intentos/${r.id}`), "Intento borrado. El estudiante ya puede iniciar un nuevo examen."),
     });
   return (

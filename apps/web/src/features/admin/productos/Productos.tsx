@@ -71,6 +71,7 @@ export function ProductosPage() {
       title: "Eliminar producto",
       message: `${t("Se eliminará")} «${p.name}» ${t("del catálogo.")} ${t("No se puede deshacer.")}`,
       confirm: "Eliminar",
+      tone: "danger",
       onConfirm: () => run(() => apiDelete(`/admin/productos/${p.slug}`), "Producto eliminado"),
     });
 

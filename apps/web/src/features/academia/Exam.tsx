@@ -14,7 +14,8 @@ import {
 import { Icon } from "../../components";
 import { useT } from "../../i18n";
 import { ApiError, apiPost } from "../../lib/api";
-import { closeModal, openModal } from "../../state/modal";
+import { closeModal, openModal, protegerCierre } from "../../state/modal";
+import { confirmAction } from "../../components/Confirmar";
 import { toast } from "../../state/toasts";
 import { refreshMe } from "../panel/useMe";
 
@@ -252,11 +253,49 @@ function ExamForm({
       return { ...a, [i]: multi ? (on ? [...new Set([...cur, j])].sort() : cur.filter((x) => x !== j)) : [j] };
     });
 
+  const answered = qs.filter((q) => (answers[q.i] ?? []).length).length;
+
+  /* QA 24/12/2026: cerrar el modal (Escape, clic fuera, X) o la pestaña a media prueba perdía las respuestas; ahora se
+     confirma. El intento sigue contando en la API. */
+  const enviandoRef = useRef(false);
+  enviandoRef.current = busy;
+  useEffect(() => {
+    protegerCierre(() =>
+      enviandoRef.current
+        ? null
+        : {
+            title: "Salir del examen",
+            message: t("Si sales ahora se pierden las respuestas que no has enviado. El intento sigue contando y el tiempo no se detiene."),
+            confirm: "Salir del examen",
+          },
+    );
+    const antesDeSalir = (e: BeforeUnloadEvent) => {
+      if (enviandoRef.current) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", antesDeSalir);
+    return () => {
+      protegerCierre(null);
+      window.removeEventListener("beforeunload", antesDeSalir);
+    };
+  }, [t]);
+
+  /* Con preguntas sin responder se confirma antes de enviar (una pregunta vacía cuenta como incorrecta). */
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
+    const faltan = qs.length - answered;
+    if (faltan > 0) {
+      confirmAction({
+        title: "Enviar examen",
+        message: (faltan === 1 ? t("Te falta 1 pregunta por responder. Si envías ahora, cuenta como incorrecta.") : t("Te faltan {n} preguntas por responder. Si envías ahora, cuentan como incorrectas.")).replace("{n}", String(faltan)),
+        confirm: "Enviar de todos modos",
+        onConfirm: () => send(false),
+      });
+      return;
+    }
     void send(false);
   };
-  const answered = qs.filter((q) => (answers[q.i] ?? []).length).length;
   const last = pos === qs.length - 1;
 
   return (
